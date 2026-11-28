@@ -170,6 +170,26 @@ Build a development client:
 npm run build:development:android
 ```
 
+Build a standalone APK for an Android emulator (development build; debug-signed
+and never published):
+```bash
+npm run build:emulator:android
+adb install -r output/emulator/opencode-mobile-emulator.apk
+```
+
+The emulator build embeds the JavaScript bundle, so it starts without a Metro
+server. It targets the host architecture by default (`x86_64` on Intel and AMD,
+`arm64-v8a` on Apple Silicon); pass a comma-separated list to build more than
+one ABI:
+```bash
+OPENCODE_ANDROID_ARCHITECTURES=arm64-v8a,x86_64 npm run build:emulator:android
+```
+
+On Linux, Hermes needs the ICU development headers (`libicu-dev` on Debian and
+Ubuntu). The emulator APK is not covered by release verification, and release
+artifacts stay `arm64-v8a` only; see [ADR 0019](../adr/0019-arm64-only-android-releases.md)
+and [ADR 0057](../adr/0057-local-x86_64-emulator-builds.md).
+
 Build the de-Googled FOSS variant (published to F-Droid; excludes Play Billing,
 ML Kit barcode scanning, and Firebase Cloud Messaging):
 ```bash

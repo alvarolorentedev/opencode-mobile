@@ -37,6 +37,7 @@
     "build:android": "node ./scripts/build-android-release.mjs",
     "build:foss:android": "OPENCODE_BUILD_FLAVOR=foss node ./scripts/build-android-release.mjs",
     "build:development:android": "node ./scripts/build-android-development.mjs",
+    "build:emulator:android": "node ./scripts/build-android-emulator.mjs",
     "ios": "expo run:ios",
     "ios:personal-team": "EXPO_IOS_DISABLE_PUSH_ENTITLEMENT=1 expo prebuild --platform ios && EXPO_IOS_DISABLE_PUSH_ENTITLEMENT=1 expo run:ios",
     "prebuild:ios": "expo prebuild --platform ios --non-interactive",
