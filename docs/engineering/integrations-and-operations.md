@@ -412,7 +412,10 @@ Every Android release artifact is `arm64-v8a` only: Play APK/AAB, FOSS APK and
 local release builds. `armeabi-v7a`, `x86` and `x86_64` are removed from release
 configurations. This is an intentional product decision; 32-bit-only Android
 devices are unsupported. Development builds are not release artifacts and may
-retain the Expo template ABIs for local emulator use.
+retain the Expo template ABIs for local emulator use. A standalone emulator APK
+is available through `npm run build:emulator:android`
+([ADR 0057](../adr/0057-local-x86_64-emulator-builds.md)); it is debug-signed,
+not verified by the release gate and never published.
 
 `config/plugins/android.cjs` writes `reactNativeArchitectures=arm64-v8a` into the
 generated release `android/gradle.properties`. `scripts/build-android-release.mjs`

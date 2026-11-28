@@ -89,6 +89,7 @@ All current decisions are `Accepted`.
 | [0054](0054-session-chat-configuration-inheritance.md) | Session chat configuration inheritance |
 | [0055](0055-immediate-destructive-actions.md) | Immediate destructive actions without confirmation dialogs |
 | [0056](0056-two-finger-session-switching.md) | Two-finger session switching from the chat screen |
+| [0057](0057-local-x86_64-emulator-builds.md) | Local x86_64 emulator builds |
 
 ## Superseded history
 
