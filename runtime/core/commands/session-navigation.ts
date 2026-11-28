@@ -53,7 +53,7 @@ export function createSessionNavigationCommands({ store, queryClient, connection
         await Promise.allSettled([
           sources.refreshSessionSummary?.(sessionId),
           sources.refreshSessionStatuses?.(),
-          sources.refreshMessages(sessionId, options.silent ?? true),
+          sources.refreshMessages(sessionId, options.silent ?? true, { reconcileLive: true }),
           sources.refreshSessionDiff(sessionId, true),
           sources.refreshSessionTodos(sessionId),
           sources.refreshPendingInteractions(),

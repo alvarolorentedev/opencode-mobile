@@ -26,18 +26,25 @@ export function createProjectRefreshQueue() {
     clearTimeout(existing?.timer);
 
     const pending = existing?.options ?? {};
-    // A page read supersedes a single-message read; an inbox-only refresh is
-    // dropped as soon as the transcript is refreshed, because the transcript
-    // refresh already re-reads the inbox.
-    const pendingFull = Boolean(pending.messages && !pending.messageId);
-    const nextFull = pendingFull || Boolean(options?.messages && !options?.messageId);
-    const messageId = nextFull
-      ? undefined
-      : options?.messageId ?? (pending.messages ? pending.messageId : undefined);
+    // A page read supersedes targeted reads; an inbox-only refresh is dropped
+    // as soon as the transcript is refreshed, because the transcript refresh
+    // already re-reads the inbox.
+    const pendingFull = Boolean(pending.messages && !pending.messageId && !pending.messageIds?.length);
+    const nextFull = pendingFull || Boolean(options?.messages && !options?.messageId && !options?.messageIds?.length);
+    const targeted = nextFull
+      ? []
+      : [...new Set([
+        ...(pending.messageIds ?? []),
+        ...(pending.messageId ? [pending.messageId] : []),
+        ...(options?.messageIds ?? []),
+        ...(options?.messageId ? [options.messageId] : []),
+      ])];
     const messages = Boolean(options?.messages || pending.messages);
     const mergedOptions = {
       messages,
-      ...(messageId ? { messageId } : {}),
+      ...(targeted.length ? { messageIds: targeted } : {}),
+      reconcileLive: Boolean(pending.reconcileLive || options?.reconcileLive
+        || (nextFull && (pending.messageIds?.length || options?.messageIds?.length))),
       inboxOnly: !messages && Boolean(pending.inboxOnly || options?.inboxOnly),
       delivered: Boolean(pending.delivered || options?.delivered),
       // An enqueue or cancellation can arrive in the same burst as a
@@ -63,7 +70,8 @@ export function createProjectRefreshQueue() {
         if (mergedOptions.messages) {
           refreshed = await refreshMessages(sessionId, true, {
             ...(mergedOptions.messageMode ? { mode: mergedOptions.messageMode } : {}),
-            ...(mergedOptions.messageId ? { messageId: mergedOptions.messageId } : {}),
+            ...(mergedOptions.messageIds ? { messageIds: mergedOptions.messageIds } : {}),
+            ...(mergedOptions.reconcileLive ? { reconcileLive: true } : {}),
             ...(mergedOptions.delivered ? { delivered: true } : {}),
             ...(mergedOptions.inboxID ? { inboxID: mergedOptions.inboxID } : {}),
           }).catch(() => undefined);

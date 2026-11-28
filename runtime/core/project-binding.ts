@@ -200,7 +200,7 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
       binding: { revision, client, suspend, busyForUpdates }, catalog: catalogBinding, chat: commandBinding,
       onEvent: (event) => events.dispatch(event, { workspaceKey: scopeKey, mcpQueryKey, isCurrent, pendingSessionIds,
         actions: { ...refresh, ...diffs, scheduleSessionRefresh, scheduleSessionsRefresh,
-          applyTranscriptEvent: transcript.applyEvent, liveTranscriptMessageId: transcript.activeMessageId, isLocalSendRecent: transcript.isLocalSendRecent,
+          applyTranscriptEvent: transcript.applyEvent, liveTranscriptMessageIds: transcript.liveMessageIds, isLocalSendRecent: transcript.isLocalSendRecent,
           refreshTerminals: () => terminal.get(scopeKey)?.controller.refreshTerminals() ?? Promise.resolve(),
           setSessions: sessions.setSessions, removeCatalogSession: sessions.removeCatalogSession, setSessionStatuses: sessions.setSessionStatuses,
           setPendingPermissionsBySession: approvals.setPermissions, setPendingQuestionsBySession: approvals.setQuestions,
@@ -208,8 +208,8 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
         },
       }),
       refreshLiveMessages: (id) => {
-        const messageId = transcript.activeMessageId(id);
-        return messageId ? refreshMessages(id, true, { messageId }) : Promise.resolve();
+        const messageIds = transcript.liveMessageIds(id);
+        return messageIds.length ? refreshMessages(id, true, { messageIds }) : Promise.resolve();
       },
       beginHydration: transcript.beginHydration,
       hasMessages: (id) => transcript.readDisplayedSession(id).length > 0,

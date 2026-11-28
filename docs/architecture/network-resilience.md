@@ -279,15 +279,19 @@ them behind a 50 ms paint throttle and overlays them when a page read lands
 mid-turn. A prompt this client admits is appended locally from the submitted
 parts, so the user message and its attachment bytes are not fetched back.
 
-Reconciliation is boundary-only: one `session.message.get` for the active
-assistant message when the turn finishes, and a full newest-page read on session
+Reconciliation is boundary-only: unresolved assistant messages are read
+individually at the turn boundary, and a full newest-page read runs on session
 open, reconnect, foreground return, compaction/revert, or an event the reducer
-cannot place (synthetic, shell, skill rows). Selecting a chat, or returning to a
-chat that stayed selected, also reads that session's summary, status, inbox,
-newest page, diff, todos and pending interactions once; the explicit open and
-the focus effect that follows it are deduplicated. While SSE is connected the
-safety poll refreshes status, interactions, diff and todos but never transcripts.
-Inbox events read only the inbox. Events for background sessions are ignored.
+cannot place (synthetic, shell, skill rows). A completed server record settles a
+live message only when its local revision did not change during the read; the
+same assistant ID can reopen for a retry. The number of targeted reads is
+bounded, with one newest-page fallback for unsupported single-message endpoints.
+Selecting a chat, or returning to a chat that stayed selected, also reads that
+session's summary, status, inbox, newest page, diff, todos and pending
+interactions once; the explicit open and the focus effect that follows it are
+deduplicated. While SSE is connected the safety poll refreshes status,
+interactions, diff and todos but never transcripts. Inbox events read only the
+inbox. Events for background sessions are ignored.
 
 The stream has no replay cursor, so a missed turn-end or reconnect always
 performs the authoritative read. Stock servers store attachment bytes inline in

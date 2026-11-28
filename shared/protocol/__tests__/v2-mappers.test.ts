@@ -104,6 +104,17 @@ describe('v2 response mappers', () => {
     expect(toTranscriptEntry(mapped!).model).toEqual({ providerID: 'opencode', modelID: 'deepseek-v4.1-flash-free', variant: 'max' });
   });
 
+  it('keeps an optional assistant completion timestamp without fabricating one', () => {
+    const completed = toMessageRecord({
+      id: 'msg_done', type: 'assistant', sessionID: 'ses_1', time: { created: 1, completed: 2 }, content: [],
+    } as never, 'ses_1');
+    const running = toMessageRecord({
+      id: 'msg_running', type: 'assistant', sessionID: 'ses_1', time: { created: 1 }, content: [],
+    } as never, 'ses_1');
+    expect(completed?.info.time).toEqual({ created: 1, completed: 2 });
+    expect(running?.info.time).toEqual({ created: 1 });
+  });
+
   it('maps a synthetic server notice as displayable text without model output', () => {
     const mapped = toMessageRecord({
       id: 'msg_synthetic',

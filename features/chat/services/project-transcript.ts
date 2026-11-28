@@ -43,7 +43,7 @@ export function createProjectTranscript({ store, queryClient, clock }: Pick<AppC
     ...lifecycle,
     readMessages: reader.readMessages, readDisplayedSession,
     applyEvent: live.applyEvent,
-    activeMessageId: live.activeMessageId,
+    liveMessageIds: live.liveMessageIds,
     appendUserMessage: live.appendUserMessage,
     isLocalSendRecent: live.isLocalSendRecent,
     dispose() {

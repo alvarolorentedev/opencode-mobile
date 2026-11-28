@@ -54,6 +54,18 @@ describe('handleProviderEvent', () => {
     expect(calls.scheduleSessionRefresh).toHaveBeenCalledWith('s1', { messages: true });
   });
 
+  it('passes native event identity through to the live reducer', () => {
+    const { actions } = createActions();
+    const seen: unknown[] = [];
+    Object.assign(actions, { applyTranscriptEvent: (event: unknown) => { seen.push(event); return true; } });
+    const event = {
+      id: 'e1', created: 1, durable: { aggregateID: 's1', seq: 4, version: 1 },
+      type: 'session.text.delta', data: { sessionID: 's1', assistantMessageID: 'a1', ordinal: 0, delta: 'x' },
+    };
+    handleProviderEvent(event as never, actions);
+    expect(seen[0]).toBe(event);
+  });
+
   it('paints a part delta live without scheduling a transcript read', () => {
     const { actions, calls } = createActions();
     Object.assign(actions, { applyTranscriptEvent: () => true });
@@ -77,11 +89,11 @@ describe('handleProviderEvent', () => {
     expect(calls.scheduleSessionRefresh).toHaveBeenCalledWith('background', { inboxOnly: true });
   });
 
-  it('reconciles only the live message when a turn completes', () => {
+  it('reconciles every live message when a turn completes', () => {
     const { actions, calls } = createActions();
-    Object.assign(actions, { liveTranscriptMessageId: () => 'a1' });
+    Object.assign(actions, { liveTranscriptMessageIds: () => ['a1', 'a2'] });
     handleProviderEvent({ id: 'e', type: 'session.idle', data: { sessionID: 's1' } } as never, actions);
-    expect(calls.scheduleSessionRefresh).toHaveBeenCalledWith('s1', expect.objectContaining({ messages: true, messageId: 'a1' }));
+    expect(calls.scheduleSessionRefresh).toHaveBeenCalledWith('s1', expect.objectContaining({ messages: true, messageIds: ['a1', 'a2'] }));
   });
 
   it('fetches a remote turn prompt once and skips the local send', () => {

@@ -11,6 +11,8 @@ export type TranscriptRefreshMode = 'initial' | 'tail' | 'replace';
 export type TranscriptReadOptions = {
   mode?: TranscriptRefreshMode;
   messageId?: string;
+  messageIds?: string[];
+  reconcileLive?: boolean;
   inboxOnly?: boolean;
   delivered?: boolean;
   inboxID?: string;

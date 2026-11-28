@@ -14,6 +14,10 @@ export type SessionRefreshOptions = {
   // Reconcile one assistant message instead of the newest page. Live V2 turns
   // use this so the sent prompt and its attachment bytes are not re-read.
   messageId?: string;
+  // Reconcile every unresolved live assistant message, bounded by the lifecycle.
+  messageIds?: string[];
+  // After a page read, retry any live messages the page did not settle.
+  reconcileLive?: boolean;
   // Refresh only the server inbox for this session; do not read the transcript.
   inboxOnly?: boolean;
   // An inbox delivery: paint the delivered prompt from its local pending data
@@ -40,8 +44,8 @@ export type ProviderEventActions = {
   // Applies a live V2 stream event to the open transcript. Returning true means
   // the event was consumed and no transcript read is needed.
   applyTranscriptEvent?: (event: OpencodeEvent) => boolean;
-  // The assistant message a live turn is currently writing, if any.
-  liveTranscriptMessageId?: (sessionId: string) => string | undefined;
+  // The assistant messages a live turn is currently writing, if any.
+  liveTranscriptMessageIds?: (sessionId: string) => string[];
   // The session whose prompt this client is submitting right now.
   sendingSessionId?: string;
   // True while a prompt this client admitted should still count as local. The
@@ -90,11 +94,11 @@ export function handleProviderEvent(event: OpencodeEvent, actions: ProviderEvent
     const remoteStart = visible && !idle && event.type === 'session.execution.started'
       && actions.sendingSessionId !== status.sessionID
       && !actions.isLocalSendRecent?.(status.sessionID);
-    const messageId = idle && visible ? actions.liveTranscriptMessageId?.(status.sessionID) : undefined;
+    const messageIds = idle && visible ? actions.liveTranscriptMessageIds?.(status.sessionID) ?? [] : [];
     actions.scheduleSessionRefresh(status.sessionID, {
       sessions: true,
       ...(visible && (idle || remoteStart) ? { messages: true } : {}),
-      ...(messageId ? { messageId } : {}),
+      ...(messageIds.length ? { messageIds } : {}),
       ...(visible ? { todos: true } : {}),
       ...(idle && visible ? { diff: true } : {}),
       delayMs: idle ? 50 : undefined,

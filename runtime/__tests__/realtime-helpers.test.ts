@@ -80,7 +80,7 @@ describe('reconcile session set', () => {
     expect(live).toHaveBeenCalledWith('s');
     expect(pages).not.toHaveBeenCalled();
     await reconciler.reconcile(true);
-    expect(pages).toHaveBeenCalledWith('s', true);
+    expect(pages).toHaveBeenCalledWith('s', true, { reconcileLive: true });
   });
 
   it('queues a full reconcile behind an in-flight poll', async () => {

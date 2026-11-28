@@ -71,8 +71,12 @@ describe('prompt inbox refresh', () => {
     expect(readMessages).toHaveBeenCalledWith('s', true, { messageId: 'm1' });
     expect(inbox).not.toHaveBeenCalled();
 
+    await value.refreshMessages('s', true, { messageIds: ['m1', 'm2'] });
+    expect(readMessages).toHaveBeenCalledWith('s', true, { messageIds: ['m1', 'm2'] });
+    expect(inbox).not.toHaveBeenCalled();
+
     await value.refreshMessages('s', true);
     expect(inbox).toHaveBeenCalledOnce();
-    expect(readMessages).toHaveBeenCalledTimes(2);
+    expect(readMessages).toHaveBeenCalledTimes(3);
   });
 });

@@ -26,18 +26,29 @@ vi.mock('expo-crypto', () => ({}));
 vi.mock('expo-secure-store', () => ({}));
 vi.mock('expo-file-system', () => ({}));
 
+const info = (id: string) => ({ id, role: 'assistant' as const, time: { created: 1 } });
 type Message = {
-  info: { id: string; role: 'assistant' | 'user'; time: { created: number } };
+  info: { id: string; role: 'assistant' | 'user'; time: { created: number; completed?: number } };
   parts: any[];
 };
-
-const info = (id: string) => ({ id, role: 'assistant' as const, time: { created: 1 } });
 const toolRecord = (id: string): Message => ({
   info: info(id),
   parts: [{ id: `${id}-tool`, sessionID: 's', messageID: id, type: 'tool' as const, callID: id, tool: 'bash', state: { status: 'running' as const, input: { command: 'ls' }, title: 'bash' } }],
 });
 const textRecord = (id: string, text = 'Hello'): Message => ({
   info: info(id),
+  parts: [{ id: `${id}-text`, sessionID: 's', messageID: id, type: 'text' as const, text }],
+});
+const completedTextRecord = (id: string, text = 'Hello'): Message => ({
+  info: { ...info(id), time: { created: 1, completed: 2 } },
+  parts: [{ id: `${id}-text`, sessionID: 's', messageID: id, type: 'text' as const, text }],
+});
+const stampedRecord = (id: string, created: number, text = id): Message => ({
+  info: { ...info(id), time: { created } },
+  parts: [{ id: `${id}-text`, sessionID: 's', messageID: id, type: 'text' as const, text }],
+});
+const stampedCompletedRecord = (id: string, created: number, text = id): Message => ({
+  info: { ...info(id), time: { created, completed: created + 1 } },
   parts: [{ id: `${id}-text`, sessionID: 's', messageID: id, type: 'text' as const, text }],
 });
 const userRecord = (id: string, text = 'Hello'): Message => ({
@@ -82,6 +93,7 @@ function mountTranscript(
 }
 
 const ids = (records: Message[]) => records.map((item) => item.info.id);
+const textOf = (record: Message | undefined) => record?.parts.find((part) => part.type === 'text')?.text;
 
 describe('transcript refresh policy', () => {
   it('cold load downloads one newest window with a single read', async () => {
@@ -104,6 +116,151 @@ describe('transcript refresh policy', () => {
     const latest = view.messages().find((record) => record.info.id === 'b')?.parts[0];
     expect(latest?.type === 'text' ? latest.text : undefined).toBe('streamed reply');
     expect(view.messages()[0].info.id).toBe('u');
+  });
+
+  it('adopts a completed server reply after missed terminal events', async () => {
+    const getSessionMessages = vi.fn(async () => page([userRecord('u'), completedTextRecord('a', 'server final')]));
+    const { view, value } = await mountTranscript({ s: [userRecord('u'), textRecord('a', 'partial')] }, getSessionMessages);
+    value.applyEvent({
+      type: 'session.text.delta', created: 3,
+      data: { sessionID: 's', assistantMessageID: 'a', ordinal: 0, delta: ' live' },
+    } as never);
+    expect(textOf(view.messages().at(-1))).toBe('partial live');
+
+    await value.refreshMessages('s');
+
+    expect(textOf(view.messages().at(-1))).toBe('server final');
+  });
+
+  it('does not clear a live reply when the targeted read is older than the stream', async () => {
+    const read = deferred<{ id: string; type: 'assistant'; time: { created: number }; content: { type: 'text'; text: string }[] }>();
+    const getSessionMessages = vi.fn(async () => page([]));
+    const getSessionMessage = vi.fn(() => read.promise);
+    const { view, value } = await mountTranscript(
+      { s: [userRecord('u'), textRecord('a', 'old')] },
+      getSessionMessages,
+      getSessionMessage,
+    );
+    value.applyEvent({
+      type: 'session.text.delta', created: 3,
+      data: { sessionID: 's', assistantMessageID: 'a', ordinal: 0, delta: ' newer' },
+    } as never);
+
+    const refresh = value.refreshMessages('s', true, { messageId: 'a' });
+    value.applyEvent({
+      type: 'session.text.delta', created: 4,
+      data: { sessionID: 's', assistantMessageID: 'a', ordinal: 0, delta: ' while-reading' },
+    } as never);
+    read.resolve({ id: 'a', type: 'assistant', time: { created: 1 }, content: [{ type: 'text', text: 'old' }] });
+    await refresh;
+
+    expect(textOf(view.messages().at(-1))).toBe('old newer while-reading');
+  });
+
+  it('settles a targeted record absent from the window without inserting it', async () => {
+    const held = [stampedRecord('tail', 500)];
+    const target = stampedCompletedRecord('a', 1, 'old server reply');
+    const getSessionMessages = vi.fn(async () => page([target]));
+    const getSessionMessage = vi.fn(async () => ({
+      id: 'a', type: 'assistant', time: { created: 1, completed: 2 },
+      content: [{ type: 'text', text: 'old server reply' }],
+    }));
+    const { view, value } = await mountTranscript({ s: held }, getSessionMessages, getSessionMessage);
+    value.applyEvent({
+      type: 'session.step.started', created: 1,
+      data: { sessionID: 's', assistantMessageID: 'a', started: 1, model: { providerID: 'p', id: 'm' } },
+    } as never);
+    expect(value.liveMessageIds('s')).toEqual(['a']);
+
+    await value.refreshMessages('s', true, { messageIds: ['a'] });
+
+    expect(value.liveMessageIds('s')).toEqual([]);
+    expect(ids(view.messages())).toEqual(['tail']);
+    expect(getSessionMessages).not.toHaveBeenCalled();
+  });
+
+  it('uses one bounded recovery page before targeting a long live set', async () => {
+    const records = Array.from({ length: 25 }, (_, index) => stampedCompletedRecord(`a${index}`, index + 2));
+    const getSessionMessages = vi.fn(async () => page(records));
+    const getSessionMessage = vi.fn(async () => undefined);
+    const { value, client } = await mountTranscript({ s: [stampedRecord('a0', 1)] }, getSessionMessages, getSessionMessage);
+    for (let index = 0; index < 25; index += 1) {
+      value.applyEvent({
+        type: 'session.step.started', created: index + 2,
+        data: { sessionID: 's', assistantMessageID: `a${index}`, started: index + 2, model: { providerID: 'p', id: 'm' } },
+      } as never);
+    }
+    expect(value.liveMessageIds('s')).toHaveLength(25);
+
+    await value.refreshMessages('s', true, { messageIds: value.liveMessageIds('s') });
+
+    expect(getSessionMessages).toHaveBeenCalledExactlyOnceWith(client, 's', { limit: 200 });
+    expect(getSessionMessage).not.toHaveBeenCalled();
+    expect(value.liveMessageIds('s')).toEqual([]);
+  });
+
+  it('falls back to one bounded page when single-message reads are unsupported', async () => {
+    const getSessionMessages = vi.fn(async () => page([stampedCompletedRecord('a', 1)]));
+    const getSessionMessage = vi.fn(async () => { throw { status: 405 }; });
+    const { value, client } = await mountTranscript({}, getSessionMessages, getSessionMessage);
+    value.appendUserMessage('s', { id: 'u', createdAt: 0, text: 'prompt', attachments: [] });
+    value.applyEvent({
+      type: 'session.step.started', created: 1,
+      data: { sessionID: 's', assistantMessageID: 'a', started: 1, model: { providerID: 'p', id: 'm' } },
+    } as never);
+
+    await value.refreshMessages('s', true, { messageIds: ['a'] });
+
+    expect(getSessionMessage).toHaveBeenCalledOnce();
+    expect(getSessionMessages).toHaveBeenCalledExactlyOnceWith(client, 's', { limit: 200 });
+    expect(value.liveMessageIds('s')).toEqual([]);
+  });
+
+  it('settles other live messages when one targeted read fails', async () => {
+    const getSessionMessages = vi.fn(async () => page([]));
+    const getSessionMessage = vi.fn(async (_client: unknown, _session: string, id: string) => {
+      if (id === 'a') throw new Error('offline');
+      return {
+        id, type: 'assistant', time: { created: 2, completed: 3 },
+        content: [{ type: 'text', text: 'server' }],
+      };
+    });
+    const { value } = await mountTranscript({ s: [stampedRecord('tail', 10)] }, getSessionMessages, getSessionMessage);
+    for (const id of ['a', 'b']) {
+      value.applyEvent({
+        type: 'session.step.started', created: 2,
+        data: { sessionID: 's', assistantMessageID: id, started: 2, model: { providerID: 'p', id: 'm' } },
+      } as never);
+    }
+
+    await value.refreshMessages('s', true, { messageIds: ['a', 'b'] });
+
+    expect(value.liveMessageIds('s')).toEqual(['a']);
+  });
+
+  it('rotates the bounded target set so a late live message is not starved', async () => {
+    const ids = Array.from({ length: 21 }, (_, index) => `a${index}`);
+    const getSessionMessages = vi.fn(async () => page([]));
+    const getSessionMessage = vi.fn(async (_client: unknown, _session: string, id: string) => {
+      if (id !== 'a20') throw new Error('offline');
+      return {
+        id, type: 'assistant', time: { created: 21, completed: 22 },
+        content: [{ type: 'text', text: 'late' }],
+      };
+    });
+    const { value } = await mountTranscript({ s: [stampedRecord('tail', 1000)] }, getSessionMessages, getSessionMessage);
+    for (const [index, id] of ids.entries()) {
+      value.applyEvent({
+        type: 'session.step.started', created: index + 1,
+        data: { sessionID: 's', assistantMessageID: id, started: index + 1, model: { providerID: 'p', id: 'm' } },
+      } as never);
+    }
+
+    await value.refreshMessages('s', true, { messageIds: ids });
+    await value.refreshMessages('s', true, { messageIds: value.liveMessageIds('s') });
+
+    expect(getSessionMessage).toHaveBeenCalledWith(expect.anything(), 's', 'a20');
+    expect(value.liveMessageIds('s')).not.toContain('a20');
   });
 
   it('keeps an unchanged large user record by identity on merge', () => {

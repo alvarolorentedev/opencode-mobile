@@ -1,9 +1,12 @@
 import type { SessionMessageRecord } from '@/shared/presentation/format';
 import type { OpencodeEvent } from '@/shared/protocol/opencode/events';
 import type { MessageError } from '@/shared/protocol/opencode/message-types';
-import type { Part, ToolPart } from '@/shared/protocol/opencode/types';
+import type { Part } from '@/shared/protocol/opencode/types';
 import { extractErrorMessage, numberField, stringField } from '@/shared/protocol/opencode/v2/fields';
-import { toFileDetail } from '@/shared/protocol/opencode/v2/mappers';
+
+import { liveTranscriptRecord } from './live-transcript-record';
+
+export { liveTranscriptRecord };
 
 // V2 stream events own the open transcript. The reducer keeps the parts the
 // server streams (text, reasoning, tools, steps) so a turn paints without
@@ -35,6 +38,20 @@ export type LiveTranscriptMessage = {
   finish?: string;
   error?: MessageError;
   retry?: { attempt: number; message: string };
+  // Every applied event increments this, including ephemeral deltas. A server
+  // read may only settle the message when this is unchanged across the read.
+  revision: number;
+  lastDurableSeq: number;
+  seenEventIds: string[];
+  endedText: Set<number>;
+  endedReasoning: Set<number>;
+  newAttempt: boolean;
+};
+
+export type SettledLiveMessage = {
+  created: number;
+  lastDurableSeq: number;
+  seenEventIds: string[];
 };
 
 export type LiveEventResult =
@@ -45,7 +62,7 @@ export type LiveEventResult =
 export type LiveTranscriptBuffer = {
   partition?: string;
   messages: Map<string, Map<string, LiveTranscriptMessage>>;
-  reconcileOnPage: Map<string, Set<string>>;
+  settled: Map<string, Map<string, SettledLiveMessage>>;
   localUsers: Map<string, SessionMessageRecord[]>;
   localSends: Map<string, number>;
 };
@@ -53,7 +70,7 @@ export type LiveTranscriptBuffer = {
 export function getLiveTranscriptBuffer(scopes: Map<string, LiveTranscriptBuffer>, scopeKey: string): LiveTranscriptBuffer {
   const existing = scopes.get(scopeKey);
   if (existing) return existing;
-  const buffer: LiveTranscriptBuffer = { messages: new Map(), reconcileOnPage: new Map(), localUsers: new Map(), localSends: new Map() };
+  const buffer: LiveTranscriptBuffer = { messages: new Map(), settled: new Map(), localUsers: new Map(), localSends: new Map() };
   scopes.set(scopeKey, buffer);
   return buffer;
 }
@@ -64,7 +81,11 @@ function eventData(event: OpencodeEvent): Record<string, unknown> | undefined {
 }
 
 function ensure(previous: LiveTranscriptMessage | undefined, sessionID: string, messageID: string, created: number): LiveTranscriptMessage {
-  return previous ?? { sessionID, messageID, created, text: [], reasoning: [], tools: [], order: [], cost: 0, snapshotFiles: [] };
+  return previous ?? {
+    sessionID, messageID, created, text: [], reasoning: [], tools: [], order: [], cost: 0, snapshotFiles: [],
+    revision: 0, lastDurableSeq: 0, seenEventIds: [], endedText: new Set(), endedReasoning: new Set(),
+    newAttempt: false,
+  };
 }
 
 function addOrder(message: LiveTranscriptMessage, kind: 'text' | 'reasoning' | 'tool', key: string) {
@@ -92,26 +113,91 @@ function addFiles(current: string[], value: unknown) {
   return next;
 }
 
+function exactTokens(value: unknown): LiveTranscriptMessage['tokens'] {
+  const tokens = value as Record<string, unknown> | undefined;
+  if (!tokens) return undefined;
+  const cache = (tokens.cache ?? {}) as Record<string, unknown>;
+  return {
+    input: numberField(tokens.input),
+    output: numberField(tokens.output),
+    reasoning: numberField(tokens.reasoning),
+    cache: { read: numberField(cache.read), write: numberField(cache.write) },
+  };
+}
+
 function errorDetail(value: unknown, type: unknown): MessageError {
   return { name: stringField(type, 'SessionError'), data: { message: extractErrorMessage(value) } };
 }
 
-function updateText(message: LiveTranscriptMessage, ordinal: number, update: (text: string) => string) {
+function startText(message: LiveTranscriptMessage, ordinal: number) {
   const entry = message.text.find((item) => item.ordinal === ordinal);
-  if (entry) entry.text = update(entry.text);
-  else {
-    message.text.push({ ordinal, text: update('') });
-    addOrder(message, 'text', String(ordinal));
+  if (entry) {
+    // Only a step that established a new attempt may reuse a finalized ordinal.
+    if (!message.endedText.has(ordinal)) return true;
+    if (!message.newAttempt) return false;
+    message.endedText.delete(ordinal);
+    entry.text = '';
+    return true;
   }
+  message.text.push({ ordinal, text: '' });
+  addOrder(message, 'text', String(ordinal));
+  return true;
 }
 
-function updateReasoning(message: LiveTranscriptMessage, ordinal: number, update: (text: string) => string) {
-  const entry = message.reasoning.find((item) => item.ordinal === ordinal);
-  if (entry) entry.text = update(entry.text);
+function appendText(message: LiveTranscriptMessage, ordinal: number, delta: string) {
+  if (message.endedText.has(ordinal)) return false;
+  const entry = message.text.find((item) => item.ordinal === ordinal);
+  if (entry) entry.text += delta;
   else {
-    message.reasoning.push({ ordinal, text: update('') });
+    message.text.push({ ordinal, text: delta });
+    addOrder(message, 'text', String(ordinal));
+  }
+  return true;
+}
+
+function endText(message: LiveTranscriptMessage, ordinal: number, text: string) {
+  const entry = message.text.find((item) => item.ordinal === ordinal);
+  if (entry) entry.text = text;
+  else {
+    message.text.push({ ordinal, text });
+    addOrder(message, 'text', String(ordinal));
+  }
+  message.endedText.add(ordinal);
+}
+
+function startReasoning(message: LiveTranscriptMessage, ordinal: number) {
+  const entry = message.reasoning.find((item) => item.ordinal === ordinal);
+  if (entry) {
+    if (!message.endedReasoning.has(ordinal)) return true;
+    if (!message.newAttempt) return false;
+    message.endedReasoning.delete(ordinal);
+    entry.text = '';
+    return true;
+  }
+  message.reasoning.push({ ordinal, text: '' });
+  addOrder(message, 'reasoning', String(ordinal));
+  return true;
+}
+
+function appendReasoning(message: LiveTranscriptMessage, ordinal: number, delta: string) {
+  if (message.endedReasoning.has(ordinal)) return false;
+  const entry = message.reasoning.find((item) => item.ordinal === ordinal);
+  if (entry) entry.text += delta;
+  else {
+    message.reasoning.push({ ordinal, text: delta });
     addOrder(message, 'reasoning', String(ordinal));
   }
+  return true;
+}
+
+function endReasoning(message: LiveTranscriptMessage, ordinal: number, text: string) {
+  const entry = message.reasoning.find((item) => item.ordinal === ordinal);
+  if (entry) entry.text = text;
+  else {
+    message.reasoning.push({ ordinal, text });
+    addOrder(message, 'reasoning', String(ordinal));
+  }
+  message.endedReasoning.add(ordinal);
 }
 
 function tool(message: LiveTranscriptMessage, id: string): LiveTool {
@@ -156,14 +242,21 @@ export function reduceLiveEvent(previous: LiveTranscriptMessage | undefined, eve
         ...(stringField(model?.variant) ? { variant: stringField(model?.variant) } : {}),
       };
       message.created = numberField(data.started, created);
+      message.retry = undefined;
+      message.error = undefined;
+      message.finish = undefined;
+      message.newAttempt = true;
+      for (const entry of message.text) message.endedText.add(entry.ordinal);
+      for (const entry of message.reasoning) message.endedReasoning.add(entry.ordinal);
       return { kind: 'update', message };
     }
     case 'session.step.ended':
     case 'session.step.failed': {
-      message.cost += numberField(data.cost);
-      message.tokens = addTokens(message.tokens, data.tokens);
-      const finish = stringField(data.finish);
-      if (finish) message.finish = finish;
+      // Terminal events assign rather than accumulate. A duplicate terminal
+      // event must not double usage, and upstream replaces step usage.
+      if (typeof data.cost === 'number') message.cost = data.cost;
+      message.tokens = exactTokens(data.tokens) ?? message.tokens;
+      message.finish = type === 'session.step.failed' ? stringField(data.finish, 'error') : stringField(data.finish, message.finish ?? 'stop');
       message.snapshotFiles = addFiles(message.snapshotFiles, data.files);
       if (type === 'session.step.failed') {
         const error = data.error as Record<string, unknown> | undefined;
@@ -172,22 +265,22 @@ export function reduceLiveEvent(previous: LiveTranscriptMessage | undefined, eve
       return { kind: 'update', message, ledger: true };
     }
     case 'session.text.started':
-      updateText(message, ordinal, (text) => text);
+      if (!startText(message, ordinal)) return { kind: 'consumed' };
       return { kind: 'update', message };
     case 'session.text.delta':
-      updateText(message, ordinal, (text) => text + stringField(data.delta));
+      if (!appendText(message, ordinal, stringField(data.delta))) return { kind: 'consumed' };
       return { kind: 'update', message };
     case 'session.text.ended':
-      updateText(message, ordinal, () => stringField(data.text));
+      endText(message, ordinal, stringField(data.text));
       return { kind: 'update', message };
     case 'session.reasoning.started':
-      updateReasoning(message, ordinal, (text) => text);
+      if (!startReasoning(message, ordinal)) return { kind: 'consumed' };
       return { kind: 'update', message };
     case 'session.reasoning.delta':
-      updateReasoning(message, ordinal, (text) => text + stringField(data.delta));
+      if (!appendReasoning(message, ordinal, stringField(data.delta))) return { kind: 'consumed' };
       return { kind: 'update', message };
     case 'session.reasoning.ended':
-      updateReasoning(message, ordinal, () => stringField(data.text));
+      endReasoning(message, ordinal, stringField(data.text));
       return { kind: 'update', message };
     case 'session.tool.input.started': {
       const entry = tool(message, stringField(data.id));
@@ -220,6 +313,7 @@ export function reduceLiveEvent(previous: LiveTranscriptMessage | undefined, eve
     }
     case 'session.tool.success': {
       const entry = tool(message, stringField(data.id));
+      if (entry.status !== 'running') return { kind: 'consumed' };
       entry.status = 'completed';
       entry.content = Array.isArray(data.content) ? data.content : [];
       const metadata = data.metadata;
@@ -228,6 +322,7 @@ export function reduceLiveEvent(previous: LiveTranscriptMessage | undefined, eve
     }
     case 'session.tool.failed': {
       const entry = tool(message, stringField(data.id));
+      if (entry.status !== 'running') return { kind: 'consumed' };
       entry.status = 'error';
       entry.error = extractErrorMessage(data.error);
       if (Array.isArray(data.content)) entry.content = data.content;
@@ -243,117 +338,6 @@ export function reduceLiveEvent(previous: LiveTranscriptMessage | undefined, eve
     default:
       return { kind: 'unsupported' };
   }
-}
-
-function contentText(content: unknown[] | undefined) {
-  return (content ?? []).map((item) => {
-    if (!item || typeof item !== 'object') return '';
-    const record = item as Record<string, unknown>;
-    if (record.type === 'text') return stringField(record.text);
-    if (record.type === 'file') return `[file] ${stringField(record.uri)}`;
-    return '';
-  }).filter(Boolean).join('\n');
-}
-
-function toolPart(message: LiveTranscriptMessage, entry: LiveTool): ToolPart {
-  const base = {
-    id: `${message.messageID}-tool-${entry.id}`,
-    sessionID: message.sessionID,
-    messageID: message.messageID,
-    type: 'tool' as const,
-    callID: entry.id,
-    tool: entry.name,
-    metadata: entry.metadata,
-  };
-  if (entry.status === 'completed') {
-    return {
-      ...base,
-      state: {
-        status: 'completed',
-        input: entry.input,
-        output: contentText(entry.content),
-        title: entry.name,
-        metadata: entry.metadata,
-        attachments: (entry.content ?? []).filter((item) => item && typeof item === 'object' && (item as Record<string, unknown>).type === 'file')
-          .map((file, index) => ({ ...toFileDetail(file), id: `${message.messageID}-tool-file-${index}`, sessionID: message.sessionID, messageID: message.messageID })),
-      },
-    };
-  }
-  if (entry.status === 'error') {
-    return {
-      ...base,
-      state: { status: 'error', input: entry.input, error: entry.error || 'Tool failed', metadata: entry.metadata },
-    };
-  }
-  return {
-    ...base,
-    state: { status: 'running', input: entry.input, title: entry.name, metadata: entry.metadata },
-  };
-}
-
-export function liveTranscriptRecord(message: LiveTranscriptMessage): SessionMessageRecord {
-  const parts: Part[] = message.order.map((item): Part => {
-    if (item.kind === 'text') {
-      const ordinal = Number(item.key);
-      return {
-        id: `${message.messageID}-text-${item.key}`,
-        sessionID: message.sessionID,
-        messageID: message.messageID,
-        type: 'text',
-        text: message.text.find((entry) => entry.ordinal === ordinal)?.text ?? '',
-      };
-    }
-    if (item.kind === 'reasoning') {
-      const ordinal = Number(item.key);
-      return {
-        id: `${message.messageID}-reasoning-${item.key}`,
-        sessionID: message.sessionID,
-        messageID: message.messageID,
-        type: 'reasoning',
-        text: message.reasoning.find((entry) => entry.ordinal === ordinal)?.text ?? '',
-      };
-    }
-    return toolPart(message, message.tools.find((entry) => entry.id === item.key)!);
-  });
-  if (message.snapshotFiles.length) {
-    parts.push({ id: `${message.messageID}-patch`, sessionID: message.sessionID, messageID: message.messageID, type: 'patch', files: message.snapshotFiles });
-  }
-  if (message.retry) {
-    parts.push({
-      id: `${message.messageID}-retry`,
-      sessionID: message.sessionID,
-      messageID: message.messageID,
-      type: 'retry',
-      attempt: message.retry.attempt,
-      error: { name: 'SessionError', data: { message: message.retry.message } },
-    });
-  }
-  if (message.tokens || message.cost > 0) {
-    const tokens = message.tokens ?? { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } };
-    parts.push({
-      id: `${message.messageID}-step-finish`,
-      sessionID: message.sessionID,
-      messageID: message.messageID,
-      type: 'step-finish',
-      reason: message.finish ?? 'stop',
-      ...(message.snapshotFiles.length ? { snapshot: message.snapshotFiles[message.snapshotFiles.length - 1] } : {}),
-      cost: message.cost,
-      tokens,
-    });
-  }
-  return {
-    info: {
-      id: message.messageID,
-      sessionID: message.sessionID,
-      role: 'assistant',
-      time: { created: message.created },
-      providerID: message.model?.providerID ?? '',
-      modelID: message.model?.id ?? '',
-      ...(message.model?.variant ? { variant: message.model.variant } : {}),
-      ...(message.error ? { error: message.error } : {}),
-    },
-    parts,
-  };
 }
 
 // Re-applies live parts after a page read. A page that was already in flight
@@ -393,25 +377,33 @@ export function seedLiveMessage(record: SessionMessageRecord): LiveTranscriptMes
     order: [],
     cost: 0,
     snapshotFiles: [],
+    revision: 0,
+    lastDurableSeq: 0,
+    seenEventIds: [],
+    endedText: new Set(),
+    endedReasoning: new Set(),
+    newAttempt: false,
     ...(record.info.role === 'assistant' && record.info.providerID
       ? { model: { providerID: record.info.providerID, id: record.info.modelID, ...(record.info.variant ? { variant: record.info.variant } : {}) } }
       : {}),
     ...(record.info.role === 'assistant' && record.info.error ? { error: record.info.error } : {}),
   };
-  let ordinal = 0;
+  let textOrdinal = 0;
+  let reasoningOrdinal = 0;
   for (const part of record.parts) {
     if (part.type === 'text') {
-      message.text.push({ ordinal: ordinal++, text: part.text });
-      addOrder(message, 'text', String(ordinal - 1));
+      message.text.push({ ordinal: textOrdinal, text: part.text });
+      addOrder(message, 'text', String(textOrdinal));
+      textOrdinal += 1;
       continue;
     }
     if (part.type === 'reasoning') {
-      message.reasoning.push({ ordinal: ordinal++, text: part.text });
-      addOrder(message, 'reasoning', String(ordinal - 1));
+      message.reasoning.push({ ordinal: reasoningOrdinal, text: part.text });
+      addOrder(message, 'reasoning', String(reasoningOrdinal));
+      reasoningOrdinal += 1;
       continue;
     }
     if (part.type === 'tool') {
-      ordinal += 1;
       const content: unknown[] = [];
       if (part.state.status === 'completed') {
         if (part.state.output) content.push({ type: 'text', text: part.state.output });
@@ -445,6 +437,12 @@ export function seedLiveMessage(record: SessionMessageRecord): LiveTranscriptMes
       message.tokens = addTokens(message.tokens, part.tokens);
       message.finish = part.reason;
     }
+  }
+  // A completed canonical message has no open text/reasoning parts. Mark them
+  // ended so a delayed delta cannot append after reconciliation.
+  if (record.info.time.completed !== undefined) {
+    for (const part of message.text) message.endedText.add(part.ordinal);
+    for (const part of message.reasoning) message.endedReasoning.add(part.ordinal);
   }
   return message;
 }

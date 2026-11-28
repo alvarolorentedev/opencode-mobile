@@ -186,7 +186,7 @@ describe('local-first session selection', () => {
     context.select({ currentSessionId: 'target' });
 
     await expect(context.ensureActiveSession()).resolves.toBe('target');
-    expect(refreshMessages).toHaveBeenCalledWith('target', true);
+    expect(refreshMessages).toHaveBeenCalledWith('target', true, { reconcileLive: true });
   });
 
   it('revalidates one chat boundary and suppresses the immediate focus duplicate', async () => {
@@ -206,7 +206,7 @@ describe('local-first session selection', () => {
     expect(refreshSessionSummary).toHaveBeenCalledOnce();
     expect(refreshSessionStatuses).toHaveBeenCalledOnce();
     expect(refreshMessages).toHaveBeenCalledOnce();
-    expect(refreshMessages).toHaveBeenCalledWith('target', true);
+    expect(refreshMessages).toHaveBeenCalledWith('target', true, { reconcileLive: true });
     expect(refreshSessionDiff).toHaveBeenCalledOnce();
     expect(refreshSessionTodos).toHaveBeenCalledOnce();
     expect(refreshPendingInteractions).toHaveBeenCalledOnce();
@@ -270,7 +270,7 @@ describe('local-first session selection', () => {
 
     await expect(context.openSession('target')).resolves.toBeUndefined();
     expect(context.read()).toMatchObject({ currentSessionId: 'target', explicitSessionId: 'target', isBootstrappingChat: false });
-    expect(refreshMessages).toHaveBeenCalledWith('target', false);
+    expect(refreshMessages).toHaveBeenCalledWith('target', false, { reconcileLive: true });
     fetched.resolve();
     await expect(ensuring).resolves.toBeUndefined();
     hydration.resolve();

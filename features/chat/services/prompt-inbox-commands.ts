@@ -309,7 +309,7 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
       if (!client.promptInbox) return readMessages(sessionId, silent, options);
       // A targeted assistant reconcile does not change the pending stack. Skipping
       // the inbox read also avoids re-downloading a queued prompt's attachments.
-      if (options?.messageId && !options.delivered) return readMessages(sessionId, silent, options);
+      if ((options?.messageId || options?.messageIds?.length) && !options.delivered) return readMessages(sessionId, silent, options);
       const revision = bumpRevision(sessionId);
       // Read the inbox first: a delivery committed between reads will already be
       // in the following transcript snapshot. Failed inbox reads retain the stack.

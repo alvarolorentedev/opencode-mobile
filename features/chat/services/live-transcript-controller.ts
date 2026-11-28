@@ -3,7 +3,7 @@ import type { AppCore } from '@/runtime/core';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { OpencodeEvent } from '@/shared/protocol/opencode/events';
-import { stringField } from '@/shared/protocol/opencode/v2/fields';
+import { numberField, stringField } from '@/shared/protocol/opencode/v2/fields';
 import { isV2Client } from '@/shared/protocol/opencode/contracts/contract';
 import {
   getLiveTranscriptBuffer,
@@ -11,7 +11,9 @@ import {
   reduceLiveEvent,
   seedLiveMessage,
   userMessageRecord,
+  type LiveTranscriptBuffer,
   type LiveTranscriptMessage,
+  type SettledLiveMessage,
 } from '@/features/chat/model/live-transcript';
 import { overlayTranscriptSession } from '../model/live-transcript-view';
 
@@ -19,6 +21,8 @@ import { overlayTranscriptSession } from '../model/live-transcript-view';
 // per streamed chunk.
 const PAINT_INTERVAL_MS = 50;
 const LOCAL_SEND_WINDOW_MS = 15_000;
+const SEEN_EVENT_LIMIT = 64;
+const SETTLED_MESSAGE_LIMIT = 16;
 const EMPTY_RECORDS: SessionMessageRecord[] = [];
 
 export type LiveTranscriptInput = {
@@ -29,6 +33,23 @@ export type LiveTranscriptInput = {
   readCanonicalSession: (sessionId: string) => SessionMessageRecord[];
   recordUsageAndTodos: (sessionId: string, records: SessionMessageRecord[]) => void;
 };
+
+function remember(ids: string[], id: string | undefined) {
+  if (!id || ids.includes(id)) return ids;
+  const next = [...ids, id];
+  return next.length > SEEN_EVENT_LIMIT ? next.slice(next.length - SEEN_EVENT_LIMIT) : next;
+}
+
+function settleInto(buffer: LiveTranscriptBuffer, sessionId: string, messageId: string, live: LiveTranscriptMessage) {
+  const settled = buffer.settled.get(sessionId) ?? new Map<string, SettledLiveMessage>();
+  settled.set(messageId, { created: live.created, lastDurableSeq: live.lastDurableSeq, seenEventIds: live.seenEventIds });
+  while (settled.size > SETTLED_MESSAGE_LIMIT) {
+    const oldest = settled.keys().next().value;
+    if (oldest === undefined) break;
+    settled.delete(oldest);
+  }
+  buffer.settled.set(sessionId, settled);
+}
 
 export function createLiveTranscript({ store, clock, scopeKey, partition, client, isCurrentClient, readCanonicalSession, recordUsageAndTodos }:
   LiveTranscriptInput & Pick<AppCore, 'store' | 'clock'>) {
@@ -65,6 +86,12 @@ export function createLiveTranscript({ store, clock, scopeKey, partition, client
     timers[sessionId] = setTimeout(() => flush(sessionId), PAINT_INTERVAL_MS);
   };
 
+  const clearTimer = (sessionId: string) => {
+    const timer = timers[sessionId];
+    if (timer) clearTimeout(timer);
+    delete timers[sessionId];
+  };
+
   const applyEvent = (event: OpencodeEvent) => {
     if (!isV2Client(client) || !isCurrentClient(client)) return false;
     if (event.type === 'compatibility' || !('data' in event)) return false;
@@ -76,15 +103,52 @@ export function createLiveTranscript({ store, clock, scopeKey, partition, client
     if (event.type === 'session.usage.updated') return true;
     const messageId = stringField(data.assistantMessageID);
     if (!messageId) return false;
+    const eventId = typeof event.id === 'string' ? event.id : undefined;
+    const durableSeq = typeof event.durable?.seq === 'number' ? event.durable.seq : undefined;
+    const settled = buffer?.settled.get(sessionId)?.get(messageId);
+    const live = session?.get(messageId);
     const records = readCanonicalSession(sessionId);
-    if (!session?.has(messageId) && !records?.length && !buffer?.localUsers.get(sessionId)?.length) return false;
+    if (!live && !settled && !records?.length && !buffer?.localUsers.get(sessionId)?.length) return false;
+
+    if (!live && settled) {
+      if ((eventId && settled.seenEventIds.includes(eventId))
+        || (durableSeq !== undefined && durableSeq <= settled.lastDurableSeq)) return true;
+      if (event.type !== 'session.step.started' && event.type !== 'session.retry.scheduled') return true;
+      if (event.type === 'session.step.started' && durableSeq === undefined
+        && numberField(data.started) <= settled.created) return true;
+      buffer?.settled.get(sessionId)?.delete(messageId);
+    } else if (live) {
+      // Durable session events are published under the bus aggregate lock in
+      // sequence order. Ephemeral deltas have no sequence and are deduped by ID.
+      if ((eventId && live.seenEventIds.includes(eventId))
+        || (durableSeq !== undefined && durableSeq <= live.lastDurableSeq)) return true;
+      if (event.type === 'session.step.started' && durableSeq === undefined
+        && numberField(data.started) <= live.created) return true;
+    }
+
     const held = records?.find((record) => record.info.id === messageId);
-    const previous = session?.get(messageId) ?? (held ? seedLiveMessage(held) : undefined);
+    const heldCompleted = held?.info.role === 'assistant' && held.info.time.completed !== undefined;
+    // Tombstones are bounded. A completed canonical record remains a fallback
+    // guard: only a start/retry may reopen it, and a start from the same or an
+    // older attempt is stale.
+    if (!live && !settled && heldCompleted
+      && event.type !== 'session.step.started' && event.type !== 'session.retry.scheduled') return true;
+    if (event.type === 'session.step.started' && !live && !settled && held
+      && numberField(data.started) <= held.info.time.created) return true;
+    let previous = live;
+    if (!previous && held) previous = seedLiveMessage(held);
     const result = reduceLiveEvent(previous, event);
     if (result.kind === 'consumed') return true;
     if (result.kind !== 'update') return false;
+    const message = result.message;
+    message.seenEventIds = remember(message.seenEventIds, eventId);
+    message.lastDurableSeq = Math.max(message.lastDurableSeq, durableSeq ?? 0, settled?.lastDurableSeq ?? 0);
+    message.revision += 1;
+    if (settled) {
+      for (const id of settled.seenEventIds) message.seenEventIds = remember(message.seenEventIds, id);
+    }
     const target = session ?? new Map<string, LiveTranscriptMessage>();
-    target.set(messageId, result.message);
+    target.set(messageId, message);
     const owner = buffer?.partition === partition && buffer ? buffer : ensureBuffer();
     owner.messages.set(sessionId, target);
     if (result.ledger) ledger.add(sessionId);
@@ -92,68 +156,62 @@ export function createLiveTranscript({ store, clock, scopeKey, partition, client
     return true;
   };
 
-  const activeMessageId = (sessionId: string) => {
-    let latest: LiveTranscriptMessage | undefined;
-    for (const message of readBuffer()?.messages.get(sessionId)?.values() ?? []) {
-      if (!latest || message.created >= latest.created) latest = message;
-    }
-    return latest?.messageID;
+  const liveMessageIds = (sessionId: string) => {
+    const session = readBuffer()?.messages.get(sessionId);
+    if (!session) return [];
+    return [...session.values()].sort((left, right) => left.created - right.created).map((message) => message.messageID);
   };
 
-  const clearMessage = (sessionId: string, messageId: string) => {
+  const snapshot = (sessionId: string, messageId: string) => {
+    const message = readBuffer()?.messages.get(sessionId)?.get(messageId);
+    return message ? { created: message.created, revision: message.revision } : undefined;
+  };
+
+  const snapshotSession = (sessionId: string) => {
+    const snapshots = new Map<string, { created: number; revision: number }>();
+    for (const message of readBuffer()?.messages.get(sessionId)?.values() ?? []) {
+      snapshots.set(message.messageID, { created: message.created, revision: message.revision });
+    }
+    return snapshots;
+  };
+
+  const settle = (sessionId: string, messageId: string) => {
     const buffer = readBuffer();
     const messages = buffer?.messages;
-    const pending = buffer?.reconcileOnPage.get(sessionId);
-    pending?.delete(messageId);
-    if (pending?.size === 0) buffer?.reconcileOnPage.delete(sessionId);
     const session = messages?.get(sessionId);
-    if (!session?.delete(messageId)) return;
+    const live = session?.get(messageId);
+    if (!buffer || !session || !live) return;
+    if (ledger.has(sessionId)) flush(sessionId);
+    settleInto(buffer, sessionId, messageId, live);
+    session.delete(messageId);
     if (session.size === 0) {
       messages?.delete(sessionId);
-      const timer = timers[sessionId];
-      if (timer) clearTimeout(timer);
-      delete timers[sessionId];
+      clearTimer(sessionId);
       ledger.delete(sessionId);
     }
     paint();
   };
 
-  const deferReconcileToPage = (sessionId: string, messageId: string) => {
-    const buffer = readBuffer();
-    if (!buffer?.messages.get(sessionId)?.has(messageId)) return;
-    const pending = buffer.reconcileOnPage.get(sessionId) ?? new Set();
-    pending.add(messageId);
-    buffer.reconcileOnPage.set(sessionId, pending);
-  };
-
   const clearSession = (sessionId: string) => {
     const buffer = readBuffer();
     const messagesRemoved = buffer?.messages.delete(sessionId);
+    const settledRemoved = buffer?.settled.delete(sessionId);
     const localRemoved = buffer?.localUsers.delete(sessionId);
-    buffer?.reconcileOnPage.delete(sessionId);
     ledger.delete(sessionId);
-    const timer = timers[sessionId];
-    if (timer) {
-      clearTimeout(timer);
-      delete timers[sessionId];
-    }
-    if (messagesRemoved || localRemoved) paint();
+    clearTimer(sessionId);
+    if (messagesRemoved || settledRemoved || localRemoved) paint();
   };
 
   const overlay = (sessionId: string, records: SessionMessageRecord[]) => {
     return overlayTranscriptSession(readBuffer(), sessionId, records);
   };
 
-  const adopt = (sessionId: string, page: SessionMessageRecord[] = EMPTY_RECORDS) => {
+  // Local user messages are superseded by their persisted copy independently of
+  // assistant live messages, which settle only through a confirmed server read.
+  const adopt = (sessionId: string, _page: SessionMessageRecord[] = EMPTY_RECORDS) => {
     const buffer = readBuffer();
     const users = buffer?.localUsers;
     const localUsers = users?.get(sessionId);
-    const pending = buffer?.reconcileOnPage.get(sessionId);
-    if (pending?.size) {
-      for (const { info } of page) {
-        if (info.role === 'assistant' && info.time.completed !== undefined && pending.has(info.id)) clearMessage(sessionId, info.id);
-      }
-    }
     if (!localUsers?.length) return;
     const records = readCanonicalSession(sessionId) ?? EMPTY_RECORDS;
     const known = new Set(records.map((record) => record.info.id));
@@ -201,14 +259,18 @@ export function createLiveTranscript({ store, clock, scopeKey, partition, client
   const prune = (keepIds: Set<string>) => {
     const buffer = readBuffer();
     if (!buffer) return;
-    for (const sessionId of new Set([...buffer.messages.keys(), ...buffer.localUsers.keys()])) {
+    for (const sessionId of new Set([
+      ...buffer.messages.keys(),
+      ...buffer.settled.keys(),
+      ...buffer.localUsers.keys(),
+    ])) {
       if (!keepIds.has(sessionId)) clearSession(sessionId);
     }
   };
 
   function dispose() { reset(); }
   return {
-    applyEvent, activeMessageId, clearMessage, clearSession, deferReconcileToPage, overlay, adopt, appendUserMessage,
-    hasLocalUsers, isLocalSendRecent, reset, prune, dispose,
+    applyEvent, liveMessageIds, snapshot, snapshotSession, settle, clearSession,
+    overlay, adopt, appendUserMessage, hasLocalUsers, isLocalSendRecent, reset, prune, dispose,
   };
 }

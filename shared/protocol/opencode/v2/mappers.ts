@@ -183,8 +183,9 @@ function subagentNoticePart(message: V2Message, sessionID: string, text: string,
 
 export function toMessageRecord(message: V2Message, sessionID: string): SessionMessageRecord | undefined {
   const type = stringField(message.type);
-  const created = numberField((message.time as Record<string, unknown> | undefined)?.created);
-  const baseInfo = { id: message.id, sessionID, time: { created } };
+  const time = message.time as Record<string, unknown> | undefined;
+  const created = numberField(time?.created);
+  const baseInfo = { id: message.id, sessionID, time: { created, ...(typeof time?.completed === 'number' ? { completed: time.completed } : {}) } };
 
   if (type === 'user') {
     const parts: Part[] = [];

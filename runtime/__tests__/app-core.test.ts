@@ -388,7 +388,7 @@ describe('app core', () => {
     await expect(creation.forkSession('created', 'later')).resolves.toMatchObject({ id: 'forked' });
     expect(protocol.forkSession).toHaveBeenCalledExactlyOnceWith(client, 'created', 'later');
     expect(core.store.getState().selection[scopeKey].currentSessionId).toBe('forked');
-    expect(sources.refreshMessages).toHaveBeenCalledExactlyOnceWith('forked', false);
+    expect(sources.refreshMessages).toHaveBeenCalledExactlyOnceWith('forked', false, { reconcileLive: true });
     await expect(commands.session.creation(target, scopeKey, 2).createSession()).rejects.toThrow('no longer available');
     expect(protocol.createSession).toHaveBeenCalledTimes(1);
     commands.workspace.dispose();
