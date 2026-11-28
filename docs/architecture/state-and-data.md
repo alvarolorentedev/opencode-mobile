@@ -289,6 +289,7 @@ Diff scope state:
 Important behavior:
 
 - data is fetched lazily when a session is opened or refreshed
+- selecting a chat, or returning to a chat that stayed selected, reads that session's summary, status, inbox, newest transcript page, diff, todos and pending interactions; the explicit open and the focus effect that follows it are deduplicated
 - the transcript window is paginated (one newest window of up to 200 on open, older 200-record batches per scroll-up); see Message And Transcript Transformation
 - message/diff/todo caches are updated by explicit refreshes, SSE events, and polling fallback
 - an incoming `session.diff` event only overwrites the turn diff when the surface is not pinned to an earlier turn

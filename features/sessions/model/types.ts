@@ -43,6 +43,7 @@ export type CurrentSessionContextValue = {
   ensureActiveSession: () => Promise<string | undefined>;
   openDeepLinkSession: (target: SessionDeepLinkTarget, signal?: AbortSignal) => Promise<{ ok: boolean; error?: string }>;
   openSession: (sessionId: string) => Promise<void>;
+  revalidateSession: (sessionId: string, options?: { silent?: boolean; force?: boolean }) => Promise<void>;
   createSession: (title?: string) => Promise<Session>;
 };
 

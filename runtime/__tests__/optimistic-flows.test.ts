@@ -20,7 +20,7 @@ import { projectQueryKey } from '@/shared/server-data/keys';
 
 import { createSessionExecutionActions } from '@/features/sessions/services/session-execution';
 import { createInteractionCommands } from '@/features/sessions/services/interaction-commands';
-import { projectSessionsKey } from '@/features/sessions/services/queries';
+import { projectSessionsKey, sessionCatalogKey } from '@/features/sessions/services/queries';
 import { i18n } from '@/shared/i18n/index';
 import { defaultChatPreferences } from '@/shared/preferences/opencode-preferences';
 import type { PromptCommandInput } from '@/features/chat/runtime';
@@ -186,6 +186,52 @@ describe('local-first session selection', () => {
 
     await expect(context.ensureActiveSession()).resolves.toBe('target');
     expect(refreshMessages).toHaveBeenCalledWith('target', true);
+  });
+
+  it('revalidates one chat boundary and suppresses the immediate focus duplicate', async () => {
+    const refreshSessionSummary = vi.fn(async (_sessionId: string) => {});
+    const refreshSessionStatuses = vi.fn(async () => {});
+    const refreshMessages = vi.fn(async (_sessionId: string, _silent?: boolean) => []);
+    const refreshSessionDiff = vi.fn(async (_sessionId: string, _silent?: boolean) => []);
+    const refreshSessionTodos = vi.fn(async (_sessionId: string) => []);
+    const refreshPendingInteractions = vi.fn(async () => {});
+    const context = sessionNavigationFixture([{ id: 'target' }], {
+      refreshSessionSummary, refreshSessionStatuses, refreshMessages, refreshSessionDiff, refreshSessionTodos, refreshPendingInteractions,
+    });
+
+    await context.revalidateSession('target', { silent: true });
+    await context.revalidateSession('target', { silent: true });
+
+    expect(refreshSessionSummary).toHaveBeenCalledOnce();
+    expect(refreshSessionStatuses).toHaveBeenCalledOnce();
+    expect(refreshMessages).toHaveBeenCalledOnce();
+    expect(refreshMessages).toHaveBeenCalledWith('target', true);
+    expect(refreshSessionDiff).toHaveBeenCalledOnce();
+    expect(refreshSessionTodos).toHaveBeenCalledOnce();
+    expect(refreshPendingInteractions).toHaveBeenCalledOnce();
+  });
+
+  it('refreshes only the selected session row from its V2 summary', async () => {
+    const fixture = sessionCreationFixture();
+    const { cache, catalog, client, identity, api } = fixture;
+    const previous = { id: 'target', title: 'old', time: { created: 1_000, updated: 1_000 } };
+    catalog.setSessions([previous]);
+    cache.setQueryData(sessionCatalogKey(identity, 'v2'), { sessions: [previous], statuses: { target: { type: 'idle' } } });
+    api.session.get.mockResolvedValueOnce({
+      id: 'target', title: 'renamed', time: { created: 1_000, updated: 2_000 }, location: { directory: '/repo' },
+    } as never);
+    const commands = sessionRefreshCommands({ cache, identity, client, isCurrent: () => true, clock: () => 1_001, isPermissionReplyPending: () => false });
+
+    await commands.refreshSessionSummary('target');
+
+    expect(catalog.readSessions()).toEqual([
+      expect.objectContaining({ id: 'target', title: 'renamed', directory: '/repo' }),
+    ]);
+    expect(catalog.readCatalog()).toEqual(expect.objectContaining({
+      sessions: [expect.objectContaining({ id: 'target', title: 'renamed' })],
+      statuses: { target: { type: 'idle' } },
+    }));
+    expect(api.session.list).not.toHaveBeenCalled();
   });
 
   it('does not let a superseded bootstrap overwrite an explicit selection', async () => {

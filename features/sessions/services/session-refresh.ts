@@ -1,9 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
 
+import { isV2Client } from '@/shared/protocol/opencode/contracts/contract';
 import { listPendingInteractions } from '@/shared/protocol/opencode/client/interactions';
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { SessionStatus } from '@/shared/protocol/opencode/types';
-import { getActiveSessionStatuses, listSessions } from '@/shared/protocol/services/session-service';
+import { getActiveSessionStatuses, getV2SessionSummary, listSessions } from '@/shared/protocol/services/session-service';
 import type { QueryIdentity } from '@/shared/server-data/keys';
 
 import { areSessionListsEqual, areSessionStatusMapsEqual, groupPendingRequestsBySession, mergeSessionStatuses } from '../model/session-utils';
@@ -63,6 +64,22 @@ export function sessionRefreshCommands({ cache, identity, client, isCurrent, clo
     });
   }
 
+  // Opening a chat reads only that session's summary. A full project list read
+  // can page through every session just to refresh one row.
+  async function refreshSessionSummary(sessionId: string) {
+    if (!isV2Client(client)) return;
+    const session = await getV2SessionSummary(client, sessionId);
+    if (!isCurrent()) return;
+    catalog.setSessions((current) => {
+      const index = current.findIndex(({ id }) => id === session.id);
+      if (index < 0) return current;
+      const next = current.slice();
+      next[index] = { ...next[index], ...session };
+      return next;
+    });
+    catalog.setCatalogSession(session);
+  }
+
   async function refreshPendingInteractions() {
     const { permissions, questions } = await listPendingInteractions(client);
     if (!isCurrent()) return;
@@ -71,5 +88,5 @@ export function sessionRefreshCommands({ cache, identity, client, isCurrent, clo
     if (questions) approvals.setQuestions(groupPendingRequestsBySession(visible(questions)));
   }
 
-  return { refreshSessions, refreshSessionStatuses, refreshPendingInteractions };
+  return { refreshSessions, refreshSessionStatuses, refreshSessionSummary, refreshPendingInteractions };
 }

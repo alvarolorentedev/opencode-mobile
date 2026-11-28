@@ -345,7 +345,8 @@ it('keeps lifecycle decisions current without resetting retained runtimes', asyn
   const navigation = new Map<string, ReturnType<TestSessionCommands['navigation']>>();
   function bindNavigation(connectionId: string, projectPath: string) {
     const actions = { openSession: vi.fn(async () => {}), openDeepLinkSession: vi.fn(async () => ({ ok: true })),
-      openSessionInProject: vi.fn(async () => {}), ensureActiveSession: vi.fn(async () => undefined) };
+      openSessionInProject: vi.fn(async () => {}), ensureActiveSession: vi.fn(async () => undefined),
+      revalidateSession: vi.fn(async () => {}) };
     navigation.set(workspaceKey({ connectionId, projectPath }), actions);
     return actions;
   }

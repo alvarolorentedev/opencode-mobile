@@ -38,7 +38,7 @@ export function useChatViewController() {
   const { t } = useTranslation();
   const { block } = useUpdates();
   const { activeProject } = useProjects();
-  const { activeSession, currentSessionId, ensureActiveSession, openSession } = useCurrentSession();
+  const { activeSession, currentSessionId, ensureActiveSession, openSession, revalidateSession } = useCurrentSession();
   const { forkSession, revertSession, sessionStatuses, sessions, unrevertSession } = useSessionLibrary();
   const { availableAgents, availableModels, configuredProviders, currentConfig, modelRouting } = useCapabilities();
   const { chatPreferences, updateChatPreferences } = useWorkspacePreferences();
@@ -431,7 +431,7 @@ export function useChatViewController() {
       handleDraftChange, handleRevertMessage, handleSelectionChange: setSelection, handleSendPrompt,
       handleSuggestionSelect, handleSpeakEntry, handleToggleRecording, handleModelSelect,
       handleVoiceRecovery, recoverFailedInput, refreshDiffs, rejectQuestion, replyToPermission,
-      replyToQuestion, selectDiffMessage, setAttachments, setAutoApprove, setChangesVisible,
+      replyToQuestion, revalidateSession, selectDiffMessage, setAttachments, setAutoApprove, setChangesVisible,
       setCopiedMessageId, setDiffScope, setDraft, setExpandedDiffId, setIsUpdatingAutoApprove,
       setProgressVisible, setSendFeedback, setSessionMenuVisible, setVoiceFeedback,
       switchSession, toggleConversationMode, updateChatPreferences,

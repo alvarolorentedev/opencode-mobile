@@ -22,10 +22,10 @@ export function useCurrentSession(): CurrentSessionContextValue {
   const { data: sessions } = useQuery(projectSessionsOptions(identity, client));
   const activeSession = currentSessionId ? sessions?.find(({ id }) => id === currentSessionId) : undefined;
   const { session, connection: { openSession: openDeepLinkSession } } = useAppCore().commands;
-  const { ensureActiveSession, openSession } = useMemo(() => session.navigation(target, scopeKey, revision), [revision, scopeKey, session, target]);
+  const { ensureActiveSession, openSession, revalidateSession } = useMemo(() => session.navigation(target, scopeKey, revision), [revision, scopeKey, session, target]);
   const { createSession } = useMemo(() => session.creation(target, scopeKey, revision), [revision, scopeKey, session, target]);
-  return useMemo(() => ({ currentSessionId, activeSession, ensureActiveSession, openSession, openDeepLinkSession, createSession }),
-    [activeSession, createSession, currentSessionId, ensureActiveSession, openDeepLinkSession, openSession]);
+  return useMemo(() => ({ currentSessionId, activeSession, ensureActiveSession, openSession, revalidateSession, openDeepLinkSession, createSession }),
+    [activeSession, createSession, currentSessionId, ensureActiveSession, openDeepLinkSession, openSession, revalidateSession]);
 }
 
 export function useSessionLibrary(): SessionLibraryContextValue {

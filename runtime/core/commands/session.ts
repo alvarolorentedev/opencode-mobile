@@ -34,6 +34,7 @@ export function createSessionCommands(context: CommandContext) {
     return {
       async refreshSessions() { return getCommands()?.refreshSessions() ?? []; },
       async refreshSessionStatuses() { await getCommands()?.refreshSessionStatuses(); },
+      async refreshSessionSummary(sessionId: string) { await getCommands()?.refreshSessionSummary(sessionId); },
       async refreshPendingInteractions() { await getCommands()?.refreshPendingInteractions(); },
     };
   }

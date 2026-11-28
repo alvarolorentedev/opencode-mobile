@@ -6,8 +6,8 @@ import { CardContent, Card } from '@/shared/ui/card';
 import { Feedback } from '@/shared/ui/feedback';
 import { withAlpha } from '@/shared/ui/theme/color';
 import * as Clipboard from '@/shared/platform/clipboard';
-import { useCallback, useEffect, useState } from 'react';
-import { useIsFocused, usePathname } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useIsFocused, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Linking, Pressable, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -50,6 +50,19 @@ export function ChatView() {
   } = actions;
   const sessionSwipe = useSessionSwipe(actions.switchSession);
   const [newChatVisible, setNewChatVisible] = useState(false);
+  const { revalidateSession } = actions;
+  const focusedBefore = useRef(false);
+  // Re-entering the chat is a read boundary: the same selected session may
+  // have changed while another tab was open and no event reached this client.
+  // The first focus belongs to bootstrap, which owns the cold skeleton.
+  useFocusEffect(useCallback(() => {
+    if (!focusedBefore.current) {
+      focusedBefore.current = true;
+      return;
+    }
+    const sessionId = content.currentSessionId;
+    if (sessionId) void revalidateSession(sessionId, { silent: true }).catch(() => undefined);
+  }, [content.currentSessionId, revalidateSession]));
 
   const handleCopyMessage = useCallback((entry: TranscriptEntry) => {
     void copyMessage(entry);

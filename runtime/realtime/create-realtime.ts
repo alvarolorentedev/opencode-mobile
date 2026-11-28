@@ -17,6 +17,7 @@ export type RealtimeScopeInput = Omit<ReconcileSources, 'pendingSessionIds' | 's
   onGlobalEvent?: (event: OpencodeEvent) => void;
   beginHydration?: (sessionId: string) => () => void;
   hasMessages?: (sessionId: string) => boolean;
+  refreshSessionSummary?: (sessionId: string) => Promise<void>;
   refreshVcsDiff?: (scope: 'uncommitted' | 'branch', silent: boolean) => Promise<unknown>;
   chat?: { revision?: number; isCurrent: () => boolean; commands: ChatCommands };
   catalog?: {

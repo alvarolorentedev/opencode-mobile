@@ -34,6 +34,16 @@ export function sessionCatalogAccess(cache: QueryClient, identity: QueryIdentity
       cache.setQueryData<SessionCatalogData>(catalogKey, (current) => current && !current.sessions.some(({ id }) => id === session.id)
         ? { ...current, sessions: [session, ...current.sessions] } : current);
     },
+    setCatalogSession(session: Session) {
+      cache.setQueryData<SessionCatalogData>(catalogKey, (current) => {
+        if (!current) return current;
+        const index = current.sessions.findIndex(({ id }) => id === session.id);
+        if (index < 0) return current;
+        const sessions = current.sessions.slice();
+        sessions[index] = { ...sessions[index], ...session };
+        return { ...current, sessions };
+      });
+    },
     setSessions(value: Update<Session[]>) {
       cache.setQueryData<Session[]>(projectKey, (current = EMPTY_SESSIONS) => typeof value === 'function' ? value(current) : value);
     },
