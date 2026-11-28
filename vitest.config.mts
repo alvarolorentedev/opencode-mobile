@@ -9,7 +9,7 @@ export default defineConfig({
   test: {
     include: ['tests/vitest/**/*.test.{ts,tsx}', 'features/**/__tests__/**/*.test.{ts,tsx}', 'shared/**/__tests__/**/*.test.{ts,tsx}', 'runtime/**/__tests__/**/*.test.{ts,tsx}',
       'tests/integration/core-harness.test.tsx',
-      ...(process.env.OPENCODE_REAL_SERVER_TEST === '1' ? ['tests/integration/server-plugin-commands.test.ts'] : [])],
+      ...(process.env.OPENCODE_REAL_SERVER_TEST === '1' ? ['tests/integration/server-plugin-commands.test.ts', 'tests/integration/prompt-idempotency.test.ts'] : [])],
     exclude: [...configDefaults.exclude, '**/._*'],
     environment: 'node',
     globals: false,

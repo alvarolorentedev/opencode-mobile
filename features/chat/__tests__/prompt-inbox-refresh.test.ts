@@ -6,7 +6,7 @@ import { createTestInbox } from '../../../tests/helpers/prompt-inbox';
 vi.mock('react-native', () => ({ Platform: { OS: 'web' } }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 vi.mock('expo/fetch', () => ({}));
-vi.mock('expo-crypto', () => ({}));
+vi.mock('expo-crypto', () => ({ getRandomBytes: (count: number) => new Uint8Array(count) }));
 vi.mock('expo-secure-store', () => ({}));
 vi.mock('expo-file-system', () => ({}));
 
@@ -34,8 +34,9 @@ describe('prompt inbox refresh', () => {
   it('flushes a workspace outbox on reconnect and ignores remote results from superseded credentials', async () => {
     const admission = Promise.withResolvers<unknown>();
     const submit = vi.fn(() => admission.promise);
+    const prepare = vi.fn(async () => undefined);
     const { store, query, controller } = createTestInbox();
-    const client = { __opencode: { contract: 'v2', directory: '/workspace' }, promptInbox: { submit } } as never;
+    const client = { __opencode: { contract: 'v2', directory: '/workspace' }, promptInbox: { prepare, submit, cancel: vi.fn(async () => undefined) } } as never;
     const input = {
       client, identity: { connectionId: 'saved', connectionScope: 'connection', authRevision: 0 },
       isCurrentClient: () => true, readMessages: async () => [], scope: 'scope', connected: true, online: false,
@@ -47,11 +48,11 @@ describe('prompt inbox refresh', () => {
     expect(store.getState().prompt.scope?.outbox?.bySession.s[0].prompt.state).toBe('queued');
 
     controller.configure({ ...input, online: true });
-    expect(submit).toHaveBeenCalledOnce();
+    await expect.poll(() => submit).toHaveBeenCalledOnce();
     expect(store.getState().prompt.scope?.outbox?.bySession.s[0].prompt.state).toBe('sending');
     controller.configure({ ...input, online: true, identity: { ...input.identity, authRevision: 1 } });
     admission.resolve({ id: 'prior-credential-prompt' });
-    await expect.poll(() => store.getState().prompt.scope?.outbox?.bySession.s).toEqual([]);
+    await expect.poll(() => store.getState().prompt.scope?.outbox?.bySession.s).toBeUndefined();
     expect(query.getQueryCache().getAll()).toHaveLength(0);
     expect(submit).toHaveBeenCalledOnce();
     controller.dispose();

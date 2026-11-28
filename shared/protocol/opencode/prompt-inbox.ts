@@ -13,7 +13,15 @@ export type CommandOptions = {
   attachments?: PromptAttachment[];
   context?: PromptContextItem[];
 };
+export type PromptPreparation = {
+  agent: boolean;
+  model: boolean;
+  instructions: boolean;
+};
+export const EMPTY_PREPARATION: PromptPreparation = { agent: false, model: false, instructions: false };
 export type PromptInput = {
+  // Stable server-schema message ID. Reusing it makes admission retries safe.
+  id?: string;
   sessionID: string;
   parts: (TextPartInput | FilePartInput)[];
   agent?: string;
@@ -29,10 +37,11 @@ export type PendingPrompt = {
   text: string;
   attachments: PromptAttachment[];
   delivery: PromptDelivery;
-  // queued: held before sending a prompt admission request.
-  // uncertain: the request may have reached the server before the connection
-  // failed; never retry automatically.
-  state: 'sending' | 'waiting' | 'queued' | 'uncertain';
+  // queued: held before admission; uncertain: the admission request may have
+  // reached the server and must never be replayed automatically; rejected: a
+  // definite failure that kept the input for the user.
+  state: 'sending' | 'waiting' | 'queued' | 'uncertain' | 'rejected';
+  error?: string;
 };
 // A server notice (for example a plugin command reply) that is waiting in the
 // inbox for the next turn. It is display-only and must not resume the agent.
@@ -47,13 +56,10 @@ export type PendingNotice = {
   kind?: 'server' | 'plugin';
 };
 
-export class PromptPreparationError extends Error {
-  constructor(cause: unknown) {
-    super(cause instanceof Error ? cause.message : String(cause), { cause });
-  }
-}
-
 export type PromptInboxApi = {
+  // Applies the selected agent, model and session instructions. Missing steps
+  // are skipped, so a retry never overwrites a newer user choice.
+  prepare: (input: PromptInput, prepared: PromptPreparation) => Promise<void>;
   submit: (input: PromptInput, delivery: PromptDelivery) => Promise<PendingPrompt>;
   list: (sessionId: string) => Promise<PendingPrompt[]>;
   listNotices: (sessionId: string) => Promise<PendingNotice[]>;

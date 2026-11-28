@@ -10,7 +10,7 @@ vi.mock('expo-router', () => ({ usePathname: () => '/' }));
 vi.mock('expo-constants', () => ({ default: {} }));
 vi.mock('expo-localization', () => ({ getLocales: () => [] }));
 vi.mock('expo/fetch', () => ({}));
-vi.mock('expo-crypto', () => ({}));
+vi.mock('expo-crypto', () => ({ getRandomBytes: (count: number) => new Uint8Array(count) }));
 vi.mock('expo-file-system', () => ({}));
 vi.mock('expo-secure-store', () => ({}));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));

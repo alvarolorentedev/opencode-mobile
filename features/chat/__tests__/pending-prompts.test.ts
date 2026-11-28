@@ -64,12 +64,12 @@ describe('pending prompts', () => {
     const tree = mountPendingPrompts({ prompts: [waiting, sending], onCancel });
 
     const waitingClose = findElement(tree, (element) => element.props.testID === 'pending-prompt-cancel-m1');
-    expect(waitingClose?.props.disabled).toBe(false);
+    expect(waitingClose?.props.disabled).toBeUndefined();
     waitingClose?.props.onPress();
     expect(onCancel).toHaveBeenCalledWith(waiting);
 
     const sendingClose = findElement(tree, (element) => element.props.testID === 'pending-prompt-cancel-m2');
-    expect(sendingClose?.props.disabled).toBe(true);
+    expect(sendingClose?.props.disabled).toBeUndefined();
   });
 
   it('replaces the close action with progress while cancellation is in flight', async () => {

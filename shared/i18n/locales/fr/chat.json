@@ -358,7 +358,8 @@
     "waiting": "En attente de prise en compte…",
     "cancel": "Abandonner le message en attente",
     "queued": "En file d’attente — envoi dès la reconnexion",
-    "uncertain": "Livraison incertaine — vérifiez avant de réessayer"
+    "uncertain": "Livraison incertaine — vérifiez avant de réessayer",
+    "rejected": "Refusé — vérifiez le message et réessayez"
   },
   "compaction": {
     "started": "Compactage de la session démarré",

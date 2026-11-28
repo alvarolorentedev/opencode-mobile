@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react';
 
 import { useAppCore, useAppStore } from '@/runtime/core';
 import { getErrorMessage } from '@/shared/utilities/error-message';
-import type { OpencodeConnectionSettings, ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
+import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { ExtensionAgentDraft, ExtensionAgentRow, ExtensionCommandDraft, ExtensionCommandRow, ExtensionScope, ExtensionSkillDraft, ExtensionSkillRow, ExtensionSnapshot } from '@/shared/protocol/opencode/extensions/types';
 import type { McpLocalConfig, McpRemoteConfig } from '@/shared/protocol/opencode/types';
 import { configurationOptions, skillsOptions } from '@/shared/server-data/catalogs';
@@ -21,7 +21,6 @@ type ExtensionsInput = {
   scopeKey: string;
   client: ScopedOpencodeClient;
   isCurrentClient: (candidate: object) => boolean;
-  settings: OpencodeConnectionSettings;
 };
 
 export function useExtensionsState({
@@ -30,7 +29,6 @@ export function useExtensionsState({
   scopeKey,
   client,
   isCurrentClient,
-  settings,
 }: ExtensionsInput) {
   const cache = useQueryClient();
   const { store } = useAppCore();
@@ -126,11 +124,11 @@ export function useExtensionsState({
         // button for the default stale window after returning from Settings.
         await cache.fetchQuery({ ...pluginsOptions(identity, client), staleTime: 0 });
       },
-      read: (id: string) => {
+      read: (id: string, signal?: AbortSignal) => {
         if (client.__opencode.contract !== 'v2' || !isCurrentClient(client)) {
           return Promise.reject(new Error('Plugin GUIs require OpenCode 2.'));
         }
-        return readPluginGui({ ...settings, directory: client.__opencode.directory || settings.directory }, id);
+        return readPluginGui(client, id, signal);
       },
       rpc: async (request: { rpcID: string; method: string; input?: unknown; directory?: string }) => {
         if (client.__opencode.contract !== 'v2' || !isCurrentClient(client) || !client.api?.rpc) {
@@ -167,7 +165,7 @@ export function useExtensionsState({
       run('remove-skill', (current) => removeSkill(client, current, scope, row)),
     restoreBackup: (scope: ExtensionScope) =>
       run('restore-backup', (current) => restoreConfig(client, current, scope)),
-  }), [busy, client, error, guiPlugins, selectedPluginId, selectPlugin, inspection?.isFetching, inspection?.error, configuration?.isFetching, configuration?.error, skills?.isFetching, plugins?.isFetching, active, cache, identity, isCurrentClient, refresh, run, scopeKey, settings, snapshot, store]);
+  }), [busy, client, error, guiPlugins, selectedPluginId, selectPlugin, inspection?.isFetching, inspection?.error, configuration?.isFetching, configuration?.error, skills?.isFetching, plugins?.isFetching, active, cache, identity, isCurrentClient, refresh, run, scopeKey, snapshot, store]);
 
   return { extensions };
 }

@@ -29,18 +29,21 @@ export function PendingPrompts({ cancelingId, onCancel, prompts }: PendingPrompt
           ? t('chat:pendingPrompts.queued')
           : prompt.state === 'uncertain'
             ? t('chat:pendingPrompts.uncertain')
-            : t(sending ? 'chat:pendingPrompts.sending' : 'chat:pendingPrompts.waiting');
+            : prompt.state === 'rejected'
+              ? t('chat:pendingPrompts.rejected')
+              : t(sending ? 'chat:pendingPrompts.sending' : 'chat:pendingPrompts.waiting');
         return (
           <View key={prompt.id} testID="pending-prompt" className={cn(stylesClasses.prompt, "bg-surface-alt border-border")}>
             <View className={cn(stylesClasses.promptBody)}>
               <Text className={cn("text-muted-foreground")} variant="label">{stateLabel}{' · '}{t(prompt.delivery === 'queue' ? 'settings:providers.promptDelivery.queue.label' : 'settings:providers.promptDelivery.steer.label')}</Text>
               {prompt.attachments.length ? <AttachmentStrip attachments={prompt.attachments} /> : null}
               {prompt.text ? <Text className={cn("text-foreground")}>{prompt.text}</Text> : null}
+              {prompt.state === 'rejected' && prompt.error ? <Text className={cn("text-destructive")} variant="label">{prompt.error}</Text> : null}
             </View>
             {canceling ? (
               <Spinner size={16} color={palette.muted} className={cn(stylesClasses.close)} />
             ) : (
-              <Button testID={`pending-prompt-cancel-${prompt.id}`} accessibilityLabel={t('chat:pendingPrompts.cancel')} disabled={sending} onPress={() => onCancel(prompt)} variant="ghost" size="icon" className={cn(stylesClasses.close)} ><Icon name={"close"} size={18} color={palette.muted} /></Button>
+              <Button testID={`pending-prompt-cancel-${prompt.id}`} accessibilityLabel={t('chat:pendingPrompts.cancel')} onPress={() => onCancel(prompt)} variant="ghost" size="icon" className={cn(stylesClasses.close)} ><Icon name={"close"} size={18} color={palette.muted} /></Button>
             )}
           </View>
         );

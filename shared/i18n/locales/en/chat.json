@@ -358,7 +358,8 @@
     "waiting": "Waiting to be used…",
     "cancel": "Discard pending message",
     "queued": "Queued — will send when connected",
-    "uncertain": "Delivery uncertain — check before retrying"
+    "uncertain": "Delivery uncertain — check before retrying",
+    "rejected": "Rejected — check the message and try again"
   },
   "compaction": {
     "started": "Session compaction started",

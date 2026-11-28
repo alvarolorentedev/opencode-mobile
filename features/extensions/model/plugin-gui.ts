@@ -28,7 +28,7 @@ export type PluginGuiApi = {
   selectedPluginId?: string;
   selectPlugin(id: string): void;
   load(): Promise<void>;
-  read(id: string): Promise<PluginGuiBundle>;
+  read(id: string, signal?: AbortSignal): Promise<PluginGuiBundle>;
   rpc(request: PluginGuiRpcRequest): Promise<unknown>;
   sessionGet(request: { sessionID: string }): Promise<unknown>;
 };

@@ -11,9 +11,10 @@ generic.
 ## Transport and loading
 
 1. The Extensions plugin tab lists active plugins whose `features.gui` is true.
-2. `GET /api/plugin/gui?id=<id>&location[directory]=…` returns
-   `{ code, revision, options }`. The app uses the connection's authenticated
-   fetch pipeline (`features/extensions/services/plugin-gui-service.ts`).
+2. `plugin.gui({ id, location })` returns `{ code, revision, options }` through
+   the scoped SDK client (`features/extensions/services/plugin-gui-service.ts`).
+   The app validates the response defensively, caps the bundle at 8 MB and
+   forwards the view's abort signal to the request.
 3. `features/extensions/ui/plugin-gui-loader.ts` evaluates the bundle with a
    local `require` map. `plugin-gui-modules.ts` provides `solid-js`,
    `solid-js/web`, `solid-js/store`, the local SDK shim, RPC tokens and file,

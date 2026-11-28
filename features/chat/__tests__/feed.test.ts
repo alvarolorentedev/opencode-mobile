@@ -6,7 +6,6 @@ import { attachmentKind, dataUrlBytes, pickedAttachment, prepareAttachmentFile, 
 import { defaultChatPreferences } from '@/shared/preferences/opencode-preferences';
 import { parseChatPreferences } from '@/shared/storage/persisted-preferences';
 import { toFileDetail, toMessageRecord } from '@/shared/protocol/opencode/v2/mappers';
-import { PromptPreparationError } from '@/shared/protocol/opencode/prompt-inbox';
 import { handleProviderEvent } from '@/shared/protocol/opencode/event-dispatch';
 import { toTranscriptEntry } from '@/shared/presentation/format';
 import { isTranscriptDisplayMessage } from '@/shared/presentation/transcript';
@@ -16,6 +15,7 @@ const identity = { connectionId: 'test', connectionScope: 'scope', authRevision:
 const native = vi.hoisted(() => ({ OS: 'ios', files: new Map<string, Uint8Array>(), shared: vi.fn(), released: vi.fn() }));
 const decodeSpy = vi.spyOn(base64, 'decode');
 vi.mock('expo/fetch', () => ({ fetch: (...args: any[]) => (globalThis.fetch as any)(...args) }));
+vi.mock('expo-crypto', () => ({ getRandomBytes: (count: number) => new Uint8Array(count) }));
 vi.mock('@/shared/protocol/opencode/client/types', () => ({ defaultConnectionSettings: { serverUrl: 'http://localhost' } }));
 vi.mock('react-native', () => ({ Platform: native }));
 vi.mock('@/shared/i18n/index', () => ({ getFormatLocale: () => 'en' }));
@@ -138,6 +138,10 @@ describe('feed attachments', () => {
 describe('provider-owned prompt inbox', () => {
   async function mount(client: any, readMessages = vi.fn(async () => [] as any[]), options: { online?: boolean; connected?: boolean } = {}) {
     client.__opencode = { contract: client.promptInbox ? 'v2' : 'v1', directory: '/test-workspace' };
+    if (client.promptInbox) {
+      client.promptInbox.prepare ??= vi.fn(async () => undefined);
+      client.promptInbox.cancel ??= vi.fn(async () => undefined);
+    }
     return createTestInbox().configure({
       identity, client, scope: 'test-workspace', isCurrentClient: (candidate) => candidate === client,
       readMessages, connected: options.connected ?? true, online: options.online ?? true,
@@ -216,9 +220,9 @@ describe('provider-owned prompt inbox', () => {
   });
 
   it('removes failed submissions and preserves V1 sending behavior', async () => {
-    const runtime = await mount({ promptInbox: { submit: async () => { throw new Error('rejected'); } } });
+    const runtime = await mount({ promptInbox: { submit: async () => { throw Object.assign(new Error('rejected'), { status: 400 }); } } });
     await expect(runtime.value.submitPrompt({ sessionID: 's', parts: [] }, 'steer')).rejects.toThrow('rejected');
-    expect(runtime.value.pendingPromptsBySession.s).toHaveLength(0);
+    expect(runtime.value.pendingPromptsBySession.s ?? []).toHaveLength(0);
     const promptAsync = vi.fn();
     const v1 = await mount({ compatibility: { session: { promptAsync } } });
     await v1.value.submitPrompt({ sessionID: 's', parts: [] }, 'queue');
@@ -265,22 +269,29 @@ describe('provider-owned prompt inbox', () => {
     expect(runtime.value.pendingPromptsBySession.s.map((prompt: { id: string }) => prompt.id)).toEqual(['admitted']);
   });
 
-  it('queues a prompt when a transport failure happens before admission', async () => {
-    const submit = vi.fn()
-      .mockRejectedValueOnce(new PromptPreparationError(new Error('Failed to fetch')))
-      .mockRejectedValueOnce(new PromptPreparationError(new Error('Failed to fetch')))
-      .mockResolvedValueOnce(pending('admitted'));
-    const runtime = await mount({ promptInbox: { submit } }, undefined, { connected: false });
-    await runtime.value.submitPrompt({ sessionID: 's', parts: [] }, 'steer');
-    expect(runtime.value.pendingPromptsBySession.s[0].state).toBe('queued');
+  it('queues a prompt when preparation fails before admission', async () => {
+    vi.useFakeTimers();
+    try {
+      const prepare = vi.fn()
+        .mockRejectedValueOnce(new Error('Failed to fetch'))
+        .mockRejectedValueOnce(new Error('Failed to fetch'))
+        .mockResolvedValueOnce(undefined);
+      const submit = vi.fn().mockResolvedValueOnce(pending('admitted'));
+      const runtime = await mount({ promptInbox: { prepare, submit } }, undefined, { connected: false });
+      await runtime.value.submitPrompt({ sessionID: 's', parts: [] }, 'steer');
+      expect(runtime.value.pendingPromptsBySession.s[0].state).toBe('queued');
 
-    runtime.update({ connected: true });
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(submit).toHaveBeenCalledTimes(2);
-    expect(runtime.value.pendingPromptsBySession.s[0].state).toBe('queued');
-    await runtime.value.flushQueuedPrompts();
-    expect(runtime.value.pendingPromptsBySession.s[0].id).toBe('admitted');
+      runtime.update({ connected: true });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(prepare).toHaveBeenCalledTimes(1);
+      expect(runtime.value.pendingPromptsBySession.s[0].state).toBe('queued');
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(prepare).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(runtime.value.pendingPromptsBySession.s[0].id).toBe('admitted');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps an ambiguous send visible across reconnects without replaying it', async () => {
@@ -294,6 +305,54 @@ describe('provider-owned prompt inbox', () => {
     await Promise.resolve();
     expect(client.promptInbox.submit).toHaveBeenCalledOnce();
     expect(runtime.value.pendingPromptsBySession.s[0].state).toBe('uncertain');
+  });
+
+  it('keeps a rejected queued prompt with its input for recovery', async () => {
+    const client = { promptInbox: { submit: async () => { throw Object.assign(new Error('Rejected prompt'), { status: 400 }); } } };
+    const runtime = await mount(client, undefined, { online: false });
+    await runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'keep me' }] }, 'steer');
+    runtime.update({ online: true });
+    await expect.poll(() => runtime.value.pendingPromptsBySession.s[0]?.state).toBe('rejected');
+    expect(runtime.value.pendingPromptsBySession.s[0]).toMatchObject({ text: 'keep me', error: 'Rejected prompt' });
+  });
+
+  it('cancels an in-flight prompt without resurrecting a late admission', async () => {
+    const admission = Promise.withResolvers<unknown>();
+    const submit = vi.fn(() => admission.promise);
+    const cancel = vi.fn(async () => undefined);
+    const runtime = await mount({ promptInbox: { submit, cancel } });
+    const sending = runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'cancel me' }] }, 'steer');
+    await expect.poll(() => submit).toHaveBeenCalledOnce();
+    const id = runtime.value.pendingPromptsBySession.s[0].id;
+    runtime.value.cancelLocalPrompt('s', id);
+    admission.resolve(pending(id));
+    await sending;
+    await expect.poll(() => cancel).toHaveBeenCalledWith('s', id);
+    expect(runtime.value.pendingPromptsBySession.s).toEqual([]);
+  });
+
+  it('adopts a different server ID without replaying the submission', async () => {
+    const submit = vi.fn(async () => pending('server-id'));
+    const runtime = await mount({ promptInbox: { submit } });
+    await runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'hello' }] }, 'steer');
+    expect(submit).toHaveBeenCalledOnce();
+    expect(runtime.value.pendingPromptsBySession.s).toHaveLength(1);
+    expect(runtime.value.pendingPromptsBySession.s[0].id).toBe('server-id');
+  });
+
+  it('keeps FIFO when the first queued prompt is blocked', async () => {
+    const prepare = vi.fn(async (input: { parts: { text?: string }[] }) => {
+      if (input.parts[0]?.text === 'one') throw new Error('Failed to fetch');
+    });
+    const submit = vi.fn(async () => pending('admitted'));
+    const runtime = await mount({ promptInbox: { prepare, submit } }, undefined, { online: false });
+    await runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'one' }] }, 'steer');
+    await runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'two' }] }, 'steer');
+
+    runtime.update({ online: true });
+    await expect.poll(() => prepare).toHaveBeenCalledTimes(1);
+    expect(submit).not.toHaveBeenCalled();
+    expect(runtime.value.pendingPromptsBySession.s.map(({ state }) => state)).toEqual(['queued', 'queued']);
   });
 
 });

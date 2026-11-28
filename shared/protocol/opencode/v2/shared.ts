@@ -18,18 +18,9 @@ type V2Agent = Awaited<ReturnType<V2Api['agent']['list']>>['data'][number];
 type V2Integration = Awaited<ReturnType<V2Api['integration']['list']>>['data'][number];
 export type LocationOptions = { location?: { directory?: string } };
 
-export type RawCredential = {
-  id: string;
-  integrationID: string;
-  label: string;
-  active: boolean;
-  value?: { type?: string };
-};
-
 export type V2Context = {
   api: V2Api;
   directory?: string;
-  listCredentials: () => Promise<RawCredential[]>;
   permissionSession: Map<string, string>;
   formSession: Map<string, V2Form>;
 };
@@ -259,9 +250,9 @@ export async function syncSessionInstructions(api: V2Api, sessionID: string, sys
   const value = typeof system === 'string' ? system.trim() : '';
   try {
     if (value) {
-      await api.session.instructions.entry.put({ sessionID, key: PREFERENCES_INSTRUCTION_KEY, value });
+      await api.experimental.session.instructions.entry.put({ sessionID, key: PREFERENCES_INSTRUCTION_KEY, value });
     } else {
-      await api.session.instructions.entry.remove({ sessionID, key: PREFERENCES_INSTRUCTION_KEY });
+      await api.experimental.session.instructions.entry.remove({ sessionID, key: PREFERENCES_INSTRUCTION_KEY });
     }
   } catch {
     // Instruction entries are an experimental V2 surface. A V2 server that

@@ -49,6 +49,7 @@ function sessionCreationFixture({ inherited = {} }: { inherited?: SessionChatCon
       interrupt: vi.fn(async () => {}), wait: vi.fn(async () => {}),
       revert: { stage: vi.fn(async () => {}), clear: vi.fn(async () => {}) },
     },
+    experimental: { session: { wait: vi.fn(async () => {}) } },
     permission: { request: { list: vi.fn(async () => ({ data: [] as unknown[] })) } },
     form: { list: vi.fn(async () => ({ data: [] })) },
   };
@@ -412,7 +413,7 @@ describe('local-first session selection', () => {
     const fixture = sessionEditFixture();
     const order: string[] = [];
     fixture.api.session.interrupt.mockImplementation(async () => { order.push('interrupt'); });
-    fixture.api.session.wait.mockImplementation(async () => { order.push('wait'); });
+    fixture.api.experimental.session.wait.mockImplementation(async () => { order.push('wait'); });
     fixture.api.session.revert.stage.mockImplementation(async () => { order.push('revert'); });
 
     await fixture.revertSession('s', 'm1');
@@ -428,7 +429,7 @@ describe('local-first session selection', () => {
 
     await expect(fixture.revertSession('s', 'm1')).rejects.toThrow('stop failed');
 
-    expect(fixture.api.session.wait).not.toHaveBeenCalled();
+    expect(fixture.api.experimental.session.wait).not.toHaveBeenCalled();
     expect(fixture.api.session.revert.stage).not.toHaveBeenCalled();
     fixture.cache.clear();
   });

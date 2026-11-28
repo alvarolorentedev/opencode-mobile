@@ -205,18 +205,30 @@ fallback project from retained device selection.
 `features/chat/services/prompt-inbox-commands.ts` admits and retries prompts
 from the app store's process-lifetime outbox. Confirmed server inbox and
 notice records live in the connection and project Query partition.
-See [ADR 0045](../adr/0045-queue-only-unsent-prompts.md).
+See [ADR 0045](../adr/0045-queue-only-unsent-prompts.md) and
+[ADR 0057](../adr/0057-stable-prompt-ids.md).
 
+- Every submission gets one server-schema `msg_` ID before its first request.
+  The same ID is reused for every preparation or admission attempt, so a retry
+  cannot create a second prompt.
 - When the app detects that it is offline, it queues the input before making a
-  request and shows `Queued — will send when connected`. Transport failures
-  while preparing the agent, model, or instructions can also queue the prompt
-  because its admission request has yet to start.
+  request and shows `Queued — will send when connected`. Preparation failures
+  also queue the prompt; completed preparation steps are skipped on retry so a
+  newer agent, model or instruction selection is never overwritten.
 - Inputs stay scoped to their connection and project across client rebuilds.
-  Reconnect attempts admission once per entry and can retry preparation.
-  Dismissing an entry before its attempt starts removes it from the queue.
-- A transport failure during prompt admission is marked `Delivery uncertain`.
-  It stays visible until dismissed. An older message with the same text is
-  insufficient to confirm delivery.
+  Reconnect attempts admission once per entry and can retry preparation with
+  bounded backoff. Dismissing an entry before its attempt starts removes it.
+- A transport failure, timeout, or gateway 502/503/504 during admission is
+  marked `Delivery uncertain`. It is never replayed automatically. An older
+  message with the same text is insufficient to confirm delivery.
+- A definite rejection marks the entry `Rejected`, keeps its input and surfaces
+  the error. The pending card can be dismissed, which restores the text to an
+  empty composer.
+- `session.inbox.cancelled` IDs are matched to local entries and tombstoned.
+  A late admission for a cancelled ID is cancelled immediately; it cannot
+  reappear as a pending card.
+- A different server-returned ID is adopted but treated as a compatibility
+  anomaly and is never replayed automatically.
 - A delivery event keeps its prompt ID through refresh coalescing. The app
   promotes the prompt only after the server inbox no longer contains that ID.
 - The queue is in memory. Prepared attachments can be large or refer to

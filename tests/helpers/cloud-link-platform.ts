@@ -28,6 +28,7 @@ vi.mock('react-native', async () => ({
 vi.mock('expo/fetch', () => ({ fetch: (...args: Parameters<typeof fetch>) => globalThis.fetch(...args) }));
 vi.mock('expo-crypto', async () => ({
   randomUUID: (await import('node:crypto')).randomUUID,
+  getRandomBytes: (count: number) => new Uint8Array(count),
   AESEncryptionKey: { generate: async () => ({ encoded: async () => 'fixture-key' }), import: async () => ({}) },
   AESSealedData: { fromCombined: (value: string) => ({ value }) },
   aesEncryptAsync: async (bytes: Uint8Array) => ({ combined: async () => Buffer.from(bytes).toString('base64') }),

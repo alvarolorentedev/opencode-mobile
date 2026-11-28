@@ -369,18 +369,22 @@ describe('v2 response mappers', () => {
       },
     };
     const client = buildV2Client({ serverUrl: 'http://test', directory: '/repo', username: '', password: '' } as never);
-    await client.promptInbox!.submit({
+    const first = {
       sessionID: 'session-1',
       model: { providerID: 'opencode', modelID: 'deepseek-v4.1-flash-free' },
       variant: 'max',
-      parts: [{ type: 'text', text: 'hello' }],
-    }, 'steer');
-    await client.promptInbox!.submit({
+      parts: [{ type: 'text' as const, text: 'hello' }],
+    };
+    await client.promptInbox!.prepare(first, { agent: false, model: false, instructions: false });
+    await client.promptInbox!.submit(first, 'steer');
+    const second = {
       sessionID: 'session-1',
       model: { providerID: 'opencode', modelID: 'deepseek-v4.1-flash-free' },
       variant: 'default',
-      parts: [{ type: 'text', text: 'hello' }],
-    }, 'steer');
+      parts: [{ type: 'text' as const, text: 'hello' }],
+    };
+    await client.promptInbox!.prepare(second, { agent: false, model: false, instructions: false });
+    await client.promptInbox!.submit(second, 'steer');
     expect(switchedModels).toEqual([
       { sessionID: 'session-1', model: { id: 'deepseek-v4.1-flash-free', providerID: 'opencode', variant: 'max' } },
       { sessionID: 'session-1', model: { id: 'deepseek-v4.1-flash-free', providerID: 'opencode' } },

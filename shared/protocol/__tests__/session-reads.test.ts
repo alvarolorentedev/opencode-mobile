@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import { buildV2Client } from '@/shared/protocol/opencode/v2-client';
-import { PromptPreparationError } from '@/shared/protocol/opencode/prompt-inbox';
 import { coalesceRead } from '@/shared/protocol/opencode/in-flight';
 import {
   findSessionForNavigation,
@@ -110,7 +109,7 @@ describe('session reads', () => {
     h.api = { session: { switchAgent: async () => { throw new Error('Failed to fetch'); }, prompt } };
     const scoped = buildV2Client({ serverUrl: 'http://test', directory: '/repo', username: '', password: '' });
     h.api = previous;
-    await expect(scoped.promptInbox!.submit({ sessionID: 's', agent: 'build', parts: [] }, 'steer')).rejects.toBeInstanceOf(PromptPreparationError);
+    await expect(scoped.promptInbox!.prepare({ sessionID: 's', agent: 'build', parts: [] }, { agent: false, model: false, instructions: false })).rejects.toThrow('Failed to fetch');
     expect(prompt).not.toHaveBeenCalled();
   });
 

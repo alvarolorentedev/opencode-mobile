@@ -153,7 +153,7 @@ const fileSdk = {
   write: async ({ payload }: { payload: Uint8Array }) => writeSave(new TextDecoder().decode(payload)),
 };
 const client = { __opencode: { contract: 'v2', directory: '/repo' },
-  api: { file: fileSdk, session: { interrupt: async () => { aborted = true; } } } } as unknown as ScopedOpencodeClient;
+  api: { file: fileSdk, experimental: { file: { write: fileSdk.write } }, session: { interrupt: async () => { aborted = true; } } } } as unknown as ScopedOpencodeClient;
 let active = client;
 const isCurrentClient = (candidate: object) => candidate === active;
 function Providers({ children }: PropsWithChildren) {

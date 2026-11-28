@@ -517,7 +517,7 @@ Behavior:
 - if the focused connection errors or is disconnected while another enabled connection is healthy, chat focus moves automatically to the last healthy server (or the next connected server) and is persisted; the failed connection remains available in Connection management for Reconnect, but disconnected, connecting and unavailable servers are omitted from server and project selectors
 - retryable connect failures retry automatically (1/2/5/10/20 s) while the workspace is visible and online; auth, entitlement, and incompatible-server failures require the user's action
 - the Chat header shows a compact offline/reconnecting/polling/slow-link notice. Offline pauses SSE retries and polling; connectivity restoration reopens the stream and runs a critical reconcile
-- a prompt attempted while offline stays visible as queued and is admitted once after reconnect. A timeout with an unknown server outcome is marked delivery-uncertain and is never replayed automatically
+- a prompt attempted while offline stays visible as queued and is admitted once after reconnect. A timeout, transport failure or gateway 502/503/504 with an unknown server outcome is marked delivery-uncertain and is never replayed automatically; a definite rejection stays visible as rejected with its input retained
 - values are persisted locally; passwords and custom gateway headers stay in SecureStore while name, URL, and username live in AsyncStorage; OpenID Connect access and refresh tokens are AES-256-GCM encrypted with their key in SecureStore
 - Settings shows Connection in the Connections group; its content-sized overlay contains the server message, last checked timestamp, labeled Reconnect action, and saved connection rows
 

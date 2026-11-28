@@ -72,7 +72,7 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
   const queueScope = JSON.stringify([connectionId, directory, settings.connect ? settings.serverUrl : '']);
   const inboxBinding = { client, identity, scope: queueScope, isCurrentClient,
     readMessages: transcript.readMessages, appendUserMessage: transcript.appendUserMessage };
-  const { refreshMessages, submitPrompt, cancelPrompt } = inbox.actions(inboxBinding);
+  const { refreshMessages, submitPrompt, cancelPrompt, cancelLocalPrompt } = inbox.actions(inboxBinding);
   const promptWorkspace = prompt.workspace(scopeKey);
   const refresh = session.refresh(target, scopeKey, revision);
   const navigation = session.navigation(target, scopeKey, revision);
@@ -204,6 +204,7 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
           refreshTerminals: () => terminal.get(scopeKey)?.controller.refreshTerminals() ?? Promise.resolve(),
           setSessions: sessions.setSessions, removeCatalogSession: sessions.removeCatalogSession, setSessionStatuses: sessions.setSessionStatuses,
           setPendingPermissionsBySession: approvals.setPermissions, setPendingQuestionsBySession: approvals.setQuestions,
+          cancelLocalPrompt,
         },
       }),
       refreshLiveMessages: (id) => {

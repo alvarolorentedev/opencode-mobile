@@ -52,6 +52,9 @@ export type ProviderEventActions = {
   // conversation mode). Part-level events refresh only these, so background
   // sessions are not re-downloaded on every streaming update.
   focusSessionIds?: Set<string>;
+  // Matches a cancelled inbox ID to a local outbox entry so an in-flight send
+  // cannot resurrect a prompt cancelled by this or another client.
+  cancelLocalPrompt?: (sessionId: string, promptId: string) => void;
   // Transcript actually visible on screen. Background sessions keep only their
   // status row until they are opened, so their attachment bytes are not fetched.
   transcriptSessionIds?: Set<string>;
@@ -131,6 +134,7 @@ export function handleProviderEvent(event: OpencodeEvent, actions: ProviderEvent
     // prompt it just admitted.
     if (sessionID) {
       const inboxID = stringField(data.inboxID);
+      if (type === 'session.inbox.cancelled' && inboxID) actions.cancelLocalPrompt?.(sessionID, inboxID);
       actions.scheduleSessionRefresh(sessionID, {
         inboxOnly: true,
         ...(type === 'session.inbox.delivered' ? { delivered: true } : {}),

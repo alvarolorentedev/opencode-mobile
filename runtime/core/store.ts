@@ -3,7 +3,7 @@ import { createStore, type Mutate, type StateCreator, type StoreApi } from 'zust
 import { DEFAULT_NETWORK_STATUS, type NetworkStatus } from '@/shared/network/network-status';
 
 import type { OpencodeConnectionSettings } from '@/shared/protocol/opencode/client/types';
-import type { PendingPrompt, PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PendingPrompt, PromptInput, PromptPreparation } from '@/shared/protocol/opencode/prompt-inbox';
 import type { ChatPreferences } from '@/shared/preferences/opencode-preferences';
 import type { FavoriteSession, SessionDeepLinkTarget } from '@/features/sessions/index';
 import type { DiffScope, HiddenProjectsByConnection } from '@/features/projects/index';
@@ -71,7 +71,16 @@ export type PromptUiState = {
 
 export type PromptOutbox = {
   sequence: number;
-  bySession: Record<string, { prompt: PendingPrompt; queued?: { input: PromptInput; sequence: number } }[]>;
+  bySession: Record<string, {
+    prompt: PendingPrompt;
+    input: PromptInput;
+    sequence: number;
+    prepared: PromptPreparation;
+    attempted: boolean;
+    attempts: number;
+    nextAttemptAt?: number;
+    error?: string;
+  }[]>;
 };
 
 type ConversationRuntimeState = {

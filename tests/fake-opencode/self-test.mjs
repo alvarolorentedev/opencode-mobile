@@ -449,6 +449,16 @@ try {
   assert(admitted.type === 'user' && admitted.sessionID === v2Session.id && admitted.payload.text === 'Validate V2 contract', 'V2 prompt must return the admitted input through the SDK');
   assert((await v2RunningEvent).location.directory === v2Directory, 'V2 session events must use their session directory');
   v2EventsController.abort();
+  const idempotentId = 'msg_000000000000abcdefghijklmn';
+  const pendingFirst = await v2Api.session.prompt({ sessionID: v2Session.id, id: idempotentId, text: 'Idempotent probe', resume: false });
+  const pendingDuplicate = await v2Api.session.prompt({ sessionID: v2Session.id, id: idempotentId, text: 'Idempotent probe', resume: false });
+  assert(pendingFirst.id === idempotentId && pendingDuplicate.id === idempotentId, 'V2 prompt admission must return the same ID for a retry');
+  const pendingInbox = await v2Api.session.inbox.list({ sessionID: v2Session.id });
+  assert(pendingInbox.filter((item) => item.id === idempotentId).length === 1, 'V2 prompt retry must not add a second inbox item');
+  await v2Api.session.inbox.cancel({ sessionID: v2Session.id, inboxID: idempotentId });
+  const readmitted = await v2Api.session.prompt({ sessionID: v2Session.id, id: idempotentId, text: 'Idempotent probe', resume: false });
+  assert(readmitted.id === idempotentId, 'A cancelled ID is readmitted; the app must never replay it automatically');
+  await v2Api.session.inbox.cancel({ sessionID: v2Session.id, inboxID: idempotentId });
   await sleep(900);
   const v2Messages = (await v2request(`/api/session/${v2Session.id}/message`)).data;
   assert(v2Messages.some((message) => message.id === admitted.id && message.type === 'user'), 'V2 prompt admission must identify the stored user message');

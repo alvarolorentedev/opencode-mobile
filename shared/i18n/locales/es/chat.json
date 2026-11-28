@@ -358,7 +358,8 @@
     "waiting": "Esperando a que se use…",
     "cancel": "Descartar mensaje pendiente",
     "queued": "En cola: se enviará al conectarse",
-    "uncertain": "Entrega incierta: comprueba antes de reintentar"
+    "uncertain": "Entrega incierta: comprueba antes de reintentar",
+    "rejected": "Rechazado: revisa el mensaje e inténtalo de nuevo"
   },
   "compaction": {
     "started": "Compactación de la sesión iniciada",

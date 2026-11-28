@@ -232,7 +232,7 @@ export function createSessionAdapter(client: ScopedOpencodeClient): SessionAdapt
     // V2 acknowledges an interrupt before the execution settles, so a revert
     // staged immediately after would hit 409 Session is busy. V1 abort releases
     // its session lock synchronously and has no wait endpoint.
-    waitForIdle: (sessionId) => compatibility ? Promise.resolve() : client.api!.session.wait({ sessionID: sessionId }),
+    waitForIdle: (sessionId) => compatibility ? Promise.resolve() : client.api!.experimental.session.wait({ sessionID: sessionId }),
     commands: () => compatibility ? v1.listCommands(compatibility) : client.api!.command.list({ location: { directory } }).then((result) => result.data),
     executeCommand: async (sessionId, command, args, options) => {
       if (compatibility) return v1.executeCommand(compatibility, sessionId, command, args, options);

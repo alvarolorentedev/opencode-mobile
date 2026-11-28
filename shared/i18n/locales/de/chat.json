@@ -358,7 +358,8 @@
     "waiting": "Wartet auf Berücksichtigung…",
     "cancel": "Ausstehende Nachricht verwerfen",
     "queued": "In Warteschlange – wird gesendet, sobald verbunden",
-    "uncertain": "Zustellung unklar – vor erneutem Senden prüfen"
+    "uncertain": "Zustellung unklar – vor erneutem Senden prüfen",
+    "rejected": "Abgelehnt – prüfe die Nachricht und versuche es erneut"
   },
   "compaction": {
     "started": "Sitzungskomprimierung gestartet",

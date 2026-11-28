@@ -1026,6 +1026,22 @@ const server = http.createServer(async (req, res) => {
       const sessionID = pathname.split('/')[3];
       if (!helpers.getSession(sessionID)) return notFound(res);
       const body = await readJson(req);
+      // The server admits an inbox ID once: a retry returns the existing
+      // pending item or its promoted user message instead of adding another.
+      const requestedId = typeof body?.id === 'string' && body.id ? body.id : undefined;
+      if (requestedId) {
+        const pending = (state.inboxBySession[sessionID] || []).find((entry) => entry.id === requestedId);
+        if (pending) { sendJson(res, 200, { data: pending }); return; }
+        const promoted = (state.messagesBySession[sessionID] || []).find((entry) => entry.id === requestedId);
+        if (promoted) {
+          sendJson(res, 200, { data: {
+            id: promoted.id, sessionID, type: 'user',
+            payload: { text: promoted.text || '', ...(promoted.files?.length ? { files: promoted.files } : {}) },
+            delivery: body?.delivery || 'steer', time: promoted.time,
+          } });
+          return;
+        }
+      }
       const files = (body?.files || []).map((file) => {
         const match = file.uri?.match(/^data:([^;,]+);base64,([\s\S]*)$/);
         return {
@@ -1037,7 +1053,7 @@ const server = http.createServer(async (req, res) => {
         };
       });
       const item = {
-        id: `message-${state.nextMessageId++}`, sessionID, type: 'user',
+        id: requestedId || `message-${state.nextMessageId++}`, sessionID, type: 'user',
         payload: {
           text: body?.text || '',
           files,
@@ -1048,7 +1064,7 @@ const server = http.createServer(async (req, res) => {
       };
       state.inboxBySession[sessionID] = [...(state.inboxBySession[sessionID] || []), item];
       emitV2Event(event('session.inbox.enqueued', { sessionID, inboxID: item.id, item: { type: 'user', payload: item.payload, delivery: item.delivery } }));
-      if (state.scenario !== 'inbox' || state.sessionStatuses[sessionID]?.type === 'idle') deliverInboxItem(item);
+      if (body?.resume !== false && (state.scenario !== 'inbox' || state.sessionStatuses[sessionID]?.type === 'idle')) deliverInboxItem(item);
       sendJson(res, 200, { data: item });
       return;
     }

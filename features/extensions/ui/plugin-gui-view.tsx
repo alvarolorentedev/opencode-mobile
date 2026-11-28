@@ -51,6 +51,7 @@ export function PluginGuiView({ pluginId, session, onClose, onOpenSession }: Pro
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
+    const controller = new AbortController();
     let live = true;
     queueMicrotask(() => {
       if (!live) return;
@@ -60,7 +61,7 @@ export function PluginGuiView({ pluginId, session, onClose, onOpenSession }: Pro
       setLoading(true);
       setError(undefined);
     });
-    void readRef.current(pluginId).then(
+    void readRef.current(pluginId, controller.signal).then(
       (value) => {
         if (!live) return;
         setBundle(value);
@@ -74,6 +75,7 @@ export function PluginGuiView({ pluginId, session, onClose, onOpenSession }: Pro
     );
     return () => {
       live = false;
+      controller.abort();
     };
   }, [pluginId]);
 

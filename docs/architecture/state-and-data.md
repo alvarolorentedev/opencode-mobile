@@ -266,10 +266,11 @@ update the store buffer synchronously and publish a revision at most once per
 
 OpenCode 2 pending prompts and notices share a project-scoped `prompt-inbox`
 Query entry. Inbox reads, confirmed admissions and confirmed cancellations update
-that entry. The in-memory app store owns local sending and uncertain entries and
-the offline outbox, including the inputs needed for delivery. The pending stack
-combines those sources for the selected session. Credential rotation follows the
-Query partition policy above, and removing a connection discards its outbox.
+that entry. The in-memory app store owns local sending, uncertain and rejected
+entries and the offline outbox, including the inputs and preparation progress
+needed for delivery. The pending stack combines those sources for the selected
+session. Credential rotation follows the Query partition policy above, and
+removing a connection discards its outbox.
 
 The prompt command tracks the current submission separately from the visible
 sending indicator so a late completion can clear only its own operation.
@@ -1208,21 +1209,23 @@ Current implementation assumes these invariants:
 - local attachment files larger than 10 MB are rejected before base64 encoding
 - a sent prompt is appended optimistically from its submitted parts; the stored copy (and its inline attachment bytes) is fetched only on open, reconnect, foreground return or a history rewrite
 - a finished live turn is reconciled with one `session.message.get` for its assistant message; the newest page is not read while the stream is connected
-- OpenCode 2 prompt admission retains the server inbox ID, text, files and
-  delivery mode. Pending messages stay above the composer until their ID appears
-  in the transcript or the server removes them. Inbox reads precede transcript
-  reads; failed reads retain pending entries. An offline/transport failure keeps
-  the prompt locally as `queued`; a timeout with an unknown outcome is
-  `uncertain` and is never auto-replayed. Flush reconciles the inbox and newest
-  transcript before admitting, so a request that reached the server is not
-  duplicated. Local sending placeholders are removed only for non-transport
-  failures, leaving composer retry behavior intact. Pending state is
-  scoped to the client and session, recovered from the server on open/reload,
-  and included in realtime polling reconciliation. Canceling a waiting entry
-  removes it through the native inbox cancel endpoint and can move its text
-  back into an empty composer; only the composer draft is restored, not the
-  pending attachments. Queued/uncertain entries can be dismissed locally
-  without calling the server with a local ID.
+- OpenCode 2 prompt admission uses one client-minted `msg_` ID per submission,
+  reused by every preparation and admission attempt. Preparation (agent, model
+  and instruction entry) is separate; completed steps are skipped on retry.
+  Pending messages stay above the composer until their ID appears in the
+  transcript or the server removes them. Inbox reads precede transcript reads;
+  failed reads retain pending entries. An offline/preparation failure keeps the
+  prompt locally as `queued`; a timeout, transport failure or gateway
+  502/503/504 with an unknown outcome is `uncertain` and is never auto-replayed.
+  A definite rejection is `rejected`, keeps its input and surfaces the error.
+  Admission reuses the same client ID, so a request that reached the server
+  returns the existing item instead of a duplicate. Local sending placeholders
+  are removed only for definite failures. Pending state is scoped to the client
+  and session, recovered from the server on open/reload, and included in
+  realtime polling reconciliation. Cancelling a waiting or in-flight entry
+  tombstones its ID and calls the native inbox cancel endpoint; a late
+  admission is cancelled and cannot resurrect the prompt. Only the composer
+  draft is restored, not the pending attachments.
 - `promptDelivery` is a persisted chat preference (`steer` by default or `queue`,
   labeled Append). The top of Advanced Settings exposes it only for OpenCode 2.
   V1 submissions retain their existing behavior.

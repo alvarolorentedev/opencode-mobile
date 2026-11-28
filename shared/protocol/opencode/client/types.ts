@@ -140,7 +140,9 @@ export type ProviderOAuthApi = {
 };
 
 export type NativeOpencodeApi = Pick<OpenCodeClient, 'server' | 'location' | 'project' | 'session' | 'message' | 'config' | 'provider' | 'model' | 'agent' | 'integration' | 'credential' | 'permission' | 'form' | 'event' | 'file' | 'vcs' | 'worktree' | 'mcp' | 'pty' | 'command' | 'skill' | 'reference' | 'plugin' | 'shell' | 'generate' | 'rpc'> & {
-  experimental: { session: Pick<OpenCodeClient['experimental']['session'], 'stats'> };
+  experimental: Pick<OpenCodeClient['experimental'], 'generate' | 'file' | 'mcp'> & {
+    session: Pick<OpenCodeClient['experimental']['session'], 'stats' | 'wait' | 'instructions'>;
+  };
 };
 
 export type ScopedOpencodeClient = {
