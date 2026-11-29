@@ -25,6 +25,11 @@ type TranscriptFlags = Record<string, boolean>;
 const EMPTY_FLAGS: TranscriptFlags = {};
 
 type TargetRead = 'settled' | 'kept' | 'unsupported' | 'failed';
+type LiveReadResponse = {
+  message: Awaited<ReturnType<typeof svcGetSessionMessage>>;
+  snapshot?: { created: number; revision: number };
+  generation: number;
+};
 
 function mergeTargetRecord(previous: SessionMessageRecord[], record: SessionMessageRecord, protectCompleted: boolean) {
   const index = previous.findIndex((item) => item.info.id === record.info.id);
@@ -65,6 +70,9 @@ export function createTranscriptLifecycle({
   let hydrationRequests: Record<string, symbol> = {};
   let olderRequests: Record<string, symbol> = {};
   let targetCursors: Record<string, number> = {};
+  // Survives per-session read-state resets so an in-flight recovery cannot
+  // modify a transcript after revert, compaction, reset or window rewrite.
+  let operationGeneration = 0;
   // Transcript reads can overlap: a cold window, a prompt-send refresh, a
   // history page, and event-driven tails may all be in flight together. A
   // window rewrite starts a new generation so older responses cannot replace
@@ -82,6 +90,7 @@ export function createTranscriptLifecycle({
   };
 
   function dispose() {
+    operationGeneration += 1;
     olderRequests = {};
     hydrationRequests = {};
     reads = {};
@@ -128,39 +137,48 @@ export function createTranscriptLifecycle({
   // A completed record is only authoritative for the attempt the live
   // accumulator is on. `revision` changes on every applied event, including
   // ephemeral deltas, so a read that races the stream cannot settle it.
-  const settleRead = (sessionId: string, records: SessionMessageRecord[], snapshots: Map<string, { created: number; revision: number }>) => {
-    for (const record of records) {
-      const info = record.info;
-      if (info.role !== 'assistant' || info.time.completed === undefined) continue;
-      const snapshot = snapshots.get(info.id);
+  const settleRead = (sessionId: string, messageIds: string[], snapshots: Map<string, { created: number; revision: number }>) => {
+    const canonical = new Map(readCanonicalSession(sessionId).map((record) => [record.info.id, record]));
+    for (const messageId of messageIds) {
+      const record = canonical.get(messageId);
+      if (!record || record.info.role !== 'assistant' || record.info.time.completed === undefined) continue;
+      const snapshot = snapshots.get(messageId);
       if (!snapshot) continue;
-      const current = live.snapshot(sessionId, info.id);
+      const current = live.snapshot(sessionId, messageId);
       if (!current || current.revision !== snapshot.revision) continue;
-      if (info.time.created < snapshot.created) continue;
-      live.settle(sessionId, info.id);
+      if (record.info.time.created < snapshot.created) continue;
+      live.settle(sessionId, messageId);
     }
   };
 
-  const readLiveMessage = async (sessionId: string, messageId: string): Promise<TargetRead> => {
-    const snapshot = live.snapshot(sessionId, messageId);
-    const generation = readStateFor(sessionId).generation;
-    let message;
+  const readLiveMessage = async (sessionId: string, messageId: string, generation: number): Promise<TargetRead> => {
+    if (operationGeneration !== generation) return 'kept';
+    let response: LiveReadResponse;
     try {
-      message = await coalesceRead(client, `message:${sessionId}:${messageId}`, () => svcGetSessionMessage(client, sessionId, messageId));
+      response = await coalesceRead(client, `message:${sessionId}:${messageId}:${generation}`, () => {
+        // Capture inside the request callback: a caller joining this request
+        // must use the revision at the actual network start, not its own.
+        const snapshot = live.snapshot(sessionId, messageId);
+        const requestGeneration = operationGeneration;
+        return svcGetSessionMessage(client, sessionId, messageId).then((message) => ({
+          message, snapshot, generation: requestGeneration,
+        }));
+      });
     } catch (error) {
       const status = (error as { status?: number; cause?: { status?: number } } | undefined)?.status
         ?? (error as { cause?: { status?: number } } | undefined)?.cause?.status;
       return status === 404 || status === 405 ? 'unsupported' : 'failed';
     }
-    if (!isCurrentClient(client) || reads[sessionId]?.generation !== generation) return 'kept';
-    const record = toMessageRecord(message, sessionId);
+    if (!isCurrentClient(client) || response.generation !== operationGeneration || generation !== operationGeneration) return 'kept';
+    const record = toMessageRecord(response.message, sessionId);
     if (!record) return 'kept';
     const previous = readCanonicalSession(sessionId);
     const merged = mergeTargetRecord(previous, record, isV2Client(client));
     if (merged.accepted) access.update(sessionId, () => merged.records);
     const current = live.snapshot(sessionId, messageId);
-    const settled = Boolean(snapshot && current && current.revision === snapshot.revision
-      && record.info.time.created >= snapshot.created
+    const settled = Boolean((merged.accepted || merged.outOfWindow)
+      && response.snapshot && current && current.revision === response.snapshot.revision
+      && record.info.time.created >= response.snapshot.created
       && record.info.role === 'assistant'
       && record.info.time.completed !== undefined);
     if (settled) live.settle(sessionId, messageId);
@@ -170,12 +188,12 @@ export function createTranscriptLifecycle({
     return settled ? 'settled' : 'kept';
   };
 
-  const recoveryPage = async (sessionId: string) => {
+  const recoveryPage = async (sessionId: string, generation: number) => {
     const snapshots = live.snapshotSession(sessionId);
     const previous = readCanonicalSession(sessionId);
     const known = new Set(previous.map((record) => record.info.id));
     const page = await svcGetSessionMessages(client, sessionId, { limit: RECOVERY_PAGE_LIMIT });
-    if (!isCurrentClient(client)) return;
+    if (!isCurrentClient(client) || operationGeneration !== generation) return;
     // Never replace the held window from a disjoint recovery page. A gap is
     // handled by the normal open/foreground read, not by this bounded fallback.
     if (previous.length > 0 && !page.records.some((record) => known.has(record.info.id))) return;
@@ -185,11 +203,13 @@ export function createTranscriptLifecycle({
       protectCompleted: isV2Client(client),
     }));
     live.adopt(sessionId);
-    settleRead(sessionId, page.records, snapshots);
+    settleRead(sessionId, page.records.map((record) => record.info.id), snapshots);
     recordUsageAndTodos(sessionId, page.records);
   };
 
   const reconcileLiveMessages = async (sessionId: string, preferred?: string[]) => {
+    const generation = operationGeneration;
+    if (!isCurrentClient(client)) return;
     let ids = preferred?.length ? [...new Set(preferred)] : live.liveMessageIds(sessionId);
     if (ids.length === 0) {
       targetCursors[sessionId] = 0;
@@ -197,8 +217,9 @@ export function createTranscriptLifecycle({
     }
     let recoveryDone = false;
     if (ids.length > MAX_LIVE_TARGET_READS) {
-      await recoveryPage(sessionId).catch(() => undefined);
+      await recoveryPage(sessionId, generation).catch(() => undefined);
       recoveryDone = true;
+      if (operationGeneration !== generation) return;
       ids = live.liveMessageIds(sessionId);
     }
     if (ids.length === 0) {
@@ -212,9 +233,11 @@ export function createTranscriptLifecycle({
     }
     targetCursors[sessionId] = (start + picked.length) % ids.length;
     for (const id of picked) {
-      const result = await readLiveMessage(sessionId, id);
+      if (operationGeneration !== generation) break;
+      const result = await readLiveMessage(sessionId, id, generation);
+      if (operationGeneration !== generation) break;
       if (result === 'unsupported') {
-        if (!recoveryDone) await recoveryPage(sessionId).catch(() => undefined);
+        if (!recoveryDone) await recoveryPage(sessionId, generation).catch(() => undefined);
         break;
       }
     }
@@ -259,6 +282,7 @@ export function createTranscriptLifecycle({
         if (rewrite) {
           readState.generation += 1;
           readState.tailApplied = 0;
+          operationGeneration += 1;
         }
         const generation = readState.generation;
         const tailRequest = rewrite ? 0 : ++readState.tailRequest;
@@ -279,8 +303,9 @@ export function createTranscriptLifecycle({
           }
           access.replace(sessionId, page);
           live.adopt(sessionId, page.records);
-          settleRead(sessionId, page.records, liveSnapshots);
+          settleRead(sessionId, page.records.map((record) => record.info.id), liveSnapshots);
           recordUsageAndTodos(sessionId, page.records);
+          if (options?.reconcileLive) await reconcileLiveMessages(sessionId);
           return page.records;
         }
 
@@ -331,7 +356,7 @@ export function createTranscriptLifecycle({
           // downloading bridging pages.
           access.replace(sessionId, page);
           live.adopt(sessionId, page.records);
-          settleRead(sessionId, page.records, liveSnapshots);
+          settleRead(sessionId, page.records.map((record) => record.info.id), liveSnapshots);
           recordUsageAndTodos(sessionId, page.records);
           if (options?.reconcileLive) await reconcileLiveMessages(sessionId);
           return page.records;
@@ -344,7 +369,7 @@ export function createTranscriptLifecycle({
         // overlap confirms its cursor. Canonical history keeps its last cursor.
         access.update(sessionId, () => merged, windowMissing ? page : undefined);
         live.adopt(sessionId, page.records);
-        settleRead(sessionId, page.records, liveSnapshots);
+        settleRead(sessionId, page.records.map((record) => record.info.id), liveSnapshots);
         recordUsageAndTodos(sessionId, page.records);
         if (options?.reconcileLive) await reconcileLiveMessages(sessionId);
         return page.records;
@@ -375,6 +400,7 @@ export function createTranscriptLifecycle({
           return;
         }
         const generation = readStateFor(sessionId).generation;
+        const liveSnapshots = live.snapshotSession(sessionId);
         const page = await svcGetSessionMessages(client, sessionId, { limit: OLDER_TRANSCRIPT_LIMIT, before: meta.nextBefore });
         // A rewrite (compaction, revert, repair) invalidates this cursor; the
         // next scroll repairs the window instead of prepending pre-rewrite
@@ -387,6 +413,7 @@ export function createTranscriptLifecycle({
           return;
         }
         access.appendOlder(sessionId, meta.nextBefore, page);
+        settleRead(sessionId, page.records.map((record) => record.info.id), liveSnapshots);
         recordUsageAndTodos(sessionId, page.records);
       } finally {
         if (olderRequests[sessionId] === request) {
@@ -397,6 +424,7 @@ export function createTranscriptLifecycle({
     };
 
   const reset = () => {
+    operationGeneration += 1;
     store.getState().setTranscriptUi(scopeKey, { loadingOlderBySession: EMPTY_FLAGS, hydratingSessionIds: EMPTY_FLAGS });
     setUsageStepsBySession({});
     setTodoRecordsBySession({});

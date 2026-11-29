@@ -11,6 +11,7 @@ function createActions() {
     refreshChatCapabilities: vi.fn(async () => undefined),
     refreshServerFeatures: vi.fn(async () => undefined),
     scheduleSessionRefresh: vi.fn(),
+    setSessionStatuses: vi.fn(),
     setMcpAuthPrompt: vi.fn(),
   };
   const actions = {
@@ -25,7 +26,7 @@ function createActions() {
     refreshWorktrees: async () => undefined,
     refreshMcpServers: calls.refreshMcpServers,
     refreshDiagnostics: async () => undefined,
-    setSessionStatuses: vi.fn(),
+    setSessionStatuses: calls.setSessionStatuses,
     setPromptError: vi.fn(),
     setDiffsBySession: vi.fn(),
     setTodosBySession: vi.fn(),
@@ -94,6 +95,29 @@ describe('handleProviderEvent', () => {
     Object.assign(actions, { liveTranscriptMessageIds: () => ['a1', 'a2'] });
     handleProviderEvent({ id: 'e', type: 'session.idle', data: { sessionID: 's1' } } as never, actions);
     expect(calls.scheduleSessionRefresh).toHaveBeenCalledWith('s1', expect.objectContaining({ messages: true, messageIds: ['a1', 'a2'] }));
+  });
+
+  it('feeds a retry update to the live reducer while preserving retry status', () => {
+    const { actions, calls } = createActions();
+    const live = vi.fn(() => true);
+    Object.assign(actions, { applyTranscriptEvent: live });
+    handleProviderEvent({
+      id: 'e', type: 'session.retry.scheduled',
+      data: { sessionID: 's1', assistantMessageID: 'a1', attempt: 2, at: 10, error: { message: 'busy' } },
+    } as never, actions);
+    expect(live).toHaveBeenCalledOnce();
+    expect(calls.setSessionStatuses).toHaveBeenCalled();
+    expect(calls.scheduleSessionRefresh).toHaveBeenCalledWith('s1', expect.not.objectContaining({ messages: true }));
+  });
+
+  it('falls back to a page when a retry update cannot be reduced live', () => {
+    const { actions, calls } = createActions();
+    Object.assign(actions, { applyTranscriptEvent: () => false });
+    handleProviderEvent({
+      id: 'e', type: 'session.retry.scheduled',
+      data: { sessionID: 's1', assistantMessageID: 'a1', attempt: 2, at: 10, error: { message: 'busy' } },
+    } as never, actions);
+    expect(calls.scheduleSessionRefresh).toHaveBeenCalledWith('s1', expect.objectContaining({ messages: true }));
   });
 
   it('fetches a remote turn prompt once and skips the local send', () => {

@@ -94,10 +94,14 @@ export function handleProviderEvent(event: OpencodeEvent, actions: ProviderEvent
     const remoteStart = visible && !idle && event.type === 'session.execution.started'
       && actions.sendingSessionId !== status.sessionID
       && !actions.isLocalSendRecent?.(status.sessionID);
+    // Retry updates carry an assistantMessageID and must reach the live reducer
+    // in addition to updating status. A reducer miss still falls back to a page.
+    const retryLive = visible && event.type === 'session.retry.scheduled';
+    const retryApplied = retryLive ? actions.applyTranscriptEvent?.(event) === true : false;
     const messageIds = idle && visible ? actions.liveTranscriptMessageIds?.(status.sessionID) ?? [] : [];
     actions.scheduleSessionRefresh(status.sessionID, {
       sessions: true,
-      ...(visible && (idle || remoteStart) ? { messages: true } : {}),
+      ...(visible && (idle || remoteStart || (retryLive && !retryApplied)) ? { messages: true } : {}),
       ...(messageIds.length ? { messageIds } : {}),
       ...(visible ? { todos: true } : {}),
       ...(idle && visible ? { diff: true } : {}),

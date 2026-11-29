@@ -85,8 +85,9 @@ function mountTranscript(
   value.hydrate('s', () => true);
   onTestFinished(() => { value.dispose(); queryClient.clear(); });
 
-  return { value, client, view: {
+  return { value, client, access, view: {
     messages: () => value.readDisplayedSession('s'),
+    canonical: () => access.read('s'),
     window: () => access.window('s'),
     hydrating: () => store.getState().transcriptUi[scopeKey]?.hydratingSessionIds.s,
   } };
@@ -261,6 +262,156 @@ describe('transcript refresh policy', () => {
 
     expect(getSessionMessage).toHaveBeenCalledWith(expect.anything(), 's', 'a20');
     expect(value.liveMessageIds('s')).not.toContain('a20');
+  });
+
+  it('does not settle a live message from a rejected targeted snapshot', async () => {
+    const pageRead = deferred<ReturnType<typeof page>>();
+    const getSessionMessages = vi.fn(() => pageRead.promise);
+    const getSessionMessage = vi.fn(async () => ({
+      id: 'a', type: 'assistant', time: { created: 5, completed: 6 },
+      content: [{ type: 'text', text: 'older' }],
+    }));
+    const { view, value } = await mountTranscript(
+      { s: [stampedRecord('a', 5, 'partial')] }, getSessionMessages, getSessionMessage,
+    );
+    value.applyEvent({
+      type: 'session.step.started', created: 5,
+      data: { sessionID: 's', assistantMessageID: 'a', started: 5, model: { providerID: 'p', id: 'm' } },
+    } as never);
+    const refresh = value.refreshMessages('s');
+    value.applyEvent({
+      type: 'session.text.started', created: 6,
+      data: { sessionID: 's', assistantMessageID: 'a', ordinal: 0 },
+    } as never);
+    value.applyEvent({
+      type: 'session.text.delta', created: 6,
+      data: { sessionID: 's', assistantMessageID: 'a', ordinal: 0, delta: ' live' },
+    } as never);
+    pageRead.resolve(page([{
+      ...stampedCompletedRecord('a', 5, 'server final'),
+      info: { ...info('a'), time: { created: 5, completed: 10 } },
+    }]));
+    await refresh;
+    expect(value.liveMessageIds('s')).toEqual(['a']);
+    expect(view.canonical().at(-1)?.info.time.completed).toBe(10);
+
+    await value.refreshMessages('s', true, { messageId: 'a' });
+
+    expect(value.liveMessageIds('s')).toEqual(['a']);
+  });
+
+  it('does not apply an in-flight recovery page after a window rewrite', async () => {
+    const recovery = deferred<ReturnType<typeof page>>();
+    const getSessionMessages = vi.fn()
+      .mockImplementationOnce(() => recovery.promise)
+      .mockImplementation(async () => page([stampedRecord('rewrite', 100)]));
+    const getSessionMessage = vi.fn(async () => undefined);
+    const { view, value } = await mountTranscript({ s: [stampedRecord('tail', 50)] }, getSessionMessages, getSessionMessage);
+    const ids = Array.from({ length: 21 }, (_, index) => `a${index}`);
+    for (const [index, id] of ids.entries()) {
+      value.applyEvent({
+        type: 'session.step.started', created: index + 1,
+        data: { sessionID: 's', assistantMessageID: id, started: index + 1, model: { providerID: 'p', id: 'm' } },
+      } as never);
+    }
+
+    const targeted = value.refreshMessages('s', true, { messageIds: ids });
+    await Promise.resolve();
+    await value.refreshMessages('s', true, { mode: 'initial' });
+    recovery.resolve(page(ids.map((id, index) => stampedCompletedRecord(id, index + 1))));
+    await targeted;
+
+    expect(ids).toHaveLength(21);
+    expect(view.messages().map((item) => item.info.id)).toEqual(['rewrite']);
+    expect(value.liveMessageIds('s')).toHaveLength(21);
+    expect(getSessionMessage).not.toHaveBeenCalled();
+  });
+
+  it('stops a targeted recovery after a window rewrite', async () => {
+    const target = deferred<{ id: string; type: 'assistant'; time: { created: number; completed: number }; content: { type: 'text'; text: string }[] }>();
+    const getSessionMessages = vi.fn(async () => page([stampedRecord('rewrite', 100)]));
+    const getSessionMessage = vi.fn((_client: unknown, _session: string, id: string) => {
+      if (id === 'a') return target.promise;
+      throw new Error('b must not be read');
+    });
+    const { value } = await mountTranscript({ s: [stampedRecord('tail', 50)] }, getSessionMessages, getSessionMessage);
+    for (const id of ['a', 'b']) {
+      value.applyEvent({
+        type: 'session.step.started', created: 2,
+        data: { sessionID: 's', assistantMessageID: id, started: 2, model: { providerID: 'p', id: 'm' } },
+      } as never);
+    }
+    const recovery = value.refreshMessages('s', true, { messageIds: ['a', 'b'] });
+    await Promise.resolve();
+    await value.refreshMessages('s', true, { mode: 'initial' });
+    target.resolve({
+      id: 'a', type: 'assistant', time: { created: 2, completed: 3 },
+      content: [{ type: 'text', text: 'stale' }],
+    });
+    await recovery;
+
+    expect(getSessionMessage).toHaveBeenCalledOnce();
+    expect(getSessionMessage).toHaveBeenCalledWith(expect.anything(), 's', 'a');
+    expect(value.liveMessageIds('s')).toEqual(['a', 'b']);
+  });
+
+  it('does not settle a joined coalesced read using a later caller revision', async () => {
+    const target = deferred<{ id: string; type: 'assistant'; time: { created: number; completed: number }; content: { type: 'text'; text: string }[] }>();
+    const getSessionMessages = vi.fn(async () => page([]));
+    const getSessionMessage = vi.fn(() => target.promise);
+    const { value } = await mountTranscript({ s: [stampedRecord('tail', 50)] }, getSessionMessages, getSessionMessage);
+    value.applyEvent({
+      type: 'session.step.started', created: 10,
+      data: { sessionID: 's', assistantMessageID: 'a', started: 10, model: { providerID: 'p', id: 'm' } },
+    } as never);
+    const first = value.refreshMessages('s', true, { messageIds: ['a'] });
+    await Promise.resolve();
+    value.applyEvent({
+      type: 'session.text.delta', created: 11,
+      data: { sessionID: 's', assistantMessageID: 'a', ordinal: 0, delta: ' live' },
+    } as never);
+    const second = value.refreshMessages('s', true, { messageIds: ['a'] });
+    target.resolve({
+      id: 'a', type: 'assistant', time: { created: 10, completed: 12 },
+      content: [{ type: 'text', text: 'server' }],
+    });
+    await Promise.all([first, second]);
+
+    expect(value.liveMessageIds('s')).toEqual(['a']);
+  });
+
+  it('reconciles live messages after an initial-window read', async () => {
+    const getSessionMessages = vi.fn(async () => page([stampedRecord('tail', 100)]));
+    const getSessionMessage = vi.fn(async () => ({
+      id: 'a', type: 'assistant', time: { created: 1, completed: 2 },
+      content: [{ type: 'text', text: 'old' }],
+    }));
+    const { value } = await mountTranscript({ s: [stampedRecord('tail', 100)] }, getSessionMessages, getSessionMessage);
+    value.applyEvent({
+      type: 'session.step.started', created: 1,
+      data: { sessionID: 's', assistantMessageID: 'a', started: 1, model: { providerID: 'p', id: 'm' } },
+    } as never);
+
+    await value.refreshMessages('s', true, { mode: 'initial', reconcileLive: true });
+
+    expect(getSessionMessage).toHaveBeenCalledWith(expect.anything(), 's', 'a');
+    expect(value.liveMessageIds('s')).toEqual([]);
+  });
+
+  it('settles live messages from accepted older-history records', async () => {
+    const getSessionMessages = vi.fn()
+      .mockResolvedValueOnce(page([stampedRecord('tail', 100)], true, 'cursor'))
+      .mockResolvedValueOnce(page([stampedCompletedRecord('a', 1, 'old')]));
+    const { value } = await mountTranscript({ s: [stampedRecord('tail', 100)] }, getSessionMessages);
+    await value.refreshMessages('s', true, { mode: 'initial' });
+    value.applyEvent({
+      type: 'session.step.started', created: 1,
+      data: { sessionID: 's', assistantMessageID: 'a', started: 1, model: { providerID: 'p', id: 'm' } },
+    } as never);
+
+    await value.loadOlderMessages('s');
+
+    expect(value.liveMessageIds('s')).toEqual([]);
   });
 
   it('keeps an unchanged large user record by identity on merge', () => {
