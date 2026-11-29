@@ -1,0 +1,4 @@
+- Cancelling or retrying a prompt keeps your text, attachments and context.
+- Failed prompt submissions are reported clearly instead of retrying silently.
+- Assistant replies no longer fall out of sync after a dropped connection.
+- Plugin and credential settings use the latest OpenCode V2 SDK.
