@@ -50,6 +50,14 @@ Its intended job is to simulate the server behaviors this client depends on, inc
 - MCP lifecycle/config/OAuth endpoints
 - PTY REST endpoints and ticket-authenticated WebSocket input/output
 - session children, initialization, and shell execution endpoints
+- experimental background jobs, the session-wide background operation and shell listing (job rows are seeded through `/__control/background`)
+- experimental usage limits, automation listing and pause/resume, and plugin check/update
+
+`/api/info` reports `2.4.2` so the app exercises the same capability gates as the
+installed SDK target. `/__control/background` sets jobs, automations, usage limits
+and the plugin-update flag; `/__control/state` returns them for assertions. The
+default usage fixture includes Go meters and one Console budget; set
+`usageLimits: null` in the control to exercise the signed-out state.
 
 Scenarios in the test infrastructure that correspond to supported app behavior:
 

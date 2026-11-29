@@ -369,7 +369,13 @@
     "rejected": "已拒绝 — 请检查消息后重试",
     "restore": "恢复",
     "blocked": "正在等待较早的消息",
-    "sendNow": "Send now"
+    "sendNow": "Send now",
+    "copy": "复制排队消息",
+    "copied": "已复制",
+    "edit": "编辑排队消息",
+    "clearComposerToEdit": "清空输入框以编辑此排队消息。",
+    "savedToDraft": "恢复的消息已保存到其对话的草稿中。",
+    "nothingToRestore": "该消息没有可恢复的文本或附件。"
   },
   "compaction": {
     "started": "会话压缩已开始",
@@ -531,5 +537,115 @@
     "hint": "Open it in {{directory}} before sending or using project files.",
     "open": "Open",
     "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "后台工作",
+    "runningCount": "{{count}} 个运行中",
+    "missionSummary": "{{count}} 个运行中 · {{sessions}} 个对话",
+    "blockingShell": "一个 shell 正在阻塞此会话",
+    "move": "移到后台",
+    "openLabel": "打开后台工作。{{count}} 个运行中",
+    "output": "查看输出",
+    "outputTitle": "Shell 输出",
+    "outputEmpty": "Shell 尚未产生输出。",
+    "outputUnavailable": "此输出已不可用。",
+    "outputFailed": "无法读取 shell 输出。",
+    "loadEarlier": "加载更早",
+    "unknownSession": "会话不可用",
+    "unconfirmed": "取消尚未确认。重试前请检查。",
+    "cancelUnsupported": "取消需要 OpenCode 2.4 或更高版本。",
+    "listError": "无法加载后台工作。",
+    "openFailed": "无法打开此后台会话。",
+    "empty": "没有后台工作。",
+    "status": {
+      "running": "运行中",
+      "completed": "已完成",
+      "failed": "失败",
+      "cancelled": "已取消"
+    },
+    "kind": {
+      "shell": "Shell",
+      "subagent": "子代理",
+      "image": "图像",
+      "video": "视频",
+      "codemode": "代码模式"
+    },
+    "errors": {
+      "failed": "无法连接服务器。",
+      "unsupported": "此服务器不支持该操作。",
+      "auth": "请登录或检查此服务器的权限。",
+      "unconfirmed": "服务器未确认该更改。"
+    }
+  },
+  "catchUp": {
+    "title": "补看",
+    "summary": "{{count}} 个会话待查看",
+    "hint": "跳过会让本次运行保持未读。",
+    "markReviewed": "标记为已查看",
+    "markFailed": "无法将本次运行标记为已查看。",
+    "skip": "跳过",
+    "empty": "全部看完。"
+  },
+  "usage": {
+    "title": "使用限制",
+    "description": "OpenCode Go 与 Console 预算",
+    "rolling": "滚动",
+    "weekly": "每周",
+    "monthly": "每月",
+    "used": "已使用 {{percent}}%",
+    "remaining": "剩余 {{percent}}%",
+    "resets": "重置于 {{time}}",
+    "limited": "已达上限",
+    "go": "OpenCode Go",
+    "budgets": "Console 预算",
+    "yourBudget": "你的每月预算",
+    "sharedBudget": "共享每月预算",
+    "perModel": "每模型限制",
+    "allUsage": "全部用量",
+    "modelsCovered": "选定模型",
+    "vendors": "供应商：{{vendors}}",
+    "account": "工作区：{{name}}",
+    "signedOut": "服务器未登录 OpenCode Console。",
+    "unavailable": "使用限制暂时不可用。",
+    "unsupported": "此服务器不提供使用限制。",
+    "auth": "请登录或检查此服务器的权限。",
+    "failed": "无法加载使用限制。",
+    "noLimits": "此账户未设置 Go 配额或 Console 预算。"
+  },
+  "automations": {
+    "title": "自动化",
+    "description": "定时提示、脚本和命令",
+    "empty": "此服务器上没有自动化。",
+    "status": {
+      "active": "运行中",
+      "paused": "已暂停",
+      "done": "已完成"
+    },
+    "outcome": {
+      "fired": "已运行",
+      "late": "延迟运行",
+      "skipped": "已跳过",
+      "disabled": "已停用",
+      "failed": "失败",
+      "expired": "已过期"
+    },
+    "triggerAt": "在 {{time}}",
+    "triggerEvery": "每 {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "在 {{server}}/{{event}}",
+    "tz": "时区：{{tz}}",
+    "next": "下次 {{time}}",
+    "last": "上次 {{time}}",
+    "runs": "运行次数：{{count}}",
+    "pause": "暂停",
+    "resume": "继续",
+    "openSession": "打开会话",
+    "openFailed": "无法打开自动化会话。",
+    "pauseFailed": "无法更改此自动化。",
+    "unsupported": "此服务器不提供自动化。",
+    "disabled": "此服务器或项目已禁用自动化。",
+    "auth": "请登录或检查此服务器的权限。",
+    "unavailable": "自动化暂时不可用。",
+    "failed": "无法加载自动化。"
   }
 }

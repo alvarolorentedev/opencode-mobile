@@ -44,6 +44,12 @@ export function getToolDisplayName(tool: string) {
   return TOOL_DISPLAY_NAMES[normalized] ?? `${normalized.charAt(0).toUpperCase()}${normalized.slice(1)}`;
 }
 
+const SHELL_TOOL_NAMES = new Set(['bash', 'fish', 'sh', 'shell', 'zsh']);
+
+export function isShellToolName(tool: string) {
+  return SHELL_TOOL_NAMES.has(tool.trim().toLowerCase());
+}
+
 const FILE_CHANGE_TOOL_NAMES = new Set(['apply_patch', 'edit', 'multiedit', 'patch', 'write']);
 
 export function isFileChangeToolName(tool: string) {

@@ -59,6 +59,8 @@ export type ServerAdapter = {
   extensions: {
     configEntries: () => Promise<ConfigEntry[]>;
     plugins: () => Promise<RawPluginInfo[]>;
+    checkPlugins: (target?: string) => Promise<RawPluginInfo[]>;
+    updatePlugins: (targets: string[]) => Promise<void>;
     skills: () => Promise<RawSkillInfo[]>;
     commands: () => Promise<{ name: string; description?: string }[]>;
     agents: () => Promise<import('@/shared/protocol/opencode/extensions/types').RawAgentInfo[]>;
@@ -146,6 +148,14 @@ export function createServerAdapter(client: ScopedOpencodeClient): ServerAdapter
     plugins: async () => {
       if (compatibility) throw new Error('Extensions management requires OpenCode 2.');
       return (await client.api!.plugin.list(location)).data as RawPluginInfo[];
+    },
+    checkPlugins: async (target?: string) => {
+      if (compatibility) throw new Error('Extensions management requires OpenCode 2.');
+      return (await client.api!.plugin.check({ ...location, ...(target ? { target } : {}) })).data as RawPluginInfo[];
+    },
+    updatePlugins: async (targets: string[]) => {
+      if (compatibility) throw new Error('Extensions management requires OpenCode 2.');
+      await client.api!.plugin.update({ ...location, targets });
     },
     skills: async () => {
       if (compatibility) throw new Error('Extensions management requires OpenCode 2.');

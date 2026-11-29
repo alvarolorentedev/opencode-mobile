@@ -13,13 +13,17 @@ import { usePalette } from '@/shared/ui/theme/use-palette';
 
 type PendingPromptsProps = {
   cancelingId?: string;
+  editingId?: string;
+  copiedId?: string;
   promotingId?: string;
   onCancel: (prompt: PendingPrompt) => void;
+  onCopy?: (prompt: PendingPrompt) => void;
+  onEdit?: (prompt: PendingPrompt) => void;
   onPromote?: (prompt: PendingPrompt) => void;
   prompts: PendingPrompt[];
 };
 
-export function PendingPrompts({ cancelingId, promotingId, onCancel, onPromote = () => undefined, prompts }: PendingPromptsProps) {
+export function PendingPrompts({ cancelingId, editingId, copiedId, promotingId, onCancel, onCopy, onEdit, onPromote = () => undefined, prompts }: PendingPromptsProps) {
   const { t } = useTranslation();
   const palette = usePalette();
   if (!prompts.length) return null;
@@ -45,16 +49,24 @@ export function PendingPrompts({ cancelingId, promotingId, onCancel, onPromote =
               {prompt.text ? <Text className={cn("text-foreground")}>{prompt.text}</Text> : null}
               {prompt.error ? <Text className={cn("text-destructive")} variant="label">{prompt.error}</Text> : null}
             </View>
-            {prompt.state === 'waiting' && prompt.delivery === 'queue' ? (
-              promotingId === prompt.id
-                ? <Spinner size={16} color={palette.muted} />
-                : <Button testID={`pending-prompt-send-now-${prompt.id}`} accessibilityLabel={t('chat:pendingPrompts.sendNow')} onPress={() => onPromote(prompt)} variant="outline" size="sm"><Text>{t('chat:pendingPrompts.sendNow')}</Text></Button>
-            ) : null}
-            {canceling ? (
-              <Spinner size={16} color={palette.muted} className={cn(stylesClasses.close)} />
-            ) : (
-              <Button testID={`pending-prompt-cancel-${prompt.id}`} accessibilityLabel={t(prompt.state === 'rejected' || prompt.state === 'uncertain' ? 'chat:pendingPrompts.restore' : 'chat:pendingPrompts.cancel')} onPress={() => onCancel(prompt)} variant="ghost" size="icon" className={cn(stylesClasses.close)} ><Icon name={"close"} size={18} color={palette.muted} /></Button>
-            )}
+            <View className={cn("items-end gap-1")}>
+              {prompt.state === 'waiting' && prompt.delivery === 'queue' ? (
+                promotingId === prompt.id
+                  ? <Spinner size={16} color={palette.muted} />
+                  : <Button testID={`pending-prompt-send-now-${prompt.id}`} accessibilityLabel={t('chat:pendingPrompts.sendNow')} onPress={() => onPromote(prompt)} variant="outline" size="sm"><Text>{t('chat:pendingPrompts.sendNow')}</Text></Button>
+              ) : null}
+              <View className={cn("flex-row items-center")}>
+                {onCopy && prompt.text ? <Button testID={`pending-prompt-copy-${prompt.id}`} accessibilityLabel={t(copiedId === prompt.id ? 'chat:pendingPrompts.copied' : 'chat:pendingPrompts.copy')} onPress={() => onCopy(prompt)} variant="ghost" size="icon" className={cn(stylesClasses.close)}><Icon name={copiedId === prompt.id ? 'check' : 'content-copy'} size={18} color={palette.muted} /></Button> : null}
+                {onEdit && prompt.state === 'waiting' ? (editingId === prompt.id
+                  ? <Spinner size={16} color={palette.muted} className={cn(stylesClasses.close)} />
+                  : <Button testID={`pending-prompt-edit-${prompt.id}`} accessibilityLabel={t('chat:pendingPrompts.edit')} disabled={cancelingId === prompt.id || promotingId === prompt.id ? true : undefined} onPress={() => onEdit(prompt)} variant="ghost" size="icon" className={cn(stylesClasses.close)}><Icon name="pencil" size={18} color={palette.muted} /></Button>) : null}
+                {canceling ? (
+                  <Spinner size={16} color={palette.muted} className={cn(stylesClasses.close)} />
+                ) : (
+                  <Button testID={`pending-prompt-cancel-${prompt.id}`} accessibilityLabel={t(prompt.state === 'rejected' || prompt.state === 'uncertain' ? 'chat:pendingPrompts.restore' : 'chat:pendingPrompts.cancel')} disabled={editingId === prompt.id ? true : undefined} onPress={() => onCancel(prompt)} variant="ghost" size="icon" className={cn(stylesClasses.close)} ><Icon name={"close"} size={18} color={palette.muted} /></Button>
+                )}
+              </View>
+            </View>
           </View>
         );
       })}

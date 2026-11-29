@@ -333,7 +333,7 @@ try {
   }
 
   const v2Info = await v2request('/api/info');
-  assert(v2Info.version === '2.0.0-fake', 'V2 server info missing');
+  assert(v2Info.version === '2.4.2', 'V2 server info missing');
   const classified = await v2request('/api/experimental/generate/text', json('POST', {
     prompt: 'What is 2 + 2?',
     model: { id: 'openai/gpt-4.1-nano', providerID: 'openai' },
@@ -344,7 +344,7 @@ try {
   const token = await v2request(`/auth/connect/${code.code}`, { headers: { Accept: 'application/json' } });
   assert(typeof token.token === 'string', 'Local pairing must return a session token');
   assert((await fetch(`${v2Origin}/auth/connect/${code.code}`)).status === 401, 'Local pairing codes must work only once');
-  assert((await v2request('/api/info', { headers: { Authorization: `Basic ${Buffer.from(`opencode:${token.token}`).toString('base64')}` } })).version === '2.0.0-fake', 'Pairing tokens must authenticate API requests');
+  assert((await v2request('/api/info', { headers: { Authorization: `Basic ${Buffer.from(`opencode:${token.token}`).toString('base64')}` } })).version === '2.4.2', 'Pairing tokens must authenticate API requests');
   const expired = await v2request('/__control/pairing', json('POST', { expired: true }));
   assert((await fetch(`${v2Origin}/auth/connect/${expired.code}`)).status === 401, 'Expired local codes must fail');
   await v2request('/__control/reset', json('POST', { scenario: 'happy-path' }));
@@ -374,6 +374,19 @@ try {
   const v2Session = (await v2request('/api/session', json('POST', { title: 'V2 smoke session', location: { directory: v2Directory } }))).data;
   assert(v2Session.model?.id === 'openai/gpt-4.1-mini' && v2Session.model.providerID === 'openai', 'V2 session did not expose a model');
   assert(v2Session.tokens?.input === 0 && v2Session.cost === 0, 'V2 session did not expose usage fields');
+  await v2request('/__control/background', json('POST', {
+    jobs: [{ kind: 'shell', id: 'job_1', sessionID: v2Session.id, status: 'running', time: { started: Date.now() }, shellID: 'sh_1', command: 'bun run build' }],
+    automations: [{ id: 'aut_1', name: 'Nightly audit', projectID: 'project-demo', directory: v2Directory, trigger: { type: 'every', every: '1 day' }, tz: 'UTC', action: { type: 'prompt' }, status: 'active', runCount: 2, nextDueAt: Date.now() + 86_400_000, lastRunAt: Date.now() - 86_400_000, lastOutcome: 'fired', time: { created: 1, updated: 2 } }],
+  }));
+  const jobs = await v2request(`/api/experimental/job?sessionID=${v2Session.id}&descendants=true`);
+  assert(jobs.data.length === 1 && jobs.data[0].kind === 'shell', 'V2 job list must return the seeded background job');
+  await v2request('/api/experimental/job/job_1/cancel', { method: 'POST' });
+  assert((await v2request(`/api/experimental/job?sessionID=${v2Session.id}`)).data[0].status === 'cancelled', 'V2 job cancel must settle the job');
+  const limits = await v2request('/api/experimental/usage/limits');
+  assert(limits.data.workspace.id === 'ws-fake' && limits.data.go && limits.data.budgets.length === 1, 'V2 usage limits must expose Go and Console budgets');
+  const automations = await v2request('/api/experimental/automation');
+  assert(automations.data.length === 1 && automations.data[0].id === 'aut_1', 'V2 automation list must return the seeded automation');
+  assert((await v2request('/api/experimental/automation/aut_1/pause', { method: 'POST' })).data.status === 'paused', 'V2 automation pause must return the paused automation');
   const missingPrompt = await fetch(`${v2Origin}/api/session/ses_missing/prompt`, json('POST', { text: 'Missing session' }));
   assert(missingPrompt.status === 404, 'V2 prompts must reject a missing session');
 

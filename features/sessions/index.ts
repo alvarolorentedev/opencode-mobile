@@ -13,4 +13,5 @@ export { default as SessionDeepLinkScreen } from './ui/session-link-screen';
 export type { SessionLibraryContextValue } from './model/types';
 export { useQuickActionRoute } from './state/use-quick-action-route';
 export { useSessionViewed } from './state/use-session-viewed';
+export { ChatBackgroundWork } from './ui/chat-background-work';
 export type { ActiveSessionItem, FavoriteSession, SessionDeepLinkTarget } from './model/types';

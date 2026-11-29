@@ -24,7 +24,12 @@ There is no emulator, self-hosted device runner or paid device farm in CI.
   active library still hides it. No archived-catalog polling is added.
 - Move is restricted to idle root sessions with a verified family, empty native
   inbox, no pending interactions and an empty retained draft. Running-session
-  move scheduling and background-shell inspection are deferred.
+  move scheduling remains deferred; background work is inspected from Mission
+  Control and the chat instead of the move sheet.
+- Background job owners are supervisable by job ID. Opening an archived owner
+  reuses the existing archived/chat navigation when its directory is known; when
+  it is not, the row remains stop/inspect-only. There is no new archived-job
+  navigation path.
 - A remote move of the open chat disables prompt submission and project-scoped
   interactions until the destination workspace is bound. The moved notice uses
   the existing workspace navigation; it does not auto-switch.
@@ -35,6 +40,17 @@ There is no emulator, self-hosted device runner or paid device farm in CI.
 - Selected-text quoting is deferred; only whole-message quoting is supported.
 - Notification policies are local. There is no push relay, cross-device policy
   sync, or server-side per-session policy.
+
+## Native push and live activities
+
+Deferred by [ADR 0064](../adr/0064-native-push-and-live-activities-deferred.md).
+`experimental.push.*` first appears in server 2.4.2 and requires a publicly
+reachable phone callback plus device key registration; the official Android app
+uses Firebase and a vendor relay that this project does not own. FOSS builds
+cannot depend on Google services. Android keeps its well-known aggregate ongoing
+notification, promoted-ongoing support and home widgets; iOS still has no widget
+or Live Activity. Revisiting push needs an approved relay architecture, cost and
+operational ownership, and a FOSS-compatible path.
 
 ## Remote crash reporting
 

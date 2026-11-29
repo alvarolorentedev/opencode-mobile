@@ -381,7 +381,13 @@
     "rejected": "مرفوض — تحقق من الرسالة وحاول مرة أخرى",
     "restore": "استعادة",
     "blocked": "في انتظار رسالة سابقة",
-    "sendNow": "Send now"
+    "sendNow": "Send now",
+    "copy": "نسخ الرسالة المنتظرة",
+    "copied": "تم النسخ",
+    "edit": "تعديل الرسالة المنتظرة",
+    "clearComposerToEdit": "أفرغ المحرر لتعديل هذه الرسالة المنتظرة.",
+    "savedToDraft": "تم حفظ الرسالة المستعادة في مسودة محادثتها.",
+    "nothingToRestore": "لم تحتوِ تلك الرسالة على نص أو مرفقات لاستعادتها."
   },
   "compaction": {
     "started": "بدأ ضغط الجلسة",
@@ -543,5 +549,115 @@
     "hint": "Open it in {{directory}} before sending or using project files.",
     "open": "Open",
     "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "العمل في الخلفية",
+    "runningCount": "{{count}} قيد التشغيل",
+    "missionSummary": "{{count}} قيد التشغيل · {{sessions}} محادثات",
+    "blockingShell": "صدفة (shell) تعيق هذه الجلسة",
+    "move": "نقل إلى الخلفية",
+    "openLabel": "فتح العمل في الخلفية. {{count}} قيد التشغيل",
+    "output": "عرض المخرجات",
+    "outputTitle": "مخرجات الصدفة",
+    "outputEmpty": "لم تُنتج الصدفة مخرجات بعد.",
+    "outputUnavailable": "هذه المخرجات لم تعد متاحة.",
+    "outputFailed": "تعذرت قراءة مخرجات الصدفة.",
+    "loadEarlier": "تحميل الأقدم",
+    "unknownSession": "الجلسة غير متاحة",
+    "unconfirmed": "لم يتم تأكيد الإلغاء. تحقق قبل إعادة المحاولة.",
+    "cancelUnsupported": "يتطلب الإلغاء OpenCode 2.4 أو أحدث.",
+    "listError": "تعذر تحميل العمل في الخلفية.",
+    "openFailed": "تعذر فتح جلسة الخلفية هذه.",
+    "empty": "لا يوجد عمل في الخلفية.",
+    "status": {
+      "running": "قيد التشغيل",
+      "completed": "مكتمل",
+      "failed": "فشل",
+      "cancelled": "ملغى"
+    },
+    "kind": {
+      "shell": "صدفة",
+      "subagent": "وكيل فرعي",
+      "image": "صورة",
+      "video": "فيديو",
+      "codemode": "وضع التعليمات البرمجية"
+    },
+    "errors": {
+      "failed": "تعذر الاتصال بالخادم.",
+      "unsupported": "هذا الخادم لا يدعم هذه العملية.",
+      "auth": "سجّل الدخول أو تحقق من أذونات هذا الخادم.",
+      "unconfirmed": "لم يؤكد الخادم التغيير."
+    }
+  },
+  "catchUp": {
+    "title": "اللحاق",
+    "summary": "{{count}} جلسات للمراجعة",
+    "hint": "التخطي يبقي التشغيل غير مقروء.",
+    "markReviewed": "تحديد كمراجَع",
+    "markFailed": "تعذر تحديد هذا التشغيل كمراجَع.",
+    "skip": "تخطي",
+    "empty": "تمت المراجعة بالكامل."
+  },
+  "usage": {
+    "title": "حدود الاستخدام",
+    "description": "OpenCode Go وميزانيات Console",
+    "rolling": "متداول",
+    "weekly": "أسبوعي",
+    "monthly": "شهري",
+    "used": "تم استخدام {{percent}}%",
+    "remaining": "متبقٍ {{percent}}%",
+    "resets": "يُعاد الضبط {{time}}",
+    "limited": "تم بلوغ الحد",
+    "go": "OpenCode Go",
+    "budgets": "ميزانيات Console",
+    "yourBudget": "ميزانيتك الشهرية",
+    "sharedBudget": "ميزانية شهرية مشتركة",
+    "perModel": "حد لكل نموذج",
+    "allUsage": "كل الاستخدام",
+    "modelsCovered": "النماذج المحددة",
+    "vendors": "الموردون: {{vendors}}",
+    "account": "مساحة العمل: {{name}}",
+    "signedOut": "الخادم غير مسجل الدخول إلى OpenCode Console.",
+    "unavailable": "حدود الاستخدام غير متاحة الآن.",
+    "unsupported": "هذا الخادم لا يوفر حدود استخدام.",
+    "auth": "سجّل الدخول أو تحقق من أذونات هذا الخادم.",
+    "failed": "تعذر تحميل حدود الاستخدام.",
+    "noLimits": "لا توجد حصة Go أو ميزانية Console لهذا الحساب."
+  },
+  "automations": {
+    "title": "الأتمتة",
+    "description": "مطالبات وسكربتات وأوامر مجدولة",
+    "empty": "لا توجد أتمتة على هذا الخادم.",
+    "status": {
+      "active": "نشطة",
+      "paused": "متوقفة",
+      "done": "منتهية"
+    },
+    "outcome": {
+      "fired": "نُفذت",
+      "late": "نُفذت متأخرة",
+      "skipped": "تم تخطيها",
+      "disabled": "معطلة",
+      "failed": "فشلت",
+      "expired": "منتهية الصلاحية"
+    },
+    "triggerAt": "عند {{time}}",
+    "triggerEvery": "كل {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "عند {{server}}/{{event}}",
+    "tz": "المنطقة الزمنية: {{tz}}",
+    "next": "التالي {{time}}",
+    "last": "الأخير {{time}}",
+    "runs": "التشغيلات: {{count}}",
+    "pause": "إيقاف مؤقت",
+    "resume": "استئناف",
+    "openSession": "فتح الجلسة",
+    "openFailed": "تعذر فتح جلسة الأتمتة.",
+    "pauseFailed": "تعذر تغيير هذه الأتمتة.",
+    "unsupported": "هذا الخادم لا يوفر الأتمتة.",
+    "disabled": "الأتمتة معطلة على هذا الخادم أو المشروع.",
+    "auth": "سجّل الدخول أو تحقق من أذونات هذا الخادم.",
+    "unavailable": "الأتمتة غير متاحة الآن.",
+    "failed": "تعذر تحميل الأتمتة."
   }
 }

@@ -369,7 +369,13 @@
     "rejected": "Rejected — check the message and try again",
     "restore": "Restore",
     "blocked": "Waiting for an earlier message",
-    "sendNow": "Send now"
+    "sendNow": "Send now",
+    "copy": "Copy queued prompt",
+    "copied": "Copied",
+    "edit": "Edit queued prompt",
+    "clearComposerToEdit": "Clear the composer to edit this queued prompt.",
+    "savedToDraft": "The recovered prompt was saved to its chat’s draft.",
+    "nothingToRestore": "That prompt had no text or attachments to restore."
   },
   "compaction": {
     "started": "Session compaction started",
@@ -531,5 +537,115 @@
     "hint": "Open it in {{directory}} before sending or using project files.",
     "open": "Open",
     "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "Background work",
+    "runningCount": "{{count}} running",
+    "missionSummary": "{{count}} running · {{sessions}} chats",
+    "blockingShell": "A shell is blocking this session",
+    "move": "Move to background",
+    "openLabel": "Open background work. {{count}} running",
+    "output": "View output",
+    "outputTitle": "Shell output",
+    "outputEmpty": "The shell has not produced output yet.",
+    "outputUnavailable": "This output is no longer available.",
+    "outputFailed": "Could not read this shell output.",
+    "loadEarlier": "Load earlier",
+    "unknownSession": "Session unavailable",
+    "unconfirmed": "Cancellation not confirmed. Check again before retrying.",
+    "cancelUnsupported": "Cancellation requires OpenCode 2.4 or newer.",
+    "listError": "Could not load background work.",
+    "openFailed": "Could not open this background session.",
+    "empty": "No background work.",
+    "status": {
+      "running": "Running",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "kind": {
+      "shell": "Shell",
+      "subagent": "Subagent",
+      "image": "Image",
+      "video": "Video",
+      "codemode": "Code Mode"
+    },
+    "errors": {
+      "failed": "Could not reach the server.",
+      "unsupported": "This server does not support this operation.",
+      "auth": "Sign in or check this server's permissions.",
+      "unconfirmed": "The server has not confirmed the change."
+    }
+  },
+  "catchUp": {
+    "title": "Catch up",
+    "summary": "{{count}} sessions to review",
+    "hint": "Skipping leaves the run unread.",
+    "markReviewed": "Mark reviewed",
+    "markFailed": "Could not mark this run reviewed.",
+    "skip": "Skip",
+    "empty": "All caught up."
+  },
+  "usage": {
+    "title": "Usage limits",
+    "description": "OpenCode Go and Console budgets",
+    "rolling": "Rolling",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "used": "{{percent}}% used",
+    "remaining": "{{percent}}% remaining",
+    "resets": "Resets {{time}}",
+    "limited": "Limit reached",
+    "go": "OpenCode Go",
+    "budgets": "Console budgets",
+    "yourBudget": "Your monthly budget",
+    "sharedBudget": "Shared monthly budget",
+    "perModel": "Per-model limit",
+    "allUsage": "All usage",
+    "modelsCovered": "Selected models",
+    "vendors": "Vendors: {{vendors}}",
+    "account": "Workspace: {{name}}",
+    "signedOut": "The server is not signed in to OpenCode Console.",
+    "unavailable": "Usage limits are unavailable right now.",
+    "unsupported": "This server does not provide usage limits.",
+    "auth": "Sign in or check this server’s permissions.",
+    "failed": "Could not load usage limits.",
+    "noLimits": "No Go allowance or Console budget is set for this account."
+  },
+  "automations": {
+    "title": "Automations",
+    "description": "Scheduled prompts, scripts and commands",
+    "empty": "No automations on this server.",
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "done": "Done"
+    },
+    "outcome": {
+      "fired": "Ran",
+      "late": "Ran late",
+      "skipped": "Skipped",
+      "disabled": "Disabled",
+      "failed": "Failed",
+      "expired": "Expired"
+    },
+    "triggerAt": "At {{time}}",
+    "triggerEvery": "Every {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "On {{server}}/{{event}}",
+    "tz": "Timezone: {{tz}}",
+    "next": "Next {{time}}",
+    "last": "Last {{time}}",
+    "runs": "Runs: {{count}}",
+    "pause": "Pause",
+    "resume": "Resume",
+    "openSession": "Open session",
+    "openFailed": "Could not open the automation session.",
+    "pauseFailed": "Could not change this automation.",
+    "unsupported": "This server does not provide automations.",
+    "disabled": "Automations are disabled on this server or project.",
+    "auth": "Sign in or check this server’s permissions.",
+    "unavailable": "Automations are unavailable right now.",
+    "failed": "Could not load automations."
   }
 }

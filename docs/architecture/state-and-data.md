@@ -1202,6 +1202,38 @@ re-reads under that queue and removes/notifies only a record with the same
 `requestedAt`, preserving additions and re-sent prompts. The queue serializes
 one JS runtime; it does not provide transactions across multiple processes.
 
+### Background work
+
+`server/jobs` is one connection-owned Query shared by Mission Control and chat;
+the chat filters it to the focused session family. The job list is read on
+mount, foreground return, reconnect and after a mutation. `experimental.job.updated`
+updates the cached row in place; reconnect and foreground return reconcile the
+authoritative inventory with a full read. On 2.3.0 (no job
+events) Mission Control's visible-only refresh covers an empty inventory; chat
+stays a snapshot until focus or the next turn. Cancellation and move-to-background
+are native mutations. Pending cancellation survives until the inventory reports
+a terminal status or removes the job; a timeout is unconfirmed. Shell output is
+component state, bounded and paged, not a Query.
+
+### Catch Up
+
+Mission rows add `unread`, `archived`, `parentID` and `idle` from the existing
+session. Catch Up is a pure queue over those rows and sends no request until the
+user opens or reviews a session. A review writes the native `session.view`
+receipt and updates the existing connection catalog's viewed watermark in place;
+it never creates a second unread store. Notification policies do not filter the
+queue.
+
+### Usage and automations
+
+Usage limits and automations are connection-owned Query entries under
+`server/usage-limits` and `server/automations`. Both are enabled only while
+their Mission sheet is open. Usage is partitioned by connection, authentication
+revision and location and is invalidated by credential, integration, config and
+reconnect events; automations refresh on open or explicit request. Neither is
+persisted. Pause/resume writes the returned automation back into its Query;
+usage has no mutation.
+
 Regular connection settings and profile metadata in AsyncStorage exclude the
 password and custom gateway headers; legacy plaintext settings are migrated
 during hydration.

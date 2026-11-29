@@ -76,7 +76,7 @@ export function ConnectionCatalog({ entry, online, onCatalog, libraryVisible, mi
     connectionFailed: lifecycle.connection.status === 'error',
     authorized,
     online, foreground, visible: Boolean(missionVisible), catalog: sessionCatalog, catalogCheckedAt: sessions.catalogCheckedAt,
-    catalogError: sessions.catalogError, knownDirectories, projects, reconnect: lifecycle.connect });
+    catalogError: sessions.catalogError, knownDirectories, projects, version: lifecycle.connection.version, reconnect: lifecycle.connect });
   const catalog = useMemo(() => ({ ...sessionCatalog, mission: { ...mission, stats } }), [sessionCatalog, mission, stats]);
   useLayoutEffect(() => { onCatalog(entry, catalog); }, [catalog, entry, onCatalog]);
   return null;

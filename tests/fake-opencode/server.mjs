@@ -344,7 +344,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && pathname === '/__control/state') {
-      sendJson(res, 200, { scenario: state.scenario, sessions: state.sessions, messagesBySession: state.messagesBySession, sessionStatuses: state.sessionStatuses, pendingPermissions: state.pendingPermissions, pendingQuestions: state.pendingQuestions, configuredProviderIds: [...state.configuredProviderIds], authByProvider: state.authByProvider, worktrees: state.worktrees, mcpStatuses: state.mcpStatuses, files: state.files, questionAnswers: state.lastQuestionAnswer, classifierCalls: state.classifierCalls || 0, network: networkProfile, headers: { required: requiredHeaders, received: receivedHeaders, paths: [...headerPaths] } }); return;
+      sendJson(res, 200, { scenario: state.scenario, sessions: state.sessions, messagesBySession: state.messagesBySession, sessionStatuses: state.sessionStatuses, pendingPermissions: state.pendingPermissions, pendingQuestions: state.pendingQuestions, jobs: state.jobs, automations: state.automations, usageLimits: state.usageLimits, configuredProviderIds: [...state.configuredProviderIds], authByProvider: state.authByProvider, worktrees: state.worktrees, mcpStatuses: state.mcpStatuses, files: state.files, questionAnswers: state.lastQuestionAnswer, classifierCalls: state.classifierCalls || 0, network: networkProfile, headers: { required: requiredHeaders, received: receivedHeaders, paths: [...headerPaths] } }); return;
     }
     if (req.method === 'GET' && pathname === '/__control/oauth-complete') {
       const attempt = state.integrationAttempts[requestUrl.searchParams.get('attemptID')];
@@ -399,6 +399,15 @@ const server = http.createServer(async (req, res) => {
       const body = await readJson(req);
       connectorApi = Number.isInteger(body?.api) ? body.api : 2;
       sendJson(res, 200, { data: { api: connectorApi } });
+      return;
+    }
+    if (req.method === 'POST' && pathname === '/__control/background') {
+      const body = await readJson(req);
+      if (Array.isArray(body?.jobs)) state.jobs = body.jobs;
+      if (Array.isArray(body?.automations)) state.automations = body.automations;
+      if (body && 'usageLimits' in body) state.usageLimits = body.usageLimits ?? null;
+      if (typeof body?.pluginUpdates === 'boolean') state.pluginUpdates = body.pluginUpdates;
+      sendJson(res, 200, { data: { jobs: state.jobs, automations: state.automations, usageLimits: state.usageLimits } });
       return;
     }
     if (req.method === 'GET' && pathname.startsWith('/auth/connect/')) {
@@ -606,7 +615,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'GET' && pathname === '/api/info') {
-      sendJson(res, 200, { version: '2.0.0-fake', pid: 1, urls: [`http://127.0.0.1:${port}`], paths: { tmp: '/tmp' } });
+      sendJson(res, 200, { version: '2.4.2', pid: 1, urls: [`http://127.0.0.1:${port}`], paths: { tmp: '/tmp' } });
       return;
     }
 
@@ -1254,6 +1263,104 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && pathname === '/api/plugin') {
       const directory = requestUrl.searchParams.get('location[directory]') || state.project.canonical;
       sendJson(res, 200, { location: location(), data: extensionPlugins(state, directory) });
+      return;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/shell') {
+      const directory = requireLocation(requestUrl, res);
+      if (!directory) return;
+      sendJson(res, 200, { location: location(), data: [...(state.shells?.values() ?? [])].filter((info) => info.status === 'running') });
+      return;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/experimental/job') {
+      const sessionID = requestUrl.searchParams.get('sessionID') ?? undefined;
+      const kind = requestUrl.searchParams.get('kind') ?? undefined;
+      const status = requestUrl.searchParams.get('status') ?? undefined;
+      const descendants = requestUrl.searchParams.get('descendants') === 'true';
+      const family = new Set();
+      if (sessionID && descendants) {
+        family.add(sessionID);
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const session of state.sessions) {
+            if (session.parentID && family.has(session.parentID) && !family.has(session.id)) { family.add(session.id); changed = true; }
+          }
+        }
+      }
+      const data = state.jobs.filter((job) => (!sessionID || (descendants ? family.has(job.sessionID) : job.sessionID === sessionID))
+        && (!kind || job.kind === kind) && (!status || job.status === status));
+      sendJson(res, 200, { data });
+      return;
+    }
+
+    const jobCancel = pathname.match(/^\/api\/experimental\/job\/([^/]+)\/cancel$/);
+    if (req.method === 'POST' && jobCancel) {
+      const job = state.jobs.find((item) => item.id === jobCancel[1]);
+      if (job && job.status === 'running') {
+        job.status = 'cancelled';
+        job.time = { ...job.time, completed: getNow() };
+        emitV2Event(event('experimental.job.updated', { info: job }));
+      }
+      res.writeHead(204, { 'Access-Control-Allow-Origin': '*' });
+      res.end();
+      return;
+    }
+
+    const backgroundSession = pathname.match(/^\/api\/session\/([^/]+)\/background$/);
+    if (req.method === 'POST' && backgroundSession) {
+      const id = `job_${state.nextJobId++}`;
+      const shellID = `sh_bg_${state.nextJobId++}`;
+      const job = { kind: 'shell', id, sessionID: backgroundSession[1], status: 'running', title: 'Background shell',
+        time: { started: getNow() }, shellID, command: 'bun run dev' };
+      state.jobs.push(job);
+      state.shells = state.shells || new Map();
+      state.shells.set(shellID, { id: shellID, status: 'running', command: job.command, cwd: '/workspace/demo-project',
+        shell: 'bash', file: `/tmp/${shellID}.log`, metadata: { sessionID: job.sessionID, shellID }, time: { started: getNow() },
+        output: 'ready in 120ms\n' });
+      emitV2Event(event('experimental.job.updated', { info: job }));
+      res.writeHead(204, { 'Access-Control-Allow-Origin': '*' });
+      res.end();
+      return;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/experimental/usage/limits') {
+      sendJson(res, 200, { location: location(), data: state.usageLimits ?? null });
+      return;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/experimental/automation') {
+      sendJson(res, 200, { data: state.automations });
+      return;
+    }
+
+    const automation = pathname.match(/^\/api\/experimental\/automation\/([^/]+)\/(pause|resume)$/);
+    if (req.method === 'POST' && automation) {
+      const item = state.automations.find((entry) => entry.id === automation[1]);
+      if (!item) return notFound(res);
+      item.status = automation[2] === 'pause' ? 'paused' : 'active';
+      item.time = { ...item.time, updated: getNow() };
+      sendJson(res, 200, { data: item });
+      return;
+    }
+
+    if (req.method === 'POST' && pathname === '/api/plugin/check') {
+      const directory = requestUrl.searchParams.get('location[directory]') || state.project.canonical;
+      const data = extensionPlugins(state, directory).map((plugin) => plugin.source.type === 'package' && state.pluginUpdates
+        ? { ...plugin, source: { ...plugin.source, outdated: true } }
+        : plugin);
+      sendJson(res, 200, { location: location(), data });
+      return;
+    }
+
+    if (req.method === 'POST' && pathname === '/api/plugin/update') {
+      const body = await readJson(req);
+      if (!Array.isArray(body?.targets)) return sendJson(res, 400, { error: 'Plugin update requires targets' });
+      state.pluginUpdates = false;
+      emitV2Event(event('plugin.updated', {}));
+      res.writeHead(204, { 'Access-Control-Allow-Origin': '*' });
+      res.end();
       return;
     }
 

@@ -245,7 +245,11 @@ Additional session actions are available in Chat:
 - revert a session from a user message; an in-flight reply is stopped and settled first, then the selected message and every later message and activity row are hidden while the reverted prompt and its attachments are placed in the composer for editing
 - send the edited prompt to commit the staged revert and continue from that point
 - discard the current revert from the composer notice; an unchanged reverted prompt and its attachments are cleared from the composer
-- discard a waiting steer/queue prompt; when the composer is empty, its text is restored for editing
+- discard a waiting steer/queue prompt; when the composer is empty, its text, attachments, quotes and session mentions are restored for editing
+- copy a queued prompt’s text
+- edit a queued prompt by cancelling it first and restoring text, attachments, quotes and mention context only when the composer is empty. If the composer or session changes while the cancellation runs, the recovered input is merged into the target chat’s retained draft instead of overwriting newer work. Uncertain submissions keep their existing handling and are never replayed; queue order is never changed by cancel-and-resubmit
+- move a running model shell tool to the background from a compact row above the composer. The native operation is session-wide, preserves the process, and is offered only while a shell blocks the turn; the server adds a synthetic note telling the model to continue. Foreground shell records, PTY terminals and ordinary tools are not offered
+- open the session’s background work to inspect a subagent chat or bounded shell output, or to stop one native job without interrupting the parent or siblings. A stop stays pending until the server reports a terminal state; a timeout is shown as unconfirmed, never as success
 - switch to the adjacent session with a two-finger horizontal swipe anywhere on the chat screen: sessions in the current project are ordered by most recently updated, archived and subagent chats are skipped, and the ends have no wrap. One-finger scrolling, text selection, code/table horizontal scrolling and OS edge-back are unchanged; the gesture has no visible affordance. Screen readers use the title's `Previous chat` and `Next chat` actions
 
 ### 9. Inspect And Edit Project Files
@@ -322,6 +326,38 @@ The Android Mission Control widget shows dated counts and server coverage.
 Tapping its heading opens the dashboard. Tapping Needs attention opens that
 sheet. Widget completion totals cover the past 24 hours and require confirmed
 settlement times. The widget snapshot contains counts and timestamps.
+
+### Catch Up
+
+Catch Up appears after the summary when at least one session is waiting. It is
+built from the existing mission rows: pending permission/question sessions
+(including archived and subagent sessions, directly), unread failed root
+sessions, and unread idle root sessions. Notification policies do not filter
+this queue. Opening uses the normal chat; reviewing calls the native
+`session.view` receipt with the row’s known idle. Skip removes the row for this
+visit without a receipt. There is no mark-all action.
+
+### Background Work
+
+A compact background-work row appears while any job is running. It opens a
+sheet with the running and recent native jobs (subagent, shell, image, video and
+Code Mode), their owner chat and elapsed time. Subagents open their chat; shell
+jobs open a bounded, paged output sheet. Stop cancels only that job and shows a
+pending state until the server reports completed, failed, cancelled or absent.
+Shell output after a stop is best-effort; the server may evict it. Jobs from
+archived owners remain stoppable and inspectable; opening them needs the existing
+archived-session path when the folder is known.
+
+### Usage Limits
+
+Usage limits are quiet rows below the charts when one server is in scope. Usage limits fetch on open and show the OpenCode Go rolling, weekly and
+monthly meters and the Console budgets exactly as reported, including shared and
+per-model scopes and reset times.
+
+### Automations
+
+Automations fetch on open and allow pause and resume only. Both are OpenCode 2 experimental surfaces; unavailable, not signed
+in and disabled are distinct states.
 
 ## Chat Screen Detailed Behavior
 
@@ -654,6 +690,7 @@ Related decision: [ADR 0023](../adr/0023-focused-extension-editors.md).
 - disables mutations for system-managed config, symlinks, Windows servers, ambiguous global roots, unreadable/invalid JSONC or frontmatter, and servers without the required shell support
 - adds/removes MCP config entries while retaining runtime connect, disconnect, and OAuth controls
 - adds/removes plugin package or local targets; warns that plugins execute code on the server
+- shows a package plugin’s installed version and an update badge when the server reports one. Check for updates is explicit; Update applies to the installed package server-wide and the server reloads it. Local, built-in and SDK plugins have no package update action, and the app never checks on startup, auto-updates, or installs/removes through shell workarounds
 - creates skills under the selected scope, edits local `SKILL.md` content, and moves removed skills to `.opencode-mobile-trash`
 - creates agents as `.opencode/agents/*.md` (or global `agents/*.md`) by default; lists, views, edits, renames, and removes Markdown and JSONC agents, exposing description, mode, model, permissions, and instructions
 - creates slash commands as `.opencode/commands/*.md` by default; discovers and edits existing Markdown commands in canonical and legacy directories; keeps JSONC commands editable in place

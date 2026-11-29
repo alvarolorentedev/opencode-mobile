@@ -986,7 +986,13 @@
       "add": "Añadir plugin",
       "empty": "No hay plugins en este ámbito.",
       "outdated": "Actualización disponible",
-      "removeMessage": "¿Eliminar el plugin «{{name}}» de este ámbito?"
+      "removeMessage": "¿Eliminar el plugin «{{name}}» de este ámbito?",
+      "check": "Buscar actualizaciones",
+      "checkHint": "El servidor comprueba los plugins de paquete con su registro de paquetes.",
+      "upToDate": "Todos los plugins de paquete están actualizados.",
+      "updatesAvailable": "{{count}} actualizaciones de paquete disponibles.",
+      "update": "Actualizar",
+      "updated": "Actualización terminada. El servidor recarga el plugin."
     },
     "skills": {
       "addTitle": "Añadir habilidad",

@@ -5,7 +5,9 @@ import { useExtensions, useMcp } from '@/features/extensions/context';
 import { Button } from '@/shared/ui/button';
 import { Text } from '@/shared/ui/text';
 import { Badge } from '@/shared/ui/badge';
+import { cn } from '@/shared/ui/cn';
 import { ListRow } from '@/shared/ui/list-row';
+import { Spinner } from '@/shared/ui/spinner';
 import { FieldDescription } from '@/shared/ui/text-field';
 import { visibleSharedRows } from '@/shared/presentation/extension-rows';
 import type { ExtensionAgentRow, ExtensionCommandRow, ExtensionMcpRow, ExtensionScope, ExtensionSkillRow, ExtensionSnapshot } from '@/shared/protocol/opencode/extensions/types';
@@ -42,10 +44,32 @@ export function ExtensionInventory({ workspace, tab, data, scope, busy, onEdit, 
         </View>
       </View>;
     }) : null}
-    {tab === 'plugins' ? data.items.plugins.map((row) => <View key={row.key} className="border-b border-border pb-2">
-      <ListRow title={row.label} description={[row.version, row.status, row.outdated ? t('settings:extensions.plugins.outdated') : undefined].filter(Boolean).join(' · ')} right={() => <Badge variant="secondary"><Text>{t(`settings:extensions.source.${row.source}`)}</Text></Badge>} />
-      {row.target ? removeButton(`plugin-remove-${rowID(row.label)}`, row.label, 'plugins', !row.editable, () => extensions.removePlugin(scope, row.target!)) : null}
-    </View>) : null}
+    {tab === 'plugins' ? <View className={cn("gap-2")}>
+      <View className={cn("flex-row items-center justify-between gap-2")}>
+        <Text className={cn("flex-1 text-muted-foreground")} variant="label">
+          {extensions.pluginUpdates.error
+            ? extensions.pluginUpdates.error
+            : extensions.pluginUpdates.outcome?.kind === 'checked'
+              ? (extensions.pluginUpdates.outcome.outdated
+                ? t('settings:extensions.plugins.updatesAvailable', { count: extensions.pluginUpdates.outcome.outdated })
+                : t('settings:extensions.plugins.upToDate'))
+              : extensions.pluginUpdates.outcome?.kind === 'updated'
+                ? t('settings:extensions.plugins.updated')
+                : t('settings:extensions.plugins.checkHint')}
+        </Text>
+        <Button testID="settings-extension-plugins-check" disabled={busy || extensions.pluginUpdates.checking} onPress={() => void extensions.pluginUpdates.check()}>
+          {extensions.pluginUpdates.checking ? <Spinner size={16} /> : <Text>{t('settings:extensions.plugins.check')}</Text>}
+        </Button>
+      </View>
+      {data.items.plugins.map((row) => <View key={row.key} className="border-b border-border pb-2">
+        <ListRow title={row.label} description={[row.version, row.status, row.outdated ? t('settings:extensions.plugins.outdated') : undefined].filter(Boolean).join(' · ')} right={() => <Badge variant="secondary"><Text>{t(`settings:extensions.source.${row.source}`)}</Text></Badge>} />
+        <View className="flex-row flex-wrap justify-end gap-1">
+          {row.outdated && row.target ? <Button testID={`settings-extension-plugin-update-${rowID(row.label)}`} variant="ghost" disabled={busy || extensions.pluginUpdates.checking} onPress={() => { void extensions.pluginUpdates.update([row.target!]).catch(() => undefined); }}><Text>{t('settings:extensions.plugins.update')}</Text></Button> : null}
+          {row.target ? removeButton(`plugin-remove-${rowID(row.label)}`, row.label, 'plugins', !row.editable, () => extensions.removePlugin(scope, row.target!)) : null}
+        </View>
+      </View>)}
+      {!data.items.plugins.length ? <FieldDescription>{t('settings:extensions.plugins.empty')}</FieldDescription> : null}
+    </View> : null}
     {tab === 'agents' ? data.items.agents.map((row) => <View key={row.key} className="border-b border-border pb-2">
       <ListRow title={row.name} description={row.shadowedBy ? t('settings:extensions.origin.shadowed') : row.readOnlyReason || row.description || row.path} right={() => <Badge variant="secondary"><Text>{t(`settings:extensions.origin.${row.origin}`)}</Text></Badge>} />
       <View className="flex-row flex-wrap justify-end gap-1">

@@ -369,7 +369,13 @@
     "rejected": "अस्वीकृत — संदेश जाँचें और फिर से प्रयास करें",
     "restore": "पुनर्स्थापित करें",
     "blocked": "पिछले संदेश की प्रतीक्षा",
-    "sendNow": "Send now"
+    "sendNow": "Send now",
+    "copy": "कतार संदेश कॉपी करें",
+    "copied": "कॉपी हो गया",
+    "edit": "कतार संदेश संपादित करें",
+    "clearComposerToEdit": "इस कतार संदेश को संपादित करने के लिए संपादक खाली करें।",
+    "savedToDraft": "पुनर्प्राप्त संदेश उसकी चैट के ड्राफ़्ट में सहेजा गया।",
+    "nothingToRestore": "उस संदेश में पुनर्स्थापित करने के लिए टेक्स्ट या अनुलग्नक नहीं थे।"
   },
   "compaction": {
     "started": "सेशन संक्षिप्त करना शुरू हुआ",
@@ -531,5 +537,115 @@
     "hint": "Open it in {{directory}} before sending or using project files.",
     "open": "Open",
     "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "पृष्ठभूमि कार्य",
+    "runningCount": "{{count}} चल रहे",
+    "missionSummary": "{{count}} चल रहे · {{sessions}} चैट",
+    "blockingShell": "एक शेल इस सत्र को रोक रहा है",
+    "move": "पृष्ठभूमि में ले जाएँ",
+    "openLabel": "पृष्ठभूमि कार्य खोलें। {{count}} चल रहे",
+    "output": "आउटपुट देखें",
+    "outputTitle": "शेल आउटपुट",
+    "outputEmpty": "शेल ने अभी कोई आउटपुट नहीं दिया है।",
+    "outputUnavailable": "यह आउटपुट अब उपलब्ध नहीं है।",
+    "outputFailed": "शेल आउटपुट पढ़ा नहीं जा सका।",
+    "loadEarlier": "पहले वाले लोड करें",
+    "unknownSession": "सत्र अनुपलब्ध",
+    "unconfirmed": "रद्दीकरण की पुष्टि नहीं हुई। पुनः प्रयास से पहले जाँचें।",
+    "cancelUnsupported": "रद्द करने के लिए OpenCode 2.4 या नया आवश्यक है।",
+    "listError": "पृष्ठभूमि कार्य लोड नहीं हो सका।",
+    "openFailed": "यह पृष्ठभूमि सत्र खोला नहीं जा सका।",
+    "empty": "कोई पृष्ठभूमि कार्य नहीं।",
+    "status": {
+      "running": "चल रहा",
+      "completed": "पूर्ण",
+      "failed": "विफल",
+      "cancelled": "रद्द"
+    },
+    "kind": {
+      "shell": "शेल",
+      "subagent": "उप-एजेंट",
+      "image": "छवि",
+      "video": "वीडियो",
+      "codemode": "कोड मोड"
+    },
+    "errors": {
+      "failed": "सर्वर से संपर्क नहीं हो सका।",
+      "unsupported": "यह सर्वर इस क्रिया का समर्थन नहीं करता।",
+      "auth": "साइन इन करें या इस सर्वर की अनुमतियाँ जाँचें।",
+      "unconfirmed": "सर्वर ने परिवर्तन की पुष्टि नहीं की।"
+    }
+  },
+  "catchUp": {
+    "title": "पकड़ें",
+    "summary": "{{count}} सत्र समीक्षा के लिए",
+    "hint": "छोड़ने पर रन अपठित रहेगा।",
+    "markReviewed": "समीक्षित चिह्नित करें",
+    "markFailed": "इस रन को समीक्षित नहीं किया जा सका।",
+    "skip": "छोड़ें",
+    "empty": "सब देख लिया।"
+  },
+  "usage": {
+    "title": "उपयोग सीमाएँ",
+    "description": "OpenCode Go और Console बजट",
+    "rolling": "रोलिंग",
+    "weekly": "साप्ताहिक",
+    "monthly": "मासिक",
+    "used": "{{percent}}% उपयोग",
+    "remaining": "{{percent}}% शेष",
+    "resets": "{{time}} पर रीसेट",
+    "limited": "सीमा पूरी",
+    "go": "OpenCode Go",
+    "budgets": "Console बजट",
+    "yourBudget": "आपका मासिक बजट",
+    "sharedBudget": "साझा मासिक बजट",
+    "perModel": "प्रति-मॉडल सीमा",
+    "allUsage": "सारा उपयोग",
+    "modelsCovered": "चयनित मॉडल",
+    "vendors": "विक्रेता: {{vendors}}",
+    "account": "वर्कस्पेस: {{name}}",
+    "signedOut": "सर्वर OpenCode Console में साइन इन नहीं है।",
+    "unavailable": "उपयोग सीमाएँ अभी उपलब्ध नहीं हैं।",
+    "unsupported": "यह सर्वर उपयोग सीमाएँ प्रदान नहीं करता।",
+    "auth": "साइन इन करें या इस सर्वर की अनुमतियाँ जाँचें।",
+    "failed": "उपयोग सीमाएँ लोड नहीं हो सकीं।",
+    "noLimits": "इस खाते के लिए कोई Go आवंटन या Console बजट सेट नहीं है।"
+  },
+  "automations": {
+    "title": "स्वचालन",
+    "description": "निर्धारित प्रॉम्प्ट, स्क्रिप्ट और कमांड",
+    "empty": "इस सर्वर पर कोई स्वचालन नहीं।",
+    "status": {
+      "active": "सक्रिय",
+      "paused": "रुका हुआ",
+      "done": "पूर्ण"
+    },
+    "outcome": {
+      "fired": "चला",
+      "late": "देर से चला",
+      "skipped": "छोड़ा गया",
+      "disabled": "बंद",
+      "failed": "विफल",
+      "expired": "समाप्त"
+    },
+    "triggerAt": "{{time}} पर",
+    "triggerEvery": "हर {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "{{server}}/{{event}} पर",
+    "tz": "समय क्षेत्र: {{tz}}",
+    "next": "अगला {{time}}",
+    "last": "पिछला {{time}}",
+    "runs": "रन: {{count}}",
+    "pause": "रोकें",
+    "resume": "फिर शुरू करें",
+    "openSession": "सत्र खोलें",
+    "openFailed": "स्वचालन सत्र खोला नहीं जा सका।",
+    "pauseFailed": "यह स्वचालन बदला नहीं जा सका।",
+    "unsupported": "यह सर्वर स्वचालन प्रदान नहीं करता।",
+    "disabled": "इस सर्वर या प्रोजेक्ट पर स्वचालन बंद हैं।",
+    "auth": "साइन इन करें या इस सर्वर की अनुमतियाँ जाँचें।",
+    "unavailable": "स्वचालन अभी उपलब्ध नहीं हैं।",
+    "failed": "स्वचालन लोड नहीं हो सके।"
   }
 }

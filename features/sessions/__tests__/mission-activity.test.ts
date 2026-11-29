@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 
-import { act } from 'react';
+import { act, createElement, type PropsWithChildren } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useMissionActivity } from '@/features/sessions/state/use-mission-activity';
 import type { OpencodeEvent } from '@/shared/protocol/opencode/events';
@@ -29,7 +30,7 @@ it('checks approvals on other tabs with bounded reads and rejects work after bac
   const catalog = {
     sessions: [{ id: 'one', directory: '/a' }], statuses: {}, refresh: vi.fn(),
   };
-  const entry = { enabled: true, settings: {} };
+  const entry = { enabled: true, settings: { serverUrl: 'http://server.test', username: '', password: '', directory: '/a' } };
   const events = {
     observe: (observe: typeof emit) => { emit = observe; return () => undefined; },
     observeHealth: (observe: typeof health) => { health = observe; return () => undefined; },
@@ -39,7 +40,9 @@ it('checks approvals on other tabs with bounded reads and rejects work after bac
     client: { __opencode: { contract: 'v2' } }, connected: true, authorized: true, online: true, foreground: true, visible: false,
     knownDirectories: ['/a', '/b', '/c'], projects: [], reconnect: vi.fn(),
   } as unknown as Parameters<typeof useMissionActivity>[0];
-  const driver = renderHook(useMissionActivity, input);
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const Wrapper = ({ children }: PropsWithChildren) => createElement(QueryClientProvider, { client: queryClient }, children);
+  const driver = renderHook(useMissionActivity, input, Wrapper);
   act(() => { vi.advanceTimersByTime(200); });
   expect(list).toHaveBeenCalledTimes(2);
   expect(setTimer.mock.calls.filter(([, interval]) => interval === 30_000).length).toBe(0);

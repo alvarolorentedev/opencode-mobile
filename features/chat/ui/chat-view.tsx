@@ -20,7 +20,7 @@ import { RevertNotice } from '@/features/chat/ui/revert-notice';
 import { SessionStateNotice } from '@/features/chat/ui/session-state-notice';
 import { SessionMovedNotice } from '@/features/chat/ui/session-moved-notice';
 import { ChatHeader } from '@/features/chat/ui/chat-header';
-import { ChatLibrary , NewChatSheet, useSessionViewed } from '@/features/sessions/index';
+import { ChatLibrary , NewChatSheet, ChatBackgroundWork, useSessionViewed } from '@/features/sessions/index';
 import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
 import { ChangesOverlay } from '@/features/chat/ui/content/changes-overlay';
 import { SideQuestionOverlay } from '@/features/chat/ui/side-question-overlay';
@@ -241,6 +241,7 @@ export function ChatView() {
 
         <SessionStateNotice />
         <SessionMovedNotice moved={content.movedSession} onOpen={actions.handleOpenMovedSession} />
+        <ChatBackgroundWork messages={content.currentMessages} sessionId={content.currentSessionId} running={content.activityRunning} />
         {content.activeSession?.revert ? (
           <RevertNotice
             busy={content.isCancelingRevert}
@@ -254,10 +255,14 @@ export function ChatView() {
         <PendingPrompts
           key={content.currentSessionId}
           cancelingId={content.cancelingPromptId}
+          copiedId={content.copiedPromptId}
+          editingId={content.editingPromptId}
           promotingId={content.promotingPromptId}
           onCancel={(prompt) => {
             void actions.handleCancelPendingPrompt(prompt).catch((error) => actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotCancelPending')));
           }}
+          onCopy={actions.handleCopyPendingPrompt}
+          onEdit={(prompt) => { void actions.handleEditQueuedPrompt(prompt); }}
           onPromote={(prompt) => {
             void actions.handlePromotePrompt(prompt).catch((error) => actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotSend')));
           }}

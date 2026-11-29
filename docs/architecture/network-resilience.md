@@ -177,6 +177,18 @@ degraded. Dashboard reconciliation uses the bounded connection catalog and
 does not request transcripts. Leaving Mission stops its fallback. Connection
 and foreground gates cancel Mission reads and reject stale responses.
 
+### Background work reconciliation
+
+Background jobs use one connection Query. `experimental.job.updated` updates
+the cached row in place; consumers never issue a full refetch per event.
+Reconnect (`server.connected`) and foreground return reconcile the authoritative
+inventory. From 2.4.0 the events drive the common case; 2.3.0 has no job event,
+so Mission Control's existing 30-second visible-only fallback also refreshes the
+inventory while work or jobs exist, which discovers a first job when the previous
+list was empty. Chat does not add a second timer: it reconciles on mount, focus
+and the next native event. Shell output is read on demand only, in bounded pages,
+and is never polled by a background timer.
+
 ## Connect recovery
 
 `runtime/connections/create-connection.ts` runs the connection probe and Cloud

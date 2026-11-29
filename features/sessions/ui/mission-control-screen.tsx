@@ -15,6 +15,10 @@ import type { MissionStatsHours } from '@/features/sessions/model/mission-stats'
 import { useMissionStats } from '@/features/sessions/state/use-mission-stats';
 import { MissionActivityChart } from '@/features/sessions/ui/mission-activity-chart';
 import { MissionSessionRow, MissionSummary } from '@/features/sessions/ui/mission-cards';
+import { MissionBackground } from '@/features/sessions/ui/mission-background';
+import { MissionCatchUp } from '@/features/sessions/ui/mission-catch-up';
+import { MissionUsage } from '@/features/sessions/ui/mission-usage';
+import { MissionAutomations } from '@/features/sessions/ui/mission-automations';
 import { MissionContributionChart } from '@/features/sessions/ui/mission-contribution-chart';
 import { useMissionContributions } from '@/features/sessions/state/use-mission-contributions';
 import { useMissionPlanProgress } from '@/features/sessions/state/use-mission-plan-progress';
@@ -65,15 +69,17 @@ export function MissionControlScreen() {
   const checking = servers.some(({ phase }) => phase === 'checking');
   const serverRequests = status === 'attention' && !selectedProject ? servers.filter(({ requests }) => requests > 0) : [];
   const open = async (target: SessionTarget) => {
-    if (opening) return;
+    if (opening) return false;
     setOpening(sessionKey(target));
     setError(undefined);
     try {
       await navigate(target);
       setStatus(undefined);
       router.navigate('/');
+      return true;
     } catch {
       setError(sessionKey(target));
+      return false;
     } finally {
       setOpening(undefined);
     }
@@ -98,10 +104,13 @@ export function MissionControlScreen() {
       </View>
       {!servers.length ? <Text variant="description" className="text-muted-foreground">{t('mission.noServers')}</Text> : null}
       <MissionSummary counts={counts} onOpen={setStatus} />
-      <MissionContributionChart {...contributions} />
+      <MissionCatchUp rows={rows} servers={servers} onOpen={open} />
+      <MissionBackground servers={mission.servers} rows={mission.rows} selectedServer={selectedServer} selectedProject={selectedProject?.value} />      <MissionContributionChart {...contributions} />
       <MissionActivityChart hours={hours} onRangeChange={(value) => {
         if (value !== hours) setHours(value);
       }} {...chart} />
+      <MissionUsage server={servers.length === 1 ? servers[0] : undefined} />
+      <MissionAutomations server={servers.length === 1 ? servers[0] : undefined} />
     </ScrollView>
     <OverlaySheet visible={visible && Boolean(status)} title={status ? t(`mission.${status}`) : ''} testID="mission-status-overlay"
       fitContent scrollable={false} onClose={() => setStatus(undefined)}>

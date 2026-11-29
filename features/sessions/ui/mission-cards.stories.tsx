@@ -10,6 +10,7 @@ const row: MissionRow = {
   key: 'billing', target: { connectionId: 'studio', projectPath: '/billing/fix-sync', sessionId: 'billing' },
   title: 'Fix billing sync', server: 'Studio', project: 'Billing', projectKey: 'studio/billing', worktree: 'fix-sync',
   updatedAt: Date.now() - 120_000, status: 'attention', permission: true, question: true, retrying: false, stale: false,
+  unread: true, archived: false,
 };
 
 const meta = { title: 'Sessions/Mission Control', component: MissionSessionRow, args: { row, onOpen: () => undefined },

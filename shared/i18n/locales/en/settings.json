@@ -986,7 +986,13 @@
       "add": "Add plugin",
       "empty": "No plugins in this scope.",
       "outdated": "Update available",
-      "removeMessage": "Remove plugin \"{{name}}\" from this scope?"
+      "removeMessage": "Remove plugin \"{{name}}\" from this scope?",
+      "check": "Check for updates",
+      "checkHint": "The server checks package plugins against its package registry.",
+      "upToDate": "All package plugins are up to date.",
+      "updatesAvailable": "{{count}} package updates available.",
+      "update": "Update",
+      "updated": "Update finished. The server reloads the plugin."
     },
     "skills": {
       "addTitle": "Add skill",

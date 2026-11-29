@@ -986,7 +986,13 @@
       "add": "添加插件",
       "empty": "此范围内没有插件。",
       "outdated": "有可用更新",
-      "removeMessage": "从此范围移除插件“{{name}}”？"
+      "removeMessage": "从此范围移除插件“{{name}}”？",
+      "check": "检查更新",
+      "checkHint": "服务器会向其软件包注册表检查软件包插件。",
+      "upToDate": "所有软件包插件均为最新。",
+      "updatesAvailable": "有 {{count}} 个软件包更新可用。",
+      "update": "更新",
+      "updated": "更新完成。服务器会重新加载该插件。"
     },
     "skills": {
       "addTitle": "添加技能",

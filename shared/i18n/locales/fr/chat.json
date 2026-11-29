@@ -369,7 +369,13 @@
     "rejected": "Refusé — vérifiez le message et réessayez",
     "restore": "Restaurer",
     "blocked": "En attente d’un message précédent",
-    "sendNow": "Send now"
+    "sendNow": "Send now",
+    "copy": "Copier le message en attente",
+    "copied": "Copié",
+    "edit": "Modifier le message en attente",
+    "clearComposerToEdit": "Videz l’éditeur pour modifier ce message en attente.",
+    "savedToDraft": "Le message récupéré a été enregistré dans le brouillon de sa discussion.",
+    "nothingToRestore": "Ce message n’avait ni texte ni pièce jointe à restaurer."
   },
   "compaction": {
     "started": "Compactage de la session démarré",
@@ -531,5 +537,115 @@
     "hint": "Open it in {{directory}} before sending or using project files.",
     "open": "Open",
     "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "Travail en arrière-plan",
+    "runningCount": "{{count}} en cours",
+    "missionSummary": "{{count}} en cours · {{sessions}} discussions",
+    "blockingShell": "Un shell bloque cette session",
+    "move": "Mettre en arrière-plan",
+    "openLabel": "Ouvrir le travail en arrière-plan. {{count}} en cours",
+    "output": "Voir la sortie",
+    "outputTitle": "Sortie du shell",
+    "outputEmpty": "Le shell n’a pas encore produit de sortie.",
+    "outputUnavailable": "Cette sortie n’est plus disponible.",
+    "outputFailed": "Impossible de lire la sortie du shell.",
+    "loadEarlier": "Charger les précédentes",
+    "unknownSession": "Session indisponible",
+    "unconfirmed": "Annulation non confirmée. Vérifiez avant de réessayer.",
+    "cancelUnsupported": "L’annulation nécessite OpenCode 2.4 ou ultérieur.",
+    "listError": "Impossible de charger le travail en arrière-plan.",
+    "openFailed": "Impossible d’ouvrir cette session en arrière-plan.",
+    "empty": "Aucun travail en arrière-plan.",
+    "status": {
+      "running": "En cours",
+      "completed": "Terminé",
+      "failed": "Échec",
+      "cancelled": "Annulé"
+    },
+    "kind": {
+      "shell": "Shell",
+      "subagent": "Sous-agent",
+      "image": "Image",
+      "video": "Vidéo",
+      "codemode": "Mode code"
+    },
+    "errors": {
+      "failed": "Impossible de joindre le serveur.",
+      "unsupported": "Ce serveur ne prend pas en charge cette opération.",
+      "auth": "Connectez-vous ou vérifiez les autorisations du serveur.",
+      "unconfirmed": "Le serveur n’a pas confirmé la modification."
+    }
+  },
+  "catchUp": {
+    "title": "Faire le point",
+    "summary": "{{count}} sessions à examiner",
+    "hint": "Passer laisse l’exécution non lue.",
+    "markReviewed": "Marquer comme examinée",
+    "markFailed": "Impossible de marquer cette exécution comme examinée.",
+    "skip": "Passer",
+    "empty": "Tout est à jour."
+  },
+  "usage": {
+    "title": "Limites d’utilisation",
+    "description": "OpenCode Go et budgets Console",
+    "rolling": "Glissant",
+    "weekly": "Hebdomadaire",
+    "monthly": "Mensuel",
+    "used": "{{percent}} % utilisé",
+    "remaining": "{{percent}} % restant",
+    "resets": "Réinitialisation {{time}}",
+    "limited": "Limite atteinte",
+    "go": "OpenCode Go",
+    "budgets": "Budgets Console",
+    "yourBudget": "Votre budget mensuel",
+    "sharedBudget": "Budget mensuel partagé",
+    "perModel": "Limite par modèle",
+    "allUsage": "Toute l’utilisation",
+    "modelsCovered": "Modèles sélectionnés",
+    "vendors": "Fournisseurs : {{vendors}}",
+    "account": "Espace de travail : {{name}}",
+    "signedOut": "Le serveur n’est pas connecté à OpenCode Console.",
+    "unavailable": "Les limites d’utilisation sont indisponibles.",
+    "unsupported": "Ce serveur ne fournit pas de limites d’utilisation.",
+    "auth": "Connectez-vous ou vérifiez les autorisations du serveur.",
+    "failed": "Impossible de charger les limites d’utilisation.",
+    "noLimits": "Aucune allocation Go ni budget Console n’est défini pour ce compte."
+  },
+  "automations": {
+    "title": "Automatisations",
+    "description": "Invites, scripts et commandes planifiés",
+    "empty": "Aucune automatisation sur ce serveur.",
+    "status": {
+      "active": "Active",
+      "paused": "En pause",
+      "done": "Terminée"
+    },
+    "outcome": {
+      "fired": "Exécutée",
+      "late": "Exécutée en retard",
+      "skipped": "Ignorée",
+      "disabled": "Désactivée",
+      "failed": "Échouée",
+      "expired": "Expirée"
+    },
+    "triggerAt": "À {{time}}",
+    "triggerEvery": "Toutes les {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "Sur {{server}}/{{event}}",
+    "tz": "Fuseau horaire : {{tz}}",
+    "next": "Prochaine {{time}}",
+    "last": "Dernière {{time}}",
+    "runs": "Exécutions : {{count}}",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "openSession": "Ouvrir la session",
+    "openFailed": "Impossible d’ouvrir la session de l’automatisation.",
+    "pauseFailed": "Impossible de modifier cette automatisation.",
+    "unsupported": "Ce serveur ne propose pas d’automatisations.",
+    "disabled": "Les automatisations sont désactivées sur ce serveur ou projet.",
+    "auth": "Connectez-vous ou vérifiez les autorisations du serveur.",
+    "unavailable": "Les automatisations sont indisponibles.",
+    "failed": "Impossible de charger les automatisations."
   }
 }

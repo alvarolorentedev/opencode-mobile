@@ -44,6 +44,19 @@ export function sessionCatalogAccess(cache: QueryClient, identity: QueryIdentity
         return { ...current, sessions };
       });
     },
+    // A receipt we just wrote is authoritative for that run. The server ignores
+    // a stale or newer idle, so never advance viewed past the confirmed idle.
+    markSessionViewed(sessionId: string, idle: number) {
+      const apply = (session: Session) => {
+        if (session.id !== sessionId) return session;
+        const viewed = Math.max(session.time.viewed ?? 0, idle);
+        return viewed === session.time.viewed ? session : { ...session, time: { ...session.time, viewed } };
+      };
+      cache.setQueryData<Session[]>(projectKey, (current) => current?.map(apply));
+      cache.setQueryData<SessionCatalogData>(catalogKey, (current) => current
+        ? { ...current, sessions: current.sessions.map(apply) }
+        : current);
+    },
     setSessions(value: Update<Session[]>) {
       cache.setQueryData<Session[]>(projectKey, (current = EMPTY_SESSIONS) => typeof value === 'function' ? value(current) : value);
     },

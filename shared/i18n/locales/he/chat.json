@@ -375,7 +375,13 @@
     "rejected": "נדחה — בדוק את ההודעה ונסה שוב",
     "restore": "שחזר",
     "blocked": "ממתין להודעה קודמת",
-    "sendNow": "Send now"
+    "sendNow": "Send now",
+    "copy": "העתק הודעה ממתינה",
+    "copied": "הועתק",
+    "edit": "ערוך הודעה ממתינה",
+    "clearComposerToEdit": "רוקן את תיבת הכתיבה כדי לערוך את ההודעה הממתינה.",
+    "savedToDraft": "ההודעה ששוחזרה נשמרה בטיוטה של הצ׳אט שלה.",
+    "nothingToRestore": "לא היו בהודעה הזו טקסט או קבצים לשחזור."
   },
   "compaction": {
     "started": "כיווץ הסשן החל",
@@ -537,5 +543,115 @@
     "hint": "Open it in {{directory}} before sending or using project files.",
     "open": "Open",
     "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "עבודה ברקע",
+    "runningCount": "{{count}} פועלים",
+    "missionSummary": "{{count}} פועלים · {{sessions}} צ׳אטים",
+    "blockingShell": "מעטפת חוסמת את הסשן הזה",
+    "move": "העבר לרקע",
+    "openLabel": "פתח עבודה ברקע. {{count}} פועלים",
+    "output": "הצג פלט",
+    "outputTitle": "פלט המעטפת",
+    "outputEmpty": "המעטפת עדיין לא הפיקה פלט.",
+    "outputUnavailable": "הפלט הזה כבר לא זמין.",
+    "outputFailed": "לא ניתן לקרוא את פלט המעטפת.",
+    "loadEarlier": "טען קודם",
+    "unknownSession": "הסשן לא זמין",
+    "unconfirmed": "הביטול לא אושר. בדוק לפני ניסיון נוסף.",
+    "cancelUnsupported": "ביטול דורש OpenCode 2.4 ואילך.",
+    "listError": "לא ניתן לטעון עבודה ברקע.",
+    "openFailed": "לא ניתן לפתוח את סשן הרקע הזה.",
+    "empty": "אין עבודה ברקע.",
+    "status": {
+      "running": "פועל",
+      "completed": "הושלם",
+      "failed": "נכשל",
+      "cancelled": "בוטל"
+    },
+    "kind": {
+      "shell": "מעטפת",
+      "subagent": "תת-סוכן",
+      "image": "תמונה",
+      "video": "וידאו",
+      "codemode": "מצב קוד"
+    },
+    "errors": {
+      "failed": "לא ניתן להגיע לשרת.",
+      "unsupported": "השרת הזה לא תומך בפעולה.",
+      "auth": "התחבר או בדוק את הרשאות השרת.",
+      "unconfirmed": "השרת לא אישר את השינוי."
+    }
+  },
+  "catchUp": {
+    "title": "השלמת פערים",
+    "summary": "{{count}} סשנים לבדיקה",
+    "hint": "דילוג משאיר את ההרצה לא נקראה.",
+    "markReviewed": "סמן כנבדק",
+    "markFailed": "לא ניתן לסמן את ההרצה הזו כנבדקה.",
+    "skip": "דלג",
+    "empty": "הכול נבדק."
+  },
+  "usage": {
+    "title": "מגבלות שימוש",
+    "description": "OpenCode Go ותקציבי Console",
+    "rolling": "מתגלגל",
+    "weekly": "שבועי",
+    "monthly": "חודשי",
+    "used": "{{percent}}% נוצלו",
+    "remaining": "{{percent}}% נותרו",
+    "resets": "מתאפס {{time}}",
+    "limited": "ההקצאה נוצלה",
+    "go": "OpenCode Go",
+    "budgets": "תקציבי Console",
+    "yourBudget": "התקציב החודשי שלך",
+    "sharedBudget": "תקציב חודשי משותף",
+    "perModel": "מגבלה לכל מודל",
+    "allUsage": "כל השימוש",
+    "modelsCovered": "מודלים נבחרים",
+    "vendors": "ספקים: {{vendors}}",
+    "account": "סביבת עבודה: {{name}}",
+    "signedOut": "השרת אינו מחובר ל-OpenCode Console.",
+    "unavailable": "מגבלות השימוש אינן זמינות כעת.",
+    "unsupported": "השרת הזה אינו מספק מגבלות שימוש.",
+    "auth": "התחבר או בדוק את הרשאות השרת.",
+    "failed": "לא ניתן לטעון את מגבלות השימוש.",
+    "noLimits": "לא הוגדרו מכסת Go או תקציב Console לחשבון הזה."
+  },
+  "automations": {
+    "title": "אוטומציות",
+    "description": "הנחיות, סקריפטים ופקודות מתוזמנים",
+    "empty": "אין אוטומציות בשרת הזה.",
+    "status": {
+      "active": "פעילה",
+      "paused": "מושהית",
+      "done": "הושלמה"
+    },
+    "outcome": {
+      "fired": "הורצה",
+      "late": "הורצה באיחור",
+      "skipped": "דולגה",
+      "disabled": "מושבתת",
+      "failed": "נכשלה",
+      "expired": "פגה"
+    },
+    "triggerAt": "בשעה {{time}}",
+    "triggerEvery": "כל {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "ב-{{server}}/{{event}}",
+    "tz": "אזור זמן: {{tz}}",
+    "next": "הבא {{time}}",
+    "last": "הקודם {{time}}",
+    "runs": "הרצות: {{count}}",
+    "pause": "השהה",
+    "resume": "המשך",
+    "openSession": "פתח סשן",
+    "openFailed": "לא ניתן לפתוח את סשן האוטומציה.",
+    "pauseFailed": "לא ניתן לשנות את האוטומציה הזו.",
+    "unsupported": "השרת הזה אינו מספק אוטומציות.",
+    "disabled": "אוטומציות מושבתות בשרת או בפרויקט הזה.",
+    "auth": "התחבר או בדוק את הרשאות השרת.",
+    "unavailable": "אוטומציות אינן זמינות כעת.",
+    "failed": "לא ניתן לטעון אוטומציות."
   }
 }

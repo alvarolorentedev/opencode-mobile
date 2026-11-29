@@ -986,7 +986,13 @@
       "add": "Ajouter un plugin",
       "empty": "Aucun plugin dans cette portée.",
       "outdated": "Mise à jour disponible",
-      "removeMessage": "Supprimer le plugin « {{name}} » de cette portée ?"
+      "removeMessage": "Supprimer le plugin « {{name}} » de cette portée ?",
+      "check": "Rechercher des mises à jour",
+      "checkHint": "Le serveur vérifie les plugins de paquet auprès de son registre de paquets.",
+      "upToDate": "Tous les plugins de paquet sont à jour.",
+      "updatesAvailable": "{{count}} mises à jour de paquet disponibles.",
+      "update": "Mettre à jour",
+      "updated": "Mise à jour terminée. Le serveur recharge le plugin."
     },
     "skills": {
       "addTitle": "Ajouter une compétence",

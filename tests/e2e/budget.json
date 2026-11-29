@@ -1,5 +1,5 @@
 {
-  "tests": 187,
+  "tests": 188,
   "specs": 19,
-  "justification": "Added session archive/restore and quote composition flows alongside existing session-owned model coverage."
+  "justification": "Added Phase 2 Mission Control coverage for background jobs, usage limits and automation monitoring alongside existing session-owned model coverage."
 }

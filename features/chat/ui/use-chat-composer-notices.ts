@@ -1,15 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import type { TranscriptEntry } from '@/shared/presentation/format';
 import type { PendingPrompt, PromptAttachment, PromptContextItem, PromptInput, PromptQuote } from '@/shared/protocol/opencode/prompt-inbox';
 
+import { composerIsEmpty, hasRecoveredInput, mergeRecoveredInput, recoveredInput, type RecoveredInput } from '../model/queue-recovery';
+
 type RevertPrefill = { sessionId: string; text: string; attachments: PromptAttachment[]; quotes: PromptQuote[] };
+
+export type EditPendingPromptResult = 'restored' | 'retained' | 'blocked' | 'empty';
 
 type ComposerNoticesInput = {
   cancelPrompt: (sessionId: string, promptId: string) => Promise<PromptInput | undefined>;
   promotePrompt?: (sessionId: string, promptId: string) => Promise<void>;
   currentSessionId?: string;
-  inputRef: { current: { draft: string; attachments: PromptAttachment[]; context: PromptContextItem[] } };
+  capture?: () => { belongsHere: (target?: string) => boolean };
+  retainDraft?: (sessionId: string, input: RecoveredInput) => void;
+  inputRef: { current: { draft: string; attachments: PromptAttachment[]; context: PromptContextItem[]; quotes?: PromptQuote[] } };
   revertSession: (sessionId: string, messageId: string) => Promise<void>;
   setAttachments: (value: PromptAttachment[]) => void;
   setContext: (value: PromptContextItem[]) => void;
@@ -26,6 +32,8 @@ export function useChatComposerNotices({
   cancelPrompt,
   promotePrompt = async () => undefined,
   currentSessionId,
+  capture = () => ({ belongsHere: (target?: string) => currentSessionId === target }),
+  retainDraft = () => undefined,
   inputRef,
   revertSession,
   setAttachments,
@@ -36,13 +44,14 @@ export function useChatComposerNotices({
   unrevertSession,
 }: ComposerNoticesInput) {
   const [cancelingPromptId, setCancelingPromptId] = useState<string | undefined>();
+  const [editingPromptId, setEditingPromptId] = useState<string | undefined>();
   const [promotingPromptId, setPromotingPromptId] = useState<string | undefined>();
   const [isCancelingRevert, setIsCancelingRevert] = useState(false);
   const currentSessionIdRef = useRef(currentSessionId);
   const revertPrefillRef = useRef<RevertPrefill | undefined>(undefined);
   const revertingSessionIdsRef = useRef(new Set<string>());
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     currentSessionIdRef.current = currentSessionId;
   }, [currentSessionId]);
 
@@ -99,22 +108,67 @@ export function useChatComposerNotices({
     if (cancelingPromptId) {
       return;
     }
+    const guard = capture();
     setCancelingPromptId(prompt.id);
     try {
       const restored = await cancelPrompt(prompt.sessionId, prompt.id);
       const composer = inputRef.current;
-      if (currentSessionIdRef.current === prompt.sessionId && restored
-        && !composer.draft.trim() && !composer.attachments.length && !(composer.context ?? []).length) {
+      if (guard.belongsHere(prompt.sessionId) && restored && composerIsEmpty(composer)) {
         setDraft(restored.parts.filter((part) => part.type === 'text').map((part) => part.text).join('\n\n'));
         setAttachments(restored.parts.filter((part) => part.type === 'file').map((part) => ({
           uri: part.url, mime: part.mime, filename: part.filename,
         })));
         setContext(restored.context ?? []);
+        setQuotes(restored.quotes ?? []);
       }
     } finally {
       setCancelingPromptId(undefined);
     }
-  }, [cancelPrompt, cancelingPromptId, inputRef, setAttachments, setContext, setDraft]);
+  }, [cancelPrompt, cancelingPromptId, capture, inputRef, setAttachments, setContext, setDraft, setQuotes]);
+
+  // Moving a server-admitted queued prompt back into the composer is a
+  // cancellation followed by a guarded restore. The cancellation is confirmed
+  // before any content is restored, and a composer or session change while it
+  // runs retains the recovered input instead of overwriting newer work.
+  const handleEditPendingPrompt = useCallback(async (prompt: PendingPrompt): Promise<EditPendingPromptResult> => {
+    if (editingPromptId || cancelingPromptId) return 'blocked';
+    const guard = capture();
+    if (!guard.belongsHere(prompt.sessionId)) return 'blocked';
+    if (!composerIsEmpty(inputRef.current)) return 'blocked';
+    setEditingPromptId(prompt.id);
+    try {
+      const restored = await cancelPrompt(prompt.sessionId, prompt.id);
+      if (!restored) return 'empty';
+      const recovered = recoveredInput(restored);
+      if (!hasRecoveredInput(recovered)) return 'empty';
+      const sameSession = guard.belongsHere(prompt.sessionId);
+      const current = inputRef.current;
+      if (sameSession && composerIsEmpty(current)) {
+        setDraft(recovered.draft);
+        setAttachments(recovered.attachments);
+        setContext(recovered.context);
+        setQuotes(recovered.quotes);
+        return 'restored';
+      }
+      if (sameSession) {
+        const merged = mergeRecoveredInput({
+          draft: current.draft, attachments: current.attachments,
+          context: current.context ?? [], quotes: current.quotes ?? [],
+        }, recovered);
+        setDraft(merged.draft);
+        setAttachments(merged.attachments);
+        setContext(merged.context);
+        setQuotes(merged.quotes);
+        return 'retained';
+      }
+      // Another session owns the composer now. Keep the recovered content in
+      // that chat's retained draft so returning to it cannot lose the edit.
+      retainDraft(prompt.sessionId, recovered);
+      return 'retained';
+    } finally {
+      setEditingPromptId(undefined);
+    }
+  }, [cancelPrompt, cancelingPromptId, capture, editingPromptId, inputRef, retainDraft, setAttachments, setContext, setDraft, setQuotes]);
 
   const handlePromotePrompt = useCallback(async (prompt: PendingPrompt) => {
     if (promotingPromptId) return;
@@ -134,9 +188,11 @@ export function useChatComposerNotices({
 
   return {
     cancelingPromptId,
+    editingPromptId,
     promotingPromptId,
     clearRevertPrefill,
     handleCancelPendingPrompt,
+    handleEditPendingPrompt,
     handleCancelRevert,
     handlePromotePrompt,
     handleRevertMessage,

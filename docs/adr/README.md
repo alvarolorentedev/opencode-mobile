@@ -93,6 +93,10 @@ All current decisions are `Accepted`.
 | [0058](0058-session-archive-and-move-boundaries.md) | On-demand archived sessions and conservative move boundaries |
 | [0059](0059-prompt-composition-and-steering.md) | One prompt composition pipeline and authoritative steering |
 | [0060](0060-local-per-session-notification-policies.md) | Local per-session notification policies |
+| [0061](0061-background-work-ownership.md) | Connection-owned background work and per-job cancellation |
+| [0062](0062-catch-up-over-viewed-receipts.md) | Catch Up as a view over native viewed receipts |
+| [0063](0063-on-demand-usage-limits.md) | On-demand Go and Console usage limits |
+| [0064](0064-native-push-and-live-activities-deferred.md) | Native push and additional live activities stay deferred |
 
 ## Superseded history
 

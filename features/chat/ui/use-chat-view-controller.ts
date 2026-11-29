@@ -13,7 +13,7 @@ import { replaceComposerTrigger } from '@/features/chat/model/composer';
 import type { TranscriptEntry } from '@/shared/presentation/format';
 import type { ModelOption } from '@/shared/contracts/model-options';
 import type { Command } from '@/shared/protocol/opencode/types';
-import type { PromptContextItem } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PendingPrompt, PromptContextItem } from '@/shared/protocol/opencode/prompt-inbox';
 import { buildTranscriptRows, getTurnPatchDetails, isTranscriptDisplayMessage } from '@/shared/presentation/transcript';
 import { getLatestContextTokens } from '@/shared/presentation/usage';
 import type { ComposerSuggestion } from '@/features/chat/ui/composer-suggestion-types';
@@ -31,7 +31,9 @@ import { useCapabilities } from '@/features/ai/context';
 import { useChat, useChatBootstrap } from '@/features/chat/context';
 import { useConnection } from '@/features/connections/context';
 import { useConversation } from '@/features/voice/context';
-import { useWorkspacePreferences } from '@/runtime/workspace';
+import { useWorkspacePreferences, useWorkspacePresentation } from '@/runtime/workspace';
+import { composerDraftKey } from '@/shared/presentation/composer-draft';
+import { mergeRecoveredInput, type RecoveredInput } from '@/features/chat/model/queue-recovery';
 import { useProjectFileSearch, useProjects } from '@/features/projects/context';
 import { useUpdateBlocker, useUpdates } from '@/features/updates/context';
 
@@ -69,12 +71,20 @@ export function useChatViewController() {
   const workspaceId = workspaceKey({ connectionId: getConnectionUiScope(settings), projectPath: activeProject?.path ?? '' });
   const { draft, attachments, context, quotes, setDraft, setAttachments, setContext, setQuotes, inputRef, capture, hasFailedInput, recoverFailedInput, dismissFailedInput } =
     useChatDraft(workspaceId, currentSessionId);
+  const presentation = useWorkspacePresentation();
+  const retainDraft = useCallback((sessionId: string, input: RecoveredInput) => {
+    const key = composerDraftKey(workspaceId, sessionId);
+    const existing = presentation.get(key) as RecoveredInput | undefined;
+    presentation.set(key, existing ? mergeRecoveredInput(existing, input) : input);
+  }, [presentation, workspaceId]);
   const {
-    cancelingPromptId, promotingPromptId, clearRevertPrefill, handleCancelPendingPrompt, handleCancelRevert, handlePromotePrompt, handleRevertMessage, isCancelingRevert,
+    cancelingPromptId, editingPromptId, promotingPromptId, clearRevertPrefill, handleCancelPendingPrompt, handleEditPendingPrompt, handleCancelRevert, handlePromotePrompt, handleRevertMessage, isCancelingRevert,
   } = useChatComposerNotices({
     cancelPrompt,
     promotePrompt,
     currentSessionId,
+    capture,
+    retainDraft,
     inputRef,
     revertSession,
     setAttachments,
@@ -91,6 +101,7 @@ export function useChatViewController() {
   const [isStoppingSession, setIsStoppingSession] = useState(false);
   const [expandedDiffId, setExpandedDiffId] = useState<string | undefined>();
   const [copiedMessageId, setCopiedMessageId] = useState<string | undefined>();
+  const [copiedPromptId, setCopiedPromptId] = useState<string | undefined>();
   const [sendFeedback, setSendFeedback] = useState<string | undefined>(undefined);
   const { addQuote, removeQuote } = useChatQuotes({ quotes: quotes ?? [], setQuotes, setSendFeedback, t });
   const [selection, setSelection] = useState({ start: 0, end: 0 });
@@ -378,6 +389,11 @@ export function useChatViewController() {
     const timer = setTimeout(() => setCopiedMessageId(undefined), 1800);
     return () => clearTimeout(timer);
   }, [copiedMessageId]);
+  useEffect(() => {
+    if (!copiedPromptId) return;
+    const timer = setTimeout(() => setCopiedPromptId(undefined), 1800);
+    return () => clearTimeout(timer);
+  }, [copiedPromptId]);
   async function handleCopyMessage(entry: TranscriptEntry) {
     const value = [entry.text.trim(), entry.error?.trim()].filter(Boolean).join('\n\n');
     if (!value) {
@@ -388,6 +404,23 @@ export function useChatViewController() {
     setCopiedMessageId(entry.id);
     copyHaptic();
   }
+  function handleCopyPendingPrompt(prompt: PendingPrompt) {
+    if (!prompt.text) return;
+    void Clipboard.setStringAsync(prompt.text).then(() => {
+      setCopiedPromptId(prompt.id);
+      copyHaptic();
+    }).catch(() => undefined);
+  }
+  const handleEditQueuedPrompt = useCallback(async (prompt: PendingPrompt) => {
+    try {
+      const result = await handleEditPendingPrompt(prompt);
+      if (result === 'blocked') setSendFeedback(t('chat:pendingPrompts.clearComposerToEdit'));
+      else if (result === 'retained') setSendFeedback(t('chat:pendingPrompts.savedToDraft'));
+      else if (result === 'empty') setSendFeedback(t('chat:pendingPrompts.nothingToRestore'));
+    } catch (error) {
+      setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotCancelPending'));
+    }
+  }, [handleEditPendingPrompt, t]);
 
   const handleOpenSubagent = useCallback((sessionId: string) => {
     if (sessionId === currentSessionId) return;
@@ -416,8 +449,9 @@ export function useChatViewController() {
       sessionIdentity: `${connectionScope}:${currentSessionId ?? ''}`,
       workspaceMismatch: Boolean(movedSession && movedSession.sessionId === currentSessionId),
       movedSession: movedSession?.sessionId === currentSessionId ? movedSession : undefined,
-      activeSession, activityRunning: (running || isSubmittingPrompt) && !awaitingUserInput, activityStatusLabel, awaitingUserInput, cancelingPromptId, promotingPromptId, changesVisible, completedTodoCount,
+      activeSession, activityRunning: (running || isSubmittingPrompt) && !awaitingUserInput, activityStatusLabel, awaitingUserInput, cancelingPromptId, editingPromptId, copiedPromptId, promotingPromptId, changesVisible, completedTodoCount,
       copiedMessageId, currentDiffs, currentDiffScope,
+      currentMessages,
       currentPendingPermissions, currentPendingQuestions, currentSessionId, currentTodos,
       diffAdditions, diffCount, diffDeletions, diffDetails, diffTurns, transcriptRows,
       expandedDiffId, hasTranscriptMessages, isBootstrappingChat, isCancelingRevert, isRefreshingDiffs, isRefreshingMessages,
@@ -451,7 +485,7 @@ export function useChatViewController() {
       buildSendErrorDetails, clearConversationFeedback, clearPromptError, dismissFailedInput,
       closeSideQuestion,
       forkSession, handleAbort, handleAttach, handleCancelPendingPrompt, handleCancelRevert, handlePromotePrompt,
-      handleStopConversation, handleCopyMessage,
+      handleStopConversation, handleCopyMessage, handleCopyPendingPrompt, handleEditQueuedPrompt,
       handleDraftChange, handleRevertMessage, handleSelectionChange: setSelection, handleSendPrompt,
       handleSuggestionSelect, handleSpeakEntry, handleToggleRecording, handleModelSelect, handleQuoteMessage, handleOpenMovedSession,
       handleVoiceRecovery, recoverFailedInput, refreshDiffs, rejectQuestion, replyToPermission,

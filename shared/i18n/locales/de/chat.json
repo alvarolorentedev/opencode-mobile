@@ -369,7 +369,13 @@
     "rejected": "Abgelehnt – prüfe die Nachricht und versuche es erneut",
     "restore": "Wiederherstellen",
     "blocked": "Wartet auf eine frühere Nachricht",
-    "sendNow": "Send now"
+    "sendNow": "Send now",
+    "copy": "Wartende Eingabe kopieren",
+    "copied": "Kopiert",
+    "edit": "Wartende Eingabe bearbeiten",
+    "clearComposerToEdit": "Leere den Editor, um diese wartende Eingabe zu bearbeiten.",
+    "savedToDraft": "Die wiederhergestellte Eingabe wurde im Entwurf ihres Chats gespeichert.",
+    "nothingToRestore": "Diese Eingabe hatte keinen Text und keine Anhänge zum Wiederherstellen."
   },
   "compaction": {
     "started": "Sitzungskomprimierung gestartet",
@@ -531,5 +537,115 @@
     "hint": "Open it in {{directory}} before sending or using project files.",
     "open": "Open",
     "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "Hintergrundarbeit",
+    "runningCount": "{{count}} laufen",
+    "missionSummary": "{{count}} laufen · {{sessions}} Chats",
+    "blockingShell": "Eine Shell blockiert diese Sitzung",
+    "move": "In den Hintergrund",
+    "openLabel": "Hintergrundarbeit öffnen. {{count}} laufen",
+    "output": "Ausgabe anzeigen",
+    "outputTitle": "Shell-Ausgabe",
+    "outputEmpty": "Die Shell hat noch keine Ausgabe erzeugt.",
+    "outputUnavailable": "Diese Ausgabe ist nicht mehr verfügbar.",
+    "outputFailed": "Die Shell-Ausgabe konnte nicht gelesen werden.",
+    "loadEarlier": "Frühere laden",
+    "unknownSession": "Sitzung nicht verfügbar",
+    "unconfirmed": "Abbruch nicht bestätigt. Vor dem erneuten Versuch prüfen.",
+    "cancelUnsupported": "Abbrechen erfordert OpenCode 2.4 oder neuer.",
+    "listError": "Hintergrundarbeit konnte nicht geladen werden.",
+    "openFailed": "Diese Hintergrundsitzung konnte nicht geöffnet werden.",
+    "empty": "Keine Hintergrundarbeit.",
+    "status": {
+      "running": "Läuft",
+      "completed": "Abgeschlossen",
+      "failed": "Fehlgeschlagen",
+      "cancelled": "Abgebrochen"
+    },
+    "kind": {
+      "shell": "Shell",
+      "subagent": "Subagent",
+      "image": "Bild",
+      "video": "Video",
+      "codemode": "Code-Modus"
+    },
+    "errors": {
+      "failed": "Der Server ist nicht erreichbar.",
+      "unsupported": "Dieser Server unterstützt den Vorgang nicht.",
+      "auth": "Anmelden oder Berechtigungen dieses Servers prüfen.",
+      "unconfirmed": "Der Server hat die Änderung nicht bestätigt."
+    }
+  },
+  "catchUp": {
+    "title": "Aufholen",
+    "summary": "{{count}} Sitzungen zu prüfen",
+    "hint": "Überspringen lässt den Lauf ungelesen.",
+    "markReviewed": "Als gelesen markieren",
+    "markFailed": "Dieser Lauf konnte nicht als gelesen markiert werden.",
+    "skip": "Überspringen",
+    "empty": "Alles aufgeholt."
+  },
+  "usage": {
+    "title": "Nutzungslimits",
+    "description": "OpenCode Go und Console-Budgets",
+    "rolling": "Rollierend",
+    "weekly": "Wöchentlich",
+    "monthly": "Monatlich",
+    "used": "{{percent}} % verbraucht",
+    "remaining": "{{percent}} % übrig",
+    "resets": "Zurückgesetzt {{time}}",
+    "limited": "Limit erreicht",
+    "go": "OpenCode Go",
+    "budgets": "Console-Budgets",
+    "yourBudget": "Dein Monatsbudget",
+    "sharedBudget": "Gemeinsames Monatsbudget",
+    "perModel": "Limit pro Modell",
+    "allUsage": "Gesamte Nutzung",
+    "modelsCovered": "Ausgewählte Modelle",
+    "vendors": "Anbieter: {{vendors}}",
+    "account": "Arbeitsbereich: {{name}}",
+    "signedOut": "Der Server ist nicht bei OpenCode Console angemeldet.",
+    "unavailable": "Nutzungslimits sind derzeit nicht verfügbar.",
+    "unsupported": "Dieser Server bietet keine Nutzungslimits.",
+    "auth": "Anmelden oder Berechtigungen dieses Servers prüfen.",
+    "failed": "Nutzungslimits konnten nicht geladen werden.",
+    "noLimits": "Für dieses Konto ist kein Go-Kontingent und kein Console-Budget festgelegt."
+  },
+  "automations": {
+    "title": "Automatisierungen",
+    "description": "Geplante Prompts, Skripte und Befehle",
+    "empty": "Keine Automatisierungen auf diesem Server.",
+    "status": {
+      "active": "Aktiv",
+      "paused": "Pausiert",
+      "done": "Fertig"
+    },
+    "outcome": {
+      "fired": "Ausgeführt",
+      "late": "Verspätet ausgeführt",
+      "skipped": "Übersprungen",
+      "disabled": "Deaktiviert",
+      "failed": "Fehlgeschlagen",
+      "expired": "Abgelaufen"
+    },
+    "triggerAt": "Um {{time}}",
+    "triggerEvery": "Alle {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "Bei {{server}}/{{event}}",
+    "tz": "Zeitzone: {{tz}}",
+    "next": "Nächste {{time}}",
+    "last": "Letzte {{time}}",
+    "runs": "Läufe: {{count}}",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "openSession": "Sitzung öffnen",
+    "openFailed": "Die Automatisierungssitzung konnte nicht geöffnet werden.",
+    "pauseFailed": "Diese Automatisierung konnte nicht geändert werden.",
+    "unsupported": "Dieser Server bietet keine Automatisierungen.",
+    "disabled": "Automatisierungen sind auf diesem Server oder Projekt deaktiviert.",
+    "auth": "Anmelden oder Berechtigungen dieses Servers prüfen.",
+    "unavailable": "Automatisierungen sind derzeit nicht verfügbar.",
+    "failed": "Automatisierungen konnten nicht geladen werden."
   }
 }

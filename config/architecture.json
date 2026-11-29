@@ -176,6 +176,7 @@
       "ActiveSessionItem",
       "ApprovalsContextValue",
       "ChatLibrary",
+      "ChatBackgroundWork",
       "MissionControlScreen",
       "OpeningScreenField",
       "CurrentSessionContextValue",

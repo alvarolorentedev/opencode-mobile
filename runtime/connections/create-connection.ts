@@ -168,7 +168,7 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
           try {
             await fetchProjectCatalog(queryClient, preparedIdentity, client, true);
             if (!current()) return connectionState();
-            const connection: ConnectionState = { status: 'connected', message: `Connected to ${getNormalizedServerUrl(settings.serverUrl)} (OpenCode ${contract === 'v2' ? '2.x' : '1.x'})`, checkedAt: clock.now() };
+            const connection: ConnectionState = { status: 'connected', message: `Connected to ${getNormalizedServerUrl(settings.serverUrl)} (OpenCode ${contract === 'v2' ? '2.x' : '1.x'})`, checkedAt: clock.now(), ...(detected.version ? { version: detected.version } : {}) };
             if (countedContract !== contract) {
               countedContract = contract;
               telemetry.counter('server.contract', 1, { contract });

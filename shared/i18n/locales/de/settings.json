@@ -986,7 +986,13 @@
       "add": "Plugin hinzufügen",
       "empty": "Keine Plugins in diesem Bereich.",
       "outdated": "Update verfügbar",
-      "removeMessage": "Plugin „{{name}}“ aus diesem Bereich entfernen?"
+      "removeMessage": "Plugin „{{name}}“ aus diesem Bereich entfernen?",
+      "check": "Auf Updates prüfen",
+      "checkHint": "Der Server prüft Paket-Plugins gegen seine Paketregistrierung.",
+      "upToDate": "Alle Paket-Plugins sind aktuell.",
+      "updatesAvailable": "{{count}} Paket-Updates verfügbar.",
+      "update": "Aktualisieren",
+      "updated": "Update abgeschlossen. Der Server lädt das Plugin neu."
     },
     "skills": {
       "addTitle": "Fähigkeit hinzufügen",

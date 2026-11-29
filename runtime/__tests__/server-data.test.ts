@@ -129,6 +129,10 @@ it('maps routine events independently from transcript/prompt/terminal reconcilia
   expect(serverDataResources({ type: 'command.updated' } as never)).toContain('commands');
   expect(serverDataResources({ type: 'plugin.updated' } as never)).toContain('commands');
   expect(serverDataResources({ type: 'config.updated' } as never)).toContain('commands');
+  expect(serverDataResources({ type: 'config.updated' } as never)).toContain('usage-limits');
+  expect(serverDataResources({ type: 'credential.updated' } as never)).toContain('usage-limits');
+  expect(serverDataResources({ type: 'experimental.job.updated' } as never)).toEqual([]);
+  expect(serverDataResources({ type: 'server.connected' } as never)).toContain('jobs');
   expect(serverDataResources({ type: 'session.text.delta' } as never)).toEqual([]);
   expect(serverDataResources({ type: 'pty.updated' } as never)).toEqual([]);
 });

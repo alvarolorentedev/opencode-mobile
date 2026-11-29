@@ -369,7 +369,13 @@
     "rejected": "Rechazado: revisa el mensaje e inténtalo de nuevo",
     "restore": "Restaurar",
     "blocked": "Esperando un mensaje anterior",
-    "sendNow": "Send now"
+    "sendNow": "Send now",
+    "copy": "Copiar mensaje en cola",
+    "copied": "Copiado",
+    "edit": "Editar mensaje en cola",
+    "clearComposerToEdit": "Vacía el editor para editar este mensaje en cola.",
+    "savedToDraft": "El mensaje recuperado se guardó en el borrador de su chat.",
+    "nothingToRestore": "Ese mensaje no tenía texto ni adjuntos que restaurar."
   },
   "compaction": {
     "started": "Compactación de la sesión iniciada",
@@ -531,5 +537,115 @@
     "hint": "Open it in {{directory}} before sending or using project files.",
     "open": "Open",
     "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "Trabajo en segundo plano",
+    "runningCount": "{{count}} en curso",
+    "missionSummary": "{{count}} en curso · {{sessions}} chats",
+    "blockingShell": "Una shell está bloqueando esta sesión",
+    "move": "Mover al fondo",
+    "openLabel": "Abrir trabajo en segundo plano. {{count}} en curso",
+    "output": "Ver salida",
+    "outputTitle": "Salida de la shell",
+    "outputEmpty": "La shell aún no ha producido salida.",
+    "outputUnavailable": "Esta salida ya no está disponible.",
+    "outputFailed": "No se pudo leer la salida de la shell.",
+    "loadEarlier": "Cargar anteriores",
+    "unknownSession": "Sesión no disponible",
+    "unconfirmed": "Cancelación no confirmada. Comprueba antes de reintentar.",
+    "cancelUnsupported": "Cancelar requiere OpenCode 2.4 o posterior.",
+    "listError": "No se pudo cargar el trabajo en segundo plano.",
+    "openFailed": "No se pudo abrir esta sesión en segundo plano.",
+    "empty": "No hay trabajo en segundo plano.",
+    "status": {
+      "running": "En curso",
+      "completed": "Completado",
+      "failed": "Fallido",
+      "cancelled": "Cancelado"
+    },
+    "kind": {
+      "shell": "Shell",
+      "subagent": "Subagente",
+      "image": "Imagen",
+      "video": "Vídeo",
+      "codemode": "Modo código"
+    },
+    "errors": {
+      "failed": "No se pudo contactar con el servidor.",
+      "unsupported": "Este servidor no admite esta operación.",
+      "auth": "Inicia sesión o revisa los permisos de este servidor.",
+      "unconfirmed": "El servidor no ha confirmado el cambio."
+    }
+  },
+  "catchUp": {
+    "title": "Ponerse al día",
+    "summary": "{{count}} sesiones por revisar",
+    "hint": "Saltar deja la ejecución sin leer.",
+    "markReviewed": "Marcar como revisada",
+    "markFailed": "No se pudo marcar esta ejecución como revisada.",
+    "skip": "Saltar",
+    "empty": "Todo al día."
+  },
+  "usage": {
+    "title": "Límites de uso",
+    "description": "OpenCode Go y presupuestos de Console",
+    "rolling": "Móvil",
+    "weekly": "Semanal",
+    "monthly": "Mensual",
+    "used": "{{percent}} % usado",
+    "remaining": "{{percent}} % restante",
+    "resets": "Se restablece {{time}}",
+    "limited": "Límite alcanzado",
+    "go": "OpenCode Go",
+    "budgets": "Presupuestos de Console",
+    "yourBudget": "Tu presupuesto mensual",
+    "sharedBudget": "Presupuesto mensual compartido",
+    "perModel": "Límite por modelo",
+    "allUsage": "Todo el uso",
+    "modelsCovered": "Modelos seleccionados",
+    "vendors": "Proveedores: {{vendors}}",
+    "account": "Espacio de trabajo: {{name}}",
+    "signedOut": "El servidor no ha iniciado sesión en OpenCode Console.",
+    "unavailable": "Los límites de uso no están disponibles ahora.",
+    "unsupported": "Este servidor no ofrece límites de uso.",
+    "auth": "Inicia sesión o revisa los permisos de este servidor.",
+    "failed": "No se pudieron cargar los límites de uso.",
+    "noLimits": "No hay una asignación de Go ni un presupuesto de Console para esta cuenta."
+  },
+  "automations": {
+    "title": "Automatizaciones",
+    "description": "Prompts, scripts y comandos programados",
+    "empty": "No hay automatizaciones en este servidor.",
+    "status": {
+      "active": "Activa",
+      "paused": "Pausada",
+      "done": "Terminada"
+    },
+    "outcome": {
+      "fired": "Ejecutada",
+      "late": "Ejecutada con retraso",
+      "skipped": "Omitida",
+      "disabled": "Desactivada",
+      "failed": "Fallida",
+      "expired": "Caducada"
+    },
+    "triggerAt": "A las {{time}}",
+    "triggerEvery": "Cada {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "En {{server}}/{{event}}",
+    "tz": "Zona horaria: {{tz}}",
+    "next": "Siguiente {{time}}",
+    "last": "Última {{time}}",
+    "runs": "Ejecuciones: {{count}}",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "openSession": "Abrir sesión",
+    "openFailed": "No se pudo abrir la sesión de la automatización.",
+    "pauseFailed": "No se pudo cambiar esta automatización.",
+    "unsupported": "Este servidor no ofrece automatizaciones.",
+    "disabled": "Las automatizaciones están desactivadas en este servidor o proyecto.",
+    "auth": "Inicia sesión o revisa los permisos de este servidor.",
+    "unavailable": "Las automatizaciones no están disponibles ahora.",
+    "failed": "No se pudieron cargar las automatizaciones."
   }
 }

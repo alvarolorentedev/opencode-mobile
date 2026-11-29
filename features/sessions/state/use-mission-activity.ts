@@ -1,18 +1,33 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { MissionApprovals, MissionConnectionActivity, MissionExecution } from '@/shared/contracts/mission-control';
 import type { ConnectionRecord, WorkspaceCatalog } from '@/shared/contracts/workspace';
+import { serverVersionSupport } from '@/shared/contracts/server-version';
 import type { EventObservation } from '@/shared/network/shared-event-stream';
-import { buildClient, type ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
+import type { BackgroundJob } from '@/shared/protocol/opencode/background-work';
+import { buildClient, withReadSignal, type ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import { listPendingInteractions } from '@/shared/protocol/opencode/client/interactions';
 import { getEventSessionStatus, type OpencodeEvent } from '@/shared/protocol/opencode/events';
 import { isServerConnectedEvent } from '@/shared/protocol/opencode/server-data-events';
 import type { Project, Session } from '@/shared/protocol/opencode/types';
-import { getV2SessionSummary, listV2RunningSessionIds } from '@/shared/protocol/services/session-service';
+import { readShellOutput } from '@/shared/protocol/services/background-work-service';
+import { getV2SessionSummary, listV2RunningSessionIds, viewSession } from '@/shared/protocol/services/session-service';
+import type { UsageLimits } from '@/shared/protocol/services/usage-limits-service';
+import { readUsageLimits } from '@/shared/protocol/services/usage-limits-service';
+import { listAutomations, setAutomationPaused, type AutomationSummary } from '@/shared/protocol/services/automation-service';
+import { useConnectionQueryIdentity } from '@/shared/server-data/client';
+import { usageLimitsKey } from '@/shared/server-data/usage-limits';
+
+import { backgroundJobsOptions } from '../services/jobs';
+import { automationsKey } from '../services/automations';
+import { sessionCatalogAccess } from '../services/session-catalog-access';
+import { useJobActions } from './use-job-actions';
 
 const POLL_MS = 30_000;
 const MAX_DIRECTORIES_PER_PASS = 12;
 const MAX_SUMMARIES_PER_PASS = 16;
+const EMPTY_JOBS: BackgroundJob[] = [];
 const terminal = { 'session.execution.succeeded': 'succeeded', 'session.execution.failed': 'failed',
   'session.execution.interrupted': 'interrupted' } as const;
 
@@ -56,6 +71,7 @@ export function useMissionActivity(input: {
   catalogError?: boolean;
   knownDirectories: readonly string[];
   projects: Project[];
+  version?: string;
   reconnect: () => void;
 }): MissionConnectionActivity {
   const { entry, events, client, connected, connectionFailed, authorized, online, foreground, visible, catalog, catalogCheckedAt, catalogError, knownDirectories, projects } = input;
@@ -67,6 +83,39 @@ export function useMissionActivity(input: {
   const enqueue = useRef<(scope?: string, catalog?: boolean) => void>(() => undefined);
   const dashboardSignal = useRef<AbortSignal | undefined>(undefined);
   useLayoutEffect(() => { latest.current = input; });
+  const cache = useQueryClient();
+  const identity = useConnectionQueryIdentity(entry);
+  const jobsQuery = useQuery({ ...backgroundJobsOptions(identity, client), enabled: eligible && foreground && visible });
+  const jobs = jobsQuery.data ?? EMPTY_JOBS;
+  const { isFetching: jobsFetching, isError: jobsError, refetch: refetchJobs } = jobsQuery;
+  const jobActions = useJobActions({
+    client,
+    isCurrent: () => latest.current.client === client,
+    jobs,
+    refetch: refetchJobs,
+  });
+  const readOutput = useCallback((job: BackgroundJob, directory: string | undefined, options?: { cursor?: number; limit?: number }, signal?: AbortSignal) =>
+    readShellOutput(client, job.shellId ?? job.id, directory, options, signal), [client]);
+  const markViewed = useCallback(async (sessionId: string, idle: number) => {
+    try {
+      await viewSession(client, sessionId, idle);
+      if (latest.current.client !== client) return false;
+      sessionCatalogAccess(cache, identity, client).markSessionViewed(sessionId, idle);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [cache, client, identity]);
+  const usageKey = useMemo(() => usageLimitsKey(identity, client.__opencode.contract, client.__opencode.directory), [client, identity]);
+  const readUsage = useCallback((signal: AbortSignal): Promise<UsageLimits | null> =>
+    readUsageLimits(withReadSignal(client, signal), client.__opencode.directory, signal), [client]);
+  const usage = useMemo(() => ({ key: usageKey, read: readUsage }), [readUsage, usageKey]);
+  const automationKey = useMemo(() => automationsKey(identity, client.__opencode.contract), [client, identity]);
+  const readAutomations = useCallback((signal: AbortSignal): Promise<AutomationSummary[]> =>
+    listAutomations(withReadSignal(client, signal), signal), [client]);
+  const pauseAutomation = useCallback((id: string, paused: boolean) => setAutomationPaused(client, id, paused), [client]);
+  const automations = useMemo(() => ({ key: automationKey, read: readAutomations, setPaused: pauseAutomation }),
+    [automationKey, pauseAutomation, readAutomations]);
 
   const refresh = useCallback(() => {
     const state = latest.current;
@@ -280,11 +329,15 @@ export function useMissionActivity(input: {
       setObservation(value);
       const retrying = Object.values(old.execution).some(({ type }) => type === 'retry');
       enqueue.current(undefined, !healthy || retrying);
+      // 2.3.0 has no job events. The existing visible-only Mission refresh is
+      // the single fallback; this also discovers a first job when the previous
+      // inventory was empty.
+      if (serverVersionSupport(input.version, '2.4.0') === 'no') void refetchJobs();
     };
     refresh();
     const interval = setInterval(() => { void poll(); }, POLL_MS);
     return () => { controller.abort(); dashboardSignal.current = undefined; clearInterval(interval); };
-  }, [client, eligible, events, entry.settings, foreground, refresh, visible]);
+  }, [client, eligible, events, entry.settings, foreground, input.version, refetchJobs, refresh, visible]);
 
   return useMemo(() => {
     const dirs = directories([...catalog.sessions, ...current.supplemental], knownDirectories, catalog.statuses);
@@ -296,7 +349,19 @@ export function useMissionActivity(input: {
       : !catalogCheckedAt && !catalogError ? 'checking'
       : catalogError && !current.checkedAt ? 'offline'
       : catalogError || catalogStale || incomplete || current.partial || current.statusFailed ? 'partial' : 'ready';
-    return { ...current, phase, authorized, projects, revision: entry.revision,
+    const background = {
+      jobs,
+      loading: jobsFetching && !jobsQuery.data,
+      error: jobsError,
+      cancelling: jobActions.cancelling,
+      unconfirmed: jobActions.unconfirmed,
+      ...(jobActions.cancelError ? { cancelError: jobActions.cancelError } : {}),
+      cancelSupported: eligible && serverVersionSupport(input.version, '2.4.0') !== 'no',
+      cancel: jobActions.cancel,
+      readOutput,
+      refresh: () => { void refetchJobs(); },
+    };
+    return { ...current, phase, authorized, projects, revision: entry.revision, background, markViewed, usage, automations,
       catalogAt: catalogError || current.statusFailed || catalogStale ? undefined : catalogCheckedAt };
-  }, [authorized, catalog.sessions, catalog.statuses, catalogCheckedAt, catalogError, connected, connectionFailed, current, entry.enabled, entry.revision, knownDirectories, online, projects, supported]);
+  }, [authorized, catalog.sessions, catalog.statuses, catalogCheckedAt, catalogError, connected, connectionFailed, current, eligible, entry.enabled, entry.revision, input.version, jobActions.cancel, jobActions.cancelError, jobActions.cancelling, jobActions.unconfirmed, jobs, jobsError, jobsFetching, jobsQuery.data, knownDirectories, markViewed, online, projects, readOutput, refetchJobs, supported, usage, automations]);
 }

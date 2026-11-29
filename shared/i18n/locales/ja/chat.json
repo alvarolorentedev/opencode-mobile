@@ -369,7 +369,13 @@
     "rejected": "拒否されました — メッセージを確認して再試行してください",
     "restore": "復元",
     "blocked": "前のメッセージを待機中",
-    "sendNow": "Send now"
+    "sendNow": "Send now",
+    "copy": "待機中のメッセージをコピー",
+    "copied": "コピーしました",
+    "edit": "待機中のメッセージを編集",
+    "clearComposerToEdit": "この待機中のメッセージを編集するには入力欄を空にしてください。",
+    "savedToDraft": "復元したメッセージをチャットの下書きに保存しました。",
+    "nothingToRestore": "このメッセージには復元するテキストや添付がありません。"
   },
   "compaction": {
     "started": "セッションの圧縮を開始しました",
@@ -531,5 +537,115 @@
     "hint": "Open it in {{directory}} before sending or using project files.",
     "open": "Open",
     "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "バックグラウンド作業",
+    "runningCount": "{{count}} 件実行中",
+    "missionSummary": "{{count}} 件実行中 · {{sessions}} チャット",
+    "blockingShell": "シェルがこのセッションをブロックしています",
+    "move": "バックグラウンドへ",
+    "openLabel": "バックグラウンド作業を開く。{{count}} 件実行中",
+    "output": "出力を表示",
+    "outputTitle": "シェル出力",
+    "outputEmpty": "シェルはまだ出力を生成していません。",
+    "outputUnavailable": "この出力は利用できません。",
+    "outputFailed": "シェル出力を読み取れませんでした。",
+    "loadEarlier": "以前を読み込む",
+    "unknownSession": "セッション利用不可",
+    "unconfirmed": "キャンセルは未確認です。再試行前に確認してください。",
+    "cancelUnsupported": "キャンセルには OpenCode 2.4 以降が必要です。",
+    "listError": "バックグラウンド作業を読み込めませんでした。",
+    "openFailed": "このバックグラウンドセッションを開けませんでした。",
+    "empty": "バックグラウンド作業はありません。",
+    "status": {
+      "running": "実行中",
+      "completed": "完了",
+      "failed": "失敗",
+      "cancelled": "キャンセル済み"
+    },
+    "kind": {
+      "shell": "シェル",
+      "subagent": "サブエージェント",
+      "image": "画像",
+      "video": "動画",
+      "codemode": "コードモード"
+    },
+    "errors": {
+      "failed": "サーバーに接続できませんでした。",
+      "unsupported": "このサーバーはこの操作に対応していません。",
+      "auth": "サインインするか、このサーバーの権限を確認してください。",
+      "unconfirmed": "サーバーは変更を確認していません。"
+    }
+  },
+  "catchUp": {
+    "title": "キャッチアップ",
+    "summary": "{{count}} 件のセッションを確認",
+    "hint": "スキップすると実行は未読のままです。",
+    "markReviewed": "確認済みにする",
+    "markFailed": "この実行を確認済みにできませんでした。",
+    "skip": "スキップ",
+    "empty": "すべて確認済みです。"
+  },
+  "usage": {
+    "title": "使用上限",
+    "description": "OpenCode Go と Console の予算",
+    "rolling": "ローリング",
+    "weekly": "週間",
+    "monthly": "月間",
+    "used": "{{percent}}% 使用",
+    "remaining": "残り {{percent}}%",
+    "resets": "{{time}} にリセット",
+    "limited": "上限に達しました",
+    "go": "OpenCode Go",
+    "budgets": "Console の予算",
+    "yourBudget": "月間予算",
+    "sharedBudget": "共有の月間予算",
+    "perModel": "モデルごとの上限",
+    "allUsage": "すべての使用量",
+    "modelsCovered": "選択したモデル",
+    "vendors": "ベンダー: {{vendors}}",
+    "account": "ワークスペース: {{name}}",
+    "signedOut": "サーバーは OpenCode Console にサインインしていません。",
+    "unavailable": "使用上限は現在利用できません。",
+    "unsupported": "このサーバーは使用上限を提供していません。",
+    "auth": "サインインするか、このサーバーの権限を確認してください。",
+    "failed": "使用上限を読み込めませんでした。",
+    "noLimits": "このアカウントには Go の割り当てや Console の予算が設定されていません。"
+  },
+  "automations": {
+    "title": "自動化",
+    "description": "スケジュールされたプロンプト、スクリプト、コマンド",
+    "empty": "このサーバーに自動化はありません。",
+    "status": {
+      "active": "有効",
+      "paused": "一時停止",
+      "done": "完了"
+    },
+    "outcome": {
+      "fired": "実行済み",
+      "late": "遅延実行",
+      "skipped": "スキップ",
+      "disabled": "無効",
+      "failed": "失敗",
+      "expired": "期限切れ"
+    },
+    "triggerAt": "{{time}} に",
+    "triggerEvery": "{{every}} ごと",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "{{server}}/{{event}} で",
+    "tz": "タイムゾーン: {{tz}}",
+    "next": "次回 {{time}}",
+    "last": "前回 {{time}}",
+    "runs": "実行回数: {{count}}",
+    "pause": "一時停止",
+    "resume": "再開",
+    "openSession": "セッションを開く",
+    "openFailed": "自動化セッションを開けませんでした。",
+    "pauseFailed": "この自動化を変更できませんでした。",
+    "unsupported": "このサーバーは自動化に対応していません。",
+    "disabled": "このサーバーまたはプロジェクトでは自動化が無効です。",
+    "auth": "サインインするか、このサーバーの権限を確認してください。",
+    "unavailable": "自動化は現在利用できません。",
+    "failed": "自動化を読み込めませんでした。"
   }
 }

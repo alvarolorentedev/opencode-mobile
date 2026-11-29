@@ -2,6 +2,8 @@ import type { MissionConnectionActivity, MissionCounts, MissionFilter } from '@/
 import { sessionKey, type ConnectionRecord, type SessionTarget, type WorkspaceCatalog } from '@/shared/contracts/workspace';
 import type { Session } from '@/shared/protocol/opencode/types';
 
+import { sessionUnreadAt } from './session-utils';
+
 export const RECENT_COMPLETION_MS = 24 * 60 * 60 * 1000;
 type MissionStatus = MissionFilter | 'idle' | 'unknown';
 export type MissionRow = {
@@ -21,6 +23,10 @@ export type MissionRow = {
   question: boolean;
   retrying: boolean;
   stale: boolean;
+  unread: boolean;
+  archived: boolean;
+  parentID?: string;
+  idle?: number;
 };
 
 const EMPTY_MISSION_COUNTS: MissionCounts = { attention: 0, running: 0, failed: 0, completed: 0 };
@@ -104,7 +110,10 @@ export function selectMission(connections: readonly Pick<ConnectionRecord, 'id' 
           updatedAt: session.time.updated, server: connection.name, project: project?.name || basename(project?.worktree || session.directory),
           projectKey: JSON.stringify([connection.id, project?.id ?? session.directory]), projectId: project?.id,
           worktree: project && project.worktree !== session.directory ? basename(session.directory) : undefined,
-          agent: session.agent, model: session.model?.id, stale: !live || (state.status === 'unknown' && status !== 'attention' && phase !== 'checking') };
+          agent: session.agent, model: session.model?.id, stale: !live || (state.status === 'unknown' && status !== 'attention' && phase !== 'checking'),
+          unread: sessionUnreadAt(session) !== undefined, archived: Boolean(session.time.archived),
+          ...(session.parentID ? { parentID: session.parentID } : {}),
+          ...(session.time.idle === undefined ? {} : { idle: session.time.idle }) };
         rows.push(row);
         if (!session.parentID && (!globalTarget || globalTarget.updatedAt < row.updatedAt)) globalTarget = row;
         if (state.expires && status === 'completed') expires = Math.min(expires ?? Infinity, state.expires);
@@ -112,7 +121,7 @@ export function selectMission(connections: readonly Pick<ConnectionRecord, 'id' 
       if (live && activity.checkedAt) checkedAt = Math.min(checkedAt ?? Infinity, activity.checkedAt);
     }
     servers.push({ id: connection.id, name: connection.name, phase, authorized: activity?.authorized, stats: activity?.stats,
-      requests: global.permissions.size + global.questions.size, globalTarget });
+      requests: global.permissions.size + global.questions.size, globalTarget, background: activity?.background, markViewed: activity?.markViewed, usage: activity?.usage, automations: activity?.automations });
   }
   rows.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || b.updatedAt - a.updatedAt || a.key.localeCompare(b.key));
   return { rows, counts: countMissionRows(rows), servers, expires, checkedAt };

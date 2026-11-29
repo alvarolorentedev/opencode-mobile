@@ -178,3 +178,41 @@ test('v2 network drop recovers the retained session without replaying the prompt
     server.kill('SIGTERM');
   }
 });
+
+test('Mission surfaces background work, usage limits and automations', async ({ page, request }) => {
+  const port = await getFreePort();
+  const server = spawnV2Server(port, 'happy-path');
+  const origin = `http://127.0.0.1:${port}`;
+  try {
+    await resetScenario(request, 'happy-path');
+    await waitForServer(request, `${origin}/api/info`);
+    await openReadyChat(page);
+    await connectToServer(page, origin);
+    await sendPrompt(page, 'Mission supervision');
+    await expect(page.getByText(/Finished: Mission supervision/).first()).toBeVisible({ timeout: 20_000 });
+    const sessions = await (await request.get(`${origin}/api/session?limit=1`)).json();
+    const sessionID = sessions.data[0].id;
+    await request.post(`${origin}/__control/background`, {
+      data: {
+        jobs: [{ kind: 'shell', id: 'job_e2e', sessionID, status: 'running', time: { started: Date.now() }, shellID: 'sh_e2e', command: 'bun run dev' }],
+        automations: [{ id: 'aut_e2e', name: 'Nightly audit', projectID: 'project-demo', directory: '/workspace/demo-project', trigger: { type: 'every', every: '1 day' }, tz: 'UTC', action: { type: 'prompt' }, status: 'active', runCount: 2, nextDueAt: Date.now() + 86_400_000, lastRunAt: Date.now() - 86_400_000, lastOutcome: 'fired', time: { created: 1, updated: 2 } }],
+      },
+    });
+    await page.getByTestId('mission-tab').click();
+    await expect(page.getByTestId('mission-background')).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId('mission-background').click();
+    await expect(page.getByTestId('background-job')).toContainText('bun run dev');
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('background-job')).toHaveCount(0);
+    await page.getByTestId('mission-usage').click();
+    await expect(page.getByText('OpenCode Go', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Rolling', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('OpenCode Go', { exact: true })).toHaveCount(0);
+    await page.getByTestId('mission-automations').click();
+    await expect(page.getByText('Nightly audit', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Every 1 day/)).toBeVisible();
+  } finally {
+    server.kill('SIGTERM');
+  }
+});

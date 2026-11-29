@@ -163,6 +163,53 @@ user configuration.
 - Empty `/btw` input and attachments are rejected with a localized composer
   error. V1 keeps its existing behavior; no V1 adapter is added.
 
+## Background Work, Usage And Automations
+
+All three surfaces are V2-only and experimental. They use native SDK methods; no
+raw HTTP or duplicate schemas were added.
+
+- Background work: `experimental.job.list({ sessionID?, kind?, status?,
+  descendants? })` → `JobInfo[]`; `experimental.job.cancel({ id })`; `session.background({ sessionID })`;
+  `shell.output({ id, location, cursor, limit })`. `job.list` is server-wide and
+  is read once per connection by the `server/jobs` Query shared by Mission
+  Control and chat. The chat filters locally by the focused session family.
+  `job.cancel` is native from 2.4.0; 2.3.0 exposes the inventory only. The list
+  is reconciled on reconnect and foreground return, and `experimental.job.updated`
+  (2.4.0+) updates the cached row in place. A shell job's cancel teardown stops the
+  process; `shell.remove` is not used. Output is read on demand in bounded pages
+  with the owner session's directory. See [ADR 0061](../adr/0061-background-work-ownership.md).
+- Viewed receipts and Catch Up: `session.view({ sessionID, idle })` remains the
+  only read-receipt mutation. Mission rows add `unread`, `archived`, `parentID`
+  and `idle` from the existing session; Catch Up is a pure view over them. The
+  server ignores an idle that is unknown, newer, or already viewed, so stale
+  receipts are safe. See [ADR 0062](../adr/0062-catch-up-over-viewed-receipts.md).
+- Usage: `experimental.usage.limits({ location? })` → `{ location, data:
+  UsageLimitsInfo | null }` in 2.3.0. `null` means not signed in; the response's
+  Go meters are used percent/limited/reset and its budgets are USD limits with
+  scope, per, coverage and reset. One on-demand Query per connection,
+  authentication revision and location is shared by Go and Console; no startup
+  read and no inference from token history. Credential, integration, config and
+  reconnect events invalidate it. See [ADR 0063](../adr/0063-on-demand-usage-limits.md).
+- Plugins: `plugin.check({ target? })` → `{ location, data: PluginInfo[] }` and
+  `plugin.update({ targets })` → `void` in 2.3.0. The check response replaces the
+  existing plugins Query; updates run through the extension mutex and refresh
+  through `plugin.updated`. Package targets only; local plugins are never
+  updated through this route.
+- Automations: `experimental.automation.list/get/pause/resume` in 2.4.0+.
+  Monitoring fetches on open and allows pause/resume only; there is no create,
+  delete, scheduler or local automation store. Automation events do not exist;
+  the sheet refreshes on open and on explicit request. A `403` means the server
+  disabled automations; `404/405` means the release does not provide them.
+- Native push and additional live activities are deferred; see
+  [ADR 0064](../adr/0064-native-push-and-live-activities-deferred.md).
+
+Failure classification is operation-specific: a job-cancel `404` on a supported
+server means the job is gone, while a `404` on 2.3.0 means the route is absent; a
+shell-output `404` means the output is gone; an automations `403` means disabled.
+`401`/`403` authentication failures stay distinct from unavailable resources.
+No new minimum server version was introduced; cancel and automations are gated
+on 2.4.0 and hide on older releases.
+
 ## Auto Model Classifier
 
 Auto model routing can use the V2 experimental classifier endpoint:
