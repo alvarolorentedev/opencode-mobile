@@ -86,9 +86,12 @@ export function useMissionActivity(input: {
   useLayoutEffect(() => { latest.current = input; });
   const cache = useQueryClient();
   const identity = useConnectionQueryIdentity(entry);
-  const jobsQuery = useQuery({ ...backgroundJobsOptions(identity, client), enabled: eligible && foreground && backgroundVisible });
+  const jobsQuery = useQuery({ ...backgroundJobsOptions(identity, client, cache), enabled: eligible && foreground && backgroundVisible });
   const jobs = jobsQuery.data ?? EMPTY_JOBS;
-  const { isFetching: jobsFetching, isError: jobsError, refetch: refetchJobs } = jobsQuery;
+  const { isFetching: jobsFetching, isError: jobsError, refetch } = jobsQuery;
+  // Let an in-flight inventory read finish; a concurrent event is reconciled by
+  // the query function instead of being replaced by a second request.
+  const refetchJobs = useCallback(() => refetch({ cancelRefetch: false }), [refetch]);
   const jobActions = useJobActions({
     client,
     identity,

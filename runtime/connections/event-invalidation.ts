@@ -24,8 +24,6 @@ function applyJobEvent(queryClient: QueryClient, identity: QueryIdentity, event:
     next[found] = job;
     return next;
   });
-  // A read that started before this event must not replace the newer row.
-  void queryClient.cancelQueries({ predicate });
   return true;
 }
 

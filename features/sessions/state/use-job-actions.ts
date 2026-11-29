@@ -3,7 +3,7 @@ import { useCallback, useMemo } from 'react';
 
 import type { QueryIdentity } from '@/shared/server-data/keys';
 import { connectionQueryKey } from '@/shared/server-data/keys';
-import { backgroundJobsKey } from '@/shared/server-data/job-inventory';
+import { backgroundJobsKey, mergeJobInventories } from '@/shared/server-data/job-inventory';
 import { jobInventoryRevision } from '@/shared/server-data/job-revision';
 import { requestStatus } from '@/shared/contracts/http-status';
 import type { BackgroundJob } from '@/shared/protocol/opencode/background-work';
@@ -17,19 +17,9 @@ const CANCEL_TIMEOUT_MS = 10_000;
 type JobCancelOutcome = 'settled' | 'unconfirmed' | 'unsupported' | 'auth';
 type JobCancelResult = { outcome: JobCancelOutcome; status?: BackgroundJob['status'] };
 
-// A confirmation read is authoritative only when it succeeded. It is merged
-// conservatively so a job event that arrived during the read cannot be replaced
-// by an older "running" row; absence from the read still settles the operation.
-function mergeInventory(current: readonly BackgroundJob[], incoming: readonly BackgroundJob[]) {
-  const jobs = new Map(current.map((job) => [job.id, job]));
-  for (const job of incoming) {
-    const previous = jobs.get(job.id);
-    if (previous && previous.status !== 'running' && job.status === 'running') continue;
-    jobs.set(job.id, job);
-  }
-  return [...jobs.values()];
-}
-
+// A cancellation confirmation is authoritative only when the whole read is.
+// Events that arrived during the read are kept; absence from a reconciled read
+// is never used to settle a job that is still present in the cache.
 // Chat and Mission Control share this mutation through TanStack's mutation
 // cache, keyed by the connection partition and the authoritative job ID. No
 // surface keeps its own cancellation state.
@@ -50,15 +40,17 @@ export function useJobActions(input: {
       if (!isCurrent()) return { outcome: 'unconfirmed' };
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), CANCEL_TIMEOUT_MS);
-      const revision = jobInventoryRevision(identity);
       const confirm = async (): Promise<{ ok: boolean; jobs?: BackgroundJob[] }> => {
         if (!isCurrent()) return { ok: false };
         try {
+          const revision = jobInventoryRevision(identity);
           const next = await listBackgroundJobs(withReadSignal(client, controller.signal), controller.signal);
           if (!isCurrent()) return { ok: false };
-          if (jobInventoryRevision(identity) === revision) cache.setQueryData<BackgroundJob[]>(jobsKey, next);
-          else cache.setQueryData<BackgroundJob[]>(jobsKey, (current = []) => mergeInventory(current, next));
-          return { ok: true, jobs: next };
+          const jobs = jobInventoryRevision(identity) === revision
+            ? next
+            : mergeJobInventories(cache.getQueryData<BackgroundJob[]>(jobsKey) ?? [], next);
+          cache.setQueryData<BackgroundJob[]>(jobsKey, jobs);
+          return { ok: true, jobs };
         } catch {
           return { ok: false };
         }

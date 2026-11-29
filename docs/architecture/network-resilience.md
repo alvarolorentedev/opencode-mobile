@@ -182,8 +182,9 @@ and foreground gates cancel Mission reads and reject stale responses.
 Background jobs use one connection Query. `experimental.job.updated` updates
 the cached row in place; consumers never issue a full refetch per event.
 Reconnect (`server.connected`) and foreground return reconcile the authoritative
-inventory. From 2.4.0 the events update the cached row and cancel an older in-flight
-inventory read so it cannot overwrite newer state. 2.3.0 has no job event, so one
+inventory. From 2.4.0 the events update the cached row; an in-flight inventory
+read completes and reconciles its response with rows from events that arrived
+while it ran, and never regresses a terminal row to running. 2.3.0 has no job event, so one
 connection-owned, surface-gated 30-second fallback refreshes the inventory while
 chat or Mission Control is visible; it does not depend on foreground session
 execution and discovers a first job from an empty list. Both surfaces share the

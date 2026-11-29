@@ -31,8 +31,7 @@ import { useCapabilities } from '@/features/ai/context';
 import { useChat, useChatBootstrap } from '@/features/chat/context';
 import { useConnection } from '@/features/connections/context';
 import { useConversation } from '@/features/voice/context';
-import { useWorkspacePreferences, useWorkspacePresentation } from '@/runtime/workspace';
-import { composerFailedInputKey } from '@/shared/presentation/composer-draft';
+import { useWorkspacePreferences } from '@/runtime/workspace';
 import type { RecoveredInput } from '@/features/chat/model/queue-recovery';
 import { useProjectFileSearch, useProjects } from '@/features/projects/context';
 import { useUpdateBlocker, useUpdates } from '@/features/updates/context';
@@ -70,13 +69,13 @@ export function useChatViewController() {
   const workspaceId = workspaceKey({ connectionId: getConnectionUiScope(settings), projectPath: activeProject?.path ?? '' });
   const { draft, attachments, context, quotes, setDraft, setAttachments, setContext, setQuotes, inputRef, capture, retainFailedInput, hasFailedInput, recoverFailedInput, dismissFailedInput } =
     useChatDraft(workspaceId, currentSessionId);
-  const presentation = useWorkspacePresentation();
   const settingsRef = useRef(settings);
   useLayoutEffect(() => { settingsRef.current = settings; }, [settings]);
   const retainRecovered = useCallback((sessionId: string, input: RecoveredInput) => {
-    presentation.set(composerFailedInputKey(workspaceId, sessionId), { ...input, owner: workspaceId, sessionId });
-    if (sessionId === currentSessionId) retainFailedInput(input);
-  }, [currentSessionId, presentation, retainFailedInput, workspaceId]);
+    // The composer that owned the cancellation remains the recovery owner even
+    // when another session or connection is active when the cancel resolves.
+    retainFailedInput(input, { owner: workspaceId, sessionId });
+  }, [retainFailedInput, workspaceId]);
   const {
     cancelingPromptId, editingPromptId, promotingPromptId, clearRevertPrefill, handleCancelPendingPrompt, handleEditPendingPrompt, handleCancelRevert, handlePromotePrompt, handleRevertMessage, isCancelingRevert,
   } = useChatComposerNotices({

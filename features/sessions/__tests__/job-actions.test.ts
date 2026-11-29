@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useJobActions } from '@/features/sessions/state/use-job-actions';
 import type { BackgroundJob } from '@/shared/protocol/opencode/background-work';
+import { backgroundJobsKey } from '@/shared/server-data/job-inventory';
+import { bumpJobInventoryRevision } from '@/shared/server-data/job-revision';
 import { renderHook } from '../../../tests/helpers/render-hook';
 
 const service = vi.hoisted(() => ({ cancelBackgroundJob: vi.fn(), listBackgroundJobs: vi.fn() }));
@@ -171,6 +173,45 @@ describe('shared background job cancellation', () => {
     await flush();
     expect(service.listBackgroundJobs).not.toHaveBeenCalled();
     expect(runtime.result.current.unconfirmed.has('j1')).toBe(true);
+  });
+
+  it('does not treat absence in a reconciled confirmation read as authoritative', async () => {
+    const pending = Promise.withResolvers<BackgroundJob[]>();
+    service.cancelBackgroundJob.mockResolvedValue(undefined);
+    service.listBackgroundJobs.mockReturnValue(pending.promise);
+    const { Wrapper, cache } = wrapper();
+    const jobsKey = backgroundJobsKey(identity(), 'v2');
+    cache.setQueryData(jobsKey, [job()]);
+    const props = { client, identity: identity(), isCurrent: () => true, jobs: [job()] };
+    const runtime = renderHook(useJobActions, props, Wrapper);
+    act(() => { runtime.result.current.cancel(job()); });
+    await flush();
+    act(() => { bumpJobInventoryRevision(identity()); });
+    pending.resolve([]);
+    await flush();
+    expect(runtime.result.current.unconfirmed.has('j1')).toBe(true);
+    expect(cache.getQueryData(jobsKey)).toEqual([job()]);
+  });
+
+  it('settles a terminal event received during confirmation', async () => {
+    const pending = Promise.withResolvers<BackgroundJob[]>();
+    service.cancelBackgroundJob.mockResolvedValue(undefined);
+    service.listBackgroundJobs.mockReturnValue(pending.promise);
+    const { Wrapper, cache } = wrapper();
+    const jobsKey = backgroundJobsKey(identity(), 'v2');
+    cache.setQueryData(jobsKey, [job()]);
+    const props = { client, identity: identity(), isCurrent: () => true, jobs: [job()] };
+    const runtime = renderHook(useJobActions, props, Wrapper);
+    act(() => { runtime.result.current.cancel(job()); });
+    await flush();
+    act(() => {
+      bumpJobInventoryRevision(identity());
+      cache.setQueryData(jobsKey, [job({ status: 'cancelled', completedAt: 2 })]);
+    });
+    pending.resolve([]);
+    await flush();
+    expect(runtime.result.current.unconfirmed.size).toBe(0);
+    expect(runtime.result.current.cancelError).toBeUndefined();
   });
 });
 

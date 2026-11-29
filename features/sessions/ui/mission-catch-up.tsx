@@ -26,8 +26,12 @@ export function MissionCatchUp({ rows, servers, onOpen }: {
   const [pending, setPending] = useState<string>();
   const [failed, setFailed] = useState<string>();
 
-  const queue = buildCatchUpQueue(rows).filter((entry) => !catchUpIsSkipped(visit, entry));
-  if (!queue.length) return null;
+  const eligible = buildCatchUpQueue(rows);
+  const queue = eligible.filter((entry) => !catchUpIsSkipped(visit, entry));
+  // The entry point follows the observed queue. An open visit stays mounted
+  // after its last row is skipped or reviewed so it can show the completion
+  // state and reset skips on close.
+  if (!eligible.length && !visible) return null;
 
   const skip = (entry: CatchUpEntry) => setVisit((current) => catchUpSkip(current, entry));
   const reviewed = async (entry: CatchUpEntry) => {
@@ -46,7 +50,7 @@ export function MissionCatchUp({ rows, servers, onOpen }: {
 
   return <>
     <ListRow testID="mission-catch-up" title={t('catchUp.title')}
-      description={t('catchUp.summary', { count: queue.length })}
+      description={t('catchUp.summary', { count: eligible.length })}
       left={({ color }) => <Icon name="inbox-outline" size={18} color={color} />}
       right={({ color }) => <Icon name="chevron-right" size={18} color={color} />}
       onPress={() => { setFailed(undefined); setVisit(startCatchUpVisit()); setVisible(true); }} />

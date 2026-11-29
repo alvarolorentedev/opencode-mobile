@@ -4,12 +4,14 @@ import { useWorkspacePresentation } from '@/runtime/workspace/workspace-context'
 // Unsaved UI state survives workspace navigation without becoming persisted domain data.
 export function useRetainedState<T>(key: string, initial: T) {
   const presentation = useWorkspacePresentation();
-  const [local, setLocal] = useState(() => ({ key, value: presentation.has(key) ? presentation.get(key) as T : initial }));
-  const value = local.key === key ? local.value : presentation.has(key) ? presentation.get(key) as T : initial;
+  // The retained map is the source of truth so a value written for this key
+  // while it was inactive is visible when the key becomes active again.
+  const [, setRevision] = useState(0);
+  const value = presentation.has(key) ? presentation.get(key) as T : initial;
   const setValue = useMemo(() => (next: SetStateAction<T>) => {
     const previous = presentation.has(key) ? presentation.get(key) as T : initial;
     const current = typeof next === 'function' ? (next as (value: T) => T)(previous) : next;
-    presentation.set(key, current); setLocal({ key, value: current });
+    presentation.set(key, current); setRevision((revision) => revision + 1);
   }, [initial, key, presentation]);
   return [value, setValue] as const;
 }

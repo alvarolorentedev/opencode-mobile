@@ -18,6 +18,7 @@ import * as notificationRuntime from '@/features/notifications/runtime';
 import { PENDING_NOTIFICATION_SESSIONS_STORAGE_KEY } from '@/shared/storage/keys';
 import { deferred, settleReact } from '../../tests/helpers/controlled-clock';
 import { renderHook } from '../../tests/helpers/render-hook';
+import type { PromptContextItem, PromptQuote } from '@/shared/protocol/opencode/prompt-inbox';
 import { promptFixture } from './real-prompt-fixture';
 
 vi.mock('expo-router', () => ({ usePathname: () => '/' }));
@@ -105,6 +106,99 @@ describe('composer admission races', () => {
     act(() => { runtime.value.setDraft('Keep this'); }); const pending = runtime.value.capture(); act(() => { pending.clear('s'); });
     runtime.update({ owner: getConnectionUiScope({ ...machine, username: 'device-b' }) });
     act(() => { expect(pending.restore('s')).toBe(true); }); expect(runtime.value.draft).toBe('Keep this'); runtime.unmount();
+  });
+});
+
+describe('recovered input ownership', () => {
+  const owner = JSON.stringify(['conn', '/repo']);
+  const attachment = { uri: 'file:///a', filename: 'a.txt' };
+  const quote = { id: 'q1', text: 'quoted', createdAt: 1, sessionId: 'a' } as PromptQuote;
+  const context: PromptContextItem[] = [{ kind: 'file', path: '/src/a.ts', token: '@src/a.ts' }];
+  const recovered = { draft: 'queued text', attachments: [attachment], context, quotes: [quote] };
+  const input = (draft: string) => ({ draft, attachments: [], context: [], quotes: [] });
+
+  it('retains under the original session when the composer switches before cancellation settles', () => {
+    const runtime = mountDraft('a');
+    runtime.update({ owner });
+    const retain = runtime.value.retainFailedInput;
+    runtime.update({ sessionId: 'b' });
+    act(() => { retain(recovered); });
+    expect(runtime.value.hasFailedInput).toBe(false);
+    runtime.update({ sessionId: 'a' });
+    expect(runtime.value.hasFailedInput).toBe(true);
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('queued text');
+    expect(runtime.value.attachments).toEqual([attachment]);
+    expect(runtime.value.context).toEqual(context);
+    expect(runtime.value.quotes).toEqual([quote]);
+    runtime.unmount();
+  });
+
+  it('does not write a recovered prompt into another connection', () => {
+    const runtime = mountDraft('a');
+    const one = JSON.stringify(['one', '/repo']);
+    const two = JSON.stringify(['two', '/repo']);
+    runtime.update({ owner: one });
+    const retain = runtime.value.retainFailedInput;
+    runtime.update({ owner: two });
+    act(() => { retain(input('old connection')); });
+    expect(runtime.value.hasFailedInput).toBe(false);
+    runtime.update({ owner: one });
+    expect(runtime.value.hasFailedInput).toBe(true);
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('old connection');
+    runtime.unmount();
+  });
+
+  it('reuses the connection-scoped recovery when the project changes', () => {
+    const runtime = mountDraft('a');
+    const repo = JSON.stringify(['one', '/repo']);
+    runtime.update({ owner: repo });
+    const retain = runtime.value.retainFailedInput;
+    runtime.update({ owner: JSON.stringify(['one', '/other']) });
+    act(() => { retain(input('from repo')); });
+    expect(runtime.value.hasFailedInput).toBe(true);
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('from repo');
+    runtime.unmount();
+  });
+
+  it('does not overwrite another session recovery', () => {
+    const runtime = mountDraft('a');
+    runtime.update({ owner });
+    act(() => { runtime.value.retainFailedInput(input('session a recovery')); });
+    runtime.update({ sessionId: 'b' });
+    act(() => { runtime.value.retainFailedInput(input('session b recovery')); });
+    runtime.update({ sessionId: 'a' });
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('session a recovery');
+    runtime.update({ sessionId: 'b' });
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('session b recovery');
+    runtime.unmount();
+  });
+
+  it('retains without touching a newer draft and restores only on demand', () => {
+    const runtime = mountDraft('a');
+    runtime.update({ owner });
+    const retain = runtime.value.retainFailedInput;
+    act(() => { runtime.value.setDraft('newer text'); });
+    act(() => { retain(recovered); });
+    expect(runtime.value.draft).toBe('newer text');
+    expect(runtime.value.hasFailedInput).toBe(true);
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('newer text\n\nqueued text');
+    runtime.unmount();
+  });
+
+  it('keeps both prompts when the same chat recovers twice', () => {
+    const runtime = mountDraft('a');
+    runtime.update({ owner });
+    act(() => { runtime.value.retainFailedInput(input('first')); });
+    act(() => { runtime.value.retainFailedInput(input('second')); });
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('first\n\nsecond');
+    runtime.unmount();
   });
 });
 

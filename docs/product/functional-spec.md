@@ -247,7 +247,7 @@ Additional session actions are available in Chat:
 - discard the current revert from the composer notice; an unchanged reverted prompt and its attachments are cleared from the composer
 - discard a waiting steer/queue prompt; when the composer is empty, its text, attachments, quotes and session mentions are restored for editing
 - copy a queued prompt’s text
-- edit a queued prompt by cancelling it first and restoring text, attachments, quotes and mention context only when the composer is empty. If the composer or session changes while the cancellation runs, the recovered input is kept in that chat’s failed-input restore action; it is never merged into or appended to a newer draft. Uncertain submissions keep their existing handling and are never replayed; queue order is never changed by cancel-and-resubmit
+- edit a queued prompt by cancelling it first and restoring text, attachments, quotes and mention context only when the composer is empty. If the composer or session changes while the cancellation runs, the recovered input is kept under the original chat’s failed-input restore action, even when another session or connection is active; it is never merged into or appended to a newer draft. Uncertain submissions keep their existing handling and are never replayed; queue order is never changed by cancel-and-resubmit
 - move a running model shell tool to the background from a compact row above the composer. The native operation is session-wide, preserves the process, and is offered only while a shell blocks the turn; the server adds a synthetic note telling the model to continue. Foreground shell records, PTY terminals and ordinary tools are not offered
 - open the session’s background work to inspect a subagent chat or bounded shell output, or to stop one native job without interrupting the parent or siblings. A stop stays pending until the server reports a terminal state; a timeout is shown as unconfirmed, never as success
 - switch to the adjacent session with a two-finger horizontal swipe anywhere on the chat screen: sessions in the current project are ordered by most recently updated, archived and subagent chats are skipped, and the ends have no wrap. One-finger scrolling, text selection, code/table horizontal scrolling and OS edge-back are unchanged; the gesture has no visible affordance. Screen readers use the title's `Previous chat` and `Next chat` actions
@@ -337,8 +337,10 @@ this queue. Opening uses the normal chat and never suppresses a still-pending in
 Reviewing calls the native `session.view` receipt with the row’s known idle.
 Skip is scoped to the observed activity (its idle watermark or pending request
 identities), not the session forever, and resets when another Catch Up visit
-starts. A new completed run or a new permission/question makes the session
-eligible again. There is no mark-all action.
+starts. Skipping every row keeps the open visit and its completion state; the
+entry point follows the observed queue, not temporary skips. A new completed
+run or a new permission/question makes the session eligible again. There is no
+mark-all action.
 
 ### Background Work
 

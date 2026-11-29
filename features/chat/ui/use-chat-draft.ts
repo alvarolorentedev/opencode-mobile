@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, type SetStateAction } from 'react';
-import { useRetainedState } from '@/runtime/workspace';
+import { useRetainedState, useWorkspacePresentation } from '@/runtime/workspace';
 import { composerDraftKey, composerFailedInputKey } from '@/shared/presentation/composer-draft';
 import { mergeSharedDraft } from '@/features/sharing/index';
 import type { PromptAttachment, PromptContextItem, PromptQuote } from '@/shared/protocol/opencode/prompt-inbox';
@@ -7,10 +7,26 @@ import type { PromptAttachment, PromptContextItem, PromptQuote } from '@/shared/
 type Input = { draft: string; attachments: PromptAttachment[]; context: PromptContextItem[]; quotes: PromptQuote[] };
 type FailedInput = Input & { owner: string; sessionId?: string };
 
+// One restore action belongs to a chat. A second cancelled prompt must not
+// replace an unresolved recovery, so keep both; the user restores explicitly.
+function mergeRetained(existing: FailedInput | undefined, next: FailedInput): FailedInput {
+  if (!existing) return next;
+  const context = existing.context ?? [];
+  const quotes = existing.quotes ?? [];
+  return {
+    ...next,
+    draft: existing.draft.trim() ? (next.draft.trim() ? `${existing.draft}\n\n${next.draft}` : existing.draft) : next.draft,
+    attachments: [...existing.attachments, ...next.attachments.filter((item) => !existing.attachments.some((seen) => seen.uri === item.uri))],
+    context: [...context, ...next.context.filter((item) => !context.some((seen) => JSON.stringify(seen) === JSON.stringify(item)))],
+    quotes: [...quotes, ...next.quotes.filter((item) => !quotes.some((seen) => seen.id === item.id))],
+  };
+}
+
 // Local composer edits belong to the user, including edits made during admission.
 export function useChatDraft(owner: string, sessionId?: string) {
   const [input, setInput] = useRetainedState<Input>(composerDraftKey(owner, sessionId), { draft: '', attachments: [], context: [], quotes: [] });
   const [failed, setFailed] = useRetainedState<FailedInput | undefined>(composerFailedInputKey(owner, sessionId), undefined);
+  const presentation = useWorkspacePresentation();
   const inputRef = useRef(input);
   const setters = useRef({ setInput, setFailed });
   const revision = useRef(0);
@@ -60,11 +76,16 @@ export function useChatDraft(owner: string, sessionId?: string) {
       belongsHere,
     };
   }, [edit]);
-  const retainFailedInput = useCallback((input: Input) => {
-    setters.current.setFailed({ ...input, owner, sessionId });
-  }, [owner, sessionId]);
+  const retainFailedInput = useCallback((input: Input, target: { owner: string; sessionId?: string } = { owner, sessionId }) => {
+    const key = composerFailedInputKey(target.owner, target.sessionId);
+    const retained = mergeRetained(presentation.get(key) as FailedInput | undefined, { ...input, ...target });
+    // Refresh the live composer only when its recovery key is still the target;
+    // otherwise store under the original owner so another chat is untouched.
+    if (composerFailedInputKey(context.current.owner, context.current.sessionId) === key) setters.current.setFailed(retained);
+    else presentation.set(key, retained);
+  }, [owner, presentation, sessionId]);
   const recoverFailedInput = useCallback(() => {
-    if (!failed || failed.owner !== owner || failed.sessionId !== sessionId) return;
+    if (!failed || composerFailedInputKey(failed.owner, failed.sessionId) !== composerFailedInputKey(owner, sessionId)) return;
     edit({
       ...mergeSharedDraft(inputRef.current.draft, inputRef.current.attachments, { text: failed.draft, attachments: failed.attachments, skipped: [] }),
       context: failed.context ?? [],
@@ -74,5 +95,5 @@ export function useChatDraft(owner: string, sessionId?: string) {
   }, [edit, failed, owner, sessionId, setFailed]);
   return { ...input, inputRef, setDraft, setAttachments, setContext, setQuotes, capture, retainFailedInput, recoverFailedInput,
     dismissFailedInput: () => setFailed(undefined),
-    hasFailedInput: !!failed && failed.owner === owner && failed.sessionId === sessionId };
+    hasFailedInput: !!failed && composerFailedInputKey(failed.owner, failed.sessionId) === composerFailedInputKey(owner, sessionId) };
 }

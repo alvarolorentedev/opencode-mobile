@@ -35,7 +35,7 @@ export function useBackgroundWork(input: {
   const cache = useQueryClient();
   const contract = client.__opencode.contract;
   const connected = connection.status === 'connected' && contract === 'v2';
-  const query = useQuery({ ...backgroundJobsOptions(identity, client), enabled: connected && foreground && visible });
+  const query = useQuery({ ...backgroundJobsOptions(identity, client, cache), enabled: connected && foreground && visible });
   const jobs = query.data ?? EMPTY;
   const familyJobs = useMemo(() => selectFamilyJobs(jobs, sessionId, sessions), [jobs, sessionId, sessions]);
   const summary = useMemo(() => summarizeBackgroundJobs(familyJobs), [familyJobs]);
@@ -78,12 +78,12 @@ export function useBackgroundWork(input: {
   }, [client, directory, sessions]);
 
   const refresh = useCallback(async () => {
-    await cache.invalidateQueries({ queryKey: backgroundJobsOptions(identity, client).queryKey });
+    await cache.invalidateQueries({ queryKey: backgroundJobsOptions(identity, client, cache).queryKey });
   }, [cache, client, identity]);
 
   const refetch = query.refetch;
   useEffect(() => {
-    if (connected && foreground && visible) void refetch();
+    if (connected && foreground && visible) void refetch({ cancelRefetch: false });
   }, [connected, foreground, visible, refetch]);
 
   return {
