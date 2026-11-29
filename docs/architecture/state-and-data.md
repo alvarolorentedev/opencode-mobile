@@ -560,8 +560,10 @@ the owning workspace runtime, calls that runtime's local `openSession()`, then
 moves focus. It never reads or validates the server session list, so a slow
 remote link cannot turn a rendered chat tap into a "not found" error. A stale
 favorite that is absent from every loaded runtime catalog triggers one catalog
-refresh to report the missing chat; rows rendered from a catalog or project list
-never wait on a list read. External entry points (notifications, widgets, quick
+refresh. Its fallback row is shown only until active-catalog completeness is
+established; a complete active catalog hides favorites it does not contain
+(archived, deleted or unavailable) rather than offering a chat that cannot open.
+Rows rendered from a catalog or project list never wait on a list read. External entry points (notifications, widgets, quick
 actions, and OS links) keep using `openDeepLinkSession()` from
 `features/sessions/ui/session-link-screen.tsx`, which resolves the connection and validates the target
 before switching.

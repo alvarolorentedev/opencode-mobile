@@ -1,0 +1,6 @@
+- Queue prompts while a reply runs, then copy, edit or restore a queued message.
+- Quote a message in the composer and spot unread replies with a New messages divider.
+- Follow background shell jobs from chat or Mission Control and cancel them per job.
+- Catch Up shows chats with activity you have not viewed yet.
+- Check OpenCode Go and Console usage limits on demand.
+- Pause or resume automations and see when plugins have updates.

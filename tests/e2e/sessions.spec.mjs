@@ -112,7 +112,7 @@ test('favorites switch projects and open cross-project sessions @smoke', async (
   ).toBeVisible({ timeout: 20_000 });
 });
 
-test('favorites report sessions that are missing', async ({ page, request }) => {
+test('favorites drop sessions deleted on the server', async ({ page, request }) => {
   await resetScenario(request, 'happy-path');
   await openReadyChat(page);
 
@@ -126,10 +126,11 @@ test('favorites report sessions that are missing', async ({ page, request }) => 
   const deleteResponse = await request.delete(`${backendOrigin()}/api/session/session-1`);
   expect(deleteResponse.ok()).toBeTruthy();
 
-  await page.getByTestId('chat-library').getByRole('button', { name: 'Open Favorite vanishing session' }).first().click();
+  // A complete active catalog proves the chat is gone, so its favorite
+  // fallback is hidden instead of offering a session that cannot open.
   await expect(
-    page.getByText(/could not open|not found|failed/i).first(),
-  ).toBeVisible({ timeout: 15_000 });
+    page.getByTestId('chat-library').getByRole('button', { name: 'Open Favorite vanishing session' }),
+  ).toHaveCount(0);
 });
 
 test('rapid favorite taps across projects settle on the last target', async ({ page, request }) => {
