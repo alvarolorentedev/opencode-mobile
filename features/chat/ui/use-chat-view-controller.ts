@@ -75,6 +75,7 @@ export function useChatViewController() {
     inputRef,
     revertSession,
     setAttachments,
+    setContext,
     setDraft,
     transcript: currentTranscript,
     unrevertSession,

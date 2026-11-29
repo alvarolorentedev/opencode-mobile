@@ -1,4 +1,4 @@
-import type { PendingPrompt } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PendingPrompt, PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
 
 import type { Command, FileDiff, Todo } from '@/shared/protocol/opencode/types';
 
@@ -21,7 +21,7 @@ export type DiffTurn = {
 
 export type ChatContextValue = {
   pendingPrompts: PendingPrompt[];
-  cancelPrompt: (sessionId: string, promptId: string) => Promise<void>;
+  cancelPrompt: (sessionId: string, promptId: string) => Promise<PromptInput | undefined>;
   currentMessages: SessionMessageRecord[];
   currentTranscript: TranscriptEntry[];
   currentUsage: SessionUsage;

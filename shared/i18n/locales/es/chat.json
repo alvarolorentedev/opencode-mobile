@@ -359,7 +359,9 @@
     "cancel": "Descartar mensaje pendiente",
     "queued": "En cola: se enviará al conectarse",
     "uncertain": "Entrega incierta: comprueba antes de reintentar",
-    "rejected": "Rechazado: revisa el mensaje e inténtalo de nuevo"
+    "rejected": "Rechazado: revisa el mensaje e inténtalo de nuevo",
+    "restore": "Restaurar",
+    "blocked": "Esperando un mensaje anterior"
   },
   "compaction": {
     "started": "Compactación de la sesión iniciada",

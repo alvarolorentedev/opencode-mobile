@@ -6,18 +6,15 @@ import type { SessionMessageRecord } from '@/shared/presentation/format';
 import { telemetry } from '@/shared/observability/client';
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import { newMessageId } from '@/shared/protocol/opencode/ids';
-import { EMPTY_PREPARATION, type PendingNotice, type PendingPrompt, type PromptDelivery, type PromptInput, type PromptPreparation } from '@/shared/protocol/opencode/prompt-inbox';
+import { EMPTY_PREPARATION, type PendingNotice, type PendingPrompt, type PromptDelivery, type PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
 import { getSessionInbox, getSessionNotices, submitLegacyPrompt } from '@/shared/protocol/services/session-service';
 import type { QueryIdentity } from '@/shared/server-data/keys';
 import { getErrorMessage } from '@/shared/utilities/error-message';
 
+import { classifyAdmissionFailure, classifyPrepareFailure, keyOf, MAX_PREPARE_ATTEMPTS, mergePrompts, promptText, RETRY_DELAYS_MS, type PromptOutboxEntry } from './prompt-inbox-failure';
 import { promptInboxKey } from './queries';
-type PromptOutboxEntry = PromptOutbox['bySession'][string][number];
 const EMPTY_PROMPTS: Record<string, PendingPrompt[]> = {};
 const EMPTY_NOTICES: Record<string, PendingNotice[]> = {};
-const MAX_PREPARE_ATTEMPTS = 3;
-const RETRY_DELAYS_MS = [3_000, 10_000, 30_000] as const;
-const AMBIGUOUS_STATUS = new Set([408, 502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527, 530]);
 
 export type PromptSnapshot = { prompts: Record<string, PendingPrompt[]>; notices: Record<string, PendingNotice[]> };
 export const EMPTY_SNAPSHOT: PromptSnapshot = { prompts: EMPTY_PROMPTS, notices: EMPTY_NOTICES };
@@ -38,48 +35,6 @@ export function mergePromptOutbox(prompts: PromptSnapshot['prompts'], outbox: Pr
   return next;
 }
 
-function mergePrompts(server: PendingPrompt[], local: PromptOutboxEntry[]) {
-  const byId = new Map<string, PendingPrompt>();
-  for (const entry of local) byId.set(entry.prompt.id, entry.prompt);
-  // The server copy wins when the same prompt is both local and admitted.
-  for (const prompt of server) byId.set(prompt.id, prompt);
-  return [...byId.values()].sort((a, b) => a.createdAt - b.createdAt);
-}
-
-function promptText(input: PromptInput) {
-  return (input.parts ?? []).filter((part) => part.type === 'text').map((part) => part.text).join('\n\n');
-}
-
-function statusOf(error: unknown) {
-  const record = error as { status?: unknown; cause?: { status?: unknown } } | undefined;
-  const status = record?.status ?? record?.cause?.status;
-  return typeof status === 'number' ? status : undefined;
-}
-
-function isAbort(error: unknown) {
-  return error instanceof Error && (error.name === 'AbortError' || /abort|cancel/i.test(error.message));
-}
-
-// Preparation never reached admission. A transport/5xx failure is safe to
-// retry; a definite HTTP rejection is not.
-function classifyPrepareFailure(error: unknown): 'retry' | 'reject' | 'cancel' {
-  if (isAbort(error)) return 'cancel';
-  const status = statusOf(error);
-  if (status === undefined || AMBIGUOUS_STATUS.has(status)) return 'retry';
-  return 'reject';
-}
-
-// Admission may have reached the server. Anything without a definite response
-// is ambiguous and must never be replayed automatically. 409 is definite but
-// means the ID conflicts with another record, so it is also not retryable with
-// the same ID.
-function classifyAdmissionFailure(error: unknown): 'ambiguous' | 'reject' | 'cancel' {
-  if (isAbort(error)) return 'cancel';
-  const status = statusOf(error);
-  if (status === undefined || AMBIGUOUS_STATUS.has(status)) return 'ambiguous';
-  return 'reject';
-}
-
 type ReadMessages = (sessionId: string, silent?: boolean, options?: TranscriptReadOptions) => Promise<SessionMessageRecord[]>;
 
 export type PromptInboxBinding = {
@@ -96,10 +51,6 @@ export type PromptInboxBinding = {
 
 type PromptInboxInput = PromptInboxBinding & { connected: boolean; online: boolean };
 
-function keyOf(sessionId: string, id: string) {
-  return `${sessionId}\0${id}`;
-}
-
 export function createPromptInboxCommands({ cache, clock, readOutbox: read, writeOutbox, subscribe }: {
   cache: QueryClient;
   clock: () => number;
@@ -113,7 +64,10 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
   let flushing = false;
   const revisions = new Map<string, number>();
   const cancelled = new Set<string>();
-  const inFlight = new Set<string>();
+  const draining = new Map<string, Promise<void>>();
+  const waiting = new Set<string>();
+  const admitted = new Map<string, PendingPrompt>();
+  const failedCancels = new Set<string>();
 
   function actions(binding: PromptInboxBinding) {
     const { client, identity, scope, isCurrentClient, readMessages, appendUserMessage } = binding;
@@ -190,9 +144,17 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
         };
       });
     }
-    async function cancelServerPrompt(sessionId: string, id: string) {
-      if (!client.promptInbox) return;
-      await client.promptInbox.cancel(sessionId, id).catch(() => undefined);
+    function addPending(sessionId: string, prompt: PendingPrompt) {
+      if (!isCurrent()) return;
+      bumpRevision(sessionId);
+      cache.setQueryData<PromptSnapshot>(key, (current = EMPTY_SNAPSHOT) => ({
+        ...current,
+        prompts: {
+          ...current.prompts,
+          [sessionId]: [...(current.prompts[sessionId] ?? []).filter((item) => item.id !== prompt.id), prompt]
+            .sort((a, b) => a.createdAt - b.createdAt),
+        },
+      }));
     }
     function removeFromPending(sessionId: string, id: string) {
       bumpRevision(sessionId);
@@ -201,101 +163,123 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
         prompts: { ...current.prompts, [sessionId]: (current.prompts[sessionId] ?? []).filter((prompt) => prompt.id !== id) },
       }));
     }
+    function restoredInput(sessionId: string, id: string, serverPrompt?: PendingPrompt): PromptInput | undefined {
+      const entry = findEntry(sessionId, id);
+      if (entry) return entry.input;
+      if (!serverPrompt) return undefined;
+      const parts: PromptInput['parts'] = [];
+      if (serverPrompt.text) parts.push({ type: 'text', text: serverPrompt.text });
+      for (const attachment of serverPrompt.attachments) {
+        parts.push({ type: 'file', url: attachment.uri, mime: attachment.mime ?? 'application/octet-stream', filename: attachment.filename });
+      }
+      return parts.length ? { sessionID: sessionId, parts } : undefined;
+    }
 
-    function recordAdmission(sessionId: string, localId: string, admitted: PendingPrompt) {
-      if (isCancelled(sessionId, localId) || isCancelled(sessionId, admitted.id)) {
-        tombstone(sessionId, admitted.id);
+    async function recordAdmission(sessionId: string, localId: string, accepted: PendingPrompt) {
+      const failedCancel = failedCancels.delete(keyOf(sessionId, localId)) || failedCancels.delete(keyOf(sessionId, accepted.id));
+      if (failedCancel && !isCancelled(sessionId, localId) && !isCancelled(sessionId, accepted.id)) {
+        accepted = { ...accepted, error: 'Cancellation failed; the message was admitted.' };
+      }
+      if (isCancelled(sessionId, localId) || isCancelled(sessionId, accepted.id)) {
+        tombstone(sessionId, accepted.id);
         removeEntry(sessionId, localId);
-        void cancelServerPrompt(sessionId, admitted.id);
+        try {
+          await client.promptInbox!.cancel(sessionId, accepted.id);
+        } catch {
+          telemetry.warn('prompt.cancel_failed');
+          addPending(sessionId, { ...accepted, error: 'Cancellation failed; the message was admitted.' });
+        }
         return;
       }
-      if (admitted.id !== localId) {
+      if (accepted.id !== localId) {
         // The server ignored the client ID. Adopt its record, but never replay
         // this submission automatically.
         telemetry.warn('prompt.id_anomaly');
       }
-      if (isCurrent()) {
-        bumpRevision(sessionId);
-        cache.setQueryData<PromptSnapshot>(key, (current = EMPTY_SNAPSHOT) => ({
-          ...current,
-          prompts: {
-            ...current.prompts,
-            [sessionId]: [...(current.prompts[sessionId] ?? []).filter((item) => item.id !== localId && item.id !== admitted.id), admitted]
-              .sort((a, b) => a.createdAt - b.createdAt),
-          },
-        }));
-      }
+      addPending(sessionId, accepted);
       removeEntry(sessionId, localId);
     }
 
     async function admitEntry(sessionId: string, id: string): Promise<PendingPrompt | undefined> {
-      const flightKey = keyOf(sessionId, id);
-      if (inFlight.has(flightKey)) return undefined;
-      inFlight.add(flightKey);
-      try {
-        let entry = findEntry(sessionId, id);
-        if (!entry || isCancelled(sessionId, id)) {
-          removeEntry(sessionId, id);
-          return undefined;
-        }
-        setState(sessionId, id, 'sending');
-        try {
-          await client.promptInbox!.prepare(entry.input, entry.prepared);
-        } catch (error) {
-          const failure = classifyPrepareFailure(error);
-          if (failure === 'cancel') {
-            tombstone(sessionId, id);
-            removeEntry(sessionId, id);
-            return undefined;
-          }
-          entry = findEntry(sessionId, id);
-          if (!entry) return undefined;
-          if (failure === 'reject') {
-            rejectEntry(sessionId, id, error);
-            return undefined;
-          }
-          if (entry.attempts + 1 >= MAX_PREPARE_ATTEMPTS) {
-            rejectEntry(sessionId, id, error);
-            return undefined;
-          }
-          markQueued(sessionId, id, error);
-          return undefined;
-        }
-        entry = findEntry(sessionId, id);
-        if (!entry || isCancelled(sessionId, id)) {
-          removeEntry(sessionId, id);
-          return undefined;
-        }
-        // Persist preparation progress even when the next step fails.
-        updateEntry(sessionId, id, (current) => ({ ...current, prepared: { ...entry!.prepared } }));
-        updateEntry(sessionId, id, (current) => ({ ...current, attempted: true }));
-        try {
-          const admitted = await client.promptInbox!.submit(entry.input, entry.prompt.delivery);
-          recordAdmission(sessionId, id, admitted);
-          return admitted;
-        } catch (error) {
-          const failure = classifyAdmissionFailure(error);
-          if (failure === 'cancel') {
-            tombstone(sessionId, id);
-            removeEntry(sessionId, id);
-            return undefined;
-          }
-          if (failure === 'reject') {
-            rejectEntry(sessionId, id, error);
-            return undefined;
-          }
-          markUncertain(sessionId, id, error);
-          return undefined;
-        }
-      } finally {
-        inFlight.delete(flightKey);
+      let entry = findEntry(sessionId, id);
+      if (!entry || isCancelled(sessionId, id)) {
+        removeEntry(sessionId, id);
+        return undefined;
       }
+      setState(sessionId, id, 'sending');
+      try {
+        await client.promptInbox!.prepare(entry.input, entry.prepared, { verify: entry.attempts > 0 });
+      } catch (error) {
+        entry = findEntry(sessionId, id);
+        if (!entry) return undefined;
+        if (!isCurrent()) {
+          setState(sessionId, id, 'queued');
+          return undefined;
+        }
+        if (classifyPrepareFailure(error) === 'reject' || entry.attempts + 1 >= MAX_PREPARE_ATTEMPTS) {
+          rejectEntry(sessionId, id, error);
+          return undefined;
+        }
+        markQueued(sessionId, id, error);
+        return undefined;
+      }
+      entry = findEntry(sessionId, id);
+      if (!entry || isCancelled(sessionId, id)) {
+        removeEntry(sessionId, id);
+        return undefined;
+      }
+      if (!isCurrent()) {
+        setState(sessionId, id, 'queued');
+        return undefined;
+      }
+      updateEntry(sessionId, id, (current) => ({ ...current, prepared: { ...entry!.prepared }, attempted: true }));
+      try {
+        const result = await client.promptInbox!.submit(entry.input, entry.prompt.delivery);
+        if (waiting.has(id)) admitted.set(id, result);
+        await recordAdmission(sessionId, id, result);
+        return result;
+      } catch (error) {
+        if (!isCurrent()) return undefined;
+        if (classifyAdmissionFailure(error) === 'reject') {
+          rejectEntry(sessionId, id, error);
+          return undefined;
+        }
+        markUncertain(sessionId, id, error);
+        return undefined;
+      }
+    }
+
+    function drainSession(sessionId: string): Promise<void> {
+      const active = draining.get(sessionId);
+      if (active) return active;
+      const task = (async () => {
+        while (isCurrent()) {
+          const ordered = [...(readOutbox().bySession[sessionId] ?? [])].sort((a, b) => a.sequence - b.sequence);
+          const head = ordered[0];
+          if (!head || head.prompt.state !== 'queued') return;
+          if (head.nextAttemptAt && clock() < head.nextAttemptAt) return;
+          if (head.attempts >= MAX_PREPARE_ATTEMPTS) {
+            rejectEntry(sessionId, head.prompt.id, head.error ?? new Error('OpenCode could not prepare that message.'));
+            return;
+          }
+          if (!await admitEntry(sessionId, head.prompt.id)) return;
+        }
+      })().catch(() => undefined);
+      draining.set(sessionId, task);
+      void task.finally(() => {
+        if (draining.get(sessionId) === task) draining.delete(sessionId);
+        // A connection switch during preparation leaves the entry queued for
+        // the new client; start its drain once the stale one settles.
+        if (!isCurrent()) flush();
+      });
+      return task;
     }
 
     function recoverStuckSending() {
       for (const [sessionId, entries] of Object.entries(readOutbox().bySession)) {
+        if (draining.has(sessionId)) continue;
         for (const entry of entries) {
-          if (entry.prompt.state !== 'sending' || inFlight.has(keyOf(sessionId, entry.prompt.id))) continue;
+          if (entry.prompt.state !== 'sending') continue;
           updateEntry(sessionId, entry.prompt.id, (current) => ({
             ...current,
             prompt: { ...current.prompt, state: current.attempted ? 'uncertain' : 'queued' },
@@ -307,23 +291,15 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
     async function refreshMessages(sessionId: string, silent = false, options?: TranscriptReadOptions) {
       if (!isCurrent()) return [];
       if (!client.promptInbox) return readMessages(sessionId, silent, options);
-      // A targeted assistant reconcile does not change the pending stack. Skipping
-      // the inbox read also avoids re-downloading a queued prompt's attachments.
       if ((options?.messageId || options?.messageIds?.length) && !options.delivered) return readMessages(sessionId, silent, options);
       const revision = bumpRevision(sessionId);
-      // Read the inbox first: a delivery committed between reads will already be
-      // in the following transcript snapshot. Failed inbox reads retain the stack.
       const [pending, notices] = await Promise.all([
         getSessionInbox(client, sessionId).catch(() => undefined),
         getSessionNotices(client, sessionId).catch(() => undefined),
       ]);
-      // Inbox transitions only need the pending stack. Reading the transcript for
-      // them would re-download the newly delivered prompt and its attachments.
       const records = options?.inboxOnly ? [] : await readMessages(sessionId, silent, options);
       if (!isCurrent()) return records;
       if (options?.delivered && pending && !pending.some((prompt) => prompt.id === options.inboxID)) {
-        // A delivered prompt becomes a transcript record from its pending data;
-        // the stored message (and its inline attachment bytes) is never fetched.
         const pendingIds = new Set(pending.map((prompt) => prompt.id));
         const server = cache.getQueryData<PromptSnapshot>(key)?.prompts[sessionId] ?? [];
         const previous = mergePrompts(server, readOutbox().bySession[sessionId] ?? []);
@@ -342,17 +318,12 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
       }
       if (revisions.get(sessionId) === revision && (pending || notices)) {
         const delivered = new Set(records.map((record) => record.info.id));
-        // A local prompt that already exists on the server is adopted or removed
-        // here, so a lost admission response never leaves a duplicate card.
         const pendingById = new Map((pending ?? []).map((prompt) => [prompt.id, prompt]));
         for (const entry of readOutbox().bySession[sessionId] ?? []) {
           if (entry.prompt.state !== 'uncertain' && entry.prompt.state !== 'sending') continue;
           const serverPrompt = pendingById.get(entry.prompt.id);
-          if (serverPrompt) {
-            recordAdmission(sessionId, entry.prompt.id, serverPrompt);
-          } else if (delivered.has(entry.prompt.id)) {
-            removeEntry(sessionId, entry.prompt.id);
-          }
+          if (serverPrompt) await recordAdmission(sessionId, entry.prompt.id, serverPrompt);
+          else if (delivered.has(entry.prompt.id)) removeEntry(sessionId, entry.prompt.id);
         }
         cache.setQueryData<PromptSnapshot>(key, (current = EMPTY_SNAPSHOT) => ({
           prompts: pending ? { ...current.prompts, [sessionId]: pending.filter((prompt) => !delivered.has(prompt.id)).sort((a, b) => a.createdAt - b.createdAt) } : current.prompts,
@@ -362,85 +333,86 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
       return records;
     }
 
-    async function submitPrompt(input: PromptInput, delivery: PromptDelivery) {
-      if (!isCurrent()) return;
+    async function submitPrompt(input: PromptInput, delivery: PromptDelivery): Promise<PendingPrompt | undefined> {
+      if (!isCurrent()) return undefined;
       if (!client.promptInbox) {
         await submitLegacyPrompt(client, input);
-        return;
+        return undefined;
       }
       const sessionId = input.sessionID;
       const id = input.id ?? newMessageId();
       const stableInput: PromptInput = { ...input, id };
       const sequence = readOutbox().sequence + 1;
-      const offline = !current?.online;
       const prompt: PendingPrompt = {
-        id, sessionId, createdAt: clock(), delivery, state: offline ? 'queued' : 'sending', text: promptText(stableInput),
+        id, sessionId, createdAt: clock(), delivery, state: 'queued', text: promptText(stableInput),
         attachments: (stableInput.parts ?? []).filter((part) => part.type === 'file').map((part) => ({ uri: part.url, mime: part.mime, filename: part.filename })),
       };
       const entry: PromptOutboxEntry = {
-        prompt,
-        input: stableInput,
-        sequence,
-        prepared: { ...EMPTY_PREPARATION },
-        attempted: false,
-        attempts: 0,
+        prompt, input: stableInput, sequence, prepared: { ...EMPTY_PREPARATION }, attempted: false, attempts: 0,
       };
       changeOutbox((outbox) => ({
         sequence,
         bySession: { ...outbox.bySession, [sessionId]: [...(outbox.bySession[sessionId] ?? []), entry] },
       }));
-      if (offline) return;
-      const admitted = await admitEntry(sessionId, id);
-      if (admitted) return admitted;
-      const settled = findEntry(sessionId, id);
-      if (settled?.prompt.state === 'rejected') {
-        // The direct-send caller restores the composer draft from this error;
-        // keeping a rejected card would duplicate the same input.
-        removeEntry(sessionId, id);
-        throw new Error(settled.prompt.error ?? 'OpenCode rejected that message.');
+      if (!current?.online) return undefined;
+      waiting.add(id);
+      try {
+        await drainSession(sessionId);
+        if (findEntry(sessionId, id)?.prompt.state === 'queued') await drainSession(sessionId);
+        const result = admitted.get(id);
+        if (result) return result;
+        const settled = findEntry(sessionId, id);
+        if (settled?.prompt.state === 'rejected') {
+          // The direct-send caller restores the composer from this error.
+          removeEntry(sessionId, id);
+          throw new Error(settled.prompt.error ?? 'OpenCode rejected that message.');
+        }
+        return undefined;
+      } finally {
+        waiting.delete(id);
+        admitted.delete(id);
       }
-      return undefined;
     }
 
     async function flushQueued() {
       if (flushing || !client.promptInbox || !current?.connected || !current.online || !isCurrent()) return;
       recoverStuckSending();
-      const sessions = Object.keys(readOutbox().bySession);
+      const outbox = readOutbox();
+      const sessions = Object.entries(outbox.bySession)
+        .filter(([, entries]) => entries.some((entry) => entry.prompt.state === 'queued'))
+        .map(([sessionId]) => sessionId);
       if (sessions.length === 0) return;
       flushing = true;
       try {
-        for (const sessionId of sessions) {
-          if (!current?.connected || !current?.online || !isCurrent()) return;
-          const entries = [...(readOutbox().bySession[sessionId] ?? [])].sort((a, b) => a.sequence - b.sequence);
-          for (const entry of entries) {
-            if (!current?.connected || !current?.online || !isCurrent()) return;
-            if (entry.prompt.state !== 'queued') break;
-            if (entry.nextAttemptAt && clock() < entry.nextAttemptAt) break;
-            if (entry.attempts >= MAX_PREPARE_ATTEMPTS) {
-              rejectEntry(sessionId, entry.prompt.id, entry.error ?? new Error('OpenCode could not prepare that message.'));
-              break;
-            }
-            const admitted = await admitEntry(sessionId, entry.prompt.id);
-            if (!admitted) break;
-          }
-        }
+        await Promise.all(sessions.map((sessionId) => drainSession(sessionId)));
       } finally {
         flushing = false;
       }
     }
 
-    async function cancelPrompt(sessionId: string, promptId: string) {
-      if (!isCurrent()) return;
-      tombstone(sessionId, promptId);
-      const local = findEntry(sessionId, promptId);
-      if (local) removeEntry(sessionId, promptId);
-      if (client.promptInbox) {
-        // A queued entry may already have reached the server without a response.
-        // Cancelling an unavailable item is a server-side no-op.
-        await cancelServerPrompt(sessionId, promptId);
+    async function cancelPrompt(sessionId: string, promptId: string): Promise<PromptInput | undefined> {
+      if (!isCurrent()) return undefined;
+      const entry = findEntry(sessionId, promptId);
+      const serverPrompt = cache.getQueryData<PromptSnapshot>(key)?.prompts[sessionId]?.find((prompt) => prompt.id === promptId);
+      const restored = restoredInput(sessionId, promptId, serverPrompt);
+      const needsServer = Boolean(serverPrompt) || Boolean(entry && entry.prompt.state !== 'rejected'
+        && (entry.attempted || entry.prompt.state === 'sending' || entry.prompt.state === 'uncertain'));
+      if (needsServer) {
+        if (!client.promptInbox) throw new Error('Prompt cancellation is unavailable.');
+        try {
+          await client.promptInbox.cancel(sessionId, promptId);
+        } catch (error) {
+          failedCancels.add(keyOf(sessionId, promptId));
+          throw error;
+        }
+        failedCancels.delete(keyOf(sessionId, promptId));
+        if (!isCurrent()) return restored;
       }
-      if (!isCurrent()) return;
+      tombstone(sessionId, promptId);
+      removeEntry(sessionId, promptId);
       removeFromPending(sessionId, promptId);
+      void drainSession(sessionId);
+      return restored;
     }
 
     function cancelLocalPrompt(sessionId: string, promptId: string) {
@@ -448,9 +420,17 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
       tombstone(sessionId, promptId);
       removeEntry(sessionId, promptId);
       removeFromPending(sessionId, promptId);
+      void drainSession(sessionId);
     }
 
     return { refreshMessages, submitPrompt, cancelPrompt, cancelLocalPrompt, flushQueuedPrompts: flushQueued, recoverStuckSending };
+  }
+
+  function hasDrainableOutbox(outbox: PromptOutbox) {
+    return Object.entries(outbox.bySession).some(([sessionId, entries]) => {
+      const head = [...entries].sort((a, b) => a.sequence - b.sequence)[0];
+      return head?.prompt.state === 'queued' || (head?.prompt.state === 'sending' && !draining.has(sessionId));
+    });
   }
 
   function flush() {
@@ -458,8 +438,9 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
   }
 
   function updateQueueTimer() {
+    const outbox = current ? read(current.scope) : undefined;
     const canFlush = current?.connected && current.online && current.client.promptInbox
-      && Object.values(read(current.scope)?.bySession ?? {}).some((entries) => entries.some(({ prompt }) => prompt.state === 'queued'));
+      && Boolean(outbox && hasDrainableOutbox(outbox));
     if (!canFlush) {
       if (timer !== undefined) clearInterval(timer);
       timer = undefined;
@@ -493,7 +474,10 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
       stopListening = undefined;
       revisions.clear();
       cancelled.clear();
-      inFlight.clear();
+      draining.clear();
+      waiting.clear();
+      admitted.clear();
+      failedCancels.clear();
     },
   };
 }

@@ -359,7 +359,9 @@
     "cancel": "Descartar mensagem pendente",
     "queued": "Na fila — será enviado ao conectar",
     "uncertain": "Entrega incerta — verifique antes de tentar novamente",
-    "rejected": "Rejeitado — verifique a mensagem e tente novamente"
+    "rejected": "Rejeitado — verifique a mensagem e tente novamente",
+    "restore": "Restaurar",
+    "blocked": "Aguardando uma mensagem anterior"
   },
   "compaction": {
     "started": "Compactação da sessão iniciada",

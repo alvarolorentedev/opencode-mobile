@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 import { buildV2Client } from '@/shared/protocol/opencode/v2-client';
 import { coalesceRead } from '@/shared/protocol/opencode/in-flight';
+import { PromptPreparationConflictError } from '@/shared/protocol/opencode/prompt-inbox';
 import {
   findSessionForNavigation,
   getActiveSessionStatuses,
@@ -111,6 +112,30 @@ describe('session reads', () => {
     h.api = previous;
     await expect(scoped.promptInbox!.prepare({ sessionID: 's', agent: 'build', parts: [] }, { agent: false, model: false, instructions: false })).rejects.toThrow('Failed to fetch');
     expect(prompt).not.toHaveBeenCalled();
+  });
+
+  it('reconciles a checkpointed preparation without overwriting a newer model', async () => {
+    const previous = h.api;
+    h.api = { session: { get: async () => ({ agent: 'build', model: { id: 'new-model', providerID: 'p' } }) } };
+    const scoped = buildV2Client({ serverUrl: 'http://test', directory: '/repo', username: '', password: '' });
+    h.api = previous;
+    const prepared = { agent: false, model: false, instructions: true };
+    await expect(scoped.promptInbox!.prepare({
+      sessionID: 's', agent: 'build', model: { providerID: 'p', modelID: 'captured-model' }, parts: [],
+    }, prepared, { verify: true })).rejects.toBeInstanceOf(PromptPreparationConflictError);
+    expect(prepared.model).toBe(false);
+  });
+
+  it('accepts a checkpointed preparation when the session still matches', async () => {
+    const previous = h.api;
+    h.api = { session: { get: async () => ({ agent: 'build', model: { id: 'captured-model', providerID: 'p', variant: 'max' } }) } };
+    const scoped = buildV2Client({ serverUrl: 'http://test', directory: '/repo', username: '', password: '' });
+    h.api = previous;
+    const prepared = { agent: false, model: false, instructions: true };
+    await scoped.promptInbox!.prepare({
+      sessionID: 's', agent: 'build', variant: 'max', model: { providerID: 'p', modelID: 'captured-model' }, parts: [],
+    }, prepared, { verify: true });
+    expect(prepared).toEqual({ agent: true, model: true, instructions: true });
   });
 
   it('executes exact plugin names with arguments, files and mentions after agent selection, and propagates failures', async () => {

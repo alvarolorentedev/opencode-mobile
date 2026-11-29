@@ -359,7 +359,9 @@
     "cancel": "Abandonner le message en attente",
     "queued": "En file d’attente — envoi dès la reconnexion",
     "uncertain": "Livraison incertaine — vérifiez avant de réessayer",
-    "rejected": "Refusé — vérifiez le message et réessayez"
+    "rejected": "Refusé — vérifiez le message et réessayez",
+    "restore": "Restaurer",
+    "blocked": "En attente d’un message précédent"
   },
   "compaction": {
     "started": "Compactage de la session démarré",

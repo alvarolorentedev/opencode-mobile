@@ -38,7 +38,7 @@ function findElement(node: unknown, predicate: (element: Element) => boolean): E
   return findElement(element.props?.children, predicate);
 }
 
-const prompt = (id: string, state: 'sending' | 'waiting') => ({
+const prompt = (id: string, state: 'sending' | 'waiting' | 'queued' | 'uncertain' | 'rejected') => ({
   id,
   sessionId: 'session-1',
   text: `prompt ${id}`,
@@ -70,6 +70,12 @@ describe('pending prompts', () => {
 
     const sendingClose = findElement(tree, (element) => element.props.testID === 'pending-prompt-cancel-m2');
     expect(sendingClose?.props.disabled).toBeUndefined();
+  });
+
+  it('labels later queued prompts as blocked and offers restore for uncertain input', async () => {
+    const tree = mountPendingPrompts({ prompts: [prompt('m1', 'uncertain'), prompt('m2', 'queued')], onCancel: vi.fn() });
+    expect(findElement(tree, (element) => element.props.children?.[0] === 'chat:pendingPrompts.blocked')).toBeTruthy();
+    expect(findElement(tree, (element) => element.props.testID === 'pending-prompt-cancel-m1')?.props.accessibilityLabel).toBe('chat:pendingPrompts.restore');
   });
 
   it('replaces the close action with progress while cancellation is in flight', async () => {

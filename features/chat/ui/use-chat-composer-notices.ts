@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { TranscriptEntry } from '@/shared/presentation/format';
-import type { PendingPrompt, PromptAttachment } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PendingPrompt, PromptAttachment, PromptContextItem, PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
 
 type RevertPrefill = { sessionId: string; text: string; attachments: PromptAttachment[] };
 
 type ComposerNoticesInput = {
-  cancelPrompt: (sessionId: string, promptId: string) => Promise<void>;
+  cancelPrompt: (sessionId: string, promptId: string) => Promise<PromptInput | undefined>;
   currentSessionId?: string;
-  inputRef: { current: { draft: string; attachments: PromptAttachment[] } };
+  inputRef: { current: { draft: string; attachments: PromptAttachment[]; context: PromptContextItem[] } };
   revertSession: (sessionId: string, messageId: string) => Promise<void>;
   setAttachments: (value: PromptAttachment[]) => void;
+  setContext: (value: PromptContextItem[]) => void;
   setDraft: (value: string) => void;
   transcript: TranscriptEntry[];
   unrevertSession: (sessionId: string) => Promise<void>;
@@ -25,6 +26,7 @@ export function useChatComposerNotices({
   inputRef,
   revertSession,
   setAttachments,
+  setContext,
   setDraft,
   transcript,
   unrevertSession,
@@ -92,14 +94,20 @@ export function useChatComposerNotices({
     }
     setCancelingPromptId(prompt.id);
     try {
-      await cancelPrompt(prompt.sessionId, prompt.id);
-      if (currentSessionIdRef.current === prompt.sessionId && !inputRef.current.draft.trim()) {
-        setDraft(prompt.text);
+      const restored = await cancelPrompt(prompt.sessionId, prompt.id);
+      const composer = inputRef.current;
+      if (currentSessionIdRef.current === prompt.sessionId && restored
+        && !composer.draft.trim() && !composer.attachments.length && !(composer.context ?? []).length) {
+        setDraft(restored.parts.filter((part) => part.type === 'text').map((part) => part.text).join('\n\n'));
+        setAttachments(restored.parts.filter((part) => part.type === 'file').map((part) => ({
+          uri: part.url, mime: part.mime, filename: part.filename,
+        })));
+        setContext(restored.context ?? []);
       }
     } finally {
       setCancelingPromptId(undefined);
     }
-  }, [cancelPrompt, cancelingPromptId, inputRef, setDraft]);
+  }, [cancelPrompt, cancelingPromptId, inputRef, setAttachments, setContext, setDraft]);
 
   const clearRevertPrefill = useCallback((sessionId: string) => {
     if (revertPrefillRef.current?.sessionId === sessionId) {

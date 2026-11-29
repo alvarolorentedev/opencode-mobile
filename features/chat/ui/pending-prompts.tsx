@@ -20,13 +20,14 @@ export function PendingPrompts({ cancelingId, onCancel, prompts }: PendingPrompt
   const { t } = useTranslation();
   const palette = usePalette();
   if (!prompts.length) return null;
+  const blocking = prompts.findIndex((prompt) => prompt.state === 'uncertain' || prompt.state === 'rejected');
   return (
     <ScrollView testID="pending-prompts" className={cn(stylesClasses.stack)} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-      {prompts.map((prompt) => {
+      {prompts.map((prompt, index) => {
         const sending = prompt.state === 'sending';
         const canceling = cancelingId === prompt.id;
         const stateLabel = prompt.state === 'queued'
-          ? t('chat:pendingPrompts.queued')
+          ? t(blocking >= 0 && index > blocking ? 'chat:pendingPrompts.blocked' : 'chat:pendingPrompts.queued')
           : prompt.state === 'uncertain'
             ? t('chat:pendingPrompts.uncertain')
             : prompt.state === 'rejected'
@@ -38,12 +39,12 @@ export function PendingPrompts({ cancelingId, onCancel, prompts }: PendingPrompt
               <Text className={cn("text-muted-foreground")} variant="label">{stateLabel}{' · '}{t(prompt.delivery === 'queue' ? 'settings:providers.promptDelivery.queue.label' : 'settings:providers.promptDelivery.steer.label')}</Text>
               {prompt.attachments.length ? <AttachmentStrip attachments={prompt.attachments} /> : null}
               {prompt.text ? <Text className={cn("text-foreground")}>{prompt.text}</Text> : null}
-              {prompt.state === 'rejected' && prompt.error ? <Text className={cn("text-destructive")} variant="label">{prompt.error}</Text> : null}
+              {prompt.error ? <Text className={cn("text-destructive")} variant="label">{prompt.error}</Text> : null}
             </View>
             {canceling ? (
               <Spinner size={16} color={palette.muted} className={cn(stylesClasses.close)} />
             ) : (
-              <Button testID={`pending-prompt-cancel-${prompt.id}`} accessibilityLabel={t('chat:pendingPrompts.cancel')} onPress={() => onCancel(prompt)} variant="ghost" size="icon" className={cn(stylesClasses.close)} ><Icon name={"close"} size={18} color={palette.muted} /></Button>
+              <Button testID={`pending-prompt-cancel-${prompt.id}`} accessibilityLabel={t(prompt.state === 'rejected' || prompt.state === 'uncertain' ? 'chat:pendingPrompts.restore' : 'chat:pendingPrompts.cancel')} onPress={() => onCancel(prompt)} variant="ghost" size="icon" className={cn(stylesClasses.close)} ><Icon name={"close"} size={18} color={palette.muted} /></Button>
             )}
           </View>
         );

@@ -19,6 +19,16 @@ export type PromptPreparation = {
   instructions: boolean;
 };
 export const EMPTY_PREPARATION: PromptPreparation = { agent: false, model: false, instructions: false };
+
+// The session's current selection no longer matches the prompt's captured
+// selection. The caller must surface this and keep the input for review
+// instead of overwriting the newer choice.
+export class PromptPreparationConflictError extends Error {
+  constructor(readonly field: 'agent' | 'model') {
+    super(`The session ${field} changed while this prompt was waiting. Review it and send again.`);
+    this.name = 'PromptPreparationConflictError';
+  }
+}
 export type PromptInput = {
   // Stable server-schema message ID. Reusing it makes admission retries safe.
   id?: string;
@@ -58,8 +68,9 @@ export type PendingNotice = {
 
 export type PromptInboxApi = {
   // Applies the selected agent, model and session instructions. Missing steps
-  // are skipped, so a retry never overwrites a newer user choice.
-  prepare: (input: PromptInput, prepared: PromptPreparation) => Promise<void>;
+  // are skipped. A retry uses verify mode to reconcile authoritative session
+  // state instead of re-applying a mutation whose response was lost.
+  prepare: (input: PromptInput, prepared: PromptPreparation, options?: { verify?: boolean }) => Promise<void>;
   submit: (input: PromptInput, delivery: PromptDelivery) => Promise<PendingPrompt>;
   list: (sessionId: string) => Promise<PendingPrompt[]>;
   listNotices: (sessionId: string) => Promise<PendingNotice[]>;

@@ -359,7 +359,9 @@
     "cancel": "Ausstehende Nachricht verwerfen",
     "queued": "In Warteschlange – wird gesendet, sobald verbunden",
     "uncertain": "Zustellung unklar – vor erneutem Senden prüfen",
-    "rejected": "Abgelehnt – prüfe die Nachricht und versuche es erneut"
+    "rejected": "Abgelehnt – prüfe die Nachricht und versuche es erneut",
+    "restore": "Wiederherstellen",
+    "blocked": "Wartet auf eine frühere Nachricht"
   },
   "compaction": {
     "started": "Sitzungskomprimierung gestartet",

@@ -355,4 +355,107 @@ describe('provider-owned prompt inbox', () => {
     expect(runtime.value.pendingPromptsBySession.s.map(({ state }) => state)).toEqual(['queued', 'queued']);
   });
 
+
+  it('treats an aborted admission as uncertain instead of a user cancellation', async () => {
+    const submit = vi.fn().mockRejectedValue(new DOMException('Aborted', 'AbortError'));
+    const runtime = await mount({ promptInbox: { submit } });
+    await runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'abort me' }] }, 'steer');
+    expect(runtime.value.pendingPromptsBySession.s[0]).toMatchObject({ state: 'uncertain', text: 'abort me' });
+    runtime.update({ online: false });
+    runtime.update({ online: true });
+    await runtime.value.refreshMessages('s');
+    expect(submit).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a pending prompt when the server cancellation fails', async () => {
+    const cancel = vi.fn().mockRejectedValue(new Error('cancel failed'));
+    const runtime = await mount({ promptInbox: { list: async () => [pending('m1')], cancel } });
+    await runtime.value.refreshMessages('s');
+    await expect(runtime.value.cancelPrompt('s', 'm1')).rejects.toThrow('cancel failed');
+    expect(runtime.value.pendingPromptsBySession.s.map(({ id }) => id)).toEqual(['m1']);
+  });
+
+  it('marks a late admission after a failed cancellation', async () => {
+    const admission = Promise.withResolvers<unknown>();
+    const cancel = vi.fn().mockRejectedValue(new Error('cancel failed'));
+    const submit = vi.fn(() => admission.promise);
+    const runtime = await mount({ promptInbox: { submit, cancel } });
+    const sending = runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'late' }] }, 'steer');
+    await expect.poll(() => submit).toHaveBeenCalledOnce();
+    const id = runtime.value.pendingPromptsBySession.s[0].id;
+    await expect(runtime.value.cancelPrompt('s', id)).rejects.toThrow('cancel failed');
+    admission.resolve(pending(id));
+    await sending;
+    expect(runtime.value.pendingPromptsBySession.s[0]).toMatchObject({ id, error: 'Cancellation failed; the message was admitted.' });
+  });
+
+  it('does not let a newer online prompt bypass an earlier queued one', async () => {
+    const order: string[] = [];
+    const prepare = vi.fn(async (input: { parts: { text?: string }[] }) => { order.push(`prepare:${input.parts[0]?.text}`); });
+    const submit = vi.fn(async (input: { id?: string; parts: { text?: string }[] }) => {
+      order.push(`submit:${input.parts[0]?.text}`);
+      return { ...pending(input.id), id: input.id ?? 'm' };
+    });
+    const runtime = await mount({ promptInbox: { prepare, submit } }, undefined, { online: false });
+    await runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'one' }] }, 'steer');
+    await runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'two' }] }, 'steer');
+    runtime.update({ online: true });
+    await expect.poll(() => submit).toHaveBeenCalledTimes(2);
+    expect(order).toEqual(['prepare:one', 'submit:one', 'prepare:two', 'submit:two']);
+  });
+
+  it('serializes preparation for one session', async () => {
+    const first = Promise.withResolvers<void>();
+    const prepare = vi.fn(async (input: { parts: { text?: string }[] }) => {
+      if (input.parts[0]?.text === 'one') await first.promise;
+    });
+    const submit = vi.fn(async (input: { id?: string }) => ({ ...pending(input.id), id: input.id ?? 'm' }));
+    const runtime = await mount({ promptInbox: { prepare, submit } }, undefined, { online: false });
+    await runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'one' }] }, 'steer');
+    await runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'two' }] }, 'steer');
+    runtime.update({ online: true });
+    await expect.poll(() => prepare).toHaveBeenCalledTimes(1);
+    expect(submit).not.toHaveBeenCalled();
+    first.resolve();
+    await expect.poll(() => submit).toHaveBeenCalledTimes(2);
+  });
+
+  it('restores rejected text, attachments and context', async () => {
+    const client = { promptInbox: { submit: async () => { throw Object.assign(new Error('rejected'), { status: 400 }); } } };
+    const runtime = await mount(client, undefined, { online: false });
+    const input = {
+      sessionID: 's',
+      parts: [
+        { type: 'text' as const, text: 'keep me' },
+        { type: 'file' as const, url: textAttachment.uri, mime: textAttachment.mime, filename: textAttachment.filename },
+      ],
+      context: [{ kind: 'file' as const, path: '/src/a.ts', token: '@src/a.ts' }],
+    };
+    await runtime.value.submitPrompt(input, 'steer');
+    runtime.update({ online: true });
+    await expect.poll(() => runtime.value.pendingPromptsBySession.s[0]?.state).toBe('rejected');
+    const restored = await runtime.value.cancelPrompt('s', runtime.value.pendingPromptsBySession.s[0].id);
+    expect(restored?.context).toEqual(input.context);
+    expect(restored?.parts).toEqual(input.parts);
+  });
+
+  it('does not admit on a stale client after preparation', async () => {
+    const gate = Promise.withResolvers<void>();
+    const oldSubmit = vi.fn();
+    const oldClient = { __opencode: { contract: 'v2', directory: '/test-workspace' }, promptInbox: { prepare: vi.fn(async () => gate.promise), submit: oldSubmit } };
+    const newSubmit = vi.fn(async (input: { id?: string }) => ({ ...pending(input.id), id: input.id ?? 'm' }));
+    const newClient = { __opencode: { contract: 'v2', directory: '/test-workspace' }, promptInbox: { prepare: vi.fn(async () => undefined), submit: newSubmit } };
+    const runtime = createTestInbox().configure({
+      identity, client: oldClient as never, scope: 'test-workspace', isCurrentClient: (candidate) => candidate === oldClient,
+      readMessages: async () => [], connected: true, online: true,
+    });
+    const sending = runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'switch' }] }, 'steer');
+    await expect.poll(() => oldClient.promptInbox.prepare).toHaveBeenCalledOnce();
+    runtime.update({ client: newClient as never, isCurrentClient: (candidate) => candidate === newClient });
+    gate.resolve();
+    await sending;
+    expect(oldSubmit).not.toHaveBeenCalled();
+    await expect.poll(() => newSubmit).toHaveBeenCalledOnce();
+  });
+
 });

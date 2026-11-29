@@ -359,7 +359,9 @@
     "cancel": "丢弃待处理消息",
     "queued": "已排队 — 连接后将发送",
     "uncertain": "发送状态不确定 — 重试前请检查",
-    "rejected": "已拒绝 — 请检查消息后重试"
+    "rejected": "已拒绝 — 请检查消息后重试",
+    "restore": "恢复",
+    "blocked": "正在等待较早的消息"
   },
   "compaction": {
     "started": "会话压缩已开始",

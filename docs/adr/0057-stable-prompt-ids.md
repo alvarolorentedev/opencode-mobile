@@ -26,16 +26,24 @@ the latest stable (2.4.2).
 - Generate one server-schema `msg_` ID per submission and reuse it for every
   attempt.
 - Separate session preparation (agent, model, instruction entry) from prompt
-  admission. Completed preparation steps are skipped on a retry, so a retry
-  never overwrites a newer selection.
+  admission. A retry reconciles `session.get`; if the session already has the
+  captured selection it continues, and if a newer selection exists it rejects
+  the prompt instead of overwriting it. Instructions stay write-once and
+  best-effort.
 - Keep `uncertain` for an admission whose outcome is unknown. Never replay it
   automatically. A user may inspect the transcript and resubmit deliberately.
-- Treat HTTP 502, 503 and 504, timeouts and transport failures as ambiguous.
-  Definite 4xx responses and a server-generated 500 are rejections; gateway
-  502/503/504 and 520-530 are ambiguous.
+- Treat HTTP 502, 503 and 504, timeouts, transport failures and aborted requests
+  as ambiguous admission. Definite 4xx responses and a server-generated 500 are
+  rejections. An abort is not explicit user cancellation.
+- Use one ordered admission queue per session. Online submissions and offline
+  flushes share it, so a newer prompt cannot bypass an earlier queued prompt.
+  Independent sessions still run concurrently.
 - Match `session.inbox.cancelled` IDs to local entries and tombstone them.
   A late admission for a tombstoned ID is cancelled immediately and never
   painted as pending.
+- A server cancellation failure keeps the authoritative pending item and
+  surfaces the error. A late admission after a failed cancellation is adopted
+  with a cancellation-failed notice, never silently dropped.
 - Adopt a different server-returned ID, but treat it as a compatibility anomaly
   and disable automatic replay for that submission.
 - Keep the process-lifetime outbox. Preparation retries are bounded; admission
@@ -45,11 +53,13 @@ the latest stable (2.4.2).
 
 - Retries cannot duplicate a pending prompt or a transcript entry.
 - A cancelled prompt cannot be resurrected by an automatic retry.
+- A failed cancellation cannot remove a prompt the server still owns.
 - `uncertain` remains user-visible. It is irreducible while the server keeps no
   cancellation tombstone or admission-status lookup by ID.
 - Prompt preparation and admission now have separate API calls; V1 keeps its
   legacy fire-and-forget path.
-- A partial preparation failure still retries only the unfinished steps.
+- A preparation conflict keeps the newer agent/model selection and returns the
+  prompt to the user for review.
 
 ## Alternatives considered
 
@@ -66,7 +76,7 @@ the latest stable (2.4.2).
 
 - [ ] Remove `uncertain` only after a server-side cancellation tombstone or an
   admission-status lookup by ID exists.
-- [x] Cover duplicate ID, cancellation, different-ID and FIFO ordering with
-  tests.
+- [x] Cover duplicate ID, cancellation, abort, different-ID, FIFO ordering,
+  preparation conflict and rejected recovery with tests.
 - [ ] Validate against a real 2.3.0 and 2.4.2 server with
   `tests/integration/prompt-idempotency.test.ts`.

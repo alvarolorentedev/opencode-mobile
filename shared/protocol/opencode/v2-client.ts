@@ -5,7 +5,7 @@ import { buildV2Raw } from '@/shared/protocol/opencode/v2/raw';
 import { buildProviderAuth } from '@/shared/protocol/opencode/v2/capabilities';
 import { isInternalSyntheticNotice, isServerNoticeMetadata, toFileDetail } from '@/shared/protocol/opencode/v2/mappers';
 import { syncSessionInstructions } from '@/shared/protocol/opencode/v2/shared';
-import type { PromptPreparation, PendingNotice, PendingPrompt, PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
+import { PromptPreparationConflictError, type PromptPreparation, type PendingNotice, type PendingPrompt, type PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
 import type { SessionInboxInfo, SessionInboxUser } from '@opencode/client';
 
 function toPendingPrompt(item: SessionInboxUser): PendingPrompt {
@@ -45,8 +45,29 @@ export function buildV2Client(settings: OpencodeConnectionSettings, signal?: Abo
       list: async (sessionID) => (await readInbox(sessionID)).filter((item): item is SessionInboxUser => item.type === 'user' && !isServerNoticeMetadata(item.payload.metadata)).map(toPendingPrompt),
       listNotices: async (sessionID) => (await readInbox(sessionID)).map(toPendingNotice).filter((notice): notice is PendingNotice => Boolean(notice)),
       cancel: async (sessionID, inboxID) => { await api.session.inbox.cancel({ sessionID, inboxID }); },
-      prepare: async (input: PromptInput, prepared: PromptPreparation) => {
+      prepare: async (input: PromptInput, prepared: PromptPreparation, options?: { verify?: boolean }) => {
         const { sessionID, agent, model, variant } = input;
+        if (options?.verify) {
+          const session = await api.session.get({ sessionID });
+          if (!prepared.agent) {
+            if (agent && session.agent !== agent) throw new PromptPreparationConflictError('agent');
+            prepared.agent = true;
+          }
+          if (!prepared.model) {
+            if (model) {
+              const current = session.model;
+              const same = current?.providerID === model.providerID && current.id === model.modelID
+                && (current.variant ?? 'default') === (variant ?? 'default');
+              if (!same) throw new PromptPreparationConflictError('model');
+            }
+            prepared.model = true;
+          }
+          if (!prepared.instructions) {
+            await syncSessionInstructions(api, sessionID, input.system);
+            prepared.instructions = true;
+          }
+          return;
+        }
         if (!prepared.agent) {
           if (agent) await api.session.switchAgent({ sessionID, agent });
           prepared.agent = true;

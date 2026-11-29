@@ -212,21 +212,27 @@ See [ADR 0045](../adr/0045-queue-only-unsent-prompts.md) and
   The same ID is reused for every preparation or admission attempt, so a retry
   cannot create a second prompt.
 - When the app detects that it is offline, it queues the input before making a
-  request and shows `Queued — will send when connected`. Preparation failures
-  also queue the prompt; completed preparation steps are skipped on retry so a
-  newer agent, model or instruction selection is never overwritten.
+  request and shows `Queued — will send when connected`. Online submissions and
+  offline flushes share one ordered admission path per session, so a newer
+  prompt cannot bypass an earlier queued one.
+- Preparation failures queue the prompt with bounded backoff. A retry reconciles
+  the session's current agent/model; matching state continues, a newer selection
+  rejects the prompt instead of overwriting it.
 - Inputs stay scoped to their connection and project across client rebuilds.
-  Reconnect attempts admission once per entry and can retry preparation with
-  bounded backoff. Dismissing an entry before its attempt starts removes it.
-- A transport failure, timeout, or gateway 502/503/504 during admission is
-  marked `Delivery uncertain`. It is never replayed automatically. An older
-  message with the same text is insufficient to confirm delivery.
-- A definite rejection marks the entry `Rejected`, keeps its input and surfaces
-  the error. The pending card can be dismissed, which restores the text to an
-  empty composer.
+  Reconnect attempts admission once per entry. Dismissing an entry before its
+  attempt starts removes it.
+- A transport failure, timeout, aborted request or gateway 502/503/504 during
+  admission is marked `Delivery uncertain`. It is never replayed automatically.
+  An older message with the same text is insufficient to confirm delivery.
+- A definite rejection marks the entry `Rejected`, keeps its text, attachments
+  and context, and surfaces the error. Restoring it refills an empty composer.
+  Later queue entries stay visibly blocked until that entry is restored.
 - `session.inbox.cancelled` IDs are matched to local entries and tombstoned.
   A late admission for a cancelled ID is cancelled immediately; it cannot
   reappear as a pending card.
+- A server cancellation failure keeps the authoritative pending item and
+  surfaces the error. A late admission after a failed cancellation is adopted
+  with a cancellation-failed notice.
 - A different server-returned ID is adopted but treated as a compatibility
   anomaly and is never replayed automatically.
 - A delivery event keeps its prompt ID through refresh coalescing. The app

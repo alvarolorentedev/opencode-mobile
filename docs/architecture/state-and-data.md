@@ -267,10 +267,10 @@ update the store buffer synchronously and publish a revision at most once per
 OpenCode 2 pending prompts and notices share a project-scoped `prompt-inbox`
 Query entry. Inbox reads, confirmed admissions and confirmed cancellations update
 that entry. The in-memory app store owns local sending, uncertain and rejected
-entries and the offline outbox, including the inputs and preparation progress
-needed for delivery. The pending stack combines those sources for the selected
-session. Credential rotation follows the Query partition policy above, and
-removing a connection discards its outbox.
+entries, the ordered offline outbox, preparation progress and failed-cancel
+markers. The pending stack combines those sources for the selected session.
+Credential rotation follows the Query partition policy above, and removing a
+connection discards its outbox.
 
 The prompt command tracks the current submission separately from the visible
 sending indicator so a late completion can clear only its own operation.
@@ -1217,15 +1217,18 @@ Current implementation assumes these invariants:
   failed reads retain pending entries. An offline/preparation failure keeps the
   prompt locally as `queued`; a timeout, transport failure or gateway
   502/503/504 with an unknown outcome is `uncertain` and is never auto-replayed.
-  A definite rejection is `rejected`, keeps its input and surfaces the error.
-  Admission reuses the same client ID, so a request that reached the server
-  returns the existing item instead of a duplicate. Local sending placeholders
-  are removed only for definite failures. Pending state is scoped to the client
-  and session, recovered from the server on open/reload, and included in
-  realtime polling reconciliation. Cancelling a waiting or in-flight entry
-  tombstones its ID and calls the native inbox cancel endpoint; a late
-  admission is cancelled and cannot resurrect the prompt. Only the composer
-  draft is restored, not the pending attachments.
+  A definite rejection is `rejected`, keeps its input and surfaces the error;
+  restoring it refills the composer with text, attachments and context. Online
+  submissions and offline flushes share one ordered admission path per session,
+  so a newer prompt cannot bypass an earlier queued one. Admission reuses the
+  same client ID, so a request that reached the server returns the existing
+  item instead of a duplicate. Local sending placeholders are removed only for
+  definite failures. Pending state is scoped to the client and session,
+  recovered from the server on open/reload, and included in realtime polling
+  reconciliation. Cancelling an admitted or in-flight entry calls the native
+  inbox cancel endpoint; failure keeps the authoritative pending item. A
+  successful cancel tombstones the ID, so a late admission cannot resurrect it.
+  An aborted admission stays `uncertain`, never a cancellation.
 - `promptDelivery` is a persisted chat preference (`steer` by default or `queue`,
   labeled Append). The top of Advanced Settings exposes it only for OpenCode 2.
   V1 submissions retain their existing behavior.

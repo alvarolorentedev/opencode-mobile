@@ -359,7 +359,9 @@
     "cancel": "Discard pending message",
     "queued": "Queued — will send when connected",
     "uncertain": "Delivery uncertain — check before retrying",
-    "rejected": "Rejected — check the message and try again"
+    "rejected": "Rejected — check the message and try again",
+    "restore": "Restore",
+    "blocked": "Waiting for an earlier message"
   },
   "compaction": {
     "started": "Session compaction started",
