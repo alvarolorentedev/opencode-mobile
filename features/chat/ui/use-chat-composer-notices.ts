@@ -3,7 +3,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { TranscriptEntry } from '@/shared/presentation/format';
 import type { PendingPrompt, PromptAttachment, PromptContextItem, PromptInput, PromptQuote } from '@/shared/protocol/opencode/prompt-inbox';
 
-import { composerIsEmpty, hasRecoveredInput, mergeRecoveredInput, recoveredInput, type RecoveredInput } from '../model/queue-recovery';
+import { composerIsEmpty, hasRecoveredInput, recoveredInput, type RecoveredInput } from '../model/queue-recovery';
 
 type RevertPrefill = { sessionId: string; text: string; attachments: PromptAttachment[]; quotes: PromptQuote[] };
 
@@ -14,7 +14,8 @@ type ComposerNoticesInput = {
   promotePrompt?: (sessionId: string, promptId: string) => Promise<void>;
   currentSessionId?: string;
   capture?: () => { belongsHere: (target?: string) => boolean };
-  retainDraft?: (sessionId: string, input: RecoveredInput) => void;
+  isCurrent?: () => boolean;
+  retainRecovered?: (sessionId: string, input: RecoveredInput) => void;
   inputRef: { current: { draft: string; attachments: PromptAttachment[]; context: PromptContextItem[]; quotes?: PromptQuote[] } };
   revertSession: (sessionId: string, messageId: string) => Promise<void>;
   setAttachments: (value: PromptAttachment[]) => void;
@@ -33,7 +34,8 @@ export function useChatComposerNotices({
   promotePrompt = async () => undefined,
   currentSessionId,
   capture = () => ({ belongsHere: (target?: string) => currentSessionId === target }),
-  retainDraft = () => undefined,
+  isCurrent = () => true,
+  retainRecovered = () => undefined,
   inputRef,
   revertSession,
   setAttachments,
@@ -112,19 +114,24 @@ export function useChatComposerNotices({
     setCancelingPromptId(prompt.id);
     try {
       const restored = await cancelPrompt(prompt.sessionId, prompt.id);
-      const composer = inputRef.current;
-      if (guard.belongsHere(prompt.sessionId) && restored && composerIsEmpty(composer)) {
-        setDraft(restored.parts.filter((part) => part.type === 'text').map((part) => part.text).join('\n\n'));
-        setAttachments(restored.parts.filter((part) => part.type === 'file').map((part) => ({
-          uri: part.url, mime: part.mime, filename: part.filename,
-        })));
-        setContext(restored.context ?? []);
-        setQuotes(restored.quotes ?? []);
+      if (!restored) return;
+      const recovered = recoveredInput(restored);
+      if (!hasRecoveredInput(recovered)) return;
+      const owned = isCurrent() && guard.belongsHere(prompt.sessionId);
+      if (owned && composerIsEmpty(inputRef.current)) {
+        setDraft(recovered.draft);
+        setAttachments(recovered.attachments);
+        setContext(recovered.context);
+        setQuotes(recovered.quotes);
+      } else if (prompt.state === 'rejected' || prompt.state === 'uncertain') {
+        // The restore action promised the input back. Keep it recoverable
+        // instead of discarding it when newer work owns the composer.
+        retainRecovered(prompt.sessionId, recovered);
       }
     } finally {
       setCancelingPromptId(undefined);
     }
-  }, [cancelPrompt, cancelingPromptId, capture, inputRef, setAttachments, setContext, setDraft, setQuotes]);
+  }, [cancelPrompt, cancelingPromptId, capture, inputRef, isCurrent, retainRecovered, setAttachments, setContext, setDraft, setQuotes]);
 
   // Moving a server-admitted queued prompt back into the composer is a
   // cancellation followed by a guarded restore. The cancellation is confirmed
@@ -141,34 +148,22 @@ export function useChatComposerNotices({
       if (!restored) return 'empty';
       const recovered = recoveredInput(restored);
       if (!hasRecoveredInput(recovered)) return 'empty';
-      const sameSession = guard.belongsHere(prompt.sessionId);
-      const current = inputRef.current;
-      if (sameSession && composerIsEmpty(current)) {
+      const sameSession = isCurrent() && guard.belongsHere(prompt.sessionId);
+      if (sameSession && composerIsEmpty(inputRef.current)) {
         setDraft(recovered.draft);
         setAttachments(recovered.attachments);
         setContext(recovered.context);
         setQuotes(recovered.quotes);
         return 'restored';
       }
-      if (sameSession) {
-        const merged = mergeRecoveredInput({
-          draft: current.draft, attachments: current.attachments,
-          context: current.context ?? [], quotes: current.quotes ?? [],
-        }, recovered);
-        setDraft(merged.draft);
-        setAttachments(merged.attachments);
-        setContext(merged.context);
-        setQuotes(merged.quotes);
-        return 'retained';
-      }
-      // Another session owns the composer now. Keep the recovered content in
-      // that chat's retained draft so returning to it cannot lose the edit.
-      retainDraft(prompt.sessionId, recovered);
+      // Never append to or overwrite newer work. The existing failed-input
+      // recovery owns the prompt until the user explicitly restores it.
+      retainRecovered(prompt.sessionId, recovered);
       return 'retained';
     } finally {
       setEditingPromptId(undefined);
     }
-  }, [cancelPrompt, cancelingPromptId, capture, editingPromptId, inputRef, retainDraft, setAttachments, setContext, setDraft, setQuotes]);
+  }, [cancelPrompt, cancelingPromptId, capture, editingPromptId, inputRef, isCurrent, retainRecovered, setAttachments, setContext, setDraft, setQuotes]);
 
   const handlePromotePrompt = useCallback(async (prompt: PendingPrompt) => {
     if (promotingPromptId) return;

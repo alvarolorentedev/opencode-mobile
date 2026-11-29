@@ -66,6 +66,7 @@ export function useMissionActivity(input: {
   online: boolean;
   foreground: boolean;
   visible: boolean;
+  backgroundVisible: boolean;
   catalog: WorkspaceCatalog;
   catalogCheckedAt?: number;
   catalogError?: boolean;
@@ -74,7 +75,7 @@ export function useMissionActivity(input: {
   version?: string;
   reconnect: () => void;
 }): MissionConnectionActivity {
-  const { entry, events, client, connected, connectionFailed, authorized, online, foreground, visible, catalog, catalogCheckedAt, catalogError, knownDirectories, projects } = input;
+  const { entry, events, client, connected, connectionFailed, authorized, online, foreground, visible, backgroundVisible, catalog, catalogCheckedAt, catalogError, knownDirectories, projects } = input;
   const supported = client.__opencode.contract === 'v2';
   const eligible = entry.enabled && connected && authorized && online && supported;
   const [observation, setObservation] = useState<Observation>(EMPTY);
@@ -85,14 +86,14 @@ export function useMissionActivity(input: {
   useLayoutEffect(() => { latest.current = input; });
   const cache = useQueryClient();
   const identity = useConnectionQueryIdentity(entry);
-  const jobsQuery = useQuery({ ...backgroundJobsOptions(identity, client), enabled: eligible && foreground && visible });
+  const jobsQuery = useQuery({ ...backgroundJobsOptions(identity, client), enabled: eligible && foreground && backgroundVisible });
   const jobs = jobsQuery.data ?? EMPTY_JOBS;
   const { isFetching: jobsFetching, isError: jobsError, refetch: refetchJobs } = jobsQuery;
   const jobActions = useJobActions({
     client,
+    identity,
     isCurrent: () => latest.current.client === client,
     jobs,
-    refetch: refetchJobs,
   });
   const readOutput = useCallback((job: BackgroundJob, directory: string | undefined, options?: { cursor?: number; limit?: number }, signal?: AbortSignal) =>
     readShellOutput(client, job.shellId ?? job.id, directory, options, signal), [client]);
@@ -329,15 +330,21 @@ export function useMissionActivity(input: {
       setObservation(value);
       const retrying = Object.values(old.execution).some(({ type }) => type === 'retry');
       enqueue.current(undefined, !healthy || retrying);
-      // 2.3.0 has no job events. The existing visible-only Mission refresh is
-      // the single fallback; this also discovers a first job when the previous
-      // inventory was empty.
-      if (serverVersionSupport(input.version, '2.4.0') === 'no') void refetchJobs();
     };
     refresh();
     const interval = setInterval(() => { void poll(); }, POLL_MS);
     return () => { controller.abort(); dashboardSignal.current = undefined; clearInterval(interval); };
-  }, [client, eligible, events, entry.settings, foreground, input.version, refetchJobs, refresh, visible]);
+  }, [client, eligible, events, entry.settings, foreground, refresh, visible]);
+
+  // 2.3.0 has no job events. One connection-owned, surface-gated fallback keeps
+  // the inventory current for chat and Mission Control, including an initially
+  // empty inventory and jobs started by another client.
+  useEffect(() => {
+    if (!eligible || !foreground || !backgroundVisible || serverVersionSupport(input.version, '2.4.0') !== 'no') return;
+    void refetchJobs();
+    const timer = setInterval(() => { void refetchJobs(); }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [backgroundVisible, eligible, foreground, input.version, refetchJobs]);
 
   return useMemo(() => {
     const dirs = directories([...catalog.sessions, ...current.supplemental], knownDirectories, catalog.statuses);
@@ -355,13 +362,14 @@ export function useMissionActivity(input: {
       error: jobsError,
       cancelling: jobActions.cancelling,
       unconfirmed: jobActions.unconfirmed,
+      unsupported: jobActions.unsupported,
       ...(jobActions.cancelError ? { cancelError: jobActions.cancelError } : {}),
-      cancelSupported: eligible && serverVersionSupport(input.version, '2.4.0') !== 'no',
+      cancelSupported: eligible && !jobsError && serverVersionSupport(input.version, '2.4.0') !== 'no',
       cancel: jobActions.cancel,
       readOutput,
       refresh: () => { void refetchJobs(); },
     };
     return { ...current, phase, authorized, projects, revision: entry.revision, background, markViewed, usage, automations,
       catalogAt: catalogError || current.statusFailed || catalogStale ? undefined : catalogCheckedAt };
-  }, [authorized, catalog.sessions, catalog.statuses, catalogCheckedAt, catalogError, connected, connectionFailed, current, eligible, entry.enabled, entry.revision, input.version, jobActions.cancel, jobActions.cancelError, jobActions.cancelling, jobActions.unconfirmed, jobs, jobsError, jobsFetching, jobsQuery.data, knownDirectories, markViewed, online, projects, readOutput, refetchJobs, supported, usage, automations]);
+  }, [authorized, catalog.sessions, catalog.statuses, catalogCheckedAt, catalogError, connected, connectionFailed, current, eligible, entry.enabled, entry.revision, input.version, jobActions.cancel, jobActions.cancelError, jobActions.cancelling, jobActions.unconfirmed, jobActions.unsupported, jobs, jobsError, jobsFetching, jobsQuery.data, knownDirectories, markViewed, online, projects, readOutput, refetchJobs, supported, usage, automations]);
 }

@@ -13,6 +13,16 @@ export type ForegroundShell = {
 
 export type BackgroundActionError = 'failed' | 'unsupported' | 'auth' | 'unconfirmed';
 
+// Mission Control combines jobs and sessions from several servers. A bare ID
+// can collide, so every cross-server identity includes its connection.
+export function backgroundJobKey(serverId: string, jobId: string) {
+  return `${serverId}\u0000${jobId}`;
+}
+
+export function backgroundSessionKey(serverId: string, sessionId: string) {
+  return `${serverId}\u0000${sessionId}`;
+}
+
 // Jobs owned by this session or any known descendant. A subagent job carries
 // its parent as sessionId, so it belongs to the parent and is never counted a
 // second time through childSessionId.

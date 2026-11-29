@@ -9,7 +9,9 @@ import type { OpencodeEvent } from '@/shared/protocol/opencode/events';
 import { renderHook } from '../../../tests/helpers/render-hook';
 
 const protocol = vi.hoisted(() => ({ buildClient: vi.fn(), listPendingInteractions: vi.fn() }));
-vi.mock('@/shared/protocol/opencode/client', () => ({ buildClient: protocol.buildClient }));
+const jobsService = vi.hoisted(() => ({ listBackgroundJobs: vi.fn(async () => []), cancelBackgroundJob: vi.fn(), readShellOutput: vi.fn() }));
+vi.mock('@/shared/protocol/opencode/client', () => ({ buildClient: protocol.buildClient, withReadSignal: (client: unknown) => client }));
+vi.mock('@/shared/protocol/services/background-work-service', () => jobsService);
 vi.mock('@/shared/protocol/opencode/client/interactions', () => ({ listPendingInteractions: protocol.listPendingInteractions }));
 vi.mock('@/shared/protocol/services/session-service', () => ({ getV2SessionSummary: vi.fn(), listV2RunningSessionIds: vi.fn() }));
 vi.mock('react-native', () => ({ Platform: { OS: 'web' } }));
@@ -37,7 +39,7 @@ it('checks approvals on other tabs with bounded reads and rejects work after bac
     isHealthy: () => true,
   };
   const input = { entry, events, catalog, catalogCheckedAt: 1,
-    client: { __opencode: { contract: 'v2' } }, connected: true, authorized: true, online: true, foreground: true, visible: false,
+    client: { __opencode: { contract: 'v2' } }, connected: true, authorized: true, online: true, foreground: true, visible: false, backgroundVisible: false,
     knownDirectories: ['/a', '/b', '/c'], projects: [], reconnect: vi.fn(),
   } as unknown as Parameters<typeof useMissionActivity>[0];
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -65,4 +67,33 @@ it('checks approvals on other tabs with bounded reads and rejects work after bac
   driver.rerender({ ...input, foreground: false, connected: false, connectionFailed: true, catalogCheckedAt: undefined });
   expect(driver.result.current.phase).toBe('offline');
   driver.unmount();
+});
+
+it('refreshes a legacy job inventory for chat-only visibility even when it is empty', async () => {
+  vi.useFakeTimers();
+  protocol.buildClient.mockReset().mockImplementation(() => ({}));
+  protocol.listPendingInteractions.mockReset().mockResolvedValue({ permissions: [], questions: [] });
+  jobsService.listBackgroundJobs.mockReset().mockResolvedValue([]);
+  const input = {
+    entry: { enabled: true, settings: { serverUrl: 'http://server.test', username: '', password: '', directory: '/a' } },
+    events: { observe: () => () => undefined, observeHealth: () => () => undefined, isHealthy: () => true },
+    catalog: { sessions: [], statuses: {}, refresh: vi.fn() },
+    catalogCheckedAt: 1,
+    client: { __opencode: { contract: 'v2' } },
+    connected: true, authorized: true, online: true, foreground: true,
+    visible: false, backgroundVisible: true, version: '2.3.1',
+    knownDirectories: [], projects: [], reconnect: vi.fn(),
+  } as unknown as Parameters<typeof useMissionActivity>[0];
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const Wrapper = ({ children }: PropsWithChildren) => createElement(QueryClientProvider, { client: queryClient }, children);
+  const driver = renderHook(useMissionActivity, input, Wrapper);
+  await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+  expect(jobsService.listBackgroundJobs).toHaveBeenCalled();
+  const calls = jobsService.listBackgroundJobs.mock.calls.length;
+  await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+  expect(jobsService.listBackgroundJobs.mock.calls.length).toBeGreaterThan(calls);
+  driver.rerender({ ...input, backgroundVisible: false });
+  const hidden = jobsService.listBackgroundJobs.mock.calls.length;
+  await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+  expect(jobsService.listBackgroundJobs.mock.calls.length).toBe(hidden);
 });

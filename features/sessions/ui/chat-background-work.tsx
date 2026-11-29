@@ -52,10 +52,10 @@ export function ChatBackgroundWork({ messages, sessionId, running }: { messages:
       loading={work.loading}
       error={work.error}
       openFailed={openFailed}
-      ownerTitle={ownerTitle}
+      ownerLabel={(job) => ownerTitle(job.sessionId)}
       cancelling={work.cancelling}
       unconfirmed={work.unconfirmed}
-      cancelSupported={() => work.canCancel}
+      cancelSupported={(job) => work.canCancel && !work.unsupported.has(job.id)}
       cancelError={work.cancelError}
       moveError={work.moveError}
       onCancel={(job) => void work.cancel(job)}

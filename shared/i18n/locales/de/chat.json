@@ -37,7 +37,8 @@
       "none": "keine",
       "unnamed": "unbenannt"
     },
-    "restoreFailedInput": "Fehlgeschlagene Nachricht wiederherstellen"
+    "restoreFailedInput": "Fehlgeschlagene Nachricht wiederherstellen",
+    "recoveredInputAvailable": "Eine wiederhergestellte Eingabe kann wiederhergestellt werden."
   },
   "content": {
     "connectionIssue": "Verbindungsproblem",
@@ -375,7 +376,8 @@
     "edit": "Wartende Eingabe bearbeiten",
     "clearComposerToEdit": "Leere den Editor, um diese wartende Eingabe zu bearbeiten.",
     "savedToDraft": "Die wiederhergestellte Eingabe wurde im Entwurf ihres Chats gespeichert.",
-    "nothingToRestore": "Diese Eingabe hatte keinen Text und keine Anhänge zum Wiederherstellen."
+    "nothingToRestore": "Diese Eingabe hatte keinen Text und keine Anhänge zum Wiederherstellen.",
+    "savedToRecovery": "Die wiederhergestellte Eingabe ist über „Fehlgeschlagene Nachricht wiederherstellen“ verfügbar."
   },
   "compaction": {
     "started": "Sitzungskomprimierung gestartet",

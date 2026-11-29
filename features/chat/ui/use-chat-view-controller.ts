@@ -1,5 +1,5 @@
 import * as Clipboard from '@/shared/platform/clipboard';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
 
@@ -32,11 +32,10 @@ import { useChat, useChatBootstrap } from '@/features/chat/context';
 import { useConnection } from '@/features/connections/context';
 import { useConversation } from '@/features/voice/context';
 import { useWorkspacePreferences, useWorkspacePresentation } from '@/runtime/workspace';
-import { composerDraftKey } from '@/shared/presentation/composer-draft';
-import { mergeRecoveredInput, type RecoveredInput } from '@/features/chat/model/queue-recovery';
+import { composerFailedInputKey } from '@/shared/presentation/composer-draft';
+import type { RecoveredInput } from '@/features/chat/model/queue-recovery';
 import { useProjectFileSearch, useProjects } from '@/features/projects/context';
 import { useUpdateBlocker, useUpdates } from '@/features/updates/context';
-
 export function useChatViewController() {
   const { t } = useTranslation();
   const { block } = useUpdates();
@@ -69,14 +68,15 @@ export function useChatViewController() {
   const executeShell = commandActions.executeShell;
 
   const workspaceId = workspaceKey({ connectionId: getConnectionUiScope(settings), projectPath: activeProject?.path ?? '' });
-  const { draft, attachments, context, quotes, setDraft, setAttachments, setContext, setQuotes, inputRef, capture, hasFailedInput, recoverFailedInput, dismissFailedInput } =
+  const { draft, attachments, context, quotes, setDraft, setAttachments, setContext, setQuotes, inputRef, capture, retainFailedInput, hasFailedInput, recoverFailedInput, dismissFailedInput } =
     useChatDraft(workspaceId, currentSessionId);
   const presentation = useWorkspacePresentation();
-  const retainDraft = useCallback((sessionId: string, input: RecoveredInput) => {
-    const key = composerDraftKey(workspaceId, sessionId);
-    const existing = presentation.get(key) as RecoveredInput | undefined;
-    presentation.set(key, existing ? mergeRecoveredInput(existing, input) : input);
-  }, [presentation, workspaceId]);
+  const settingsRef = useRef(settings);
+  useLayoutEffect(() => { settingsRef.current = settings; }, [settings]);
+  const retainRecovered = useCallback((sessionId: string, input: RecoveredInput) => {
+    presentation.set(composerFailedInputKey(workspaceId, sessionId), { ...input, owner: workspaceId, sessionId });
+    if (sessionId === currentSessionId) retainFailedInput(input);
+  }, [currentSessionId, presentation, retainFailedInput, workspaceId]);
   const {
     cancelingPromptId, editingPromptId, promotingPromptId, clearRevertPrefill, handleCancelPendingPrompt, handleEditPendingPrompt, handleCancelRevert, handlePromotePrompt, handleRevertMessage, isCancelingRevert,
   } = useChatComposerNotices({
@@ -84,7 +84,8 @@ export function useChatViewController() {
     promotePrompt,
     currentSessionId,
     capture,
-    retainDraft,
+    isCurrent: () => settingsRef.current === settings,
+    retainRecovered,
     inputRef,
     revertSession,
     setAttachments,
@@ -258,7 +259,7 @@ export function useChatViewController() {
   // The provider scopes promptError to the active session tree, so a failing
   // subagent is already surfaced here; no local session gate is needed.
   const visiblePromptError = promptError?.message;
-  const sendErrorMessage = sendFeedback || visiblePromptError || (hasFailedInput ? t('chat:view.couldNotSendRetry') : undefined);
+  const sendErrorMessage = sendFeedback || visiblePromptError || (hasFailedInput ? t('chat:view.recoveredInputAvailable') : undefined);
   const buildSendErrorDetails = useCallback(() => {
     if (!sendErrorMessage) {
       return '';
@@ -415,7 +416,7 @@ export function useChatViewController() {
     try {
       const result = await handleEditPendingPrompt(prompt);
       if (result === 'blocked') setSendFeedback(t('chat:pendingPrompts.clearComposerToEdit'));
-      else if (result === 'retained') setSendFeedback(t('chat:pendingPrompts.savedToDraft'));
+      else if (result === 'retained') setSendFeedback(t('chat:pendingPrompts.savedToRecovery'));
       else if (result === 'empty') setSendFeedback(t('chat:pendingPrompts.nothingToRestore'));
     } catch (error) {
       setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotCancelPending'));

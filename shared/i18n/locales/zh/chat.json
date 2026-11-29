@@ -37,7 +37,8 @@
       "none": "无",
       "unnamed": "未命名"
     },
-    "restoreFailedInput": "恢复发送失败的消息"
+    "restoreFailedInput": "恢复发送失败的消息",
+    "recoveredInputAvailable": "有可恢复的提示。"
   },
   "content": {
     "connectionIssue": "连接问题",
@@ -375,7 +376,8 @@
     "edit": "编辑排队消息",
     "clearComposerToEdit": "清空输入框以编辑此排队消息。",
     "savedToDraft": "恢复的消息已保存到其对话的草稿中。",
-    "nothingToRestore": "该消息没有可恢复的文本或附件。"
+    "nothingToRestore": "该消息没有可恢复的文本或附件。",
+    "savedToRecovery": "恢复的提示可在“恢复失败的消息”中使用。"
   },
   "compaction": {
     "started": "会话压缩已开始",

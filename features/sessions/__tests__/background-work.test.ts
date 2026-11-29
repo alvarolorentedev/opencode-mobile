@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findForegroundShell, selectFamilyJobs, sortBackgroundJobs, summarizeBackgroundJobs } from '@/features/sessions/model/background-work';
+import { backgroundJobKey, backgroundSessionKey, findForegroundShell, selectFamilyJobs, sortBackgroundJobs, summarizeBackgroundJobs } from '@/features/sessions/model/background-work';
 import type { BackgroundJob } from '@/shared/protocol/opencode/background-work';
 import type { Part } from '@/shared/protocol/opencode/message-types';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
@@ -42,5 +42,14 @@ describe('background work model', () => {
     expect(findForegroundShell([record('m1', [shellPart({ metadata: { shellID: 'sh_1' } })])])).toEqual({
       key: 'm1:p1', shellId: 'sh_1', command: 'bun run build', startedAt: 50,
     });
+  });
+});
+
+describe('cross-server background identities', () => {
+  it('does not collide identical job or session IDs on different servers', async () => {
+    expect(backgroundJobKey('one', 'j1')).not.toBe(backgroundJobKey('two', 'j1'));
+    expect(backgroundSessionKey('one', 's1')).not.toBe(backgroundSessionKey('two', 's1'));
+    const running = [job('j1', 's1'), job('j1', 's1')].map((entry, index) => ({ serverId: index ? 'two' : 'one', job: entry }));
+    expect(new Set(running.map(({ serverId, job: entry }) => backgroundSessionKey(serverId, entry.sessionId))).size).toBe(2);
   });
 });

@@ -202,8 +202,8 @@ test('Mission surfaces background work, usage limits and automations', async ({ 
     await expect(page.getByTestId('mission-background')).toBeVisible({ timeout: 15_000 });
     await page.getByTestId('mission-background').click();
     await expect(page.getByTestId('background-job')).toContainText('bun run dev');
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('background-job')).toHaveCount(0);
+    await page.getByTestId('mission-background-sheet').getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(page.getByTestId('background-job')).toHaveCount(0, { timeout: 15_000 });
     await page.getByTestId('mission-usage').click();
     await expect(page.getByText('OpenCode Go', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Rolling', { exact: true })).toBeVisible();

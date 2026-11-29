@@ -19,6 +19,7 @@ export type MissionBackground = {
   error: boolean;
   cancelling: ReadonlySet<string>;
   unconfirmed: ReadonlySet<string>;
+  unsupported: ReadonlySet<string>;
   cancelError?: MissionBackgroundError;
   cancelSupported: boolean;
   cancel: (job: BackgroundJob) => void;

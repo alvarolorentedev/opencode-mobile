@@ -1,79 +1,185 @@
 // @vitest-environment happy-dom
 
-import { act } from 'react';
+import { act, createElement, type PropsWithChildren } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useJobActions } from '@/features/sessions/state/use-job-actions';
 import type { BackgroundJob } from '@/shared/protocol/opencode/background-work';
-
 import { renderHook } from '../../../tests/helpers/render-hook';
 
-const service = vi.hoisted(() => ({ cancelBackgroundJob: vi.fn() }));
+const service = vi.hoisted(() => ({ cancelBackgroundJob: vi.fn(), listBackgroundJobs: vi.fn() }));
 vi.mock('@/shared/protocol/services/background-work-service', () => service);
-vi.mock('react-native', () => ({ Platform: { OS: 'web' } }));
-vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
+vi.mock('@/shared/protocol/opencode/client', () => ({ withReadSignal: (client: unknown) => client }));
 
 const job = (overrides: Partial<BackgroundJob> = {}): BackgroundJob => ({
-  id: 'j1', sessionId: 's', kind: 'shell', status: 'running', startedAt: 1, shellId: 'sh1', ...overrides,
+  id: 'j1', sessionId: 's', kind: 'shell', status: 'running', startedAt: 1, shellId: 'sh1', command: 'build', ...overrides,
 });
-
 const client = { __opencode: { contract: 'v2' } } as never;
+const identity = (connectionId = 'c') => ({ connectionId, connectionScope: 'scope', authRevision: 0 });
+
+function wrapper() {
+  const cache = new QueryClient({ defaultOptions: { mutations: { retry: false }, queries: { retry: false } } });
+  const Wrapper = ({ children }: PropsWithChildren) => createElement(QueryClientProvider, { client: cache }, children);
+  return { cache, Wrapper };
+}
 
 afterEach(() => {
   vi.useRealTimers();
   service.cancelBackgroundJob.mockReset();
+  service.listBackgroundJobs.mockReset();
 });
 
-describe('background job cancellation', () => {
-  it('settles on an authoritative cancelled status', async () => {
-    service.cancelBackgroundJob.mockResolvedValue(undefined);
-    const refetch = vi.fn(async () => ({ data: [job({ status: 'cancelled' })] }));
-    const driver = renderHook(useJobActions, { client, isCurrent: () => true, jobs: [job()], refetch });
-    await act(async () => { await driver.result.current.cancel(job()); });
-    expect(service.cancelBackgroundJob).toHaveBeenCalledOnce();
-    expect(driver.result.current.cancelling.size).toBe(0);
-    expect(driver.result.current.unconfirmed.size).toBe(0);
-    expect(driver.result.current.cancelError).toBeUndefined();
-  });
+describe('shared background job cancellation', () => {
+  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
 
-  it('ignores a duplicate tap while one cancellation is pending', async () => {
+  it('shares pending state and prevents a second request from another surface', async () => {
     const pending = Promise.withResolvers<void>();
     service.cancelBackgroundJob.mockReturnValue(pending.promise);
-    const refetch = vi.fn(async () => ({ data: [job({ status: 'cancelled' })] }));
-    const driver = renderHook(useJobActions, { client, isCurrent: () => true, jobs: [job()], refetch });
-    act(() => { void driver.result.current.cancel(job()); });
-    await act(async () => { await driver.result.current.cancel(job()); });
+    service.listBackgroundJobs.mockResolvedValue([job({ status: 'cancelled' })]);
+    const { Wrapper } = wrapper();
+    const props = { client, identity: identity(), isCurrent: () => true, jobs: [job()] };
+    const runtime = renderHook((value: typeof props) => ({ first: useJobActions(value), second: useJobActions(value) }), props, Wrapper);
+    act(() => { runtime.result.current.first.cancel(job()); });
+    await flush();
+    expect(runtime.result.current.first.cancelling.has('j1')).toBe(true);
+    expect(runtime.result.current.second.cancelling.has('j1')).toBe(true);
+    act(() => { runtime.result.current.second.cancel(job()); });
+    await act(async () => {});
     expect(service.cancelBackgroundJob).toHaveBeenCalledOnce();
     pending.resolve();
-    await act(async () => {});
+    await flush();
   });
 
-  it('does not treat a timeout as a confirmed cancellation', async () => {
+  it('blocks simultaneous taps in the same tick across surfaces', async () => {
+    const pending = Promise.withResolvers<void>();
+    service.cancelBackgroundJob.mockReturnValue(pending.promise);
+    service.listBackgroundJobs.mockResolvedValue([job({ status: 'cancelled' })]);
+    const { Wrapper } = wrapper();
+    const props = { client, identity: identity(), isCurrent: () => true, jobs: [job()] };
+    const runtime = renderHook((value: typeof props) => ({ first: useJobActions(value), second: useJobActions(value) }), props, Wrapper);
+    act(() => {
+      runtime.result.current.first.cancel(job());
+      runtime.result.current.second.cancel(job());
+    });
+    await flush();
+    expect(service.cancelBackgroundJob).toHaveBeenCalledOnce();
+    pending.resolve();
+    await flush();
+  });
+
+  it('keeps identical job IDs separate across connections', async () => {
+    service.cancelBackgroundJob.mockResolvedValue(undefined);
+    service.listBackgroundJobs.mockResolvedValue([job({ status: 'cancelled' })]);
+    const { Wrapper } = wrapper();
+    const left = { client, identity: identity('one'), isCurrent: () => true, jobs: [job()] };
+    const right = { client, identity: identity('two'), isCurrent: () => true, jobs: [job()] };
+    const runtime = renderHook((value: { left: typeof left; right: typeof right }) => ({
+      left: useJobActions(value.left), right: useJobActions(value.right),
+    }), { left, right }, Wrapper);
+    await act(async () => {
+      runtime.result.current.left.cancel(job());
+      runtime.result.current.right.cancel(job());
+    });
+    expect(service.cancelBackgroundJob).toHaveBeenCalledTimes(2);
+    expect(runtime.result.current.left.cancelling.size).toBe(0);
+    expect(runtime.result.current.right.cancelling.size).toBe(0);
+  });
+
+  it('keeps cancellation unconfirmed when the confirmation read fails', async () => {
+    service.cancelBackgroundJob.mockResolvedValue(undefined);
+    service.listBackgroundJobs.mockRejectedValue(new Error('network'));
+    const { Wrapper } = wrapper();
+    const props = { client, identity: identity(), isCurrent: () => true, jobs: [job()] };
+    const runtime = renderHook(useJobActions, props, Wrapper);
+    await act(async () => { runtime.result.current.cancel(job()); });
+    await flush();
+    expect(runtime.result.current.cancelling.size).toBe(0);
+    expect(runtime.result.current.unconfirmed.has('j1')).toBe(true);
+    expect(runtime.result.current.cancelError).toBe('unconfirmed');
+  });
+
+  it('treats a concurrent normal completion as settled, not as a cancellation', async () => {
+    service.cancelBackgroundJob.mockResolvedValue(undefined);
+    service.listBackgroundJobs.mockResolvedValue([job({ status: 'completed', completedAt: 2 })]);
+    const { Wrapper } = wrapper();
+    const props = { client, identity: identity(), isCurrent: () => true, jobs: [job()] };
+    const runtime = renderHook(useJobActions, props, Wrapper);
+    await act(async () => { runtime.result.current.cancel(job()); });
+    await flush();
+    expect(runtime.result.current.cancelling.size).toBe(0);
+    expect(runtime.result.current.unconfirmed.size).toBe(0);
+    expect(runtime.result.current.cancelError).toBeUndefined();
+  });
+
+  it('settles a concurrent failed outcome without a cancellation error', async () => {
+    service.cancelBackgroundJob.mockResolvedValue(undefined);
+    service.listBackgroundJobs.mockResolvedValue([job({ status: 'failed', completedAt: 2 })]);
+    const { Wrapper } = wrapper();
+    const props = { client, identity: identity(), isCurrent: () => true, jobs: [job()] };
+    const runtime = renderHook(useJobActions, props, Wrapper);
+    await act(async () => { runtime.result.current.cancel(job()); });
+    await flush();
+    expect(runtime.result.current.unconfirmed.size).toBe(0);
+    expect(runtime.result.current.cancelError).toBeUndefined();
+  });
+
+  it('keeps a timeout unconfirmed and clears it when authoritative state is terminal', async () => {
     vi.useFakeTimers();
-    service.cancelBackgroundJob.mockReturnValue(new Promise(() => undefined));
-    const refetch = vi.fn(async () => ({ data: [job()] }));
-    const driver = renderHook(useJobActions, { client, isCurrent: () => true, jobs: [job()], refetch });
-    act(() => { void driver.result.current.cancel(job()); });
-    await act(async () => { vi.advanceTimersByTime(10_000); });
-    expect(driver.result.current.cancelling.size).toBe(0);
-    expect(driver.result.current.unconfirmed.has('j1')).toBe(true);
-    expect(driver.result.current.cancelError).toBe('unconfirmed');
+    service.cancelBackgroundJob.mockImplementation((_client, _id, signal: AbortSignal) => new Promise((_, reject) => {
+      signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    }));
+    service.listBackgroundJobs.mockResolvedValue([job()]);
+    const { Wrapper } = wrapper();
+    const props = { client, identity: identity(), isCurrent: () => true, jobs: [job()] };
+    const runtime = renderHook(useJobActions, props, Wrapper);
+    act(() => { runtime.result.current.cancel(job()); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+      vi.runAllTimers();
+    });
+    vi.useRealTimers();
+    await flush();
+    expect(runtime.result.current.unconfirmed.has('j1')).toBe(true);
+    runtime.rerender({ ...props, jobs: [job({ status: 'cancelled' })] });
+    await act(async () => {});
+    expect(runtime.result.current.unconfirmed.size).toBe(0);
   });
 
-  it('classifies a 404 with a still-running job as unsupported', async () => {
+  it('does not treat a 404 with a still-running job as a missing job', async () => {
     service.cancelBackgroundJob.mockRejectedValue({ status: 404 });
-    const refetch = vi.fn(async () => ({ data: [job()] }));
-    const driver = renderHook(useJobActions, { client, isCurrent: () => true, jobs: [job()], refetch });
-    await act(async () => { await driver.result.current.cancel(job()); });
-    expect(driver.result.current.cancelError).toBe('unsupported');
+    service.listBackgroundJobs.mockResolvedValue([job()]);
+    const { Wrapper } = wrapper();
+    const props = { client, identity: identity(), isCurrent: () => true, jobs: [job()] };
+    const runtime = renderHook(useJobActions, props, Wrapper);
+    await act(async () => { runtime.result.current.cancel(job()); });
+    await flush();
+    expect(runtime.result.current.cancelError).toBe('unsupported');
   });
 
-  it('treats a missing job on a supported server as settled', async () => {
-    service.cancelBackgroundJob.mockRejectedValue({ status: 404 });
-    const refetch = vi.fn(async () => ({ data: [] }));
-    const driver = renderHook(useJobActions, { client, isCurrent: () => true, jobs: [job()], refetch });
-    await act(async () => { await driver.result.current.cancel(job()); });
-    expect(driver.result.current.cancelError).toBeUndefined();
-    expect(driver.result.current.unconfirmed.size).toBe(0);
+  it('does not confirm a cancellation after ownership changes', async () => {
+    const pending = Promise.withResolvers<void>();
+    service.cancelBackgroundJob.mockReturnValue(pending.promise);
+    service.listBackgroundJobs.mockResolvedValue([job()]);
+    const { Wrapper } = wrapper();
+    let current = true;
+    const props = { client, identity: identity(), isCurrent: () => current, jobs: [job()] };
+    const runtime = renderHook(useJobActions, props, Wrapper);
+    act(() => { runtime.result.current.cancel(job()); });
+    current = false;
+    pending.resolve();
+    await flush();
+    expect(service.listBackgroundJobs).not.toHaveBeenCalled();
+    expect(runtime.result.current.unconfirmed.has('j1')).toBe(true);
   });
+});
+
+it('does not start a request when connection ownership is no longer valid', async () => {
+  service.cancelBackgroundJob.mockResolvedValue(undefined);
+  service.listBackgroundJobs.mockResolvedValue([job()]);
+  const { Wrapper } = wrapper();
+  const props = { client, identity: identity(), isCurrent: () => false, jobs: [job()] };
+  const runtime = renderHook(useJobActions, props, Wrapper);
+  await act(async () => { runtime.result.current.cancel(job()); });
+  expect(service.cancelBackgroundJob).not.toHaveBeenCalled();
 });

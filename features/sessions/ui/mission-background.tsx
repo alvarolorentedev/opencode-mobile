@@ -8,6 +8,7 @@ import { Icon } from '@/shared/ui/icon';
 import { useWorkspaces } from '@/runtime/workspace';
 
 import type { MissionOverview, MissionRow } from '../model/mission-control';
+import { backgroundJobKey, backgroundSessionKey } from '../model/background-work';
 import { BackgroundWorkSheet, ShellOutputSheet } from './background-work';
 
 type ScopedJob = BackgroundJob & { serverId: string; projectPath?: string };
@@ -41,12 +42,12 @@ export function MissionBackground({ servers, rows, selectedServer, selectedProje
   }, [rows, selectedProject, selectedServer, servers]);
 
   const running = scoped.filter(({ job }) => job.status === 'running');
-  const backgrounds = [...new Map(scoped.flatMap(({ server }) => server.background ? [[server.id, server.background] as const] : [])).values()];
-  const cancelling = new Set([...backgrounds].flatMap((background) => [...background.cancelling]));
-  const unconfirmed = new Set([...backgrounds].flatMap((background) => [...background.unconfirmed]));
-  const cancelError = backgrounds.find((background) => background.cancelError)?.cancelError as MissionBackgroundError | undefined;
-  const ownerTitle = (sessionId: string) => scoped.find(({ job }) => job.sessionId === sessionId)?.owner?.title
-    ?? scoped.find(({ job }) => job.sessionId === sessionId)?.job.title;
+  const backgrounds = [...new Map(scoped.flatMap(({ server }) => server.background ? [[server.id, { id: server.id, background: server.background }] as const] : [])).values()];
+  const cancelling = new Set(backgrounds.flatMap(({ id, background }) => [...background.cancelling].map((jobId) => backgroundJobKey(id, jobId))));
+  const unconfirmed = new Set(backgrounds.flatMap(({ id, background }) => [...background.unconfirmed].map((jobId) => backgroundJobKey(id, jobId))));
+  const unsupported = new Set(backgrounds.flatMap(({ id, background }) => [...background.unsupported].map((jobId) => backgroundJobKey(id, jobId))));
+  const cancelError = backgrounds.find(({ background }) => background.cancelError)?.background.cancelError as MissionBackgroundError | undefined;
+  const ownerLabels = new Map(scoped.map(({ server, job, owner }) => [backgroundSessionKey(server.id, job.sessionId), owner?.title ?? job.title] as const));
 
   if (!running.length) return null;
 
@@ -60,27 +61,28 @@ export function MissionBackground({ servers, rows, selectedServer, selectedProje
 
   return <>
     <ListRow testID="mission-background" title={t('background.title')}
-      description={t('background.missionSummary', { count: running.length, sessions: new Set(running.map(({ job }) => job.sessionId)).size })}
+      description={t('background.missionSummary', { count: running.length, sessions: new Set(running.map(({ server, job }) => backgroundSessionKey(server.id, job.sessionId))).size })}
       left={({ color }) => <Icon name="progress-clock" size={18} color={color} />}
       right={({ color }) => <Icon name="chevron-right" size={18} color={color} />}
       onPress={() => { setOpenFailed(false); setVisible(true); }} />
     <BackgroundWorkSheet<ScopedJob>
       visible={visible}
       jobs={scoped.map(({ job }) => job)}
-      jobKey={(job) => `${job.serverId}:${job.id}`}
-      loading={backgrounds.some((background) => background.loading)}
-      error={backgrounds.some((background) => background.error)}
+      jobKey={(job) => backgroundJobKey(job.serverId, job.id)}
+      jobIdentity={(job) => backgroundJobKey(job.serverId, job.id)}
+      loading={backgrounds.some(({ background }) => background.loading)}
+      error={backgrounds.some(({ background }) => background.error)}
       openFailed={openFailed}
-      ownerTitle={ownerTitle}
+      ownerLabel={(job) => ownerLabels.get(backgroundSessionKey(job.serverId, job.sessionId))}
       cancelling={cancelling}
       unconfirmed={unconfirmed}
-      cancelSupported={(job) => serverFor(job)?.background?.cancelSupported ?? false}
+      cancelSupported={(job) => (serverFor(job)?.background?.cancelSupported ?? false) && !unsupported.has(backgroundJobKey(job.serverId, job.id))}
       {...(cancelError ? { cancelError } : {})}
       onCancel={(job) => serverFor(job)?.background?.cancel(job)}
       onOpenSession={openSession}
       onViewOutput={(job) => setOutput(job)}
       canViewOutput={(job) => Boolean(job.projectPath)}
-      onRefresh={() => backgrounds.forEach((background) => background.refresh())}
+      onRefresh={() => backgrounds.forEach(({ background }) => background.refresh())}
       onClose={() => setVisible(false)}
       testID="mission-background-sheet"
     />

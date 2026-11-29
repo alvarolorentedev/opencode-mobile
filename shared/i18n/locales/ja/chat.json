@@ -37,7 +37,8 @@
       "none": "なし",
       "unnamed": "名前なし"
     },
-    "restoreFailedInput": "送信に失敗したメッセージを復元"
+    "restoreFailedInput": "送信に失敗したメッセージを復元",
+    "recoveredInputAvailable": "復元できるプロンプトがあります。"
   },
   "content": {
     "connectionIssue": "接続の問題",
@@ -375,7 +376,8 @@
     "edit": "待機中のメッセージを編集",
     "clearComposerToEdit": "この待機中のメッセージを編集するには入力欄を空にしてください。",
     "savedToDraft": "復元したメッセージをチャットの下書きに保存しました。",
-    "nothingToRestore": "このメッセージには復元するテキストや添付がありません。"
+    "nothingToRestore": "このメッセージには復元するテキストや添付がありません。",
+    "savedToRecovery": "復元したプロンプトは「失敗したメッセージを復元」から利用できます。"
   },
   "compaction": {
     "started": "セッションの圧縮を開始しました",

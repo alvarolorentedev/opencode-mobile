@@ -37,7 +37,8 @@
       "none": "none",
       "unnamed": "unnamed"
     },
-    "restoreFailedInput": "Restore failed message"
+    "restoreFailedInput": "Restore failed message",
+    "recoveredInputAvailable": "A recovered prompt is ready to restore."
   },
   "content": {
     "connectionIssue": "Connection issue",
@@ -375,7 +376,8 @@
     "edit": "Edit queued prompt",
     "clearComposerToEdit": "Clear the composer to edit this queued prompt.",
     "savedToDraft": "The recovered prompt was saved to its chat’s draft.",
-    "nothingToRestore": "That prompt had no text or attachments to restore."
+    "nothingToRestore": "That prompt had no text or attachments to restore.",
+    "savedToRecovery": "The recovered prompt is available from Restore failed message."
   },
   "compaction": {
     "started": "Session compaction started",

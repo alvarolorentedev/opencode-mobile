@@ -20,7 +20,7 @@ Derive Catch Up from the existing Mission rows. Add `unread` (from `sessionUnrea
 
 Notification policies are not consulted: they control optional alerts, not manual supervision. Muted and attention-only sessions stay in the queue.
 
-Opening a session uses the existing chat navigation and `useSessionViewed`. Marking a row reviewed calls `session.view({ sessionID, idle })` with the row's known idle and updates the connection catalog optimistically. The server ignores a missing, newer or already-covered idle, so a stale receipt cannot mark unseen activity as viewed. Skip removes a row for the current visit only and sends no receipt. There is no mark-all.
+Opening a session uses the existing chat navigation and `useSessionViewed`. Marking a row reviewed calls `session.view({ sessionID, idle })` with the row's known idle and updates the connection catalog optimistically. The server ignores a missing, newer or already-covered idle, so a stale receipt cannot mark unseen activity as viewed. Skip is scoped to the observed idle watermark or pending request identities and resets when another visit starts; it sends no receipt. There is no mark-all.
 
 ## Consequences
 

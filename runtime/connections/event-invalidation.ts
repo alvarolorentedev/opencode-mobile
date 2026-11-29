@@ -4,6 +4,7 @@ import type { OpencodeEvent } from '@/shared/protocol/opencode/events';
 import { toBackgroundJob, type BackgroundJob } from '@/shared/protocol/opencode/background-work';
 import { isServerConnectedEvent, serverDataResources } from '@/shared/protocol/opencode/server-data-events';
 import type { QueryIdentity } from '@/shared/server-data/keys';
+import { bumpJobInventoryRevision } from '@/shared/server-data/job-revision';
 
 // The event carries the whole job. Update the connection's cached inventories
 // in place; a full list refetch is reserved for reconnect, foreground return
@@ -12,17 +13,19 @@ function applyJobEvent(queryClient: QueryClient, identity: QueryIdentity, event:
   if (event.type !== 'experimental.job.updated') return false;
   const job = toBackgroundJob(event.data.info);
   if (!job) return true;
-  queryClient.setQueriesData<BackgroundJob[]>({
-    predicate: ({ queryKey }) => queryKey[0] === 'opencode' && queryKey[1] === identity.connectionId
-      && queryKey[2] === identity.connectionScope && queryKey[3] === identity.authRevision
-      && queryKey[5] === 'server' && queryKey[6] === 'jobs',
-  }, (current = []) => {
+  const predicate = ({ queryKey }: { queryKey: readonly unknown[] }) => queryKey[0] === 'opencode' && queryKey[1] === identity.connectionId
+    && queryKey[2] === identity.connectionScope && queryKey[3] === identity.authRevision
+    && queryKey[5] === 'server' && queryKey[6] === 'jobs';
+  bumpJobInventoryRevision(identity);
+  queryClient.setQueriesData<BackgroundJob[]>({ predicate }, (current = []) => {
     const found = current.findIndex((item) => item.id === job.id);
     if (found < 0) return [...current, job];
     const next = current.slice();
     next[found] = job;
     return next;
   });
+  // A read that started before this event must not replace the newer row.
+  void queryClient.cancelQueries({ predicate });
   return true;
 }
 

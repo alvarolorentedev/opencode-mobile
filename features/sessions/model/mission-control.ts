@@ -25,6 +25,7 @@ export type MissionRow = {
   stale: boolean;
   unread: boolean;
   archived: boolean;
+  interactionKey?: string;
   parentID?: string;
   idle?: number;
 };
@@ -82,12 +83,18 @@ export function selectMission(connections: readonly Pick<ConnectionRecord, 'id' 
     if (activity && activity.authorized && phase !== 'unsupported') {
       const sessions = new Map([...activity.supplemental, ...catalog.sessions].map((session) => [session.id, session]));
       const pending = { permissions: new Set<string>(), questions: new Set<string>() };
+      const interactions = new Map<string, Set<string>>();
       if (live) {
         for (const [directory, approvals] of Object.entries(activity.approvals)) {
           for (const kind of ['permissions', 'questions'] as const) {
             for (const request of approvals[kind] ?? []) {
               if (request.sessionID === 'global') global[kind].add(request.id);
-              if (sessions.get(request.sessionID)?.directory === directory) pending[kind].add(request.sessionID);
+              if (sessions.get(request.sessionID)?.directory === directory) {
+                pending[kind].add(request.sessionID);
+                const ids = interactions.get(request.sessionID) ?? new Set<string>();
+                ids.add(request.id);
+                interactions.set(request.sessionID, ids);
+              }
             }
           }
         }
@@ -112,6 +119,7 @@ export function selectMission(connections: readonly Pick<ConnectionRecord, 'id' 
           worktree: project && project.worktree !== session.directory ? basename(session.directory) : undefined,
           agent: session.agent, model: session.model?.id, stale: !live || (state.status === 'unknown' && status !== 'attention' && phase !== 'checking'),
           unread: sessionUnreadAt(session) !== undefined, archived: Boolean(session.time.archived),
+          ...(interactions.has(session.id) ? { interactionKey: [...interactions.get(session.id)!].sort().join(',') } : {}),
           ...(session.parentID ? { parentID: session.parentID } : {}),
           ...(session.time.idle === undefined ? {} : { idle: session.time.idle }) };
         rows.push(row);

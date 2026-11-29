@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { MissionRow } from '../model/mission-control';
-import { buildCatchUpQueue } from '../model/catch-up';
+import { buildCatchUpQueue, catchUpIdentity, catchUpIsSkipped, catchUpSkip, startCatchUpVisit } from '../model/catch-up';
 
 const row = (id: string, overrides: Partial<MissionRow> = {}): MissionRow => ({
   key: id,
@@ -63,5 +63,42 @@ describe('catch-up queue', () => {
   it('skips a viewed failed row and exposes the idle watermark for a receipt', () => {
     expect(buildCatchUpQueue([row('failed', { status: 'failed', unread: false, idle: 20 })])).toHaveLength(0);
     expect(buildCatchUpQueue([row('failed', { status: 'failed', unread: true, idle: 20 })])[0].row.idle).toBe(20);
+  });
+});
+
+describe('catch-up visit identity', () => {
+  const entry = (overrides: Partial<MissionRow> = {}) => ({ row: row('session', overrides), reason: 'unread' as const });
+
+  it('associates a temporary skip with the observed idle watermark', () => {
+    let visit = startCatchUpVisit();
+    const first = entry({ idle: 20 });
+    visit = catchUpSkip(visit, first);
+    expect(catchUpIsSkipped(visit, first)).toBe(true);
+    expect(catchUpIsSkipped(visit, entry({ idle: 21 }))).toBe(false);
+    expect(catchUpIdentity(entry({ idle: 21 }).row)).not.toBe(catchUpIdentity(first.row));
+  });
+
+  it('associates a skip with the pending interaction identities', () => {
+    let visit = startCatchUpVisit();
+    const first = entry({ status: 'attention', permission: true, interactionKey: 'req_1' });
+    visit = catchUpSkip(visit, first);
+    expect(catchUpIsSkipped(visit, entry({ status: 'attention', permission: true, interactionKey: 'req_1' }))).toBe(true);
+    expect(catchUpIsSkipped(visit, entry({ status: 'attention', permission: true, interactionKey: 'req_1,req_2' }))).toBe(false);
+    expect(catchUpIsSkipped(visit, entry({ status: 'attention', permission: true, interactionKey: 'req_2' }))).toBe(false);
+  });
+
+  it('resets temporary skips for another visit', () => {
+    let visit = startCatchUpVisit();
+    const first = entry({ idle: 20 });
+    visit = catchUpSkip(visit, first);
+    expect(catchUpIsSkipped(visit, first)).toBe(true);
+    visit = startCatchUpVisit();
+    expect(catchUpIsSkipped(visit, first)).toBe(false);
+  });
+
+  it('removes reviewed activity from the queue even when the skip is unchanged', () => {
+    const first = entry({ idle: 20 });
+    expect(buildCatchUpQueue([{ ...first.row, unread: false }])).toHaveLength(0);
+    expect(buildCatchUpQueue([{ ...first.row, unread: true }])).toHaveLength(1);
   });
 });

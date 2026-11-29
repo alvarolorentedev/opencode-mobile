@@ -32,11 +32,12 @@ function useManagedConnection(entry: ConnectionRecord) {
   }), [connect, entry.enabled, manager, state.connection, state.contract]);
 }
 
-export function ConnectionCatalog({ entry, online, onCatalog, libraryVisible, missionVisible, demanded }: {
+export function ConnectionCatalog({ entry, online, onCatalog, libraryVisible, missionVisible, chatVisible, demanded }: {
   entry: ConnectionRecord;
   online: boolean;
   libraryVisible: boolean;
   missionVisible: boolean;
+  chatVisible: boolean;
   demanded: boolean;
   onCatalog: (entry: ConnectionRecord, catalog: WorkspaceCatalog) => void;
 }) {
@@ -75,7 +76,7 @@ export function ConnectionCatalog({ entry, online, onCatalog, libraryVisible, mi
   const mission = useMissionActivity({ entry, events: lifecycle.manager?.events, client: catalogClient, connected: lifecycle.connection.status === 'connected',
     connectionFailed: lifecycle.connection.status === 'error',
     authorized,
-    online, foreground, visible: Boolean(missionVisible), catalog: sessionCatalog, catalogCheckedAt: sessions.catalogCheckedAt,
+    online, foreground, visible: Boolean(missionVisible), backgroundVisible: Boolean(missionVisible) || (demanded && chatVisible), catalog: sessionCatalog, catalogCheckedAt: sessions.catalogCheckedAt,
     catalogError: sessions.catalogError, knownDirectories, projects, version: lifecycle.connection.version, reconnect: lifecycle.connect });
   const catalog = useMemo(() => ({ ...sessionCatalog, mission: { ...mission, stats } }), [sessionCatalog, mission, stats]);
   useLayoutEffect(() => { onCatalog(entry, catalog); }, [catalog, entry, onCatalog]);

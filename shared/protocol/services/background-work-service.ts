@@ -5,6 +5,7 @@ import { toBackgroundJob, type BackgroundJob, type ShellOutput } from '@/shared/
 export async function listBackgroundJobs(client: ScopedOpencodeClient, signal?: AbortSignal): Promise<BackgroundJob[]> {
   if (!client.api) return [];
   const jobs = await client.api.experimental.job.list(undefined, { signal });
+  if (!Array.isArray(jobs)) throw new Error('OpenCode background jobs are unavailable.');
   return jobs.flatMap((job) => {
     const mapped = toBackgroundJob(job);
     return mapped ? [mapped] : [];
@@ -12,9 +13,9 @@ export async function listBackgroundJobs(client: ScopedOpencodeClient, signal?: 
 }
 
 /** V2 only: cancel one job by its authoritative ID. */
-export async function cancelBackgroundJob(client: ScopedOpencodeClient, id: string) {
+export async function cancelBackgroundJob(client: ScopedOpencodeClient, id: string, signal?: AbortSignal) {
   if (!client.api) throw new Error('Background work requires OpenCode 2.');
-  await client.api.experimental.job.cancel({ id });
+  await client.api.experimental.job.cancel({ id }, { signal });
 }
 
 /** V2 only: move this session's blocking backgroundable work to the background. */

@@ -174,7 +174,7 @@ export function WorkspaceProvider({ children }: PropsWithChildren) {
   useConnectionDemand(readTarget?.connectionId);
   return <VoiceSetupTestContext.Provider value={voiceSetupTest}>
     <WorkspaceContext.Provider value={registry}>
-    {connections.map((entry) => <ConnectionCatalog key={entry.id} entry={entry} demanded={readTarget?.connectionId === entry.id} online={network.online} libraryVisible={pathname === '/' && focus?.connectionId === entry.id && Boolean(selection?.activeSessionsVisible)} missionVisible={pathname === MISSION_PATH} onCatalog={publishCatalog} />)}
+    {connections.map((entry) => <ConnectionCatalog key={entry.id} entry={entry} demanded={readTarget?.connectionId === entry.id} online={network.online} libraryVisible={pathname === '/' && focus?.connectionId === entry.id && Boolean(selection?.activeSessionsVisible)} missionVisible={pathname === MISSION_PATH} chatVisible={pathname === '/' || pathname.startsWith('/session/')} onCatalog={publishCatalog} />)}
     <WorkspaceCatalogReads target={readTarget} hydrated={isHydrated} />
     {manager.ready && focus ? <UpdatesContext.Provider value={updates}>
       <WorkspaceConversation />

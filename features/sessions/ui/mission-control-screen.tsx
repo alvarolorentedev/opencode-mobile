@@ -105,7 +105,8 @@ export function MissionControlScreen() {
       {!servers.length ? <Text variant="description" className="text-muted-foreground">{t('mission.noServers')}</Text> : null}
       <MissionSummary counts={counts} onOpen={setStatus} />
       <MissionCatchUp rows={rows} servers={servers} onOpen={open} />
-      <MissionBackground servers={mission.servers} rows={mission.rows} selectedServer={selectedServer} selectedProject={selectedProject?.value} />      <MissionContributionChart {...contributions} />
+      <MissionBackground servers={mission.servers} rows={mission.rows} selectedServer={selectedServer} selectedProject={selectedProject?.value} />
+      <MissionContributionChart {...contributions} />
       <MissionActivityChart hours={hours} onRangeChange={(value) => {
         if (value !== hours) setHours(value);
       }} {...chart} />

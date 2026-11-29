@@ -182,11 +182,13 @@ and foreground gates cancel Mission reads and reject stale responses.
 Background jobs use one connection Query. `experimental.job.updated` updates
 the cached row in place; consumers never issue a full refetch per event.
 Reconnect (`server.connected`) and foreground return reconcile the authoritative
-inventory. From 2.4.0 the events drive the common case; 2.3.0 has no job event,
-so Mission Control's existing 30-second visible-only fallback also refreshes the
-inventory while work or jobs exist, which discovers a first job when the previous
-list was empty. Chat does not add a second timer: it reconciles on mount, focus
-and the next native event. Shell output is read on demand only, in bounded pages,
+inventory. From 2.4.0 the events update the cached row and cancel an older in-flight
+inventory read so it cannot overwrite newer state. 2.3.0 has no job event, so one
+connection-owned, surface-gated 30-second fallback refreshes the inventory while
+chat or Mission Control is visible; it does not depend on foreground session
+execution and discovers a first job from an empty list. Both surfaces share the
+same Query and observer demand, so there is no second polling loop. Chat and
+Mission reconcile on mount, reconnect and foreground return. Shell output is read on demand only, in bounded pages,
 and is never polled by a background timer.
 
 ## Connect recovery

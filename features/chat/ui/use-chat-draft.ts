@@ -60,6 +60,9 @@ export function useChatDraft(owner: string, sessionId?: string) {
       belongsHere,
     };
   }, [edit]);
+  const retainFailedInput = useCallback((input: Input) => {
+    setters.current.setFailed({ ...input, owner, sessionId });
+  }, [owner, sessionId]);
   const recoverFailedInput = useCallback(() => {
     if (!failed || failed.owner !== owner || failed.sessionId !== sessionId) return;
     edit({
@@ -69,7 +72,7 @@ export function useChatDraft(owner: string, sessionId?: string) {
     });
     setFailed(undefined);
   }, [edit, failed, owner, sessionId, setFailed]);
-  return { ...input, inputRef, setDraft, setAttachments, setContext, setQuotes, capture, recoverFailedInput,
+  return { ...input, inputRef, setDraft, setAttachments, setContext, setQuotes, capture, retainFailedInput, recoverFailedInput,
     dismissFailedInput: () => setFailed(undefined),
     hasFailedInput: !!failed && failed.owner === owner && failed.sessionId === sessionId };
 }

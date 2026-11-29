@@ -37,7 +37,8 @@
       "none": "nenhum",
       "unnamed": "sem nome"
     },
-    "restoreFailedInput": "Recuperar mensagem que falhou"
+    "restoreFailedInput": "Recuperar mensagem que falhou",
+    "recoveredInputAvailable": "Há uma mensagem recuperada pronta para restaurar."
   },
   "content": {
     "connectionIssue": "Problema de conexão",
@@ -375,7 +376,8 @@
     "edit": "Editar mensagem na fila",
     "clearComposerToEdit": "Limpe o editor para editar esta mensagem na fila.",
     "savedToDraft": "A mensagem recuperada foi salva no rascunho da conversa.",
-    "nothingToRestore": "Essa mensagem não tinha texto nem anexos para restaurar."
+    "nothingToRestore": "Essa mensagem não tinha texto nem anexos para restaurar.",
+    "savedToRecovery": "A mensagem recuperada está disponível em Restaurar mensagem falhada."
   },
   "compaction": {
     "started": "Compactação da sessão iniciada",

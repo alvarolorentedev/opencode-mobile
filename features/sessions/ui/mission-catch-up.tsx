@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import type { MissionOverview, MissionRow } from '../model/mission-control';
-import { buildCatchUpQueue, type CatchUpEntry } from '../model/catch-up';
+import { buildCatchUpQueue, catchUpIsSkipped, catchUpSkip, startCatchUpVisit, type CatchUpEntry, type CatchUpVisit } from '../model/catch-up';
 import { formatRelativeTime } from '@/shared/presentation/format';
 import type { SessionTarget } from '@/shared/contracts/workspace';
 import { Button } from '@/shared/ui/button';
@@ -22,14 +22,14 @@ export function MissionCatchUp({ rows, servers, onOpen }: {
   const { t } = useTranslation('chat');
   const palette = usePalette();
   const [visible, setVisible] = useState(false);
-  const [skipped, setSkipped] = useState<ReadonlySet<string>>(() => new Set());
+  const [visit, setVisit] = useState<CatchUpVisit>(startCatchUpVisit);
   const [pending, setPending] = useState<string>();
   const [failed, setFailed] = useState<string>();
 
-  const queue = buildCatchUpQueue(rows).filter((entry) => !skipped.has(entry.row.key));
+  const queue = buildCatchUpQueue(rows).filter((entry) => !catchUpIsSkipped(visit, entry));
   if (!queue.length) return null;
 
-  const skip = (entry: CatchUpEntry) => setSkipped((current) => new Set(current).add(entry.row.key));
+  const skip = (entry: CatchUpEntry) => setVisit((current) => catchUpSkip(current, entry));
   const reviewed = async (entry: CatchUpEntry) => {
     if (entry.row.idle === undefined || pending) return;
     const server = servers.find((item) => item.id === entry.row.target.connectionId);
@@ -49,8 +49,8 @@ export function MissionCatchUp({ rows, servers, onOpen }: {
       description={t('catchUp.summary', { count: queue.length })}
       left={({ color }) => <Icon name="inbox-outline" size={18} color={color} />}
       right={({ color }) => <Icon name="chevron-right" size={18} color={color} />}
-      onPress={() => { setFailed(undefined); setVisible(true); }} />
-    <OverlaySheet visible={visible} title={t('catchUp.title')} testID="mission-catch-up-sheet" onClose={() => setVisible(false)}>
+      onPress={() => { setFailed(undefined); setVisit(startCatchUpVisit()); setVisible(true); }} />
+    <OverlaySheet visible={visible} title={t('catchUp.title')} testID="mission-catch-up-sheet" onClose={() => { setVisible(false); setVisit(startCatchUpVisit()); }}>
       <View className={cn("gap-1")}>
         <Text className={cn("text-muted-foreground")} variant="label">{t('catchUp.hint')}</Text>
         {queue.map((entry) => <View key={entry.row.key} className={cn("gap-1 border-border border-b pb-2")} testID="catch-up-row">
@@ -64,7 +64,7 @@ export function MissionCatchUp({ rows, servers, onOpen }: {
               ? <ActivityIndicator size="small" color={palette.muted} />
               : <Button disabled={Boolean(pending)} onPress={() => void reviewed(entry)} size="sm" variant="ghost" testID={`catch-up-reviewed-${entry.row.key}`}><Text>{t('catchUp.markReviewed')}</Text></Button>) : null}
             <Button disabled={Boolean(pending)} onPress={() => skip(entry)} size="sm" variant="ghost" testID={`catch-up-skip-${entry.row.key}`}><Text>{t('catchUp.skip')}</Text></Button>
-            <Button disabled={Boolean(pending)} onPress={() => { void onOpen(entry.row.target).then((ok) => { if (ok) skip(entry); }); }} size="sm" variant="outline" testID={`catch-up-open-${entry.row.key}`}><Text>{t('common:actions.open')}</Text></Button>
+            <Button disabled={Boolean(pending)} onPress={() => { void onOpen(entry.row.target); }} size="sm" variant="outline" testID={`catch-up-open-${entry.row.key}`}><Text>{t('common:actions.open')}</Text></Button>
           </View>
         </View>)}
         {!queue.length ? <Text className={cn("text-muted-foreground")} variant="description">{t('catchUp.empty')}</Text> : null}

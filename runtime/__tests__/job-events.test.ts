@@ -31,3 +31,21 @@ describe('background job events', () => {
     expect(cache.getQueryData(key)).toHaveLength(1);
   });
 });
+
+it('does not let an in-flight inventory read replace a newer job event', async () => {
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const key = ['opencode', 'c', 'scope', 0, 'v2', 'server', 'jobs'];
+  const running = { id: 'j1', sessionId: 's', kind: 'shell' as const, status: 'running' as const, startedAt: 1, shellId: 'sh_j1', command: 'build' };
+  cache.setQueryData(key, [running]);
+  let resolve: ((jobs: unknown[]) => void) | undefined;
+  const fetch = cache.fetchQuery({
+    queryKey: key,
+    staleTime: 0,
+    queryFn: () => new Promise<unknown[]>((done) => { resolve = done; }),
+  }).catch(() => undefined);
+  const invalidation = createEventInvalidation(cache);
+  invalidation.receive({ type: 'experimental.job.updated', data: { info: job('j1', 'cancelled') } } as never, identity);
+  resolve?.([running]);
+  await fetch;
+  expect(cache.getQueryData(key)).toEqual([{ ...running, status: 'cancelled' }]);
+});

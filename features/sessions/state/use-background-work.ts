@@ -47,9 +47,9 @@ export function useBackgroundWork(input: {
 
   const actions = useJobActions({
     client,
+    identity,
     isCurrent: () => isCurrentClient(client),
     jobs,
-    refetch: query.refetch,
   });
 
   const [moving, setMoving] = useState(false);
@@ -92,7 +92,7 @@ export function useBackgroundWork(input: {
     familyJobs,
     summary,
     foregroundShell,
-    canCancel: connected && serverVersionSupport(connection.version, '2.4.0') !== 'no',
+    canCancel: connected && !query.isError && serverVersionSupport(connection.version, '2.4.0') !== 'no',
     canMove: connected && running && Boolean(foregroundShell),
     ...actions,
     moving,

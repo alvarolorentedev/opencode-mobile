@@ -37,7 +37,8 @@
       "none": "aucun",
       "unnamed": "sans nom"
     },
-    "restoreFailedInput": "Récupérer le message échoué"
+    "restoreFailedInput": "Récupérer le message échoué",
+    "recoveredInputAvailable": "Un message récupéré est prêt à être restauré."
   },
   "content": {
     "connectionIssue": "Problème de connexion",
@@ -375,7 +376,8 @@
     "edit": "Modifier le message en attente",
     "clearComposerToEdit": "Videz l’éditeur pour modifier ce message en attente.",
     "savedToDraft": "Le message récupéré a été enregistré dans le brouillon de sa discussion.",
-    "nothingToRestore": "Ce message n’avait ni texte ni pièce jointe à restaurer."
+    "nothingToRestore": "Ce message n’avait ni texte ni pièce jointe à restaurer.",
+    "savedToRecovery": "Le message récupéré est disponible via Restaurer le message échoué."
   },
   "compaction": {
     "started": "Compactage de la session démarré",

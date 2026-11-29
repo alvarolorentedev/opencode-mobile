@@ -37,7 +37,8 @@
       "none": "אף אחד",
       "unnamed": "ללא שם"
     },
-    "restoreFailedInput": "שחזור ההודעה נכשלה"
+    "restoreFailedInput": "שחזור ההודעה נכשלה",
+    "recoveredInputAvailable": "הודעה משוחזרת מוכנה לשחזור."
   },
   "content": {
     "connectionIssue": "בעיית חיבור",
@@ -381,7 +382,8 @@
     "edit": "ערוך הודעה ממתינה",
     "clearComposerToEdit": "רוקן את תיבת הכתיבה כדי לערוך את ההודעה הממתינה.",
     "savedToDraft": "ההודעה ששוחזרה נשמרה בטיוטה של הצ׳אט שלה.",
-    "nothingToRestore": "לא היו בהודעה הזו טקסט או קבצים לשחזור."
+    "nothingToRestore": "לא היו בהודעה הזו טקסט או קבצים לשחזור.",
+    "savedToRecovery": "ההודעה המשוחזרת זמינה ב״שחזר הודעה שנכשלה״."
   },
   "compaction": {
     "started": "כיווץ הסשן החל",

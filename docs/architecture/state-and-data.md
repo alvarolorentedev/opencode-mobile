@@ -1211,9 +1211,13 @@ updates the cached row in place; reconnect and foreground return reconcile the
 authoritative inventory with a full read. On 2.3.0 (no job
 events) Mission Control's visible-only refresh covers an empty inventory; chat
 stays a snapshot until focus or the next turn. Cancellation and move-to-background
-are native mutations. Pending cancellation survives until the inventory reports
-a terminal status or removes the job; a timeout is unconfirmed. Shell output is
-component state, bounded and paged, not a Query.
+are native mutations. Cancellation is one TanStack mutation keyed by the
+connection/auth partition and job ID, shared by chat and Mission Control;
+pending, unsupported and unconfirmed outcomes are read through the mutation
+cache. A confirmation read must succeed before absence or a terminal status is
+trusted. Pending cancellation survives until that evidence or a native event;
+timeouts and failed reads remain unconfirmed. Shell output is component state,
+bounded and paged, not a Query.
 
 ### Catch Up
 
@@ -1221,8 +1225,10 @@ Mission rows add `unread`, `archived`, `parentID` and `idle` from the existing
 session. Catch Up is a pure queue over those rows and sends no request until the
 user opens or reviews a session. A review writes the native `session.view`
 receipt and updates the existing connection catalog's viewed watermark in place;
-it never creates a second unread store. Notification policies do not filter the
-queue.
+it never creates a second unread store. Temporary skips are keyed by the observed
+idle watermark or pending request identities and reset for the next visit, so a
+later run or interaction is eligible again. Notification policies do not filter
+the queue.
 
 ### Usage and automations
 

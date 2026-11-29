@@ -37,7 +37,8 @@
       "none": "ninguno",
       "unnamed": "sin nombre"
     },
-    "restoreFailedInput": "Recuperar mensaje fallido"
+    "restoreFailedInput": "Recuperar mensaje fallido",
+    "recoveredInputAvailable": "Hay un mensaje recuperado listo para restaurar."
   },
   "content": {
     "connectionIssue": "Problema de conexión",
@@ -375,7 +376,8 @@
     "edit": "Editar mensaje en cola",
     "clearComposerToEdit": "Vacía el editor para editar este mensaje en cola.",
     "savedToDraft": "El mensaje recuperado se guardó en el borrador de su chat.",
-    "nothingToRestore": "Ese mensaje no tenía texto ni adjuntos que restaurar."
+    "nothingToRestore": "Ese mensaje no tenía texto ni adjuntos que restaurar.",
+    "savedToRecovery": "El mensaje recuperado está disponible en Restaurar mensaje fallido."
   },
   "compaction": {
     "started": "Compactación de la sesión iniciada",

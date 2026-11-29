@@ -15,19 +15,6 @@ export function recoveredInput(input: PromptInput): RecoveredInput {
   };
 }
 
-export function mergeRecoveredInput(current: RecoveredInput, recovered: RecoveredInput): RecoveredInput {
-  const draft = [current.draft.trim(), recovered.draft.trim()].filter(Boolean).join('\n\n');
-  const attachments = [...current.attachments];
-  for (const attachment of recovered.attachments) {
-    if (!attachments.some((existing) => existing.uri === attachment.uri)) attachments.push(attachment);
-  }
-  const context = [...current.context];
-  for (const item of recovered.context) if (!context.some((existing) => JSON.stringify(existing) === JSON.stringify(item))) context.push(item);
-  const quotes = [...current.quotes];
-  for (const quote of recovered.quotes) if (!quotes.some((existing) => existing.id === quote.id)) quotes.push(quote);
-  return { draft, attachments, context, quotes };
-}
-
 export function hasRecoveredInput(input: RecoveredInput) {
   return Boolean(input.draft.trim() || input.attachments.length || input.context.length || input.quotes.length);
 }
