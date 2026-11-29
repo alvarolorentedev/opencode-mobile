@@ -5,7 +5,7 @@ description: "Fast fix loop: implement, validate, ship"
 entry: implementer
 
 limits:
-  max_steps: 8
+  max_steps: 24
   timeout_seconds: 7200
   node_timeout_seconds: 3600
 

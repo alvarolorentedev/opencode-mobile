@@ -1,7 +1,7 @@
 ---
 description: Scopes the objective, acceptance criteria, and required checks
 mode: primary
-model: opencode-go/deepseek-v4.1-flash#max
+model: opencode-go/hungerg-free
 permissions:
   - action: shell
     resource: "*"
