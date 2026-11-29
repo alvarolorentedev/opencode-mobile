@@ -19,7 +19,8 @@
     "stopMonitoring": "תפסיק לפקח",
     "channel": "פעילות משימות",
     "untitled": "משימה ללא כותרת",
-    "tasks": "משימות {{count}} פועלות"
+    "tasks": "משימות {{count}} פועלות",
+    "monitoring": "מנטר משימות פעילות"
   },
   "attention": {
     "channel": "משימה דורשת תשומת לב"

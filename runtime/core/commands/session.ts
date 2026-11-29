@@ -36,6 +36,12 @@ export function createSessionCommands(context: CommandContext) {
         cache: queryClient, identity, client, isCurrent, clock,
         isPermissionReplyPending: (id) => isPermissionReplyPending(identity, client, id),
         readSelectedSessionId: () => store.getState().selection[scopeKey]?.currentSessionId,
+        onSessionLocation(session) {
+          if (!session.directory || store.getState().selection[scopeKey]?.currentSessionId !== session.id) return;
+          const moved = store.getState().chat[scopeKey]?.movedSession;
+          if (moved?.sessionId === session.id && moved.directory === session.directory) return;
+          store.getState().setChat(scopeKey, { movedSession: { sessionId: session.id, directory: session.directory } });
+        },
       });
     }
     return {
@@ -97,7 +103,7 @@ export function createSessionCommands(context: CommandContext) {
       if (!manager || !access || !sources || (access.revision ?? 0) !== (revision ?? 0)) throw new Error('This server is no longer available.');
       const { client, identity } = access;
       return sessionEditCommands({
-        cache: queryClient, identity, client, runRename, hasLocalPrompts, moveAttempts,
+        cache: queryClient, identity, client, catalogClient: manager.getCatalogClient(), runRename, hasLocalPrompts, moveAttempts,
         isCurrent: () => access.isCurrent() && Boolean(manager.realtime.getProjectSources(target.projectPath, scopeKey)),
         refreshSessions: sources.refreshSessions, refreshSessionDiff: sources.refreshSessionDiff, refreshMessages: sources.refreshMessages,
         refreshActiveSessions: async () => {

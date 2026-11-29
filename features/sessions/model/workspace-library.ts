@@ -54,13 +54,25 @@ export function librarySessions(connections: ConnectionRecord[], projectSessions
     const scope = getConnectionScope(entry.settings);
     const localByProject = new Map<string, ProjectSessions>();
     const liveSessionsByProject = new Map<string, Map<string, Session>>();
-    const catalogByIdAndDirectory = new Map<string, Session>();
     const catalog = catalogs[entry.id];
     const catalogSessions = catalog?.sessions ?? [];
+    // One row per stable session ID. The connection catalog is authoritative;
+    // a project list only replaces it when it observed a newer update, so a
+    // stale source/destination list cannot resurrect a moved duplicate.
+    const chosen = new Map<string, Session>();
+    const consider = (session: Session, fallbackDirectory?: string) => {
+      const directory = session.directory ?? fallbackDirectory;
+      if (!directory) return;
+      const candidate = session.directory ? session : { ...session, directory };
+      const previous = chosen.get(session.id);
+      if (!previous || candidate.time.updated > previous.time.updated) chosen.set(session.id, candidate);
+    };
+    for (const session of catalogSessions) consider(session);
+    for (const project of projects) for (const session of project.sessions) consider(session, project.projectPath);
+    const catalogByIdAndDirectory = new Map<string, Session>();
     for (const session of catalogSessions) {
       if (!session.directory) continue;
-      const key = `${session.id}\u0000${session.directory}`;
-      if (!catalogByIdAndDirectory.has(key)) catalogByIdAndDirectory.set(key, session);
+      catalogByIdAndDirectory.set(`${session.id}\u0000${session.directory}`, session);
     }
     for (const project of projects) {
       const { sessions, projectPath } = project;
@@ -75,29 +87,27 @@ export function librarySessions(connections: ConnectionRecord[], projectSessions
     }
     const favorites = favoriteSessions.filter((favorite) => favorite.connectionScope === scope);
     const favoriteKeys = new Set(favorites.map((favorite) => `${favorite.projectPath}\u0000${favorite.sessionId}`));
-    for (const { sessions, projectPath: directory } of projects) {
-      for (const session of [...catalogSessions, ...sessions]) {
-        const projectPath = session.directory || directory;
-        if (!projectPath || session.time.archived) continue;
-        const target = { connectionId: entry.id, projectPath, sessionId: session.id };
-        const key = sessionKey(target);
-        const local = localByProject.get(projectPath);
-        const status = catalog?.statuses[session.id] ?? { type: 'idle' };
-        const current = focus?.connectionId === entry.id && (!focus.projectPath || focus.projectPath === projectPath) && local?.currentSessionId === session.id;
-        const resolved = liveSessionsByProject.get(projectPath)?.get(session.id) ?? session;
-        rows.set(key, {
-          ...target,
-          session: resolved,
-          serverName: label,
-          status,
-          preview: local?.previews?.[session.id],
-          current,
-          favorite: favoriteKeys.has(`${projectPath}\u0000${session.id}`),
-          unread: !current && status.type === 'idle' && sessionUnreadAt(resolved) !== undefined,
-          contract,
-          archived: false,
-        });
-      }
+    for (const session of chosen.values()) {
+      const projectPath = session.directory;
+      if (!projectPath || session.time.archived) continue;
+      const target = { connectionId: entry.id, projectPath, sessionId: session.id };
+      const key = sessionKey(target);
+      const local = localByProject.get(projectPath);
+      const status = catalog?.statuses[session.id] ?? { type: 'idle' };
+      const current = focus?.connectionId === entry.id && (!focus.projectPath || focus.projectPath === projectPath) && local?.currentSessionId === session.id;
+      const resolved = liveSessionsByProject.get(projectPath)?.get(session.id) ?? session;
+      rows.set(key, {
+        ...target,
+        session: resolved,
+        serverName: label,
+        status,
+        preview: local?.previews?.[session.id],
+        current,
+        favorite: favoriteKeys.has(`${projectPath}\u0000${session.id}`),
+        unread: !current && status.type === 'idle' && sessionUnreadAt(resolved) !== undefined,
+        contract,
+        archived: false,
+      });
     }
     for (const favorite of favorites) {
       // Once the active catalog has finished every page, absence is evidence

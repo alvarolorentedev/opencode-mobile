@@ -12,7 +12,7 @@ import { approvalsAccess } from './approvals';
 import { recentlyCreatedSessionIds } from './session-creation';
 import { sessionCatalogAccess } from './session-catalog-access';
 
-export function sessionRefreshCommands({ cache, identity, client, isCurrent, clock, isPermissionReplyPending, readSelectedSessionId }: {
+export function sessionRefreshCommands({ cache, identity, client, isCurrent, clock, isPermissionReplyPending, readSelectedSessionId, onSessionLocation }: {
   cache: QueryClient;
   identity: QueryIdentity;
   client: ScopedOpencodeClient;
@@ -20,6 +20,8 @@ export function sessionRefreshCommands({ cache, identity, client, isCurrent, clo
   clock: () => number;
   isPermissionReplyPending: (id: string) => boolean;
   readSelectedSessionId?: () => string | undefined;
+  /** Reported when an authoritative summary places the session elsewhere. */
+  onSessionLocation?: (session: { id: string; directory?: string }) => void;
 }) {
   const catalog = sessionCatalogAccess(cache, identity, client);
   const approvals = approvalsAccess(cache, identity, client);
@@ -41,21 +43,18 @@ export function sessionRefreshCommands({ cache, identity, client, isCurrent, clo
     const statuses = catalog.readStatuses();
     const approvals = approvalsAccess(cache, identity, client).read();
     // A complete active list proves that a previously known, absent session is
-    // no longer active (archived or deleted). Keep it only when it still needs
-    // supervision or is the open chat. An incomplete list proves nothing, so it
-    // never causes a session to be reclassified as archived.
-    const retainedArchived = result.complete
+    // no longer active (archived, deleted, moved or unavailable). Retain the
+    // row only while it still needs supervision or is the open chat, and keep
+    // its summary exactly as last observed: absence is not archive metadata.
+    const retainedUnresolved = result.complete
       ? previous.filter(({ id }) => !seen.has(id) && (id === selected
         || statuses[id]?.type !== 'idle'
         || Boolean(approvals.permissions[id]?.length)
-        || Boolean(approvals.questions[id]?.length))).map((session) => ({
-          ...session,
-          time: { ...session.time, archived: session.time.archived ?? now },
-        }))
+        || Boolean(approvals.questions[id]?.length)))
       : [];
     const retained = [
       ...(recent.size ? previous.filter(({ id }) => recent.has(id) && !seen.has(id)) : []),
-      ...retainedArchived,
+      ...retainedUnresolved,
     ];
     const merged = new Map(retained.map((session) => [session.id, session]));
     const sessions = [...merged.values(), ...result.sessions];
@@ -92,6 +91,9 @@ export function sessionRefreshCommands({ cache, identity, client, isCurrent, clo
     if (!isV2Client(client)) return;
     const session = await getV2SessionSummary(client, sessionId);
     if (!isCurrent()) return;
+    if (session.directory && session.directory !== client.__opencode.directory) {
+      onSessionLocation?.(session);
+    }
     catalog.setSessions((current) => {
       const index = current.findIndex(({ id }) => id === session.id);
       if (index < 0) {

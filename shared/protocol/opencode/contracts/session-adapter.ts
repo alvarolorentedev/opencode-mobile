@@ -43,7 +43,7 @@ export type SessionAdapter = {
   list: () => Promise<{ sessions: Session[]; statuses: Record<string, SessionStatus>; complete: boolean }>;
   listArchived: () => Promise<Session[]>;
   setArchived: (sessionId: string, archived: boolean) => Promise<Session>;
-  move: (sessionId: string, directory: string) => Promise<Session>;
+  move: (sessionId: string, directory: string) => Promise<void>;
   messages: (sessionId: string, options?: { limit?: number; before?: string; fresh?: boolean }) => Promise<SessionMessagePage>;
   diff: (sessionId: string, messageId?: string, messages?: SessionMessageRecord[]) => Promise<FileDiff[]>;
   todos: (sessionId: string) => Promise<Todo[]>;
@@ -224,7 +224,6 @@ export function createSessionAdapter(client: ScopedOpencodeClient): SessionAdapt
     move: async (sessionId, directory) => {
       if (compatibility) throw new Error('Moving chats requires OpenCode 2.');
       await client.api!.session.move({ sessionID: sessionId, directory });
-      return toSessionView(await client.api!.session.get({ sessionID: sessionId }));
     },
     messages,
     diff: async (sessionId, messageId, records) => {

@@ -17,7 +17,7 @@ import { PENDING_NOTIFICATION_SESSIONS_STORAGE_KEY, SESSION_NOTIFICATION_POLICIE
 import {
   allowsNotificationAlert,
   parseSessionNotificationPolicies,
-  rootSessionId,
+  notificationPolicyForSession,
   sessionNotificationPolicy,
   type SessionNotificationPreference,
   type SessionNotificationPolicy,
@@ -261,21 +261,24 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(CHAT_COMPLETION_TASK_NAM
           const workspace = await read;
           if (!workspace) continue;
           const { client, statuses, sessions } = workspace;
-          const policy = policyRead.failed
-            ? 'muted' as const
-            : sessionNotificationPolicy(policyRead.policies, pending.connectionScope, rootSessionId(sessions, pending.sessionId));
           const settlement = await readSessionSettlement(client, pending.sessionId, statuses[pending.sessionId], pending.requestedAt);
           if (settlement.state === 'running' || settlement.state === 'retrying' || settlement.state === 'unknown') continue;
+          // A remotely archived running session leaves the active list. Read
+          // that one summary directly so its completion is not mistaken for a
+          // deletion; no archived catalog is fetched.
+          const session = sessions.find((item: { id: string; title?: string; parentID?: string }) => item.id === pending.sessionId)
+            ?? await findSessionForNavigation(client, pending.sessionId).catch(() => undefined);
+          const policy = policyRead.failed
+            ? 'muted' as const
+            : pending.rootSessionId
+              ? sessionNotificationPolicy(policyRead.policies, pending.connectionScope, pending.rootSessionId)
+              : session && !session.parentID
+                ? sessionNotificationPolicy(policyRead.policies, pending.connectionScope, pending.sessionId)
+                : notificationPolicyForSession(policyRead.policies, pending.connectionScope, sessions, pending.sessionId);
           if (settlement.state === 'blocked') {
             await raisePendingAttention(pending.connectionScope, pending.sessionId, 'blocked', policy).catch(() => undefined);
             continue;
           }
-
-          // A remotely archived running session leaves the active list. Read
-          // that one summary directly so its completion is not mistaken for a
-          // deletion; no archived catalog is fetched.
-          const session = sessions.find((item: { id: string; title?: string }) => item.id === pending.sessionId)
-            ?? await findSessionForNavigation(client, pending.sessionId).catch(() => undefined);
           if (!session || settlement.state === 'aborted') {
             // A deleted session or an interrupted run is dropped without an alert.
             await completePendingNotification(key, pending);

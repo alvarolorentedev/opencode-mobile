@@ -19,7 +19,8 @@
     "stopMonitoring": "Überwachung stoppen",
     "channel": "Aufgabenaktivität",
     "untitled": "Unbenannte Aufgabe",
-    "tasks": "{{count}} Aufgaben laufen"
+    "tasks": "{{count}} Aufgaben laufen",
+    "monitoring": "Aktive Aufgaben werden überwacht"
   },
   "attention": {
     "channel": "Aufgabe erfordert Aufmerksamkeit"

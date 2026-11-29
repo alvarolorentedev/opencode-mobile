@@ -21,9 +21,16 @@ Default, All activity, Attention only, or Muted. Only non-default entries are
 persisted. The policy controls optional user-facing alerts and aggregate
 presence only; monitoring, pending records, in-app permission/question UI and
 Mission Control remain active. Muted sessions still track pending work so an
-unmute can alert, but no completion/failure/attention alert is posted. A
-successful completion is suppressed for Attention only; failures count as
-attention. Foreground and background paths share one pure decision table.
+unmute can alert, but no completion/failure/attention alert is posted; the
+mandatory Android foreground-service notification shows only a generic
+monitoring label without muted session details. A successful completion is
+suppressed for Attention only; failures count as attention. Foreground and
+background paths share one pure decision table.
+
+Incomplete family information is conservative: when a child's parent ownership
+cannot be established, optional presentation stays muted. Pending records store
+the known root ID so a later background pass does not need a catalog to apply a
+muted family policy.
 
 Remove a policy only on confirmed deletion. Catalog absence is never proof of
 deletion because catalogs can be filtered, paginated, archived or stale.

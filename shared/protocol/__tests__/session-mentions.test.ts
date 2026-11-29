@@ -27,6 +27,10 @@ describe('session mentions', () => {
     assert.equal(replaceSessionMentions('Review @Auth refactor', []), 'Review @Auth refactor');
     assert.equal(replaceSessionMentions('Quoted @Auth text', [context[0]]), `Quoted @session:${first} text`);
     assert.equal(replaceSessionMentions('Keep @AuthOther', [{ kind: 'session' as const, id: first, title: 'Auth', token: '@Auth' }]), 'Keep @AuthOther');
+    assert.equal(replaceSessionMentions('See https://example.test/@Auth', [context[0]]), 'See https://example.test/@Auth');
+    assert.equal(replaceSessionMentions('Mail user@Auth', [context[0]]), 'Mail user@Auth');
+    assert.equal(replaceSessionMentions('@Auth and @Auth', [context[0]]), `@session:${first} and @session:${first}`);
+    assert.equal(replaceSessionMentions('Keep @AuthOther, use @Auth', [context[0]]), `Keep @AuthOther, use @session:${first}`);
   });
 
   it('supports multi-word title search by consecutive words', () => {

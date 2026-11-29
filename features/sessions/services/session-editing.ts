@@ -8,6 +8,7 @@ import {
   getSessionInboxItems,
   getV2SessionSummary,
   interruptSession,
+  listSessionChildren,
   moveSession as moveRemoteSession,
   revertSession as revertRemoteSession,
   setSessionArchived,
@@ -16,6 +17,7 @@ import {
   waitForSessionIdle,
 } from '@/shared/protocol/services/session-service';
 import { listPendingInteractions } from '@/shared/protocol/opencode/client/interactions';
+import type { Session } from '@/shared/protocol/opencode/types';
 
 import { approvalsAccess } from './approvals';
 import { forgetSessionCreation } from './session-creation';
@@ -26,6 +28,8 @@ type SessionEditContext = {
   cache: QueryClient;
   identity: QueryIdentity;
   client: ScopedOpencodeClient;
+  // Unscoped client for reads whose session may have moved between projects.
+  catalogClient?: ScopedOpencodeClient;
   isCurrent: () => boolean;
   clearSession: (sessionId: string) => void;
   removeFavorite: (sessionId: string) => () => void;
@@ -46,63 +50,95 @@ function without<T>(entries: Record<string, T>, id: string) {
 }
 
 export function sessionEditCommands({
-  cache, identity, client, isCurrent, clearSession, removeFavorite, runRename, refreshSessions, refreshSessionDiff,
+  cache, identity, client, catalogClient, isCurrent, clearSession, removeFavorite, runRename, refreshSessions, refreshSessionDiff,
   refreshMessages, refreshActiveSessions, hasLocalPrompts = () => false, moveAttempts = new Map(),
 }: SessionEditContext) {
   const catalog = sessionCatalogAccess(cache, identity, client);
   const approvals = approvalsAccess(cache, identity, client);
+  // Session reads must keep working after a server-side move, which the
+  // source-scoped client may not resolve. Mutations stay project-scoped.
+  const remote = catalogClient ?? client;
   const check = () => { if (!isCurrent()) throw new Error('This server is no longer available.'); };
 
-  function familyIds(sessionId: string) {
-    // The connection catalog carries cross-project rows that the current
-    // project list may not have written yet; use both without duplicating.
-    const byId = new Map(catalog.readSessions().map((session) => [session.id, session]));
-    for (const session of catalog.readCatalog()?.sessions ?? []) byId.set(session.id, session);
-    const sessions = [...byId.values()];
-    const root = sessions.find(({ id }) => id === sessionId);
-    if (!root) throw new Error('This chat is no longer available.');
+  // The active-only catalog cannot prove that an archived descendant exists.
+  // Follow the server's parent links for both active and archived children so
+  // an incomplete family is never treated as safe.
+  async function familyIds(sessionId: string): Promise<{ root: Session; ids: string[] }> {
+    if (!remote.api) throw new Error('This action requires OpenCode 2.');
+    let root: Session;
+    try {
+      root = await getV2SessionSummary(remote, sessionId);
+    } catch {
+      throw new Error('Could not verify this chat’s family. Try again.');
+    }
+    check();
     if (root.parentID) throw new Error('Only root chats can be archived or moved.');
-    const ids = new Set([sessionId]);
-    const frontier = [sessionId];
-    while (frontier.length > 0) {
-      const parents = new Set(frontier.splice(0));
-      for (const session of sessions) {
-        if (!session.parentID || !parents.has(session.parentID) || ids.has(session.id)) continue;
-        ids.add(session.id);
-        frontier.push(session.id);
+    const ids = new Set([root.id]);
+    const queue = [root.id];
+    while (queue.length > 0) {
+      const parentID = queue.shift()!;
+      let children: Session[];
+      try {
+        const [active, archived] = await Promise.all([
+          listSessionChildren(remote, parentID, false),
+          listSessionChildren(remote, parentID, true),
+        ]);
+        children = [...active, ...archived];
+      } catch {
+        throw new Error('Could not verify this chat’s family. Try again.');
+      }
+      check();
+      for (const child of children) {
+        // A filtered response that does not repeat the parent link cannot be
+        // trusted to describe this family.
+        if (child.parentID !== parentID) throw new Error('Could not verify this chat’s family. Try again.');
+        if (ids.has(child.id)) continue;
+        ids.add(child.id);
+        queue.push(child.id);
       }
     }
     return { root, ids: [...ids] };
   }
 
-  // Missing or incomplete state is never evidence that a chat is safe to
-  // archive or move. A failed read blocks the action.
-  async function assertQuiescent(sessionId: string) {
-    if (!client.api) throw new Error('This action requires OpenCode 2.');
-    const { ids } = familyIds(sessionId);
-    const statuses = catalog.readStatuses();
-    for (const id of ids) {
-      const status = statuses[id];
-      if (!status) throw new Error('Could not verify that this chat is idle. Try again.');
-      if (status.type !== 'idle') throw new Error('Wait for this chat and its subagents to finish first.');
-    }
+  function assertNoLocalWork(ids: readonly string[]) {
     const pending = approvals.read();
     if (ids.some((id) => pending.permissions[id]?.length || pending.questions[id]?.length)) {
       throw new Error('Answer or dismiss this chat’s pending requests first.');
     }
     if (hasLocalPrompts(ids)) throw new Error('Send or cancel this chat’s queued messages first.');
+  }
+
+  // Missing or incomplete state is never evidence that a chat is safe to
+  // archive or move. A failed read blocks the action.
+  async function assertQuiescent(family: { ids: string[] }) {
+    if (!remote.api) throw new Error('This action requires OpenCode 2.');
+    // The catalog may predate another client's start. The active set is the
+    // authoritative per-request answer and also covers archived descendants.
+    let statuses: Record<string, { type?: string }>;
+    try {
+      statuses = await remote.api.session.active();
+    } catch {
+      throw new Error('Could not verify that this chat is idle. Try again.');
+    }
+    if (!statuses || typeof statuses !== 'object') throw new Error('Could not verify that this chat is idle. Try again.');
+    check();
+    for (const id of family.ids) {
+      const status = statuses[id];
+      if (status && status.type !== 'idle') throw new Error('Wait for this chat and its subagents to finish first.');
+    }
+    assertNoLocalWork(family.ids);
     let inboxes: Awaited<ReturnType<typeof getSessionInboxItems>>[];
     try {
-      inboxes = await Promise.all(ids.map((id) => getSessionInboxItems(client, id)));
+      inboxes = await Promise.all(family.ids.map((id) => getSessionInboxItems(client, id)));
     } catch {
       throw new Error('Could not verify this chat’s pending work. Try again.');
     }
-    if (!isCurrent()) throw new Error('This server is no longer available.');
+    check();
     if (inboxes.some((items) => items.length > 0)) throw new Error('Finish or cancel this chat’s pending work first.');
     try {
       const interactions = await listPendingInteractions(client);
-      if (!isCurrent()) throw new Error('This server is no longer available.');
-      if (ids.some((id) => interactions.permissions?.some((request) => request.sessionID === id)
+      check();
+      if (family.ids.some((id) => interactions.permissions?.some((request) => request.sessionID === id)
         || interactions.questions?.some((request) => request.sessionID === id))) {
         throw new Error('Answer or dismiss this chat’s pending requests first.');
       }
@@ -110,6 +146,10 @@ export function sessionEditCommands({
       if (error instanceof Error && error.message.includes('pending requests')) throw error;
       throw new Error('Could not verify this chat’s pending requests. Try again.');
     }
+    // A local send or approval can land while the reads above are in flight.
+    // Recheck the client-owned state immediately before the mutation.
+    assertNoLocalWork(family.ids);
+    check();
   }
 
   async function deleteSession(sessionId: string) {
@@ -204,22 +244,28 @@ export function sessionEditCommands({
     return typeof value === 'number' ? value : undefined;
   }
 
+  // Move conflicts, missing source rows and rate limits may follow a server-side
+  // apply. Only a client-error status that cannot describe an applied move is
+  // safe to clear the guard without a confirmation read.
+  function definiteMoveFailure(status: number | undefined) {
+    return status !== undefined && status < 500 && ![404, 408, 409, 425, 429].includes(status);
+  }
+
   async function moveSession(sessionId: string, directory: string) {
     check();
-    if (!client.api) throw new Error('Moving chats requires OpenCode 2.');
+    if (!remote.api) throw new Error('Moving chats requires OpenCode 2.');
     const destination = directory.trim();
     if (!destination) throw new Error('Choose a destination folder.');
-    const { root } = familyIds(sessionId);
-    if (root.directory === destination) throw new Error('This chat is already in that folder.');
     const attemptKey = `${identity.connectionScope}:${sessionId}`;
-    const previous = moveAttempts.get(attemptKey);
-    if (previous) {
+    const attempt = moveAttempts.get(attemptKey);
+    if (attempt) {
+      if (attempt.status === 'pending') throw new Error('A move is already in progress for this chat.');
       // Never authorize a repeat from UI state. Reconcile the authoritative
       // location and native inbox; a missing move item alone is not proof of
       // failure because the move may have been applied or still be queued.
-      const current = await getV2SessionSummary(client, sessionId).catch(() => undefined);
+      const current = await getV2SessionSummary(remote, sessionId).catch(() => undefined);
       const inbox = await getSessionInboxItems(client, sessionId).catch(() => undefined);
-      if (current?.directory === previous.destination) {
+      if (current?.directory === attempt.destination) {
         moveAttempts.delete(attemptKey);
         return { session: current, confirmed: true as const };
       }
@@ -232,11 +278,38 @@ export function sessionEditCommands({
       // otherwise. Only an app restart or a definite failure clears it.
       throw new Error('The previous move is still unconfirmed. Check the chat’s folder before trying again.');
     }
-    await assertQuiescent(sessionId);
-    check();
+    // The guard is claimed before the first await so a concurrent request
+    // cannot pass the same preflight.
     moveAttempts.set(attemptKey, { destination, status: 'pending' });
     try {
-      const session = await moveRemoteSession(client, sessionId, destination);
+      const family = await familyIds(sessionId);
+      if (family.root.directory === destination) throw new Error('This chat is already in that folder.');
+      await assertQuiescent(family);
+      try {
+        await moveRemoteSession(client, sessionId, destination);
+      } catch (error) {
+        if (definiteMoveFailure(statusOf(error))) {
+          moveAttempts.delete(attemptKey);
+          throw error;
+        }
+        // The mutation failed uncertainly (or its response was lost). A
+        // separate confirmation read decides whether the move landed.
+        const current = await getV2SessionSummary(remote, sessionId).catch(() => undefined);
+        if (current?.directory === destination) {
+          moveAttempts.delete(attemptKey);
+          return { session: current, confirmed: true as const };
+        }
+        moveAttempts.set(attemptKey, { destination, status: 'unresolved' });
+        if (current) return { session: current, confirmed: false as const };
+        throw new Error('Could not confirm the move. Check the chat’s folder before trying again.');
+      }
+      // The mutation is now definite; this read is confirmation only. Its
+      // failure leaves the guard unresolved instead of misreporting the move.
+      const session = await getV2SessionSummary(remote, sessionId).catch(() => undefined);
+      if (!session) {
+        moveAttempts.set(attemptKey, { destination, status: 'unresolved' });
+        return { session: family.root, confirmed: false as const };
+      }
       if (session.directory === destination) {
         moveAttempts.delete(attemptKey);
         return { session, confirmed: true as const };
@@ -244,25 +317,14 @@ export function sessionEditCommands({
       moveAttempts.set(attemptKey, { destination, status: 'unresolved' });
       return { session, confirmed: false as const };
     } catch (error) {
-      const status = statusOf(error);
-      if (status !== undefined && status < 500 && status !== 408) {
-        moveAttempts.delete(attemptKey);
-        throw error;
-      }
-      const current = await getV2SessionSummary(client, sessionId).catch(() => undefined);
-      if (current?.directory === destination) {
-        moveAttempts.delete(attemptKey);
-        return { session: current, confirmed: true as const };
-      }
-      moveAttempts.set(attemptKey, { destination, status: 'unresolved' });
-      if (current) return { session: current, confirmed: false as const };
-      throw new Error('Could not confirm the move. Check the chat’s folder before trying again.');
+      if (moveAttempts.get(attemptKey)?.status === 'pending') moveAttempts.delete(attemptKey);
+      throw error;
     }
   }
 
   async function setArchived(sessionId: string, archived: boolean) {
     check();
-    if (archived) await assertQuiescent(sessionId);
+    if (archived) await assertQuiescent(await familyIds(sessionId));
     check();
     const previousSessions = catalog.readSessions();
     const previousSession = previousSessions.find(({ id }) => id === sessionId);

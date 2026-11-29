@@ -222,9 +222,9 @@ The Chats overlay opened from the Chat title provides lifecycle operations throu
 - create a new session
 - rename a session
 - permanently delete a session immediately; the row disappears on the tap and returns if the server rejects the delete
-- archive an idle root session on OpenCode 2; the row leaves the active list and can be restored from the `Show archived` view. Archiving verifies the full session family, native inbox, pending interactions and local outbox; missing information blocks it. This archives the chat, not the project
-- move an idle root session to another folder on the same OpenCode 2 server; files, Git changes and worktrees do not move. A non-empty draft blocks the move, and an unconfirmed move cannot be repeated from a reopened sheet
-- choose per-session notifications: Default, All activity, Attention only or Muted. Muting suppresses optional alerts only; in-app requests and Mission Control remain available
+- archive an idle root session on OpenCode 2; the row leaves the active list and can be restored from the `Show archived` view. Archiving follows the server family links for both active and archived descendants and verifies their authoritative active status, raw inbox, pending interactions and local outbox; missing information blocks it, and another client can still win a race. This archives the chat, not the project
+- move an idle root session to another folder on the same OpenCode 2 server; files, Git changes and worktrees do not move. A non-empty draft blocks the move, and an unconfirmed move cannot be repeated from a reopened sheet or another request until an authoritative location or deletion resolves it; navigation and favorites follow the server-returned destination
+- choose per-session notifications: Default, All activity, Attention only or Muted. Muting suppresses optional alerts only; pending completion tracking, running-task monitoring, the required Android foreground service, in-app requests and Mission Control remain available, and unmuting before settlement restores the optional alert
 
 Session list behavior:
 
@@ -917,6 +917,7 @@ The app attempts to notify when an OpenCode task completes.
 Behavior:
 
 - when a prompt is sent, a pending notification tracker is stored locally with a non-secret connection reference (server URL, username, connection scope) and project path; passwords stay in SecureStore
+- session notification policy filters optional alerts only. Muted sessions still create and keep pending records, stay monitored and counted by the foreground service, and remain visible in Mission Control; the mandatory service notification shows only a generic monitoring label. Attention only suppresses successful completion alerts, never failures or needs-input alerts. Unmuting while a task is still running resumes its optional presentation
 - pending records are keyed by connection scope + session ID, so a task started on one server survives switching to another
 - while the app is active, completion can be detected by local app state and trigger a local notification
 - completion is confirmed against the server before alerting: the shared settlement read classifies the task as running, retrying, blocked, failed, aborted, finished, or unknown, and only a terminal finished/failed result clears the record and notifies. A terminal result also requires an assistant response created after the tracked request, so an accepted prompt that has not started answering (or was never delivered) stays unknown and is retried instead of alerting. A record created in a previous app session waits for that confirmation instead of trusting a cached idle status.

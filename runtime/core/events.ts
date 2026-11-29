@@ -12,6 +12,7 @@ type StoreActions = 'sendingSessionId' | 'focusSessionIds' | 'transcriptSessionI
 type ProjectEventBinding = {
   workspaceKey: string;
   connectionScope?: string;
+  projectPath?: string;
   mcpQueryKey: readonly unknown[];
   isCurrent: () => boolean;
   pendingSessionIds: string[];
@@ -36,7 +37,7 @@ export function createCoreEvents({ store, queryClient }: Pick<CommandContext, 's
     });
   }
 
-  function dispatch(event: OpencodeEvent, { workspaceKey, connectionScope, mcpQueryKey, isCurrent, pendingSessionIds, actions }: ProjectEventBinding) {
+  function dispatch(event: OpencodeEvent, { workspaceKey, connectionScope, projectPath, mcpQueryKey, isCurrent, pendingSessionIds, actions }: ProjectEventBinding) {
     if (!isCurrent()) return;
     const { selection, prompt, conversation } = store.getState();
     const transcriptSessionIds = new Set<string>();
@@ -85,7 +86,9 @@ export function createCoreEvents({ store, queryClient }: Pick<CommandContext, 's
           ? { ...favorite, projectPath: directory }
           : favorite));
       if (store.getState().selection[workspaceKey]?.currentSessionId === id) {
-        store.getState().setChat(workspaceKey, { movedSession: { sessionId: id, directory } });
+        store.getState().setChat(workspaceKey, {
+          movedSession: projectPath && directory === projectPath ? undefined : { sessionId: id, directory },
+        });
       }
     }
   }

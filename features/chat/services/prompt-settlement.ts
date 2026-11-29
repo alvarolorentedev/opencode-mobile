@@ -3,8 +3,7 @@ import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { Session, SessionStatus } from '@/shared/protocol/opencode/types';
 import { readSessionSettlement } from '@/shared/protocol/services/session-service';
 import {
-  rootSessionId,
-  sessionNotificationPolicy,
+  notificationPolicyForSession,
   type SessionNotificationPreference,
 } from '@/shared/preferences/session-notification-policy';
 
@@ -91,7 +90,7 @@ export async function reconcilePromptSettlement(
 
     busyNotifications.delete(key);
     if (cleared) {
-      const policy = sessionNotificationPolicy(notificationPolicies ?? [], connectionScope, rootSessionId(sessions, sessionId));
+      const policy = notificationPolicyForSession(notificationPolicies ?? [], connectionScope, sessions, sessionId);
       await notifyTaskFinished({
         sessionId,
         sessionTitle: session.title,

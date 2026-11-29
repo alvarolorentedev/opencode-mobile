@@ -40,8 +40,9 @@ export function replaceSessionMentions(text: string, context: readonly PromptCon
   for (const item of unique) {
     if (!item.token) continue;
     const escaped = item.token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // A shorter title must not consume the prefix of a longer word or token.
-    result = result.replace(new RegExp(`${escaped}(?![\\w./:-])`, 'g'), serializeSessionMention({ id: item.id as SessionMention['id'] }));
+    // Both boundaries must be real token edges: a title inside a word or URL
+    // is not a selected session reference.
+    result = result.replace(new RegExp(`(?<![\\w/:@.-])${escaped}(?![\\w./:-])`, 'g'), serializeSessionMention({ id: item.id as SessionMention['id'] }));
   }
   return result;
 }

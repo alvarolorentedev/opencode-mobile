@@ -7,7 +7,7 @@ import type { QueryIdentity } from '@/shared/server-data/keys';
 import type { TranscriptReadOptions } from '@/shared/contracts/transcript-read';
 
 import { promptInboxKey } from './queries';
-import { keyOf } from './prompt-inbox-failure';
+import { isAmbiguousFailure, keyOf } from './prompt-inbox-failure';
 
 export type PromptPromotionOutcome = 'steered' | 'delivered' | 'cancelled' | 'queued' | 'unresolved' | 'ineligible';
 
@@ -15,10 +15,6 @@ function statusOf(error: unknown) {
   const failure = error as { status?: unknown; cause?: { status?: unknown } } | undefined;
   const value = failure?.status ?? failure?.cause?.status;
   return typeof value === 'number' ? value : undefined;
-}
-
-function ambiguous(status: number | undefined) {
-  return status === undefined || [408, 502, 503, 504].includes(status);
 }
 
 /**
@@ -39,7 +35,10 @@ export async function promoteQueuedPrompt(input: {
     await client.promptInbox.promote(sessionId, promptId);
   } catch (error) {
     failure = statusOf(error);
-    if (failure !== 409 && !ambiguous(failure)) throw error;
+    // Conflict or missing item means the inbox moved underneath us; both are
+    // reconciled from the authoritative item. Transport/gateway failures are
+    // ambiguous. Other definite rejections surface unchanged.
+    if (failure !== 409 && failure !== 404 && !isAmbiguousFailure(error)) throw error;
   }
   let inbox: Awaited<ReturnType<NonNullable<ScopedOpencodeClient['promptInbox']>['listAll']>>;
   try {
@@ -56,10 +55,10 @@ export async function promoteQueuedPrompt(input: {
     await getSessionMessage(client, sessionId, promptId);
     return 'delivered';
   } catch (error) {
-    // A definite 409 with the item gone means another client delivered or
-    // cancelled it. The targeted read tells those apart; a read failure stays
-    // unresolved rather than being guessed.
-    if (statusOf(error) === 404) return failure === 409 ? 'cancelled' : 'unresolved';
+    // A definite conflict or missing item with the item gone means another
+    // client delivered or cancelled it. The targeted read tells those apart; a
+    // read failure stays unresolved rather than being guessed.
+    if (statusOf(error) === 404) return failure === 409 || failure === 404 ? 'cancelled' : 'unresolved';
     return 'unresolved';
   }
 }

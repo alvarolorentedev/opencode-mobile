@@ -43,6 +43,8 @@ export type PromptInboxBinding = {
   identity: QueryIdentity;
   scope: string;
   isCurrentClient: (candidate: object) => boolean;
+  // Final workspace-ownership guard for queued admission after a remote move.
+  assertWritable?: (sessionId: string) => void;
   readMessages: ReadMessages;
   appendUserMessage?: (sessionId: string, input: {
     id: string; createdAt: number; text: string;
@@ -72,7 +74,7 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
   const failedCancels = new Set<string>();
 
   function actions(binding: PromptInboxBinding) {
-    const { client, identity, scope, isCurrentClient, readMessages, appendUserMessage } = binding;
+    const { client, identity, scope, isCurrentClient, assertWritable = () => undefined, readMessages, appendUserMessage } = binding;
     const key = promptInboxKey(identity, client);
     const isCurrent = () => current?.client === client && current.scope === scope
       && current.identity.connectionId === identity.connectionId && current.identity.authRevision === identity.authRevision
@@ -208,6 +210,9 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
         removeEntry(sessionId, id);
         return undefined;
       }
+      // A remotely moved chat must not admit a queued prompt into its old
+      // project. Leave the entry queued without spending an attempt.
+      try { assertWritable(sessionId); } catch { return undefined; }
       setState(sessionId, id, 'sending');
       try {
         await client.promptInbox!.prepare(entry.input, entry.prepared, { verify: entry.attempts > 0 });
@@ -235,6 +240,7 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
         return undefined;
       }
       updateEntry(sessionId, id, (current) => ({ ...current, prepared: { ...entry!.prepared }, attempted: true }));
+      try { assertWritable(sessionId); } catch { setState(sessionId, id, 'queued'); return undefined; }
       try {
         const result = await client.promptInbox!.submit(entry.input, entry.prompt.delivery);
         if (waiting.has(id)) admitted.set(id, result);

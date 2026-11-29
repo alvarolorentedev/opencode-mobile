@@ -60,6 +60,34 @@ export function moveSession(client: ScopedOpencodeClient, sessionId: string, dir
   return createSessionAdapter(client).move(sessionId, directory);
 }
 
+/** Targeted family discovery, including archived descendants. */
+export async function listSessionChildren(client: ScopedOpencodeClient, parentID: string, archived: boolean) {
+  if (!client.api) return [];
+  const records: ReturnType<typeof toSessionView>[] = [];
+  const seen = new Set<string>();
+  const cursors = new Set<string>();
+  let cursor: string | undefined;
+  for (;;) {
+    const response = await client.api.session.list({ parentID, archived, limit: 200, ...(cursor ? { cursor } : {}) });
+    if (!Array.isArray(response?.data)) throw new Error('MalformedResponse: OpenCode did not return its session list.');
+    const fresh = response.data.filter((session) => !seen.has(session.id));
+    if (fresh.length === 0) {
+      if (response.cursor?.next) throw new Error('MalformedResponse: OpenCode paginated a session list without progress.');
+      break;
+    }
+    for (const session of fresh) {
+      seen.add(session.id);
+      records.push(toSessionView(session));
+    }
+    const next = response.cursor?.next;
+    if (!next) break;
+    if (cursors.has(next)) throw new Error('MalformedResponse: OpenCode repeated a session cursor.');
+    cursors.add(next);
+    cursor = next;
+  }
+  return records;
+}
+
 export async function listV2RunningSessionIds(client: ScopedOpencodeClient) {
   const active = await client.api!.session.active();
   if (!active || typeof active !== 'object' || Array.isArray(active)) throw new Error('Active sessions are unavailable.');

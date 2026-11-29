@@ -3,6 +3,8 @@ import { describe, it } from 'vitest';
 
 import {
   allowsNotificationAlert,
+  familyRootId,
+  notificationPolicyForSession,
   parseSessionNotificationPolicies,
   removeSessionNotificationPolicies,
   rootSessionId,
@@ -36,6 +38,17 @@ describe('session notification policy', () => {
     ];
     assert.equal(removeSessionNotificationPolicies(policies, 'a', new Set(['missing'])), policies);
     assert.deepEqual(removeSessionNotificationPolicies(policies, 'a', new Set(['s1'])), [policies[1], policies[2]]);
+  });
+
+  it('mutes unknown family ownership instead of inheriting an unrelated default', () => {
+    const muted = [{ connectionScope: 'a', sessionId: 'root', policy: 'muted' as const, updatedAt: 1 }];
+    const complete = [{ id: 'root' }, { id: 'child', parentID: 'root' }];
+    assert.equal(notificationPolicyForSession(muted, 'a', complete, 'child'), 'muted');
+    assert.equal(notificationPolicyForSession([], 'a', complete, 'child'), 'default');
+    // A child whose parent row is missing cannot prove it is not muted.
+    assert.equal(familyRootId([{ id: 'child', parentID: 'root' }], 'child'), undefined);
+    assert.equal(notificationPolicyForSession([], 'a', [{ id: 'child', parentID: 'root' }], 'child'), 'muted');
+    assert.equal(notificationPolicyForSession([], 'a', complete, 'unknown'), 'muted');
   });
 
   it('resolves root ownership and keeps monitoring separate from alert policy', () => {

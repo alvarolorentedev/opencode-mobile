@@ -19,7 +19,8 @@
     "stopMonitoring": "Dejar de seguir",
     "channel": "Actividad de tareas",
     "untitled": "Tarea sin título",
-    "tasks": "{{count}} tareas en curso"
+    "tasks": "{{count}} tareas en curso",
+    "monitoring": "Supervisando tareas activas"
   },
   "attention": {
     "channel": "Tarea que requiere atención"

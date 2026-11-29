@@ -92,6 +92,9 @@ describe('background notification monitor', () => {
         if (knownStatus && knownStatus.type !== 'idle') return { state: knownStatus.type === 'retry' ? 'retrying' : 'running' };
         return g.__notificationsTestSettlement?.(sessionId) ?? { state: 'finished' };
       },
+      async findSessionForNavigation(_client: unknown, sessionId: string) {
+        return g.__notificationsTestFindSession?.(sessionId);
+      },
     }));
     const { trackPendingTaskFinishedNotification, clearPendingTaskFinishedNotification, listPendingTaskFinishedNotifications, raisePendingAttention, clearPendingAttention } =
       await import('@/features/notifications/services/notifications');
@@ -185,7 +188,56 @@ describe('background notification monitor', () => {
       assert.equal(bBuild.settings.password, 'secret-b');
     }
 
-    // 2. When A's credential cannot be resolved (for example the user switched
+    // 2. A remote archive removes the session from the active list without
+    // erasing its pending record; the targeted read settles it with its title.
+    {
+      storage.clear(); g.__notificationsTestScheduled.length = 0;
+      g.__notificationsTestResolver = () => 'secret-a';
+      g.__notificationsTestClientFactory = () => ({ session: {
+        status: async () => ({ data: {} }),
+        list: async () => ({ data: [] }),
+      } });
+      g.__notificationsTestFindSession = (id: string) => id === 'archived'
+        ? { id, title: 'Archived task', directory: '/repo' } : undefined;
+      g.__notificationsTestSettlement = () => ({ state: 'finished' });
+      await trackPendingTaskFinishedNotification({
+        sessionId: 'archived', sessionTitle: 'Archived task', projectPath: '/repo', connectionScope: scopeA,
+        settings: { serverUrl: 'https://a.example', username: 'alice' }, requestedAt: 10,
+      });
+
+      assert.equal(await runTask(), 1);
+      assert.equal(g.__notificationsTestScheduled.length, 1);
+      assert.equal(g.__notificationsTestScheduled[0].content.body, 'Archived task');
+      assert.equal(Boolean(readPending()[pendingNotificationKey(scopeA, 'archived')]), false);
+      delete g.__notificationsTestFindSession;
+      delete g.__notificationsTestSettlement;
+    }
+
+    // A child whose muted parent is not in the active list must not fall back
+    // to an unrelated default and post an optional alert.
+    {
+      storage.clear(); g.__notificationsTestScheduled.length = 0;
+      g.__notificationsTestResolver = () => 'secret-a';
+      g.__notificationsTestClientFactory = () => ({ session: {
+        status: async () => ({ data: {} }),
+        list: async () => ({ data: [] }),
+      } });
+      g.__notificationsTestFindSession = (id: string) => id === 'child'
+        ? { id, title: 'Child task', directory: '/repo', parentID: 'archived-root' } : undefined;
+      g.__notificationsTestSettlement = () => ({ state: 'finished' });
+      await trackPendingTaskFinishedNotification({
+        sessionId: 'child', sessionTitle: 'Child task', projectPath: '/repo', connectionScope: scopeA,
+        settings: { serverUrl: 'https://a.example', username: 'alice' }, requestedAt: 10,
+      });
+
+      assert.equal(await runTask(), 1);
+      assert.equal(g.__notificationsTestScheduled.length, 0);
+      assert.equal(Boolean(readPending()[pendingNotificationKey(scopeA, 'child')]), false);
+      delete g.__notificationsTestFindSession;
+      delete g.__notificationsTestSettlement;
+    }
+
+    // 3. When A's credential cannot be resolved (for example the user switched
     // away from an unsaved connection), the monitor must keep A's record and must
     // not fall back to B's password.
     {

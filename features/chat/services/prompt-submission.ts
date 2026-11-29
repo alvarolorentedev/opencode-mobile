@@ -7,6 +7,7 @@ import { getConnectionScope, getConnectionUiScope } from '@/shared/contracts/con
 import type { AgentOption, ModelOption } from '@/shared/contracts/model-options';
 import { i18n } from '@/shared/i18n/index';
 import type { ChatPreferences } from '@/shared/preferences/opencode-preferences';
+import { familyRootId } from '@/shared/preferences/session-notification-policy';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
 import { prepareAttachment } from '@/shared/protocol/opencode/attachment';
 import type { OpencodeConnectionSettings, ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
@@ -103,8 +104,12 @@ export function createPromptSubmissionActions({
       }).catch(() => undefined);
       operations.clearBusyNotification(trackingKey);
       if (activeProjectPath) {
+        // Only persist ownership we actually know; an unknown parent is looked
+        // up again by the background monitor instead of being trusted as a root.
+        const root = familyRootId(sessions, sessionId);
         await trackPendingTaskFinishedNotification({
           sessionId,
+          ...(root ? { rootSessionId: root } : {}),
           sessionTitle: currentSession?.title,
           projectPath: activeProjectPath,
           connectionScope,
@@ -179,6 +184,9 @@ export function createPromptSubmissionActions({
       const resolvedContext = context?.map((item) => item.kind === 'file' && root && !item.path.startsWith('/')
         ? { ...item, path: `${root}/${item.path}` }
         : item);
+      // Attachment packing and routing are asynchronous. Check the move guard
+      // again at the final admission boundary.
+      operations.assertWritable(sessionId);
       operations.markLocalSend(sessionId);
       await submitPrompt({
         sessionID: sessionId,

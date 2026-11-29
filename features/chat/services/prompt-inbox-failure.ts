@@ -29,6 +29,12 @@ function statusOf(error: unknown) {
   return typeof status === 'number' ? status : undefined;
 }
 
+/** Shared transport/gateway classification for requests that may have landed. */
+export function isAmbiguousFailure(error: unknown): boolean {
+  const status = statusOf(error);
+  return status === undefined || AMBIGUOUS_STATUS.has(status);
+}
+
 // Preparation never reached admission. A conflict is definite; transport and
 // gateway failures are safe to retry because no prompt was admitted.
 export function classifyPrepareFailure(error: unknown): 'retry' | 'reject' {
@@ -42,7 +48,5 @@ export function classifyPrepareFailure(error: unknown): 'retry' | 'reject' {
 // is ambiguous and must never be replayed automatically. 409 is definite but
 // means the ID conflicts with another record, so it is not retryable either.
 export function classifyAdmissionFailure(error: unknown): 'ambiguous' | 'reject' {
-  const status = statusOf(error);
-  if (status === undefined || AMBIGUOUS_STATUS.has(status)) return 'ambiguous';
-  return 'reject';
+  return isAmbiguousFailure(error) ? 'ambiguous' : 'reject';
 }

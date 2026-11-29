@@ -130,6 +130,21 @@ describe('multi-server contracts', () => {
       .map((row: any) => [row.connectionId, row.sessionId]).sort())
       .toEqual([['connected', 'f'], ['connected', 'kept']]);
   });
+  it('renders a moved session once and prefers the newer confirmed location', async () => {
+    const connection = (id: string): ConnectionRecord => ({ ...workspaceEntry(id), id });
+    const session = (directory: string, updated: number) => ({ id: 'moved', directory, title: 'moved', time: { created: 0, updated } }) as import('@/shared/protocol/opencode/types').Session;
+    const lifecycles = new Map([['a', { connection: { status: 'connected' } }]]);
+    const projects = [
+      { connectionId: 'a', projectPath: '/old', sessions: [session('/old', 5)] },
+      { connectionId: 'a', projectPath: '/new', sessions: [session('/new', 6)] },
+    ];
+    for (const catalogSession of [session('/new', 6), session('/old', 5)]) {
+      const rows = librarySessions([connection('a')], projects, lifecycles, { a: { sessions: [catalogSession], statuses: {} } }, []);
+      expect(rows.filter((row: any) => row.sessionId === 'moved')).toEqual([
+        expect.objectContaining({ sessionId: 'moved', projectPath: '/new' }),
+      ]);
+    }
+  });
   it('keeps unrelated workspace domains stable when only chat data changes', async () => {
     const settings = settingsFor('a');
     const store = createAppStore({ settings, chatPreferences: defaultChatPreferences, controlPlaneUrl: '' });

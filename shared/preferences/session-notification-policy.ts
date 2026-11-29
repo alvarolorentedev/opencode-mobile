@@ -83,16 +83,35 @@ export function removeSessionNotificationPolicies(
 }
 
 export function rootSessionId(sessions: readonly { id: string; parentID?: string }[], sessionId: string): string {
+  return familyRootId(sessions, sessionId) ?? sessionId;
+}
+
+/** Undefined when a parent link is missing: incomplete family information. */
+export function familyRootId(sessions: readonly { id: string; parentID?: string }[], sessionId: string): string | undefined {
   const byId = new Map(sessions.map((session) => [session.id, session]));
   let current = sessionId;
   const seen = new Set<string>();
   for (;;) {
     if (seen.has(current)) return current;
     seen.add(current);
-    const parent = byId.get(current)?.parentID;
+    const session = byId.get(current);
+    if (!session) return undefined;
+    const parent = session.parentID;
     if (!parent) return current;
+    if (!byId.has(parent)) return undefined;
     current = parent;
   }
+}
+
+/** Conservative policy lookup: unknown or incomplete family ownership is muted. */
+export function notificationPolicyForSession(
+  policies: readonly SessionNotificationPreference[],
+  connectionScope: string,
+  sessions: readonly { id: string; parentID?: string }[],
+  sessionId: string,
+): SessionNotificationPolicy {
+  const root = familyRootId(sessions, sessionId);
+  return root ? sessionNotificationPolicy(policies, connectionScope, root) : 'muted';
 }
 
 export type NotificationAlertKind = 'completion' | 'failure' | 'attention';

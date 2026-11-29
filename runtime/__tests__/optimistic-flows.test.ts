@@ -30,7 +30,10 @@ import { promptFixture } from './real-prompt-fixture';
 vi.mock('expo-router', () => ({ usePathname: () => '/' }));
 vi.mock('expo-clipboard', () => ({}));
 
-function sessionData(id: string): { id: string; title: string; time: { created: number; updated: number; archived?: number } } {
+function sessionData(id: string): {
+  id: string; title: string; time: { created: number; updated: number; archived?: number };
+  directory?: string; parentID?: string; location?: { directory?: string };
+} {
   return { id, title: '', time: { created: 1_000, updated: 1_000 } };
 }
 
@@ -61,9 +64,20 @@ function sessionCreationFixture({ inherited = {} }: { inherited?: SessionChatCon
   return { ...commands, cache, catalog, client, identity, api };
 }
 
-function sessionEditFixture() {
+function sessionEditFixture(moveAttempts = new Map<string, { destination: string; status: 'pending' | 'unresolved' }>()) {
   const { cache, catalog, client, identity, api } = sessionCreationFixture();
-  const inbox = vi.fn(async () => []);
+  const catalogSessions = () => catalog.readCatalog()?.sessions ?? catalog.readSessions();
+  (api.session.list as any).mockImplementation(async (query?: { parentID?: string | null; archived?: boolean }) => ({
+    data: catalogSessions()
+      .filter((session) => (query?.parentID === undefined || (query.parentID === null ? !session.parentID : session.parentID === query.parentID))
+        && (query?.archived === undefined || Boolean(session.time.archived) === query.archived))
+      .map((session) => ({ ...session, location: { directory: session.directory } })),
+  }));
+  (api.session.get as any).mockImplementation(async ({ sessionID }: { sessionID: string }) => {
+    const session = catalogSessions().find(({ id }) => id === sessionID) ?? sessionData(sessionID);
+    return { ...session, location: { directory: session.directory } };
+  });
+  const inbox = vi.fn(async (_sessionId?: string) => [] as unknown[]);
   (client as unknown as { promptInbox: unknown }).promptInbox = {
     listAll: inbox,
     list: vi.fn(async () => []),
@@ -76,11 +90,11 @@ function sessionEditFixture() {
   const clearSession = vi.fn();
   const removeFavorite = vi.fn(() => vi.fn());
   const refreshActiveSessions = vi.fn(async () => {});
-  const commands = sessionEditCommands({ cache, client, identity, isCurrent: () => true,
+  const commands = sessionEditCommands({ cache, client, identity, isCurrent: () => true, moveAttempts,
     clearSession, removeFavorite, runRename: (_key, rename) => rename(), refreshSessions: async () => [],
     refreshSessionDiff: async () => [], refreshMessages, refreshActiveSessions,
   });
-  return { cache, catalog, client, inbox, ...commands, clearSession, removeFavorite, refreshActiveSessions, refreshMessages, api };
+  return { cache, catalog, client, inbox, moveAttempts, ...commands, clearSession, removeFavorite, refreshActiveSessions, refreshMessages, api };
 }
 
 function sessionNavigationFixture(sessions: { id: string }[] = [], overrides: Partial<RealtimeScopeInput> = {}) {
@@ -286,6 +300,25 @@ describe('local-first session selection', () => {
     await hydration.promise;
   });
 
+  it('retains an absent supervised row without claiming it is archived', async () => {
+    const fixture = sessionCreationFixture();
+    const root = { ...sessionData('root'), directory: '/repo' };
+    fixture.catalog.setSessions([root]);
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, { sessions: [root], statuses: { root: { type: 'busy' } } });
+    (fixture.api.session.list as any).mockResolvedValue({ data: [] });
+    const commands = sessionRefreshCommands({
+      cache: fixture.cache, identity: fixture.identity, client: fixture.client, isCurrent: () => true,
+      clock: () => 2_000, isPermissionReplyPending: () => false,
+    });
+
+    await commands.refreshSessions();
+
+    expect(fixture.catalog.readSessions()).toEqual([root]);
+    expect(fixture.catalog.readSessions()[0].time.archived).toBeUndefined();
+    expect(fixture.catalog.readStatuses()).toHaveProperty('root');
+    fixture.cache.clear();
+  });
+
   it('createSession shows the returned session before the list refresh resolves', async () => {
     const fixture = sessionCreationFixture();
     const { cache, catalog, client, identity, api } = fixture;
@@ -425,7 +458,8 @@ describe('local-first session selection', () => {
     fixture.cache.setQueryData(fixture.catalog.catalogKey, {
       sessions: [session], statuses: { s1: { type: 'idle' } },
     });
-    fixture.api.session.get.mockResolvedValueOnce({ ...session, time: { ...session.time, archived: 2_000 } });
+    fixture.api.session.get.mockResolvedValueOnce({ ...session, location: { directory: '/repo' } })
+      .mockResolvedValueOnce({ ...session, time: { ...session.time, archived: 2_000 } });
 
     await fixture.setArchived('s1', true);
 
@@ -444,6 +478,7 @@ describe('local-first session selection', () => {
     fixture.cache.setQueryData(fixture.catalog.catalogKey, {
       sessions: [root, child], statuses: { s1: { type: 'idle' }, s2: { type: 'busy' } },
     });
+    fixture.api.session.active.mockResolvedValueOnce({ s2: { type: 'running' } });
     await expect(fixture.setArchived('s1', true)).rejects.toThrow('finish');
     expect(fixture.api.session.update).not.toHaveBeenCalled();
 
@@ -462,19 +497,20 @@ describe('local-first session selection', () => {
     const child = { ...sessionData('s2'), directory: '/repo', parentID: 's1' };
     fixture.catalog.setSessions([root, child]);
     fixture.cache.setQueryData(fixture.catalog.catalogKey, {
+      sessions: [root, child], statuses: { s1: { type: 'idle' }, s2: { type: 'busy' } },
+    });
+    fixture.api.session.active.mockResolvedValueOnce({ s2: { type: 'running' } });
+    await expect(fixture.moveSession('s1', '/new')).rejects.toThrow('finish');
+    expect(fixture.api.session.move).not.toHaveBeenCalled();
+
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, {
       sessions: [root, child], statuses: { s1: { type: 'idle' }, s2: { type: 'idle' } },
     });
     const moved = { ...root, location: { directory: '/new' } };
-    fixture.api.session.get.mockResolvedValue(moved);
+    fixture.api.session.get.mockResolvedValueOnce({ ...root, location: { directory: '/repo' } }).mockResolvedValue(moved);
 
     await expect(fixture.moveSession('s1', '/new')).resolves.toMatchObject({ confirmed: true });
     expect(fixture.api.session.move).toHaveBeenCalledWith({ sessionID: 's1', directory: '/new' });
-
-    fixture.catalog.setSessions([root, child]);
-    fixture.cache.setQueryData(fixture.catalog.catalogKey, {
-      sessions: [root, child], statuses: { s1: { type: 'idle' }, s2: { type: 'busy' } },
-    });
-    await expect(fixture.moveSession('s1', '/new')).rejects.toThrow('finish');
     fixture.cache.clear();
   });
 
@@ -492,15 +528,109 @@ describe('local-first session selection', () => {
     fixture.cache.clear();
   });
 
-  it('blocks archive when a family status is unavailable', async () => {
+  it('blocks archive when a family status read fails', async () => {
     const fixture = sessionEditFixture();
     const root = { ...sessionData('s1'), directory: '/repo' };
     fixture.catalog.setSessions([root]);
     fixture.cache.setQueryData(fixture.catalog.catalogKey, { sessions: [root], statuses: {} });
+    fixture.api.session.active.mockRejectedValueOnce(new Error('offline'));
     await expect(fixture.setArchived('s1', true)).rejects.toThrow('verify');
     expect(fixture.api.session.update).not.toHaveBeenCalled();
     fixture.cache.clear();
   });
+
+  it('rejects a concurrent move before the second preflight can pass', async () => {
+    const fixture = sessionEditFixture();
+    const root = { ...sessionData('s1'), directory: '/repo' };
+    fixture.catalog.setSessions([root]);
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, { sessions: [root], statuses: { s1: { type: 'idle' } } });
+    const gate = deferredGate<ReturnType<typeof sessionData>>();
+    fixture.api.session.get.mockImplementationOnce(() => gate.promise).mockResolvedValue({ ...root, location: { directory: '/new' } });
+
+    const first = fixture.moveSession('s1', '/new');
+    await expect(fixture.moveSession('s1', '/new')).rejects.toThrow('already in progress');
+    gate.resolve({ ...root, location: { directory: '/repo' } });
+    await expect(first).resolves.toMatchObject({ confirmed: true });
+    expect(fixture.api.session.move).toHaveBeenCalledOnce();
+    fixture.cache.clear();
+  });
+
+  it('treats an accepted move with a failed confirmation read as unresolved', async () => {
+    const fixture = sessionEditFixture();
+    const root = { ...sessionData('s1'), directory: '/repo' };
+    fixture.catalog.setSessions([root]);
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, { sessions: [root], statuses: { s1: { type: 'idle' } } });
+    fixture.api.session.get.mockResolvedValueOnce({ ...root, location: { directory: '/repo' } })
+      .mockRejectedValueOnce(new Error('offline'));
+
+    await expect(fixture.moveSession('s1', '/new')).resolves.toMatchObject({ confirmed: false, session: { id: 's1' } });
+    expect(fixture.api.session.move).toHaveBeenCalledOnce();
+    // The guard is not cleared by a failed read, and no automatic replay occurs.
+    await expect(fixture.moveSession('s1', '/new')).rejects.toThrow('still unconfirmed');
+    expect(fixture.api.session.move).toHaveBeenCalledOnce();
+    fixture.cache.clear();
+  });
+
+  it('keeps an unresolved move guard across a new project binding', async () => {
+    const first = sessionEditFixture();
+    const root = { ...sessionData('s1'), directory: '/repo' };
+    first.catalog.setSessions([root]);
+    first.cache.setQueryData(first.catalog.catalogKey, { sessions: [root], statuses: { s1: { type: 'idle' } } });
+    first.api.session.move.mockRejectedValueOnce(new Error('offline'));
+    first.api.session.get.mockResolvedValue({ ...root, location: { directory: '/repo' } });
+    await expect(first.moveSession('s1', '/new')).resolves.toMatchObject({ confirmed: false });
+
+    const second = sessionEditFixture(first.moveAttempts);
+    await expect(second.moveSession('s1', '/new')).rejects.toThrow('still unconfirmed');
+    expect(second.api.session.move).not.toHaveBeenCalled();
+    first.cache.clear(); second.cache.clear();
+  });
+
+  it('does not clear an unresolved move guard for a conflict response', async () => {
+    const fixture = sessionEditFixture();
+    const root = { ...sessionData('s1'), directory: '/repo' };
+    fixture.catalog.setSessions([root]);
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, { sessions: [root], statuses: { s1: { type: 'idle' } } });
+    fixture.api.session.move.mockRejectedValueOnce(Object.assign(new Error('conflict'), { status: 409 }));
+    fixture.api.session.get.mockResolvedValue({ ...root, location: { directory: '/repo' } });
+
+    await expect(fixture.moveSession('s1', '/new')).resolves.toMatchObject({ confirmed: false });
+    await expect(fixture.moveSession('s1', '/new')).rejects.toThrow('still unconfirmed');
+    expect(fixture.api.session.move).toHaveBeenCalledOnce();
+    fixture.cache.clear();
+  });
+
+  it('blocks on an incomplete family or missing root summary instead of guessing', async () => {
+    const fixture = sessionEditFixture();
+    const root = { ...sessionData('s1'), directory: '/repo' };
+    fixture.catalog.setSessions([root]);
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, { sessions: [root], statuses: { s1: { type: 'idle' } } });
+
+    fixture.api.session.list.mockRejectedValueOnce(new Error('offline'));
+    await expect(fixture.setArchived('s1', true)).rejects.toThrow('family');
+    expect(fixture.api.session.update).not.toHaveBeenCalled();
+
+    fixture.api.session.get.mockRejectedValueOnce(new Error('offline'));
+    await expect(fixture.moveSession('s1', '/new')).rejects.toThrow('family');
+    expect(fixture.api.session.move).not.toHaveBeenCalled();
+    fixture.cache.clear();
+  });
+
+  it('checks archived descendants when validating an archive family', async () => {
+    const fixture = sessionEditFixture();
+    const root = { ...sessionData('s1'), directory: '/repo' };
+    const child = { ...sessionData('s2'), directory: '/repo', parentID: 's1', time: { created: 1, updated: 1, archived: 2 } };
+    fixture.catalog.setSessions([root, child]);
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, {
+      sessions: [root, child], statuses: { s1: { type: 'idle' }, s2: { type: 'idle' } },
+    });
+    fixture.inbox.mockImplementation(async (id?: string) => id === 's2' ? [{ id: 'queued' }] : []);
+
+    await expect(fixture.setArchived('s1', true)).rejects.toThrow('pending work');
+    expect(fixture.api.session.update).not.toHaveBeenCalled();
+    fixture.cache.clear();
+  });
+
 
   it('revertSession stops and settles a running session before staging', async () => {
     const fixture = sessionEditFixture();
@@ -548,6 +678,28 @@ describe('local-first session selection', () => {
 });
 
 describe('non-blocking prompt reconciliation', () => {
+  it('rechecks the remote-move guard after asynchronous prompt preparation', async () => {
+    const { runtime, store, scopeKey } = promptFixture({ activeProjectPath: '/repo' });
+    const sending = runtime.value.sendPrompt('s', 'Hello');
+    store.getState().setChat(scopeKey, { movedSession: { sessionId: 's', directory: '/new' } });
+    await expect(sending).rejects.toThrow('new folder');
+    expect(store.getState().prompt[scopeKey]?.error?.message).toContain('new folder');
+  });
+
+  it('rechecks the move guard at command and shell mutation time', async () => {
+    const { input, session } = sessionExecutionFixture();
+    let writable = true;
+    const actions = createSessionExecutionActions({ ...input, assertWritable: () => {
+      if (!writable) throw new Error('Open this chat in its new folder before sending.');
+    } });
+
+    writable = false;
+    await expect(actions.executeCommand('s', 'compact', '')).rejects.toThrow('new folder');
+    await expect(actions.executeShell('s', 'ls')).rejects.toThrow('new folder');
+    expect(session.compact).not.toHaveBeenCalled();
+    expect(session.command).not.toHaveBeenCalled();
+  });
+
   it('returns after admission without a transcript read', async () => {
     const submitPrompt = vi.fn<PromptCommandInput['submitPrompt']>(async () =>
       ({ id: 'u1', sessionId: 's', createdAt: 1, text: 'Hello', attachments: [], delivery: 'steer', state: 'waiting' }));

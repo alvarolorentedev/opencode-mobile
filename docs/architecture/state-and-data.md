@@ -1335,11 +1335,16 @@ equivalent server operation.
 
 Opening an archived session inserts its summary into the project display list so
 the chat header and archived notice render; the active catalog itself never
-includes it. The archived row opens through the existing workspace navigation
-and `session.get`. A moved session names its new directory instead of reporting
-a missing session. Remote archive of a running/blocked session keeps Mission
-Control visibility and background completion monitoring through retained
-activity/targeted summary reads, without downloading the archived catalog.
+includes it. If a running or blocked session leaves the active list, its existing
+display summary is retained for supervision without inventing an archive
+timestamp: absence can mean archive, deletion, movement or a temporarily
+unavailable read, and archive status is only taken from authoritative session
+metadata or lifecycle events. The archived row opens through the existing
+workspace navigation and `session.get`. A moved session names its new directory
+instead of reporting a missing session. Remote archive of a running/blocked
+session keeps Mission Control visibility and background completion monitoring
+through retained activity/targeted summary reads, without downloading the
+archived catalog.
 
 
 Transcript, diff, and todo cache pruning pauses during session bootstrap. The visible workspace prunes its project transcript queries and the connection-scoped diff and todo resources. Its keep set retains a pending deep-link target until selection completes, so early transcript reads survive slower capability and configuration requests when reopening a favorite from another project.

@@ -40,6 +40,13 @@ describe('prompt promotion reconciliation', () => {
       get: async () => { throw Object.assign(new Error('gone'), { status: 404 }); },
     });
     await expect(promoteQueuedPrompt({ client: cancelled, sessionId: 's1', promptId: 'p1' })).resolves.toBe('cancelled');
+
+    const alreadyGone = client({
+      promote: async () => { throw Object.assign(new Error('gone'), { status: 404 }); },
+      listAll: async () => [],
+      get: async () => { throw Object.assign(new Error('gone'), { status: 404 }); },
+    });
+    await expect(promoteQueuedPrompt({ client: alreadyGone, sessionId: 's1', promptId: 'p1' })).resolves.toBe('cancelled');
   });
 
   it('does not guess when the authoritative reads fail', async () => {

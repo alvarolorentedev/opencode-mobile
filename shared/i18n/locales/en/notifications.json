@@ -19,7 +19,8 @@
     "stopMonitoring": "Stop monitoring",
     "channel": "Task activity",
     "untitled": "Untitled task",
-    "tasks": "{{count}} tasks running"
+    "tasks": "{{count}} tasks running",
+    "monitoring": "Monitoring active tasks"
   },
   "attention": {
     "channel": "Task needs attention"

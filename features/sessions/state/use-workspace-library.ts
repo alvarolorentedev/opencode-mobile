@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useWorkspaces } from '@/runtime/workspace';
 import { useAppCore, useAppStore, useConnectionLifecycles } from '@/runtime/core';
 import {
+  familyRootId,
   removeSessionNotificationPolicies,
   sessionNotificationPolicy,
   setSessionNotificationPolicy,
@@ -52,8 +53,9 @@ export function useWorkspaceLibrary(visible = true, showArchived = false) {
       const entry = state.registry.connections.find(({ id }) => id === target.connectionId);
       if (!entry) throw new Error('This server is no longer available.');
       const scope = getConnectionScope(entry.settings);
+      const root = familyRootId(catalogs[target.connectionId]?.sessions ?? [], target.sessionId) ?? target.sessionId;
       state.setShellValue('sessionNotificationPolicies', (current) =>
-        setSessionNotificationPolicy(current, scope, target.sessionId, policy ?? 'default', clock()));
+        setSessionNotificationPolicy(current, scope, root, policy ?? 'default', clock()));
       return;
     } else {
       const binding = await ensure(target);
@@ -72,7 +74,7 @@ export function useWorkspaceLibrary(visible = true, showArchived = false) {
     }
     await refresh();
     if (showArchived) await archived.refresh();
-  }, [archived, clock, connections, ensure, refresh, resolveKey, session, showArchived, store]);
+  }, [archived, catalogs, clock, connections, ensure, refresh, resolveKey, session, showArchived, store]);
   const move = useCallback(async (target: SessionTarget, destination: string) => {
     const state = store.getState();
     const entry = state.registry.connections.find(({ id }) => id === target.connectionId);
@@ -88,10 +90,13 @@ export function useWorkspaceLibrary(visible = true, showArchived = false) {
     }
     const editing = session.editing({ connectionId: target.connectionId, projectPath: binding.boundDirectory ?? '' }, resolveKey(target), binding.revision);
     const result = await editing.moveSession(target.sessionId, destination);
-    if (result.confirmed) {
-      store.getState().setShellValue('favoriteSessions', (items) => moveFavoriteSession(items, scope, target.sessionId, destination));
+    // The server may have applied an earlier, still-unresolved attempt. Use the
+    // authoritative location it returned, not this caller's requested folder.
+    const confirmedDirectory = result.session.directory;
+    if (result.confirmed && confirmedDirectory) {
+      store.getState().setShellValue('favoriteSessions', (items) => moveFavoriteSession(items, scope, target.sessionId, confirmedDirectory));
       await refresh();
-      await registry.navigate({ connectionId: target.connectionId, projectPath: destination, sessionId: target.sessionId });
+      await registry.navigate({ connectionId: target.connectionId, projectPath: confirmedDirectory, sessionId: target.sessionId });
     } else {
       await refresh();
     }
@@ -101,7 +106,9 @@ export function useWorkspaceLibrary(visible = true, showArchived = false) {
   const notificationPolicy = useCallback((target: SessionTarget): SessionNotificationPolicy => {
     const entry = store.getState().registry.connections.find(({ id }) => id === target.connectionId);
     if (!entry) return 'default';
-    return sessionNotificationPolicy(policies, getConnectionScope(entry.settings), target.sessionId);
-  }, [policies, store]);
+    const scope = getConnectionScope(entry.settings);
+    const root = familyRootId(catalogs[target.connectionId]?.sessions ?? [], target.sessionId);
+    return sessionNotificationPolicy(policies, scope, root ?? target.sessionId);
+  }, [catalogs, policies, store]);
   return { archivedSessions: archived.sessions, canArchive, sessions, servers, refresh, manage, move, notificationPolicy };
 }

@@ -22,13 +22,23 @@ with `session.list({ archived: true, parentID: null })` through the existing
 Query infrastructure; never join startup or ordinary polling. Archive and move
 are offered only for idle root sessions after validating the complete session
 family, the raw native inbox (all item types), pending interactions and local
-outbox. Missing information blocks the action.
+outbox. Family discovery follows the server's parent links for both active and
+archived descendants, and the authoritative active-status response is used
+rather than the possibly stale catalog. Missing information blocks the action,
+while server responses and later reconciliation still handle races with other
+clients conservatively.
 
-Move uses `session.move`, then `session.get` and the native inbox for
-authoritative reconciliation. An ambiguous move stays guarded across connection
-lifecycle changes until destination, deletion or a definite response resolves
-it. A remote move of the open chat disables prompt submission and
-project-dependent interactions until the destination workspace is bound.
+Move uses `session.move` and a separate `session.get` confirmation. The
+per-session guard is claimed before the first asynchronous validation so
+concurrent requests cannot pass the same preflight, and a move mutation failure
+is distinguished from a failed confirmation read. Confirmation and eligibility
+reads use the unscoped catalog client so a session that already changed project
+is still resolvable; mutations stay project-scoped. An ambiguous move stays
+guarded across connection lifecycle changes until destination, deletion or a
+definite response resolves it. Confirmed navigation and favorite migration use
+the server-returned destination, never a newer caller's request. A remote move
+of the open chat disables prompt submission, queued admission, commands, shell
+and project-dependent interactions until the destination workspace is bound.
 
 ## Consequences
 

@@ -31,6 +31,34 @@ describe('prompt inbox refresh', () => {
     expect(appendUserMessage).toHaveBeenCalledExactlyOnceWith('s', { id: 'm1', createdAt: 1, text: 'Waiting prompt', attachments: [] });
   });
 
+  it('does not admit a queued prompt after its chat moved to another project', async () => {
+    const submit = vi.fn(async () => ({ id: 'm1' }));
+    const prepare = vi.fn(async () => undefined);
+    const { store, controller } = createTestInbox();
+    const client = { __opencode: { contract: 'v2', directory: '/workspace' }, promptInbox: { prepare, submit, cancel: vi.fn(async () => undefined) } } as never;
+    let writable = false;
+    const input = {
+      client, identity, isCurrentClient: () => true, assertWritable: () => {
+        if (!writable) throw new Error('Open this chat in its new folder before sending.');
+      },
+      readMessages: async () => [], scope: 'scope', connected: true, online: false,
+    };
+    controller.configure(input);
+    const actions = controller.actions(input);
+    await actions.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'queued' }] }, 'queue');
+    expect(submit).not.toHaveBeenCalled();
+
+    controller.configure({ ...input, online: true });
+    await expect.poll(() => store.getState().prompt.scope?.outbox?.bySession.s[0].prompt.state).toBe('queued');
+    expect(prepare).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+
+    writable = true;
+    await controller.actions(input).flushQueuedPrompts();
+    await expect.poll(() => submit).toHaveBeenCalledOnce();
+    controller.dispose();
+  });
+
   it('flushes a workspace outbox on reconnect and ignores remote results from superseded credentials', async () => {
     const admission = Promise.withResolvers<unknown>();
     const submit = vi.fn(() => admission.promise);

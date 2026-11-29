@@ -274,6 +274,86 @@ describe('provider observer', () => {
     expect(h.cleared).toHaveLength(0); driver.unmount();
   });
 
+  it('keeps monitoring and pending records while muted and resumes presentation on unmute', async () => {
+    await mount();
+    expect(h.tracked).toHaveLength(1);
+    update({ notificationPolicies: [{ connectionScope: 'scope', sessionId: 'one', policy: 'muted', updatedAt: 1 }] });
+    await settleReact(); await clock.advance(5000); await settleReact();
+    expect(h.tracked).toHaveLength(1);
+    expect(h.cleared).toHaveLength(0);
+    // The mandatory service notification carries no muted session details.
+    expect(h.updates.at(-1)).toMatchObject({ sessionId: '', count: 1 });
+    expect(h.updates.at(-1).title).not.toContain('one');
+
+    update({ notificationPolicies: [] });
+    await settleReact(); await clock.advance(5000); await settleReact();
+    expect(h.updates.at(-1)).toMatchObject({ sessionId: 'one', active: true });
+    h.snapshot.statuses.one = { type: 'idle' }; await poll();
+    expect(h.updates.at(-1)).toMatchObject({ sessionId: 'one', active: false });
+    driver.unmount();
+  });
+
+  it('does not publish a muted session submitted locally but still tracks it', async () => {
+    h.snapshot = { sessions: [session('one')], statuses: { one: { type: 'idle' } }, blocked: new Set(), queued: new Set(), messages: {} };
+    await mount();
+    h.updates = [];
+    update({
+      notificationPolicies: [{ connectionScope: 'scope', sessionId: 'one', policy: 'muted', updatedAt: 1 }],
+      sendingState: { active: true, sessionId: 'one' },
+    });
+    await settleReact(); await clock.advance(5000); await settleReact();
+    expect(h.updates.some((update) => update.sessionId === 'one')).toBe(false);
+    expect(h.tracked).toEqual([expect.objectContaining({ sessionId: 'one', rootSessionId: 'one' })]);
+    expect(h.updates.at(-1)).toMatchObject({ sessionId: '', count: 1 });
+    driver.unmount();
+  });
+
+  it('attention-only suppresses a successful completion but not the run', async () => {
+    await mount();
+    update({ notificationPolicies: [{ connectionScope: 'scope', sessionId: 'one', policy: 'attention', updatedAt: 1 }] });
+    await settleReact(); await clock.advance(5000); await settleReact();
+    expect(h.updates.at(-1)).toMatchObject({ sessionId: 'one', active: true });
+
+    h.snapshot.statuses.one = { type: 'idle' }; await poll();
+    expect(h.updates.at(-1).active).toBe(true);
+    expect(h.updates.some((update) => update.sessionId === 'one' && !update.active)).toBe(false);
+    expect(h.cleared).toHaveLength(1);
+    expect(h.stop).toHaveBeenCalled();
+    driver.unmount();
+  });
+
+  it('keeps a remotely archived running session tracked after it leaves the active list', async () => {
+    await mount();
+    expect(h.tracked).toHaveLength(1);
+    h.snapshot = { sessions: [], statuses: {}, blocked: new Set(), queued: new Set(), messages: {} };
+    notify({ type: 'session.archived', data: { sessionID: 'one' } });
+    await clock.advance(250); await settleReact();
+    expect(h.tracked).toHaveLength(1);
+    expect(h.cleared).toHaveLength(0);
+    driver.unmount();
+  });
+
+  it('shows a presentable completion while muted work keeps the service alive', async () => {
+    h.snapshot = snapshot(['one', 'muted']);
+    await mount();
+    update({ notificationPolicies: [{ connectionScope: 'scope', sessionId: 'muted', policy: 'muted', updatedAt: 1 }] });
+    await settleReact(); await clock.advance(5000); await settleReact();
+
+    h.snapshot.statuses.one = { type: 'idle' }; await poll();
+    expect(h.updates.at(-1)).toMatchObject({ sessionId: 'one', active: true });
+    expect(h.updates.at(-1).action).toBe(i18n.t('notifications:activity.finished'));
+    expect(h.stop).not.toHaveBeenCalled();
+    expect((h.tracked as { sessionId?: string }[]).some((record) => record.sessionId === 'muted')).toBe(true);
+    expect(h.cleared).toEqual([expect.objectContaining({ sessionId: 'one' })]);
+    await poll();
+    expect(h.updates.at(-1)).toMatchObject({ sessionId: 'one', active: true });
+
+    h.snapshot.statuses.muted = { type: 'idle' }; await poll();
+    expect(h.updates.at(-1)).toMatchObject({ sessionId: 'one', active: false });
+    expect(h.cleared).toEqual(expect.arrayContaining([expect.objectContaining({ sessionId: 'muted' })]));
+    driver.unmount();
+  });
+
   it('raises one needs-input alert while backgrounded and clears it when resolved', async () => {
     await mount();
     foreground('background');

@@ -70,7 +70,19 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
   const queue = events.createProjectRefreshQueue();
   const inbox = prompt.createInbox();
   const queueScope = JSON.stringify([connectionId, directory, settings.connect ? settings.serverUrl : '']);
-  const inboxBinding = { client, identity, scope: queueScope, isCurrentClient,
+  const assertWritableSession = (sessionId: string) => {
+    const moved = readState().chat[scopeKey]?.movedSession;
+    if (moved?.sessionId === sessionId) throw new Error('Open this chat in its new folder before sending.');
+    // The connection catalog can know a confirmed location before this
+    // project's own list removes the stale row; prefer it and fall back to the
+    // project list for an archived or newly opened summary.
+    const known = sessions.readCatalog()?.sessions.find(({ id }) => id === sessionId)
+      ?? sessions.readSessions().find(({ id }) => id === sessionId);
+    if (directory && known?.directory && known.directory !== directory) {
+      throw new Error('Open this chat in its new folder before sending.');
+    }
+  };
+  const inboxBinding = { client, identity, scope: queueScope, isCurrentClient, assertWritable: (id: string) => assertWritableSession(id),
     readMessages: transcript.readMessages, appendUserMessage: transcript.appendUserMessage };
   const { refreshMessages, submitPrompt, cancelPrompt, cancelLocalPrompt, promotePrompt } = inbox.actions(inboxBinding);
   const promptWorkspace = prompt.workspace(scopeKey);
@@ -141,15 +153,11 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
     });
   }
   function execution() {
-    return createSessionExecutionActions({ ...commandContext(), client, isCurrentClient,
+    return createSessionExecutionActions({ ...commandContext(), client, isCurrentClient, assertWritable: assertWritableSession,
       commands: queryClient.getQueryData(commandsOptions(identity, client).queryKey) ?? [],
       sessions: sessions.readSessions(),
       refreshMessages, refreshSessions: refresh.refreshSessions });
   }
-  const assertWritableSession = (sessionId: string) => {
-    const moved = readState().chat[scopeKey]?.movedSession;
-    if (moved?.sessionId === sessionId) throw new Error('Open this chat in its new folder before sending.');
-  };
   const commandBinding: { revision?: number; isCurrent: () => boolean; commands: ChatCommands } = {
     revision, isCurrent, commands: {
       ...interactions, setDiffScope: chatRefresh.setDiffScope, selectDiffMessage: chatRefresh.selectDiffMessage,
@@ -210,7 +218,7 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
       ...refreshActions, workspaceKey: scopeKey, projectPath: directory || undefined, demanded,
       busy, constrained: state.network.constrained, pendingSessionIds, currentSessionId, conversationSessionId,
       binding: { revision, client, suspend, busyForUpdates }, catalog: catalogBinding, chat: commandBinding,
-      onEvent: (event) => events.dispatch(event, { workspaceKey: scopeKey, connectionScope: identity.connectionScope, mcpQueryKey, isCurrent, pendingSessionIds,
+      onEvent: (event) => events.dispatch(event, { workspaceKey: scopeKey, connectionScope: identity.connectionScope, projectPath: directory || undefined, mcpQueryKey, isCurrent, pendingSessionIds,
         actions: { ...refresh, ...diffs, scheduleSessionRefresh, scheduleSessionsRefresh, refreshConnectionCatalog, invalidateArchivedSessions,
           applyTranscriptEvent: transcript.applyEvent, liveTranscriptMessageIds: transcript.liveMessageIds, isLocalSendRecent: transcript.isLocalSendRecent,
           refreshTerminals: () => terminal.get(scopeKey)?.controller.refreshTerminals() ?? Promise.resolve(),
