@@ -79,11 +79,7 @@ export function sessionEditCommands({
       const parentID = queue.shift()!;
       let children: Session[];
       try {
-        const [active, archived] = await Promise.all([
-          listSessionChildren(remote, parentID, false),
-          listSessionChildren(remote, parentID, true),
-        ]);
-        children = [...active, ...archived];
+        children = await listSessionChildren(remote, parentID);
       } catch {
         throw new Error('Could not verify this chat’s family. Try again.');
       }

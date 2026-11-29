@@ -46,7 +46,7 @@ function sessionCreationFixture({ inherited = {} }: { inherited?: SessionChatCon
         ...(input?.model ? { model: input.model } : {}),
       })),
       fork: vi.fn(async () => sessionData('fork')),
-      switchModel: vi.fn(async () => {}), list: vi.fn(async () => ({ data: [] as ReturnType<typeof sessionData>[] })),
+      switchModel: vi.fn(async () => {}), list: vi.fn(async (_input?: { parentID?: string | null; archived?: boolean; cursor?: string; limit?: number; directory?: string }) => ({ data: [] as ReturnType<typeof sessionData>[] })),
       active: vi.fn(async () => ({})), remove: vi.fn(async () => {}),
       update: vi.fn(async () => {}), move: vi.fn(async () => {}), get: vi.fn(async () => sessionData('s')),
       interrupt: vi.fn(async () => {}), wait: vi.fn(async () => {}),
@@ -616,18 +616,25 @@ describe('local-first session selection', () => {
     fixture.cache.clear();
   });
 
-  it('checks archived descendants when validating an archive family', async () => {
+  it('checks active and archived descendants with one query per parent', async () => {
     const fixture = sessionEditFixture();
     const root = { ...sessionData('s1'), directory: '/repo' };
-    const child = { ...sessionData('s2'), directory: '/repo', parentID: 's1', time: { created: 1, updated: 1, archived: 2 } };
-    fixture.catalog.setSessions([root, child]);
+    const child = { ...sessionData('s2'), directory: '/repo', parentID: 's1' };
+    const archivedGrandchild = { ...sessionData('s3'), directory: '/repo', parentID: 's2', time: { created: 1, updated: 1, archived: 2 } };
+    fixture.catalog.setSessions([root, child, archivedGrandchild]);
     fixture.cache.setQueryData(fixture.catalog.catalogKey, {
-      sessions: [root, child], statuses: { s1: { type: 'idle' }, s2: { type: 'idle' } },
+      sessions: [root, child, archivedGrandchild], statuses: { s1: { type: 'idle' }, s2: { type: 'idle' }, s3: { type: 'idle' } },
     });
-    fixture.inbox.mockImplementation(async (id?: string) => id === 's2' ? [{ id: 'queued' }] : []);
+    fixture.inbox.mockImplementation(async (id?: string) => id === 's3' ? [{ id: 'queued' }] : []);
 
     await expect(fixture.setArchived('s1', true)).rejects.toThrow('pending work');
     expect(fixture.api.session.update).not.toHaveBeenCalled();
+    expect(fixture.api.session.list).toHaveBeenCalledTimes(3);
+    expect(fixture.api.session.list.mock.calls.map(([input]) => input)).toEqual([
+      { parentID: 's1', limit: 200 },
+      { parentID: 's2', limit: 200 },
+      { parentID: 's3', limit: 200 },
+    ]);
     fixture.cache.clear();
   });
 

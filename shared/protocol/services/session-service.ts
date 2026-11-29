@@ -60,15 +60,16 @@ export function moveSession(client: ScopedOpencodeClient, sessionId: string, dir
   return createSessionAdapter(client).move(sessionId, directory);
 }
 
-/** Targeted family discovery, including archived descendants. */
-export async function listSessionChildren(client: ScopedOpencodeClient, parentID: string, archived: boolean) {
+/** Targeted family discovery. V2 2.3.0+ defines an omitted `archived` filter
+ * as including both active and archived sessions. */
+export async function listSessionChildren(client: ScopedOpencodeClient, parentID: string) {
   if (!client.api) return [];
   const records: ReturnType<typeof toSessionView>[] = [];
   const seen = new Set<string>();
   const cursors = new Set<string>();
   let cursor: string | undefined;
   for (;;) {
-    const response = await client.api.session.list({ parentID, archived, limit: 200, ...(cursor ? { cursor } : {}) });
+    const response = await client.api.session.list({ parentID, limit: 200, ...(cursor ? { cursor } : {}) });
     if (!Array.isArray(response?.data)) throw new Error('MalformedResponse: OpenCode did not return its session list.');
     const fresh = response.data.filter((session) => !seen.has(session.id));
     if (fresh.length === 0) {

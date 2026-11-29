@@ -1,4 +1,3 @@
-import { findSessionForNavigation, listSessions, readSessionSettlement } from '@/shared/protocol/services/session-service';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as BackgroundTask from 'expo-background-task';
 import Constants from 'expo-constants';
@@ -7,12 +6,11 @@ import { AndroidImportance } from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
-import { resolveConnectionCredentials } from '@/shared/storage/connection-profiles';
 import { telemetry } from '@/shared/observability/client';
 import { isActivityCompletionManaged } from '@/shared/platform/activity-notifications';
 import { i18n } from '@/shared/i18n/index';
-import { buildClient, detectServerContract, type OpencodeConnectionSettings } from '@/shared/protocol/opencode/client';
-import { parsePendingNotificationSessions, pendingNotificationKey, serializePendingNotificationSessions, type PendingNotificationSession } from '@/features/notifications/model/notification-pending';
+import { pendingNotificationKey, parsePendingNotificationSessions, serializePendingNotificationSessions, type PendingNotificationSession } from '@/features/notifications/model/notification-pending';
+import { loadNotificationWorkspace, resolveBackgroundSession } from '@/features/notifications/services/background-session';
 import { PENDING_NOTIFICATION_SESSIONS_STORAGE_KEY, SESSION_NOTIFICATION_POLICIES_STORAGE_KEY } from '@/shared/storage/keys';
 import {
   allowsNotificationAlert,
@@ -236,16 +234,7 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(CHAT_COMPLETION_TASK_NAM
         return BackgroundTask.BackgroundTaskResult.Success;
       }
 
-      const loadWorkspace = async (pending: PendingNotificationSession) => {
-        // Resolve credentials for this workspace, including when it is not the active one.
-        const credentials = await resolveConnectionCredentials(pending.settings).catch(() => undefined);
-        if (!credentials) return;
-        const settings: OpencodeConnectionSettings = { ...pending.settings, ...credentials, directory: pending.projectPath };
-        const contract = (await detectServerContract(settings).catch(() => ({ contract: 'v2' as const }))).contract;
-        const client = buildClient(settings, contract);
-        return { client, ...await listSessions(client) };
-      };
-      const workspaces = new Map<string, ReturnType<typeof loadWorkspace>>();
+      const workspaces = new Map<string, ReturnType<typeof loadNotificationWorkspace>>();
       for (const [key, pending] of pendingSessions) {
         if (!pending.projectPath) {
           await completePendingNotification(key, pending);
@@ -255,32 +244,32 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(CHAT_COMPLETION_TASK_NAM
           const workspaceKey = JSON.stringify([pending.settings.serverUrl, pending.settings.username, pending.projectPath]);
           let read = workspaces.get(workspaceKey);
           if (!read) {
-            read = loadWorkspace(pending);
+            read = loadNotificationWorkspace(pending);
             workspaces.set(workspaceKey, read);
           }
           const workspace = await read;
           if (!workspace) continue;
-          const { client, statuses, sessions } = workspace;
-          const settlement = await readSessionSettlement(client, pending.sessionId, statuses[pending.sessionId], pending.requestedAt);
+          const resolved = await resolveBackgroundSession(pending, workspace);
+          if (resolved.kind === 'retain') continue;
+          if (resolved.kind === 'deleted') {
+            await completePendingNotification(key, pending);
+            continue;
+          }
+          const { session, settlement } = resolved;
           if (settlement.state === 'running' || settlement.state === 'retrying' || settlement.state === 'unknown') continue;
-          // A remotely archived running session leaves the active list. Read
-          // that one summary directly so its completion is not mistaken for a
-          // deletion; no archived catalog is fetched.
-          const session = sessions.find((item: { id: string; title?: string; parentID?: string }) => item.id === pending.sessionId)
-            ?? await findSessionForNavigation(client, pending.sessionId).catch(() => undefined);
           const policy = policyRead.failed
             ? 'muted' as const
             : pending.rootSessionId
               ? sessionNotificationPolicy(policyRead.policies, pending.connectionScope, pending.rootSessionId)
               : session && !session.parentID
                 ? sessionNotificationPolicy(policyRead.policies, pending.connectionScope, pending.sessionId)
-                : notificationPolicyForSession(policyRead.policies, pending.connectionScope, sessions, pending.sessionId);
+                : notificationPolicyForSession(policyRead.policies, pending.connectionScope, workspace.sessions, pending.sessionId);
           if (settlement.state === 'blocked') {
             await raisePendingAttention(pending.connectionScope, pending.sessionId, 'blocked', policy).catch(() => undefined);
             continue;
           }
-          if (!session || settlement.state === 'aborted') {
-            // A deleted session or an interrupted run is dropped without an alert.
+          if (settlement.state === 'aborted') {
+            // An interrupted run is dropped without an alert.
             await completePendingNotification(key, pending);
             continue;
           }
@@ -289,7 +278,7 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(CHAT_COMPLETION_TASK_NAM
           await completePendingNotification(key, pending, () => notifyTaskFinished({
             sessionId: pending.sessionId,
             sessionTitle: session.title || pending.sessionTitle,
-            projectPath: pending.projectPath,
+            projectPath: session.directory || pending.projectPath,
             connectionScope: pending.connectionScope,
             outcome: settlement.state === 'failed' ? 'failed' : 'finished',
             policy,

@@ -8,6 +8,7 @@ import {
   getActiveSessionStatuses,
   getSessionMessages,
   getSessionDiff,
+  listSessionChildren,
   listSessions,
   createSession,
   executeCommand,
@@ -315,6 +316,22 @@ describe('session reads', () => {
     // The first page is kept, the second repeats it, and paging stops there.
     expect(reads).toBe(2);
     expect(Array.from(result.sessions, (session: any) => session.id)).toEqual(['looping']);
+  });
+
+  it('discovers active and archived children in one query per parent', async () => {
+    const list = vi.fn(async (_input?: { parentID?: string; archived?: boolean; cursor?: string; limit?: number }) => ({
+      data: [
+        { id: 'active-child', parentID: 'root', time: { created: 0, updated: 2 }, location: { directory: '/repo' } },
+        { id: 'archived-child', parentID: 'root', time: { created: 0, updated: 1, archived: 2 }, location: { directory: '/repo' } },
+      ],
+      cursor: { next: null },
+    }));
+    const scoped = { __opencode: { contract: 'v2', directory: '/repo' }, api: { session: { list } } } as never;
+
+    const children = await listSessionChildren(scoped, 'root');
+    expect(children.map((session) => session.id)).toEqual(['active-child', 'archived-child']);
+    expect(list).toHaveBeenCalledExactlyOnceWith({ parentID: 'root', limit: 200 });
+    expect(list.mock.calls[0][0]).not.toHaveProperty('archived');
   });
 
   it('rejects a malformed V2 session list response', async () => {
