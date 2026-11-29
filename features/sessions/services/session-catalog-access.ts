@@ -51,7 +51,9 @@ export function sessionCatalogAccess(cache: QueryClient, identity: QueryIdentity
       cache.setQueryData<SessionCatalogData>(catalogKey, (current) => ({
         sessions: current?.sessions ?? EMPTY_SESSIONS,
         statuses: typeof value === 'function' ? value(current?.statuses ?? EMPTY_STATUSES) : value,
+        complete: current?.complete,
       }));
     },
+
   };
 }

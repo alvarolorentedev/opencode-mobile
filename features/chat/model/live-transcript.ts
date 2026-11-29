@@ -453,6 +453,7 @@ export function userMessageRecord(input: {
   text: string;
   createdAt: number;
   attachments: { url: string; mime?: string; filename?: string }[];
+  quotes?: import('@/shared/protocol/opencode/prompt-inbox').PromptQuote[];
 }): SessionMessageRecord {
   const parts: Part[] = [];
   if (input.text) {
@@ -469,5 +470,9 @@ export function userMessageRecord(input: {
       ...(attachment.filename ? { filename: attachment.filename } : {}),
     });
   });
-  return { info: { id: input.id, sessionID: input.sessionID, role: 'user', time: { created: input.createdAt } }, parts };
+  return {
+    info: { id: input.id, sessionID: input.sessionID, role: 'user', time: { created: input.createdAt } },
+    parts,
+    ...(input.quotes?.length ? { quotes: input.quotes } : {}),
+  };
 }

@@ -12,6 +12,7 @@ import type { QueryIdentity } from '@/shared/server-data/keys';
 import { getErrorMessage } from '@/shared/utilities/error-message';
 
 import { classifyAdmissionFailure, classifyPrepareFailure, keyOf, MAX_PREPARE_ATTEMPTS, mergePrompts, promptText, RETRY_DELAYS_MS, type PromptOutboxEntry } from './prompt-inbox-failure';
+import { createPromptPromotion } from './prompt-inbox-promotion';
 import { promptInboxKey } from './queries';
 const EMPTY_PROMPTS: Record<string, PendingPrompt[]> = {};
 const EMPTY_NOTICES: Record<string, PendingNotice[]> = {};
@@ -46,6 +47,7 @@ export type PromptInboxBinding = {
   appendUserMessage?: (sessionId: string, input: {
     id: string; createdAt: number; text: string;
     attachments: { url: string; mime?: string; filename?: string }[];
+    quotes?: import('@/shared/protocol/opencode/prompt-inbox').PromptQuote[];
   }) => void;
 };
 
@@ -172,7 +174,7 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
       for (const attachment of serverPrompt.attachments) {
         parts.push({ type: 'file', url: attachment.uri, mime: attachment.mime ?? 'application/octet-stream', filename: attachment.filename });
       }
-      return parts.length ? { sessionID: sessionId, parts } : undefined;
+      return parts.length ? { sessionID: sessionId, parts, ...(serverPrompt.quotes?.length ? { quotes: serverPrompt.quotes } : {}) } : undefined;
     }
 
     async function recordAdmission(sessionId: string, localId: string, accepted: PendingPrompt) {
@@ -313,6 +315,7 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
             createdAt: deliveredPrompt.createdAt,
             text: deliveredPrompt.text,
             attachments: deliveredPrompt.attachments.map((attachment) => ({ url: attachment.uri, mime: attachment.mime, filename: attachment.filename })),
+            ...(deliveredPrompt.quotes?.length ? { quotes: deliveredPrompt.quotes } : {}),
           });
         }
       }
@@ -346,6 +349,7 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
       const prompt: PendingPrompt = {
         id, sessionId, createdAt: clock(), delivery, state: 'queued', text: promptText(stableInput),
         attachments: (stableInput.parts ?? []).filter((part) => part.type === 'file').map((part) => ({ uri: part.url, mime: part.mime, filename: part.filename })),
+        ...(stableInput.quotes?.length ? { quotes: stableInput.quotes } : {}),
       };
       const entry: PromptOutboxEntry = {
         prompt, input: stableInput, sequence, prepared: { ...EMPTY_PREPARATION }, attempted: false, attempts: 0,
@@ -423,7 +427,9 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
       void drainSession(sessionId);
     }
 
-    return { refreshMessages, submitPrompt, cancelPrompt, cancelLocalPrompt, flushQueuedPrompts: flushQueued, recoverStuckSending };
+    const promotePrompt = createPromptPromotion({ client, identity, cache, isCurrent, refreshMessages });
+
+    return { refreshMessages, submitPrompt, cancelPrompt, cancelLocalPrompt, promotePrompt, flushQueuedPrompts: flushQueued, recoverStuckSending };
   }
 
   function hasDrainableOutbox(outbox: PromptOutbox) {

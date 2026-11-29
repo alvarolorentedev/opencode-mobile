@@ -7,16 +7,19 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { AttachmentStrip } from '@/features/sharing/index';
+import { QuoteStrip } from '@/features/chat/ui/quote-strip';
 import type { PendingPrompt } from '@/shared/protocol/opencode/prompt-inbox';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 
 type PendingPromptsProps = {
   cancelingId?: string;
+  promotingId?: string;
   onCancel: (prompt: PendingPrompt) => void;
+  onPromote?: (prompt: PendingPrompt) => void;
   prompts: PendingPrompt[];
 };
 
-export function PendingPrompts({ cancelingId, onCancel, prompts }: PendingPromptsProps) {
+export function PendingPrompts({ cancelingId, promotingId, onCancel, onPromote = () => undefined, prompts }: PendingPromptsProps) {
   const { t } = useTranslation();
   const palette = usePalette();
   if (!prompts.length) return null;
@@ -37,10 +40,16 @@ export function PendingPrompts({ cancelingId, onCancel, prompts }: PendingPrompt
           <View key={prompt.id} testID="pending-prompt" className={cn(stylesClasses.prompt, "bg-surface-alt border-border")}>
             <View className={cn(stylesClasses.promptBody)}>
               <Text className={cn("text-muted-foreground")} variant="label">{stateLabel}{' · '}{t(prompt.delivery === 'queue' ? 'settings:providers.promptDelivery.queue.label' : 'settings:providers.promptDelivery.steer.label')}</Text>
+              {prompt.quotes?.length ? <QuoteStrip quotes={prompt.quotes} testID={`pending-quotes-${prompt.id}`} /> : null}
               {prompt.attachments.length ? <AttachmentStrip attachments={prompt.attachments} /> : null}
               {prompt.text ? <Text className={cn("text-foreground")}>{prompt.text}</Text> : null}
               {prompt.error ? <Text className={cn("text-destructive")} variant="label">{prompt.error}</Text> : null}
             </View>
+            {prompt.state === 'waiting' && prompt.delivery === 'queue' ? (
+              promotingId === prompt.id
+                ? <Spinner size={16} color={palette.muted} />
+                : <Button testID={`pending-prompt-send-now-${prompt.id}`} accessibilityLabel={t('chat:pendingPrompts.sendNow')} onPress={() => onPromote(prompt)} variant="outline" size="sm"><Text>{t('chat:pendingPrompts.sendNow')}</Text></Button>
+            ) : null}
             {canceling ? (
               <Spinner size={16} color={palette.muted} className={cn(stylesClasses.close)} />
             ) : (

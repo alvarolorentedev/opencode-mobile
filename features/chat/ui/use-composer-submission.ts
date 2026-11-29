@@ -40,6 +40,7 @@ export function useComposerSubmission({
     const snapshot = capture(promptOverride);
     const nextDraft = promptOverride ?? snapshot.draft;
     const nextAttachments = snapshot.attachments;
+    const nextQuotes = snapshot.quotes ?? [];
     const prompt = nextDraft.trim();
     if (!hasActiveProject || (!prompt && nextAttachments.length === 0) || connectionStatus !== 'connected') {
       return;
@@ -66,19 +67,31 @@ export function useComposerSubmission({
       if (!snapshot.belongsHere(sessionId)) return;
       snapshot.clear(sessionId);
 
+      if (shellCommand && nextQuotes.length > 0) {
+        snapshot.restore(sessionId);
+        setSendFeedback(t('chat:composer.quotesWithCommands'));
+        return;
+      }
       if (shellCommand) {
         await executeShell(sessionId, shellCommand);
         return;
       }
 
       const command = parseSlashCommand(isV2 ? nextDraft : prompt);
+      if (command && nextQuotes.length > 0) {
+        snapshot.restore(sessionId);
+        setSendFeedback(t('chat:composer.quotesWithCommands'));
+        return;
+      }
       if (command && (isV2 || (nextAttachments.length === 0 && commands.some((item) => item.name === command.name)))) {
         const result = await executeCommand(sessionId, command.name, isV2 ? command.args : command.args.trimStart(), { attachments: nextAttachments, context: snapshot.context });
         if (result && snapshot.belongsHere(sessionId)) setSideQuestion(result);
         return;
       }
 
-      const sent = await sendPrompt(sessionId, prompt, nextAttachments, snapshot.context);
+      const sent = nextQuotes.length
+        ? await sendPrompt(sessionId, prompt, nextAttachments, snapshot.context, nextQuotes)
+        : await sendPrompt(sessionId, prompt, nextAttachments, snapshot.context);
       if (sent) {
         clearRevertPrefill(sessionId);
       } else {

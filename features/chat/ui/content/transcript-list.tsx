@@ -17,11 +17,13 @@ import { NoticeCard, TranscriptMessage } from '@/features/chat/ui/chat-cards';
 import { ActivityGroupRow } from '@/features/chat/ui/cards/activity-group';
 import { CompactionDivider } from '@/features/chat/ui/cards/compaction-divider';
 import { SubagentRow } from '@/features/chat/ui/cards/subagent-row';
+import { NewMessagesDivider } from '@/features/chat/ui/content/new-messages-divider';
 import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
 import { getCurrentTurnActivityKey, getEntryModelLabel, getPinnedActivityKey, STARTER_PROMPT_KEYS } from '@/features/chat/ui/chat-view-utils';
 import { TranscriptSkeleton } from '@/features/chat/ui/content/transcript-skeleton';
 import { useTranscriptTailSettle } from '@/features/chat/ui/content/use-transcript-tail-settle';
 import { Colors } from '@/shared/ui/theme/theme';
+import { useUnreadDivider } from '@/features/chat/ui/content/use-unread-divider';
 import type { TranscriptEntry } from '@/shared/presentation/format';
 import type { ActivityGroup, TranscriptRow } from '@/shared/presentation/transcript';
 
@@ -31,7 +33,8 @@ type Connection = { status: 'idle' | 'connecting' | 'connected' | 'error'; messa
 // A transient status occupies the same activity-row footprint while no real
 // activity row exists (the start of a turn or a Messages-only transcript).
 type ActivityStatusRow = { key: string; type: 'activityStatus'; label: string };
-type TranscriptListItem = TranscriptRow | ActivityStatusRow;
+type DividerRow = { key: string; type: 'newMessages' };
+type TranscriptListItem = TranscriptRow | ActivityStatusRow | DividerRow;
 
 const ACTIVITY_STATUS_KEY = 'activity-status:session';
 const noExpansionChange = () => undefined;
@@ -65,6 +68,7 @@ const TAIL_FOLLOW_THRESHOLD = 48;
 
 type TranscriptListProps = {
   positionKey?: string;
+  sessionIdentity?: string;
   positions?: Map<string, unknown>;
   activityRunning: boolean;
   activityStatusLabel?: string;
@@ -80,6 +84,7 @@ type TranscriptListProps = {
   isRefreshingMessages: boolean;
   modelLabels?: ReadonlyMap<string, string>;
   onCopyMessage: (entry: TranscriptEntry) => void;
+  onQuoteMessage: (entry: TranscriptEntry) => void;
   onForkMessage: (entry: TranscriptEntry) => void;
   onLoadOlderMessages: () => void;
   onOpenSubagent: (sessionID: string) => void;
@@ -95,7 +100,7 @@ type TranscriptListProps = {
 };
 
 export function TranscriptList({
-  positionKey, positions,
+  positionKey, sessionIdentity, positions,
   activityRunning,
   activityStatusLabel,
   connection,
@@ -110,6 +115,7 @@ export function TranscriptList({
   isRefreshingMessages,
   modelLabels,
   onCopyMessage,
+  onQuoteMessage,
   onForkMessage,
   onLoadOlderMessages,
   onOpenSubagent,
@@ -125,15 +131,25 @@ export function TranscriptList({
 }: TranscriptListProps) {
   const { t } = useTranslation();
   const focused = useIsFocused();
-  const rows = useMemo<TranscriptListItem[]>(() => (
-    activityStatusLabel
-      ? [...transcriptRows, { key: ACTIVITY_STATUS_KEY, type: 'activityStatus', label: activityStatusLabel }]
-      : transcriptRows
-  ), [activityStatusLabel, transcriptRows]);
+  const identity = positionKey ?? currentSessionId ?? 'no-session';
   const transcriptRef = useRef<FlashListRef<TranscriptListItem>>(null);
   const followTailRef = useRef(true);
   const draggingRef = useRef(false);
   const lastOffsetRef = useRef(0);
+  const { boundaryKey, markSeen } = useUnreadDivider({
+    identity, sessionIdentity, positions, focused, followingTail: followTailRef, rows: transcriptRows,
+  });
+  const baseRows = useMemo<TranscriptListItem[]>(() => (
+    activityStatusLabel
+      ? [...transcriptRows, { key: ACTIVITY_STATUS_KEY, type: 'activityStatus', label: activityStatusLabel }]
+      : transcriptRows
+  ), [activityStatusLabel, transcriptRows]);
+  const rows = useMemo<TranscriptListItem[]>(() => {
+    if (!boundaryKey) return baseRows;
+    const index = baseRows.findIndex((row) => row.key === boundaryKey);
+    if (index < 0) return baseRows;
+    return [...baseRows.slice(0, index), { key: `new-messages:${boundaryKey}`, type: 'newMessages' }, ...baseRows.slice(index)];
+  }, [baseRows, boundaryKey]);
   const transcriptRowsRef = useRef<TranscriptListItem[]>(rows);
   const { cancelTailSettle, onViewportLayout, preserveFollowOnScroll, settleToTail } = useTranscriptTailSettle({
     focused, transcriptRef, transcriptRowsRef, followTailRef, draggingRef,
@@ -147,7 +163,6 @@ export function TranscriptList({
     transcriptRowsRef.current = rows;
   });
 
-  const identity = positionKey ?? currentSessionId ?? 'no-session';
   // Retained workspaces restore history; first visits start at the newest message.
   useLayoutEffect(() => {
     cancelTailSettle();
@@ -185,7 +200,7 @@ export function TranscriptList({
         const list = transcriptRef.current;
         if (list) {
           next = getPinnedActivityKey(
-            transcriptRowsRef.current,
+            transcriptRowsRef.current.filter((row) => row.type !== 'newMessages'),
             expandedActivityKeys,
             lastOffsetRef.current,
             list.getFirstItemOffset(),
@@ -274,10 +289,13 @@ export function TranscriptList({
     const followsTail = !draggingRef.current && (preserveFollow ? followTailRef.current : atTail);
     followTailRef.current = followsTail;
     setDetached(!followsTail);
-    if (followsTail) setUnseen(false);
+    if (followsTail) {
+      setUnseen(false);
+      markSeen();
+    }
     positions?.set(identity, { offset: lastOffsetRef.current, follow: followsTail });
     updatePinnedActivity();
-  }, [identity, positions, preserveFollowOnScroll, updatePinnedActivity]);
+  }, [identity, markSeen, positions, preserveFollowOnScroll, updatePinnedActivity]);
 
   const handleScrollBeginDrag = useCallback(() => {
     draggingRef.current = true;
@@ -296,8 +314,9 @@ export function TranscriptList({
     setDetached(false);
     setUnseen(false);
     positions?.set(identity, { offset: lastOffsetRef.current, follow: true });
+    markSeen();
     settleToTail();
-  }, [identity, positions, settleToTail]);
+  }, [identity, markSeen, positions, settleToTail]);
 
   // While the session runs, the current turn's newest activity run remains the
   // visible progress anchor even after its own tools complete.
@@ -381,6 +400,14 @@ export function TranscriptList({
           );
         }
 
+        if (row.type === 'newMessages') {
+          return (
+            <TranscriptRowFrame flatTranscript={flatTranscript}>
+              <NewMessagesDivider />
+            </TranscriptRowFrame>
+          );
+        }
+
         const entry = row.entry;
         return (
           <TranscriptRowFrame flatTranscript={flatTranscript}>
@@ -405,6 +432,7 @@ export function TranscriptList({
                   entry.model?.variant ? getModelVariantLabel(entry.model.variant, t) : undefined,
                 )}
                 onCopy={onCopyMessage}
+                onQuote={onQuoteMessage}
                 onFork={entry.role === 'user' ? onForkMessage : undefined}
                 onRevert={entry.role === 'user' ? onRevertMessage : undefined}
                 onToggleSpeak={onToggleSpeak}

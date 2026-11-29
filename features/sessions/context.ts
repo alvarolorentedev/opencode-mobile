@@ -34,11 +34,12 @@ export function useSessionLibrary(): SessionLibraryContextValue {
   const { session, connection: { openSessionInProject: openInProject } } = useAppCore().commands;
   const { sessions, sessionStatuses } = useSessionCatalog(identity, client);
   const { forkSession } = useMemo(() => session.creation(target, scopeKey, revision), [revision, scopeKey, session, target]);
-  const { revertSession, unrevertSession } = useMemo(() => session.editing(target, scopeKey, revision), [revision, scopeKey, session, target]);
+  const { revertSession, unrevertSession, setArchived } = useMemo(() => session.editing(target, scopeKey, revision), [revision, scopeKey, session, target]);
   const openSessionInProject = useCallback((projectPath: string, sessionId: string, targetConnectionScope = connectionScope) =>
     openInProject(projectPath, sessionId, targetConnectionScope), [connectionScope, openInProject]);
-  return useMemo(() => ({ sessions, sessionStatuses, forkSession, revertSession, unrevertSession, openSessionInProject }),
-    [sessions, sessionStatuses, forkSession, revertSession, unrevertSession, openSessionInProject]);
+  const restoreSession = useCallback(async (sessionId: string) => { await setArchived(sessionId, false); }, [setArchived]);
+  return useMemo(() => ({ sessions, sessionStatuses, forkSession, revertSession, unrevertSession, restoreSession, openSessionInProject }),
+    [sessions, sessionStatuses, forkSession, revertSession, unrevertSession, restoreSession, openSessionInProject]);
 }
 
 export function useApprovals(target?: WorkspaceTarget) {
@@ -62,3 +63,4 @@ export function useAutoApprove(target?: WorkspaceTarget) {
 }
 
 export { useServerPendingInteractions } from './state/use-server-pending-interactions';
+export { useConnectionSessions } from './state/use-connection-sessions';

@@ -28,6 +28,9 @@ export function viewSession(client: ScopedOpencodeClient, sessionID: string, idl
 export function getSessionInbox(client: ScopedOpencodeClient, sessionId: string) {
   return coalesceRead(client, `inbox:${sessionId}`, () => client.promptInbox!.list(sessionId));
 }
+export function getSessionInboxItems(client: ScopedOpencodeClient, sessionId: string) {
+  return coalesceRead(client, `inbox-all:${sessionId}`, () => client.promptInbox!.listAll(sessionId));
+}
 export function getSessionNotices(client: ScopedOpencodeClient, sessionId: string) {
   if (!client.promptInbox?.listNotices) return Promise.resolve([]);
   return coalesceRead(client, `inbox-notices:${sessionId}`, () => client.promptInbox!.listNotices(sessionId));
@@ -46,6 +49,15 @@ export function getActiveSessionStatuses(client: ScopedOpencodeClient) {
 }
 export function listSessions(client: ScopedOpencodeClient) {
   return createSessionAdapter(client).list();
+}
+export function listArchivedSessions(client: ScopedOpencodeClient) {
+  return createSessionAdapter(client).listArchived();
+}
+export function setSessionArchived(client: ScopedOpencodeClient, sessionId: string, archived: boolean) {
+  return createSessionAdapter(client).setArchived(sessionId, archived);
+}
+export function moveSession(client: ScopedOpencodeClient, sessionId: string, directory: string) {
+  return createSessionAdapter(client).move(sessionId, directory);
 }
 
 export async function listV2RunningSessionIds(client: ScopedOpencodeClient) {
@@ -128,7 +140,13 @@ export async function readSessionSettlement(
   notBefore?: number,
 ): Promise<SessionSettlement> {
   try {
-    const status = knownStatus ?? (await listSessions(client)).statuses[sessionID];
+    let status = knownStatus ?? (await listSessions(client)).statuses[sessionID];
+    // An archived running session is absent from the active list. Read the
+    // targeted running set instead of treating the missing status as idle.
+    if (!status && client.api) {
+      const active = await client.api.session.active().catch(() => undefined);
+      if (active?.[sessionID]?.type === 'running') status = { type: 'busy' };
+    }
     const [inbox, permissions, questions, page] = await Promise.all([
       client.promptInbox ? client.promptInbox.list(sessionID).catch(() => []) : Promise.resolve([]),
       listPendingPermissions(client),

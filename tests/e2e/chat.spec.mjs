@@ -673,6 +673,19 @@ test('V2 built-ins compact the session and answer side questions transiently', a
   expect(Object.values(state.messagesBySession).flat().some((message) => message.type === 'user' && message.text === '/btw what changed?')).toBe(false);
 });
 
+test('quotes stay in the composer and render in the transcript', async ({ page, request }) => {
+  await resetScenario(request, 'happy-path');
+  await openReadyChat(page);
+  await sendPrompt(page, 'Quote this reply');
+  await expect(page.getByText(/Finished:/).first()).toBeVisible({ timeout: 20_000 });
+
+  await page.getByTestId(/^quote-message-/).last().click();
+  await expect(page.getByTestId('composer-quotes')).toContainText('Finished:');
+  await page.getByTestId('chat-prompt-input').fill('Explain the quoted reply');
+  await page.getByTestId('chat-primary-button').click();
+  await expect(page.locator('[data-testid^="message-quotes-"]').last()).toContainText('Finished:', { timeout: 20_000 });
+});
+
 test('V2 composer suggestions insert commands, context, and shell commands', async ({ page, request }) => {
   await resetScenario(request, 'happy-path');
   await openReadyChat(page);

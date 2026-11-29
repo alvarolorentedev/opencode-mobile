@@ -90,6 +90,9 @@ All current decisions are `Accepted`.
 | [0055](0055-immediate-destructive-actions.md) | Immediate destructive actions without confirmation dialogs |
 | [0056](0056-two-finger-session-switching.md) | Two-finger session switching from the chat screen |
 | [0057](0057-stable-prompt-ids.md) | Stable prompt IDs without automatic ambiguous replay |
+| [0058](0058-session-archive-and-move-boundaries.md) | On-demand archived sessions and conservative move boundaries |
+| [0059](0059-prompt-composition-and-steering.md) | One prompt composition pipeline and authoritative steering |
+| [0060](0060-local-per-session-notification-policies.md) | Local per-session notification policies |
 
 ## Superseded history
 

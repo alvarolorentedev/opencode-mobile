@@ -1,6 +1,6 @@
 import { buildMcpOAuth } from '@/shared/protocol/opencode/v2/mcp';
 import type { OpencodeConnectionSettings, ScopedOpencodeClient } from '@/shared/protocol/opencode/client/types';
-import { resolvePromptContext } from '@/shared/protocol/opencode/prompt-context';
+import { buildPromptWire, metadataForDisplay, parseQuoteComments } from '@/shared/protocol/opencode/prompt-composition';
 import { buildV2Raw } from '@/shared/protocol/opencode/v2/raw';
 import { buildProviderAuth } from '@/shared/protocol/opencode/v2/capabilities';
 import { isInternalSyntheticNotice, isServerNoticeMetadata, toFileDetail } from '@/shared/protocol/opencode/v2/mappers';
@@ -9,7 +9,17 @@ import { PromptPreparationConflictError, type PromptPreparation, type PendingNot
 import type { SessionInboxInfo, SessionInboxUser } from '@opencode/client';
 
 function toPendingPrompt(item: SessionInboxUser): PendingPrompt {
-  return { id: item.id, sessionId: item.sessionID, createdAt: item.time.created, text: item.payload.text, delivery: item.delivery, state: 'waiting', attachments: (item.payload.files ?? []).map((file) => { const detail = toFileDetail(file); return { uri: detail.url, mime: detail.mime, filename: detail.filename }; }) };
+  const quotes = parseQuoteComments(item.payload.metadata);
+  return {
+    id: item.id,
+    sessionId: item.sessionID,
+    createdAt: item.time.created,
+    text: quotes.length ? metadataForDisplay(item.payload.metadata, item.payload.text) : item.payload.text,
+    ...(quotes.length ? { quotes } : {}),
+    delivery: item.delivery,
+    state: 'waiting',
+    attachments: (item.payload.files ?? []).map((file) => { const detail = toFileDetail(file); return { uri: detail.url, mime: detail.mime, filename: detail.filename }; }),
+  };
 }
 
 function toPendingNotice(item: SessionInboxInfo): PendingNotice | undefined {
@@ -44,6 +54,8 @@ export function buildV2Client(settings: OpencodeConnectionSettings, signal?: Abo
     promptInbox: {
       list: async (sessionID) => (await readInbox(sessionID)).filter((item): item is SessionInboxUser => item.type === 'user' && !isServerNoticeMetadata(item.payload.metadata)).map(toPendingPrompt),
       listNotices: async (sessionID) => (await readInbox(sessionID)).map(toPendingNotice).filter((notice): notice is PendingNotice => Boolean(notice)),
+      listAll: (sessionID) => readInbox(sessionID),
+      promote: async (sessionID, inboxID) => { await api.session.inbox.update({ sessionID, inboxID, delivery: 'steer' }); },
       cancel: async (sessionID, inboxID) => { await api.session.inbox.cancel({ sessionID, inboxID }); },
       prepare: async (input: PromptInput, prepared: PromptPreparation, options?: { verify?: boolean }) => {
         const { sessionID, agent, model, variant } = input;
@@ -83,18 +95,19 @@ export function buildV2Client(settings: OpencodeConnectionSettings, signal?: Abo
       },
       submit: async (input: PromptInput, delivery) => {
         const { sessionID } = input;
-        const text = input.parts.filter((part) => part.type === 'text').map((part) => part.text).join('\n\n');
+        const typed = input.parts.filter((part) => part.type === 'text').map((part) => part.text).join('\n\n');
         const files = input.parts.filter((part) => part.type === 'file').map((part) => ({ uri: part.url, name: part.filename || 'Attachment' }));
-        const context = resolvePromptContext(text, input.context);
-        const promptFiles = [...files, ...context.files];
+        const wire = buildPromptWire(typed, input.context, input.quotes);
+        const promptFiles = [...files, ...wire.context.files];
         return toPendingPrompt(await api.session.prompt({
           sessionID,
           ...(input.id ? { id: input.id } : {}),
-          text,
+          text: wire.text,
           delivery,
           ...(promptFiles.length ? { files: promptFiles } : {}),
-          ...(context.agents.length ? { agents: context.agents } : {}),
-          ...(context.skills.length ? { skills: context.skills } : {}),
+          ...(wire.context.agents.length ? { agents: wire.context.agents } : {}),
+          ...(wire.context.skills.length ? { skills: wire.context.skills } : {}),
+          ...(wire.metadata ? { metadata: wire.metadata as Record<string, import('@opencode/client').JsonValue> } : {}),
         }));
       },
     },

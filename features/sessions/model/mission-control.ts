@@ -88,10 +88,14 @@ export function selectMission(connections: readonly Pick<ConnectionRecord, 'id' 
       }
       const projects = new Map(activity.projects.map((project) => [project.id, project]));
       for (const session of sessions.values()) {
-        if (!session.directory || session.time.archived || activity.removed.has(session.id)
-          || (session.projectID && activity.archivedProjects?.has(session.projectID))) continue;
         const permission = pending.permissions.has(session.id);
         const question = pending.questions.has(session.id);
+        // A remote archive hides the chat from the active library, but a
+        // pending permission/question or a running execution still needs the
+        // user. Keep that row visible instead of stranding the interaction.
+        if (!session.directory || (session.time.archived && !permission && !question)
+          || activity.removed.has(session.id)
+          || (session.projectID && activity.archivedProjects?.has(session.projectID))) continue;
         const state = sessionStatus(session, catalog, activity, now);
         const target = { connectionId: connection.id, projectPath: session.directory, sessionId: session.id };
         const project = session.projectID ? projects.get(session.projectID) : undefined;

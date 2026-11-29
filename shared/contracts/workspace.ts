@@ -45,6 +45,9 @@ export function resolveWorkspaceProjectKey(entry: ConnectionRecord | undefined, 
 export type WorkspaceCatalog = {
   sessions: Session[];
   statuses: Record<string, SessionStatus>;
+  // True only when the active-session list finished every cursor page. Missing
+  // or partial reads must not be treated as a complete catalog.
+  complete?: boolean;
   refresh: (signal?: AbortSignal) => Promise<void>;
   removeSession: (sessionId: string) => void;
   mission?: MissionConnectionActivity;

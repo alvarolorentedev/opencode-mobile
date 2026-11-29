@@ -40,6 +40,7 @@ export type PromptCommandInput = {
 };
 
 type PromptOperations = {
+  assertWritable: (sessionId: string) => void;
   begin: (sessionId: string, owner: string) => PromptSubmission | undefined;
   owns: (submission: PromptSubmission) => boolean;
   latest: () => PromptSubmission | undefined;
@@ -62,6 +63,7 @@ export function createPromptSubmissionActions({
     prompt: string,
     attachments?: { uri: string; mime?: string; filename?: string }[],
     context?: PromptContextItem[],
+    quotes?: import('@/shared/protocol/opencode/prompt-inbox').PromptQuote[],
   ) {
     const trimmedPrompt = prompt.trim();
     if (!trimmedPrompt && (!attachments || attachments.length === 0)) {
@@ -71,6 +73,7 @@ export function createPromptSubmissionActions({
     if (!isCurrentClient(client)) {
       return false;
     }
+    operations.assertWritable(sessionId);
 
     const submission = operations.begin(sessionId, getConnectionUiScope(readSettings()));
     if (!submission) return false;
@@ -185,6 +188,7 @@ export function createPromptSubmissionActions({
         variant,
         parts,
         ...(resolvedContext?.length ? { context: resolvedContext } : {}),
+        ...(quotes?.length ? { quotes } : {}),
       }, chatPreferences.promptDelivery ?? 'steer');
       promptAccepted = true;
       const owned = ownsSubmission();

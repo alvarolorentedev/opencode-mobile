@@ -157,7 +157,10 @@ export function useMissionActivity(input: {
           while (current() && lookup < count) {
             const id = due[lookup++];
             const session = await getV2SessionSummary(unscoped, id).catch(() => undefined);
-            if (session?.id === id && session.directory && !session.time.archived) supplemental.push(session);
+            // Archived sessions remain eligible while they are candidates
+            // (pending approvals or running). Their interaction must stay
+            // visible even though the active library hides them.
+            if (session?.id === id && session.directory) supplemental.push(session);
             else unavailableSummaries.set(id, Date.now() + POLL_MS);
           }
         }
@@ -199,12 +202,16 @@ export function useMissionActivity(input: {
           return { ...previous, execution: { ...previous.execution, [activity.id]: activity.execution } };
         });
       }
-      if (event.type === 'session.deleted' || event.type === 'session.archived') {
+      if (event.type === 'session.deleted') {
         const id = event.data?.sessionID;
         if (!id) return;
         update((previous) => ({ ...previous, removed: new Set([...previous.removed, id]),
           supplemental: previous.supplemental.filter((session) => session.id !== id) }));
       }
+      // Archived sessions are not removed from supplemental here: selectMission
+      // keeps them only while they still need attention, so pending
+      // permissions/questions are never stranded by a remote archive.
+
       if (event.type === 'session.unarchived') {
         update((previous) => ({ ...previous, removed: new Set([...previous.removed].filter((id) => id !== event.data.sessionID)) }));
       }

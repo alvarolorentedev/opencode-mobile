@@ -33,6 +33,7 @@ export function useChatCommands({ client, directory, isCurrentClient, manager, r
     }
     return {
       cancelPrompt: async (...args) => requireCommands().cancelPrompt(...args),
+      promotePrompt: async (...args) => requireCommands().promotePrompt(...args),
       setDiffScope: (...args) => read()?.setDiffScope(...args),
       selectDiffMessage: (...args) => read()?.selectDiffMessage(...args),
       refreshDiffs: async (...args) => { await read()?.refreshDiffs(...args); },
@@ -92,6 +93,7 @@ export function useChat() {
     loadingOlderBySession: transcript?.loadingOlderBySession ?? EMPTY,
     sendingState: prompt?.sending ?? IDLE,
     promptError: prompt?.error,
+    movedSession: chat?.movedSession,
   });
   return { view, voiceMessages: conversationSessionId ? messagesBySession[conversationSessionId] : undefined };
 }

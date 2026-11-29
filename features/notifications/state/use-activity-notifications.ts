@@ -13,12 +13,18 @@ import type { Session, SessionStatus } from '@/shared/protocol/opencode/types';
 import { getSessionActivities, selectDisplayedActivity, type SessionActivity } from '@/features/notifications/model/activity-notification-state';
 import { readActivitySnapshot } from '@/features/notifications/services/activity-service';
 import { mergeSessionStatuses } from '@/features/sessions/runtime';
+import {
+  rootSessionId,
+  sessionNotificationPolicy,
+  type SessionNotificationPreference,
+} from '@/shared/preferences/session-notification-policy';
 
 type Input = {
   catalogClient: ScopedOpencodeClient;
   settings: OpencodeConnectionSettings;
   contract: ServerContract;
   connectionScope: string;
+  notificationPolicies?: readonly SessionNotificationPreference[];
   connected: boolean;
   currentSessionId?: string;
   sessions: Session[];
@@ -64,6 +70,11 @@ export function useActivityNotifications(input: Input) {
   const refreshRef = useRef<(immediate?: boolean, delay?: number) => void>(() => undefined);
   const eventStatuses = useRef<Record<string, SessionStatus>>({});
   const eventRevision = useRef(0);
+  const policyFor = (sessionId: string) => sessionNotificationPolicy(
+    latest.current.notificationPolicies ?? [],
+    latest.current.connectionScope,
+    rootSessionId(latest.current.sessions, sessionId),
+  );
 
   useEffect(() => {
     if (!activityNotifications || !input.connected) return;
@@ -133,7 +144,7 @@ export function useActivityNotifications(input: Input) {
           ...snapshot.statuses,
         });
         eventStatuses.current = snapshot.statuses;
-        const activities = getSessionActivities(snapshot);
+        const activities = getSessionActivities(snapshot).filter((activity) => policyFor(activity.session.id) !== 'muted');
         const sendingState = latest.current.sendingState;
         if (sendingState.active && sendingState.sessionId) {
           const sending = activities.find((item) => item.session.id === sendingState.sessionId);
@@ -164,6 +175,11 @@ export function useActivityNotifications(input: Input) {
             tracked.delete(id);
             watched.delete(id);
           }
+        }
+        if (displayed && policyFor(displayed.session.id) === 'muted') {
+          displayed = undefined;
+          monitoring = false;
+          await stopActivityNotification(scope);
         }
         const selected = selectDisplayedActivity(activities, latest.current.currentSessionId);
         if (selected) {
@@ -221,17 +237,33 @@ export function useActivityNotifications(input: Input) {
 
   useEffect(() => { refreshRef.current(); }, [input.currentSessionId, input.promptError]);
 
+  useEffect(() => {
+    // Existing attention alerts follow the new policy immediately. Clearing
+    // the marker (not just the notification) lets a later unmute re-alert a
+    // still-blocked session.
+    for (const policy of input.notificationPolicies ?? []) {
+      if (policy.connectionScope === input.connectionScope && policy.policy === 'muted') {
+        void clearPendingAttention(input.connectionScope, policy.sessionId).catch(() => undefined);
+      }
+    }
+    refreshRef.current(true);
+  }, [input.connectionScope, input.notificationPolicies]);
+
   return useCallback((event: OpencodeEvent) => {
     if (!latest.current.connected) return;
     const status = getEventSessionStatus(event);
     if (status) { eventStatuses.current[status.sessionID] = status.status; eventRevision.current++; }
     const type = event.type === 'compatibility' ? event.payload.type : event.type;
-    if (/^(permission\.|question\.|form\.|session\.(created|deleted))/.test(type)) eventRevision.current++;
+    if (type === 'session.deleted') {
+      const id = eventData(event).sessionID;
+      if (typeof id === 'string' && id) void clearPendingAttention(latest.current.connectionScope, id).catch(() => undefined);
+    }
+    if (/^(permission\.|question\.|form\.|session\.(created|deleted|archived|unarchived|moved))/.test(type)) eventRevision.current++;
     // Locally observed needs-input alert. It is best effort: it fires only
     // while JS is alive and only when the app is not already showing the prompt.
     const target = attentionTarget(event);
     if (target.sessionId && !latest.current.autoApprove && AppState.currentState !== 'active') {
-      void raisePendingAttention(latest.current.connectionScope, target.sessionId, target.key).catch(() => undefined);
+      void raisePendingAttention(latest.current.connectionScope, target.sessionId, target.key, policyFor(target.sessionId)).catch(() => undefined);
     }
     const resolved = settledSession(event);
     if (resolved) void clearPendingAttention(latest.current.connectionScope, resolved).catch(() => undefined);

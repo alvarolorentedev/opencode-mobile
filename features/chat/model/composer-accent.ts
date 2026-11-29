@@ -28,7 +28,7 @@ export function findComposerAccentRanges(text: string): ComposerAccentRange[] {
   // Create the patterns inside the worklet runtime; RegExp objects are not
   // captured across the worklet boundary.
   const commandPattern = /(^|\n)([ \t]*)(\/[\w.:-]*)/g;
-  const mentionPattern = /(^|\s)(@[\w./-]*)/g;
+  const mentionPattern = /(^|\s)(@[\w./:-]*)/g;
   const ranges: ComposerAccentRange[] = [];
   let match: RegExpExecArray | null;
 
@@ -69,7 +69,7 @@ function escapeLinkText(text: string): string {
 export function findTranscriptAccentSpans(text: string): TranscriptAccentSpan[] {
   const masked = maskMarkdown(text);
   const commandPattern = /(^|\n)([ \t]*)(\/[\w.:-]*)/g;
-  const mentionPattern = /(^|\s)(@[\w./-]*)/g;
+  const mentionPattern = /(^|\s)(@[\w./:-]*)/g;
   const spans: TranscriptAccentSpan[] = [];
   let match: RegExpExecArray | null;
 

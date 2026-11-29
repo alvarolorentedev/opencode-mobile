@@ -17,6 +17,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChatComposer } from '@/features/chat/ui/chat-composer';
 import { PendingPrompts } from '@/features/chat/ui/pending-prompts';
 import { RevertNotice } from '@/features/chat/ui/revert-notice';
+import { SessionStateNotice } from '@/features/chat/ui/session-state-notice';
+import { SessionMovedNotice } from '@/features/chat/ui/session-moved-notice';
 import { ChatHeader } from '@/features/chat/ui/chat-header';
 import { ChatLibrary , NewChatSheet, useSessionViewed } from '@/features/sessions/index';
 import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
@@ -118,6 +120,7 @@ export function ChatView() {
           <TranscriptList
             positions={presentation}
             positionKey={`scroll:${JSON.stringify([content.workspaceId, content.currentSessionId])}`}
+            sessionIdentity={content.sessionIdentity}
             activityRunning={content.activityRunning}
             activityStatusLabel={content.activityStatusLabel}
             connection={header.connection}
@@ -132,6 +135,7 @@ export function ChatView() {
             isRefreshingMessages={content.isRefreshingMessages}
             modelLabels={content.modelLabels}
             onCopyMessage={handleCopyMessage}
+            onQuoteMessage={actions.handleQuoteMessage}
             onForkMessage={handleForkMessage}
             onLoadOlderMessages={() => {
               if (!content.currentSessionId || content.transcriptPaging.isLoadingOlder || !content.transcriptPaging.hasOlder) return;
@@ -222,7 +226,7 @@ export function ChatView() {
                 accessibilityLabel={`${t('chat:cards.reviewChanges')}. ${content.currentDiffs.length > 0
                   ? t('chat:diff.filesChangedCompact', { files: content.diffCount, count: content.diffCount, additions: content.diffAdditions, deletions: content.diffDeletions })
                   : t('chat:diff.filesChangedSimple', { files: content.diffCount, count: content.diffCount })}`}
-                onPress={() => { actions.setChangesVisible(true); }}
+                onPress={() => { if (!content.workspaceMismatch) actions.setChangesVisible(true); }}
                 style={({ pressed }) => [styles.changesChip, { backgroundColor: palette.surfaceAlt, opacity: pressed ? 0.75 : 1 }]}>
                 <Text className={cn("text-foreground")} variant="description">{t('chat:diff.filesChangedSimple', { files: content.diffCount, count: content.diffCount })}</Text>
                 {content.currentDiffs.length > 0 ? <>
@@ -235,6 +239,8 @@ export function ChatView() {
           </View>
         ) : null}
 
+        <SessionStateNotice />
+        <SessionMovedNotice moved={content.movedSession} onOpen={actions.handleOpenMovedSession} />
         {content.activeSession?.revert ? (
           <RevertNotice
             busy={content.isCancelingRevert}
@@ -248,14 +254,21 @@ export function ChatView() {
         <PendingPrompts
           key={content.currentSessionId}
           cancelingId={content.cancelingPromptId}
+          promotingId={content.promotingPromptId}
           onCancel={(prompt) => {
             void actions.handleCancelPendingPrompt(prompt).catch((error) => actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotCancelPending')));
+          }}
+          onPromote={(prompt) => {
+            void actions.handlePromotePrompt(prompt).catch((error) => actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotSend')));
           }}
           prompts={content.pendingPrompts}
         />
         <ChatComposer
           key={`${content.currentSessionId}:${content.currentPendingPermissions.map((item) => item.id).join()}:${content.currentPendingQuestions.map((item) => item.id).join()}`}
           attachments={composer.attachments}
+          quotes={composer.quotes}
+          onRemoveQuote={composer.onRemoveQuote}
+          workspaceMismatch={content.workspaceMismatch}
           autoApproveAvailable={composer.serverCapabilities.autoApprove}
           availableAgents={composer.availableAgents}
           agentsLoading={composer.agentsLoading}
@@ -272,17 +285,17 @@ export function ChatView() {
           isStoppingSession={composer.isStoppingSession}
           isUpdatingAutoApprove={composer.isUpdatingAutoApprove}
           onToggleConversationMode={() => void actions.toggleConversationMode()}
-          onAttach={(anchor) => void actions.handleAttach(anchor)}
+          onAttach={(anchor) => { if (!content.workspaceMismatch) void actions.handleAttach(anchor); }}
           onAgentSelect={composer.onAgentSelect}
           onDraftChange={actions.handleDraftChange}
           isV2={composer.isV2}
           suggestions={composer.suggestions}
-          suggestionsActive={composer.suggestionsActive}
+          suggestionsActive={composer.suggestionsActive && !content.workspaceMismatch}
           suggestionsSearching={composer.suggestionsSearching}
           suggestionsError={composer.suggestionsError}
           onSuggestionSelect={actions.handleSuggestionSelect}
           onSelectionChange={actions.handleSelectionChange}
-          shellMode={composer.shellMode}
+          shellMode={composer.shellMode && !content.workspaceMismatch}
           focusRequest={composer.focusRequest}
           onRemoveAttachment={(index) => {
             actions.setSendFeedback(undefined);

@@ -15,6 +15,12 @@ export type SessionRefreshCommands = ReturnType<typeof sessionRefreshCommands>;
 export function createSessionCommands(context: CommandContext) {
   const { connections, queryClient, store, clock } = context;
   const pendingRenames = new Map<string, Promise<void>>();
+  const moveAttempts = new Map<string, { destination: string; status: 'pending' | 'unresolved' }>();
+  const hasLocalPrompts = (sessionIds: readonly string[]) => {
+    const prompt = store.getState().prompt;
+    return Object.values(prompt).some((entry) =>
+      sessionIds.some((id) => (entry?.outbox?.bySession[id]?.length ?? 0) > 0));
+  };
   const isPermissionReplyPending = (identity: QueryIdentity, client: ScopedOpencodeClient, id: string) =>
     queryClient.isMutating({ mutationKey: permissionReplyKey(pendingInteractionsKey(identity, client), id), exact: true }) > 0;
 
@@ -29,6 +35,7 @@ export function createSessionCommands(context: CommandContext) {
       return sessionRefreshCommands({
         cache: queryClient, identity, client, isCurrent, clock,
         isPermissionReplyPending: (id) => isPermissionReplyPending(identity, client, id),
+        readSelectedSessionId: () => store.getState().selection[scopeKey]?.currentSessionId,
       });
     }
     return {
@@ -90,7 +97,7 @@ export function createSessionCommands(context: CommandContext) {
       if (!manager || !access || !sources || (access.revision ?? 0) !== (revision ?? 0)) throw new Error('This server is no longer available.');
       const { client, identity } = access;
       return sessionEditCommands({
-        cache: queryClient, identity, client, runRename,
+        cache: queryClient, identity, client, runRename, hasLocalPrompts, moveAttempts,
         isCurrent: () => access.isCurrent() && Boolean(manager.realtime.getProjectSources(target.projectPath, scopeKey)),
         refreshSessions: sources.refreshSessions, refreshSessionDiff: sources.refreshSessionDiff, refreshMessages: sources.refreshMessages,
         refreshActiveSessions: async () => {
@@ -118,6 +125,8 @@ export function createSessionCommands(context: CommandContext) {
     return {
       async deleteSession(id: string) { return requireCommands().deleteSession(id); },
       async renameSession(id: string, title: string) { return requireCommands().renameSession(id, title); },
+      async setArchived(id: string, archived: boolean) { return requireCommands().setArchived(id, archived); },
+      async moveSession(id: string, directory: string) { return requireCommands().moveSession(id, directory); },
       async revertSession(id: string, messageId: string) { return requireCommands().revertSession(id, messageId); },
       async unrevertSession(id: string) { return requireCommands().unrevertSession(id); },
     };

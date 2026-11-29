@@ -12,7 +12,7 @@ export function useSessionViewed(focused: boolean) {
   const { client } = useProjectScope();
   const { currentSessionId, activeSession } = useCurrentSession();
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
-  const idle = sessionUnreadAt(activeSession);
+  const idle = activeSession?.time.archived ? undefined : sessionUnreadAt(activeSession);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => setAppActive(state === 'active'));

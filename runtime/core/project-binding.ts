@@ -4,7 +4,7 @@ import {
   type ChatCommands,
 } from '@/features/chat/runtime';
 import { createProjectCatalogActions } from '@/features/projects/runtime';
-import { approvalsAccess, createSessionExecutionActions, sessionCatalogAccess } from '@/features/sessions/runtime';
+import { approvalsAccess, archivedSessionsKey, createSessionExecutionActions, sessionCatalogAccess, sessionCatalogOptions } from '@/features/sessions/runtime';
 import { getConnectionScope } from '@/shared/contracts/connection-scope';
 import type { ConnectionRecord } from '@/shared/contracts/workspace';
 import type { SessionRefreshOptions } from '@/shared/protocol/opencode/event-dispatch';
@@ -72,7 +72,7 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
   const queueScope = JSON.stringify([connectionId, directory, settings.connect ? settings.serverUrl : '']);
   const inboxBinding = { client, identity, scope: queueScope, isCurrentClient,
     readMessages: transcript.readMessages, appendUserMessage: transcript.appendUserMessage };
-  const { refreshMessages, submitPrompt, cancelPrompt, cancelLocalPrompt } = inbox.actions(inboxBinding);
+  const { refreshMessages, submitPrompt, cancelPrompt, cancelLocalPrompt, promotePrompt } = inbox.actions(inboxBinding);
   const promptWorkspace = prompt.workspace(scopeKey);
   const refresh = session.refresh(target, scopeKey, revision);
   const navigation = session.navigation(target, scopeKey, revision);
@@ -88,6 +88,13 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
   const refreshActions = { ...refresh, ...chatRefresh, refreshMessages };
   const scheduleSessionRefresh = (id: string, options?: SessionRefreshOptions) => queue.scheduleSession(id, options, refreshActions);
   const scheduleSessionsRefresh = () => queue.scheduleCatalog(refresh.refreshSessions);
+  const refreshConnectionCatalog = () => {
+    const client = manager.getCatalogClient();
+    if (client) void queryClient.fetchQuery({ ...sessionCatalogOptions(identity, client), staleTime: 0 }).catch(() => undefined);
+  };
+  const invalidateArchivedSessions = () => {
+    void queryClient.invalidateQueries({ queryKey: archivedSessionsKey(identity, client.__opencode.contract) });
+  };
   const mcpQueryKey = mcpOptions(identity, client).queryKey;
 
   function clearProjectState() {
@@ -139,18 +146,22 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
       sessions: sessions.readSessions(),
       refreshMessages, refreshSessions: refresh.refreshSessions });
   }
+  const assertWritableSession = (sessionId: string) => {
+    const moved = readState().chat[scopeKey]?.movedSession;
+    if (moved?.sessionId === sessionId) throw new Error('Open this chat in its new folder before sending.');
+  };
   const commandBinding: { revision?: number; isCurrent: () => boolean; commands: ChatCommands } = {
     revision, isCurrent, commands: {
       ...interactions, setDiffScope: chatRefresh.setDiffScope, selectDiffMessage: chatRefresh.selectDiffMessage,
-      refreshDiffs: chatRefresh.refreshDiffs, cancelPrompt,
+      refreshDiffs: chatRefresh.refreshDiffs, cancelPrompt, promotePrompt,
       clearPromptError: promptWorkspace.clearPromptError,
       loadOlderMessages: transcript.loadOlderMessages,
       retryTranscript: async () => {
         const id = currentSessionIdRef.current;
         if (id) await refreshMessages(id, false).catch(() => undefined);
       },
-      executeCommand: (...args) => execution().executeCommand(...args),
-      executeShell: (...args) => execution().executeShell(...args),
+      executeCommand: (sessionId, ...args) => { assertWritableSession(sessionId); return execution().executeCommand(sessionId, ...args); },
+      executeShell: (sessionId, ...args) => { assertWritableSession(sessionId); return execution().executeShell(sessionId, ...args); },
       sendPrompt: (id, ...args) => promptActions(id).sendPrompt(id, ...args),
       abortSession: (id: string) => promptActions(id).abortSession(id),
       switchSessionModel: (id, model) => promptActions(id).switchSessionModel(id, model),
@@ -174,7 +185,7 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
   let settlement: AbortController | undefined;
   let last: { sessions: ReturnType<typeof sessions.readSessions>; statuses: ReturnType<typeof sessions.readStatuses>;
     sending: ReturnType<typeof readState>['prompt'][string]['sending'] | undefined; explicit?: string; sessionId?: string; voice?: string;
-    boot?: boolean; visible: boolean } | undefined;
+    boot?: boolean; visible: boolean; policies?: ReturnType<typeof readState>['shell']['sessionNotificationPolicies'] } | undefined;
 
   function sync(visible: boolean, demanded: boolean) {
     const state = readState();
@@ -186,6 +197,7 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
     const connected = manager.getState().connection.status === 'connected';
     const sessionList = sessions.readSessions();
     const statuses = sessions.readStatuses();
+    const notificationPolicies = state.shell.sessionNotificationPolicies;
     const pending = approvals.read();
     const pendingSessionIds = readPendingPromptSessionIds(queryClient, identity, client, state.prompt[queueScope]?.outbox);
     const busy = Boolean(sending?.active || (voice && (voice.phase !== 'off' || voice.readbackPhase !== 'idle')) || pendingSessionIds.length
@@ -198,8 +210,8 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
       ...refreshActions, workspaceKey: scopeKey, projectPath: directory || undefined, demanded,
       busy, constrained: state.network.constrained, pendingSessionIds, currentSessionId, conversationSessionId,
       binding: { revision, client, suspend, busyForUpdates }, catalog: catalogBinding, chat: commandBinding,
-      onEvent: (event) => events.dispatch(event, { workspaceKey: scopeKey, mcpQueryKey, isCurrent, pendingSessionIds,
-        actions: { ...refresh, ...diffs, scheduleSessionRefresh, scheduleSessionsRefresh,
+      onEvent: (event) => events.dispatch(event, { workspaceKey: scopeKey, connectionScope: identity.connectionScope, mcpQueryKey, isCurrent, pendingSessionIds,
+        actions: { ...refresh, ...diffs, scheduleSessionRefresh, scheduleSessionsRefresh, refreshConnectionCatalog, invalidateArchivedSessions,
           applyTranscriptEvent: transcript.applyEvent, liveTranscriptMessageIds: transcript.liveMessageIds, isLocalSendRecent: transcript.isLocalSendRecent,
           refreshTerminals: () => terminal.get(scopeKey)?.controller.refreshTerminals() ?? Promise.resolve(),
           setSessions: sessions.setSessions, removeCatalogSession: sessions.removeCatalogSession, setSessionStatuses: sessions.setSessionStatuses,
@@ -246,15 +258,16 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
         currentSessionId, conversationSessionId, recentSessionIds, sessionStatuses: statuses, ...diffs, pruneTranscript: transcript.prune,
       });
     }
-    if (last?.sessions !== sessionList || last.statuses !== statuses || last.sending !== sending) {
+    if (last?.sessions !== sessionList || last.statuses !== statuses || last.sending !== sending
+      || last.policies !== notificationPolicies) {
       settlement?.abort();
       settlement = new AbortController();
       void promptWorkspace.reconcileSettlement({ client, isCurrentClient, activeProjectPath: directory || undefined,
-        connectionScope: identity.connectionScope, sessions: sessionList, sessionStatuses: statuses }, settlement.signal)
+        connectionScope: identity.connectionScope, sessions: sessionList, sessionStatuses: statuses, notificationPolicies }, settlement.signal)
         .catch((reason) => console.warn('Could not complete task notification.', reason));
     }
     last = { sessions: sessionList, statuses, sending, explicit: selected?.explicitSessionId, sessionId: currentSessionId,
-      voice: conversationSessionId, boot: selected?.isBootstrappingChat, visible };
+      voice: conversationSessionId, boot: selected?.isBootstrappingChat, visible, policies: notificationPolicies };
   }
 
   return {

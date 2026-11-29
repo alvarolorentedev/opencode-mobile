@@ -1,12 +1,16 @@
 import type { FilePartInput, TextPartInput } from '@/shared/protocol/opencode/message-types';
+import type { PromptQuote } from '@/shared/contracts/prompt-quotes';
 
 export type PromptAttachment = { uri: string; mime?: string; filename?: string };
 export type PromptDelivery = 'steer' | 'queue';
+
 export type PromptMention = { start: number; end: number; text: string };
+export type { PromptQuote };
 export type PromptContextItem =
   | { kind: 'file'; path: string; token: string }
   | { kind: 'agent'; name: string; token: string }
-  | { kind: 'skill'; id: string; name: string; token: string };
+  | { kind: 'skill'; id: string; name: string; token: string }
+  | { kind: 'session'; id: string; title: string; token: string };
 export type CommandOptions = {
   agent?: string;
   messageId?: string;
@@ -39,6 +43,7 @@ export type PromptInput = {
   system?: string;
   variant?: string;
   context?: PromptContextItem[];
+  quotes?: PromptQuote[];
 };
 export type PendingPrompt = {
   id: string;
@@ -46,6 +51,7 @@ export type PendingPrompt = {
   createdAt: number;
   text: string;
   attachments: PromptAttachment[];
+  quotes?: PromptQuote[];
   delivery: PromptDelivery;
   // queued: held before admission; uncertain: the admission request may have
   // reached the server and must never be replayed automatically; rejected: a
@@ -74,5 +80,9 @@ export type PromptInboxApi = {
   submit: (input: PromptInput, delivery: PromptDelivery) => Promise<PendingPrompt>;
   list: (sessionId: string) => Promise<PendingPrompt[]>;
   listNotices: (sessionId: string) => Promise<PendingNotice[]>;
+  // Raw authoritative inbox, including compaction and move controls. Safety
+  // checks must not mistake a filtered display list for an empty inbox.
+  listAll: (sessionId: string) => Promise<import('@opencode/client').SessionInboxInfo[]>;
+  promote: (sessionId: string, promptId: string) => Promise<void>;
   cancel: (sessionId: string, promptId: string) => Promise<void>;
 };

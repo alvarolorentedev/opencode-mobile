@@ -76,6 +76,7 @@ export function createSessionHelpers({ getNow, getState, emitEvent }) {
       ...(files.length ? { files } : {}),
       ...(agents.length ? { agents } : {}),
       ...(skills.length ? { skills } : {}),
+      ...(input.metadata ? { metadata: input.metadata } : {}),
     }, input.messageID ? { id: input.messageID } : {});
     const context = [
       ...agents.map((agent) => `@${agent.name}`),

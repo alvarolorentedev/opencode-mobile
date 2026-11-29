@@ -104,8 +104,11 @@ export function createSessionNavigationCommands({ store, queryClient, connection
         if (connected.status !== 'connected') throw new Error(connected.message);
         const session = await findSessionForNavigation(signal ? withReadSignal(client, signal) : client, id, signal);
         check();
-        if (!session || session.id !== id || session.time.archived || (client.api && session.directory !== target.projectPath)) {
+        if (!session || session.id !== id) {
           throw new Error(`Session ${id} was not found in the ${target.projectPath} project.`);
+        }
+        if (client.api && session.directory !== target.projectPath) {
+          throw new Error(`This chat moved to ${session.directory}.`);
         }
         await openSession(id);
         check();
@@ -152,7 +155,7 @@ export function createSessionNavigationCommands({ store, queryClient, connection
         const refreshed = queryClient.getQueryData<Session[]>(key) ?? [];
         const session = pendingTarget
           ? refreshed.find(({ id }) => id === pendingTarget.sessionId)
-          : refreshed[0] ?? await createSession(target, scopeKey, revision);
+          : refreshed.find((item) => !item.time?.archived) ?? await createSession(target, scopeKey, revision);
         if (!session || !isCurrent()) return undefined;
         setSelection(scopeKey, { currentSessionId: session.id });
         void revalidateSession(session.id, { silent: false, force: true }).catch(() => undefined);

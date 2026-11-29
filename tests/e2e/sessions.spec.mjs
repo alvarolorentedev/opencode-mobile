@@ -26,6 +26,25 @@ test('sessions can be renamed and deleted', async ({ page, request }) => {
   await expect(page.getByText('Renamed from Playwright', { exact: true }).nth(1)).not.toBeVisible();
 });
 
+test('sessions can be archived and restored from the on-demand archived view', async ({ page, request }) => {
+  await resetScenario(request, 'happy-path');
+  await openReadyChat(page);
+
+  await sendPrompt(page, 'Create a session to archive');
+  await expect(page.getByText(/Finished:/).first()).toBeVisible({ timeout: 20_000 });
+  await openChatLibrary(page);
+
+  await chatAction(page, 'Create a session to archive', 'Archive');
+  await expect(page.getByRole('button', { name: /^Open Create a session to,/ })).toHaveCount(0);
+
+  await page.getByTestId('chat-show-archived').click();
+  await expect(page.getByRole('button', { name: /^Open Create a session to,/ })).toBeVisible();
+  await chatAction(page, 'Create a session to archive', 'Restore');
+
+  await page.getByTestId('chat-show-archived').click();
+  await expect(page.getByRole('button', { name: /^Open Create a session to,/ })).toBeVisible();
+});
+
 test('favorites open sessions in the current project', async ({ page, request }) => {
   await resetScenario(request, 'happy-path');
   await openReadyChat(page);

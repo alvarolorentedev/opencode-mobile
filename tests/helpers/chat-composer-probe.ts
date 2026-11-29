@@ -31,6 +31,8 @@ export function chatComposerProbe(overrides: Partial<Props> = {}) {
     conversation: { active: false, isListening: false, phase: 'off', readbackPhase: 'idle', wakePhrase: 'hey code', wakePhraseRequired: true },
     currentSessionId: 'session-1',
     draft: '',
+    quotes: [],
+    onRemoveQuote: vi.fn(),
     focusRequest: 0,
     isSpeechInputAvailable: false,
     isSpeechInputListening: false,

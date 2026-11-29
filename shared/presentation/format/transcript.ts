@@ -185,6 +185,7 @@ export function toTranscriptEntry(record: SessionMessageRecord): TranscriptEntry
     text: textBlocks.join('\n\n').trim(),
     details,
     error: getMessageError(record),
+    ...(record.quotes?.length ? { quotes: record.quotes } : {}),
     ...(noticeKind ? { notice: true, noticeKind } : {}),
     ...(model ? { model } : {}),
   };

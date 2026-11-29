@@ -2,6 +2,30 @@
 
 Related ADR: [0003 V2-first protocol boundary](../adr/0003-v2-first-protocol-boundary.md)
 
+## SDK-First Preference Hierarchy
+
+1. Native SDK utilities and capabilities that require no additional request.
+2. Native typed SDK methods for server operations.
+3. Existing application services and adapters for application-specific behavior.
+4. Direct HTTP only when no suitable SDK capability exists, with explicit justification.
+5. Custom protocol implementations and shell workarounds only as a last resort.
+
+Reuse cached authoritative Query data and SDK events before adding requests.
+Do not duplicate SDK schemas, parsers or serializers. Investigate public upstream
+utility exports and their React Native compatibility before writing a local
+equivalent; do not add a disproportionate dependency for a small utility. A
+protocol change records which SDK utilities and methods it reuses, which
+requests it adds and why, which cached data/events it reuses, and any custom
+implementation with its justification.
+
+The archive and move work packages are the current examples: the active session
+list stays active-only (`archived: false`), the archived list is fetched on
+demand with `session.list({ archived: true, parentID: null })`, and move
+reconciliation uses `session.get` plus the native inbox rather than a custom
+protocol or scheduler. `@opencode/util` is public, but its Node/Effect/npm
+dependency tree is disproportionate for the three pure session-mention helpers;
+the app keeps a minimal compatible local implementation instead.
+
 ## Primary Contract And Compatibility
 
 OpenCode 2 is the primary contract, using the installed `@opencode/client` 2.4.2 SDK and its native `/api` operations. `ScopedOpencodeClient` exposes a typed subset as `api`, with explicit account, OAuth and inbox actions. Native responses, pagination cursors and events are consumed directly; no fabricated v1 response envelopes exist on this path. The experimental routes used by the app (MCP mutations, `fs.write`, session wait/instructions, generate text) first appear in OpenCode 2.3.0; earlier 2.x servers are outside the supported floor for those operations.

@@ -41,7 +41,7 @@ describe('Mission Control', () => {
     expect(selectMission([server('a')], { a }, overview.expires!).counts.completed).toBe(0);
   });
 
-  it('isolates partial data and suppresses offline, deleted, archived and superseded approval data', () => {
+  it('keeps archived blocked sessions visible while suppressing offline, deleted and superseded approval data', () => {
     const approvals = { '/repo': { permissions: ['same', 'deleted', 'archived'].map((sessionID) => ({ sessionID, id: sessionID })) } };
     const sessions = [chat('same'), chat('deleted'), chat('archived', { time: { created: 1, updated: now, archived: now } })];
     const catalogs = {
@@ -51,8 +51,8 @@ describe('Mission Control', () => {
       d: catalog([chat('same')], { authorized: false, phase: 'offline', approvals }),
     };
     const overview = selectMission(['a', 'b', 'c', 'd'].map(server), catalogs, now);
-    expect(overview.counts.attention).toBe(1);
-    expect(overview.rows.map(({ status, stale }) => [status, stale])).toEqual([['attention', false], ['unknown', true]]);
+    expect(overview.counts.attention).toBe(2);
+    expect(overview.rows.map(({ status, stale }) => [status, stale])).toEqual([['attention', false], ['attention', false], ['unknown', true]]);
     expect(overview.servers.map(({ phase }) => phase)).toEqual(['partial', 'offline', 'checking', 'offline']);
   });
 

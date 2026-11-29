@@ -15,6 +15,7 @@ import { AttachmentStrip } from '@/features/sharing/index';
 import { AgentPicker } from '@/features/chat/ui/agent-picker';
 import { ChatPromptInput } from '@/features/chat/ui/chat-prompt-input';
 import { ComposerSuggestions } from '@/features/chat/ui/composer-suggestions';
+import { QuoteStrip } from '@/features/chat/ui/quote-strip';
 import type { ComposerSuggestion, ComposerSuggestionGroup } from '@/features/chat/ui/composer-suggestion-types';
 import { ModelPicker , getModelVariantLabel } from '@/features/ai/index';
 import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
@@ -34,6 +35,9 @@ type ChatComposerProps = {
   connectionStatus: 'idle' | 'connecting' | 'connected' | 'error';
   conversation: { active: boolean; confirmation?: import('@/features/voice/index').ConversationConfirmationState; isListening: boolean; phase: string; readbackPhase: 'idle' | 'waiting' | 'speaking'; statusLabel?: string; wakePhrase: string; wakePhraseRequired: boolean };
   draft: string;
+  quotes: import('@/shared/protocol/opencode/prompt-inbox').PromptQuote[];
+  onRemoveQuote: (id: string) => void;
+  workspaceMismatch?: boolean;
   isSpeechInputAvailable: boolean;
   isSpeechInputListening: boolean;
   isSpeechInputStarting: boolean;
@@ -83,6 +87,9 @@ export function ChatComposer({
   currentSessionId,
   commands,
   draft,
+  quotes,
+  onRemoveQuote,
+  workspaceMismatch = false,
   isSpeechInputAvailable,
   isSpeechInputListening,
   isSpeechInputStarting,
@@ -132,7 +139,7 @@ export function ChatComposer({
   const primaryDisabled = primaryAction === 'stop'
     ? !currentSessionId || isStoppingSession
     : primaryAction === 'send'
-      ? connectionStatus !== 'connected' || isSpeechInputListening
+      ? connectionStatus !== 'connected' || isSpeechInputListening || workspaceMismatch
       : connectionStatus !== 'connected' || !voiceActionAvailable;
   const autoRoutingActive = autoRoutingEnabled && autoRoutingAvailable;
   const selectedModel = visibleModels.find((model) => model.id === selectedModelId);
@@ -187,7 +194,7 @@ export function ChatComposer({
                   ? t('chat:composer.conversationHint', { phrase: conversation.wakePhrase })
                   : t('chat:composer.noWakeHint')}</Text>
         </View>
-      ) : null}{attachments.length > 0 ? <AttachmentStrip attachments={attachments} onRemove={onRemoveAttachment} /> : null}{isV2 && suggestionsActive ? (
+      ) : null}{quotes.length > 0 ? <QuoteStrip quotes={quotes} onRemove={onRemoveQuote} testID="composer-quotes" /> : null}{attachments.length > 0 ? <AttachmentStrip attachments={attachments} onRemove={onRemoveAttachment} /> : null}{isV2 && suggestionsActive ? (
         <ComposerSuggestions
           error={suggestionsError}
           groups={suggestions}

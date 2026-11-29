@@ -49,6 +49,19 @@ conversation. Appearance holds the theme mode and color theme; language is its
 own category and Reset onboarding sits under Support, reopening the existing
 setup review without clearing settings.
 
+## Quotes, session mentions and unread divider
+
+`quote-strip.tsx` is shared by the composer, pending stack and user message
+cards. It renders plain quoted text (optional client comment) and an optional
+remove action; the transcript never re-parses quote text for mentions.
+`composer-suggestions.tsx` adds the Sessions group; session suggestions can
+replace a multi-word `@` query, and the selected token is shown as `@Title` in
+the draft before transport serializes it to `@session:<id>`.
+
+`features/chat/ui/content/new-messages-divider.tsx` is a single keyed transcript row. Its boundary
+comes from the existing in-memory presentation map's seen row key; there is no
+timestamp read receipt, extra fetch or persisted divider state.
+
 ## Chat Components
 
 ### `features/chat/ui/chat-view.tsx`

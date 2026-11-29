@@ -580,6 +580,16 @@ try {
   assert((await v2Api.session.inbox.list({ sessionID: inboxSession.id }))[0].delivery === 'steer', 'Inbox update must change delivery');
   await v2Api.session.inbox.cancel({ sessionID: inboxSession.id, inboxID: cancelled.id });
   assert((await v2Api.session.inbox.list({ sessionID: inboxSession.id })).length === 0, 'Cancellation must remove the pending item');
+  const quoted = await v2Api.session.prompt({ sessionID: inboxSession.id, text: 'Quoted contract', metadata: { displayText: 'Quoted contract', comments: [{ type: 'quote', text: 'earlier' }] } });
+  assert(quoted.payload.metadata?.comments?.[0]?.text === 'earlier', 'Prompt metadata must round-trip');
+  await v2Api.session.update({ sessionID: inboxSession.id, archived: true });
+  assert((await v2Api.session.get({ sessionID: inboxSession.id })).time.archived, 'Archive must set time.archived');
+  assert(!(await v2Api.session.list({ archived: false })).data.some((item) => item.id === inboxSession.id), 'Active list must exclude archived sessions');
+  assert((await v2Api.session.list({ archived: true, parentID: null })).data.some((item) => item.id === inboxSession.id), 'Archived list must include archived roots');
+  await v2Api.session.update({ sessionID: inboxSession.id, archived: false });
+  const movedSession = await v2Api.session.create({ title: 'Move contract', location: { directory: '/workspace/demo' } });
+  await v2Api.session.move({ sessionID: movedSession.id, directory: '/workspace/secondary-project' });
+  assert((await v2Api.session.get({ sessionID: movedSession.id })).location.directory === '/workspace/secondary-project', 'Move must update the session location');
 
   // --- Device-authenticated connector management ---------------------------
   await v2request('/__control/device', json('POST', { device_id: 'device-smoke', device_secret: 'device-secret-smoke' }));

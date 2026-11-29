@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { TranscriptEntry } from '@/shared/presentation/format';
-import type { PendingPrompt, PromptAttachment, PromptContextItem, PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PendingPrompt, PromptAttachment, PromptContextItem, PromptInput, PromptQuote } from '@/shared/protocol/opencode/prompt-inbox';
 
-type RevertPrefill = { sessionId: string; text: string; attachments: PromptAttachment[] };
+type RevertPrefill = { sessionId: string; text: string; attachments: PromptAttachment[]; quotes: PromptQuote[] };
 
 type ComposerNoticesInput = {
   cancelPrompt: (sessionId: string, promptId: string) => Promise<PromptInput | undefined>;
+  promotePrompt?: (sessionId: string, promptId: string) => Promise<void>;
   currentSessionId?: string;
   inputRef: { current: { draft: string; attachments: PromptAttachment[]; context: PromptContextItem[] } };
   revertSession: (sessionId: string, messageId: string) => Promise<void>;
   setAttachments: (value: PromptAttachment[]) => void;
   setContext: (value: PromptContextItem[]) => void;
   setDraft: (value: string) => void;
+  setQuotes?: (value: PromptQuote[]) => void;
   transcript: TranscriptEntry[];
   unrevertSession: (sessionId: string) => Promise<void>;
 };
@@ -22,16 +24,19 @@ type ComposerNoticesInput = {
 // session.
 export function useChatComposerNotices({
   cancelPrompt,
+  promotePrompt = async () => undefined,
   currentSessionId,
   inputRef,
   revertSession,
   setAttachments,
   setContext,
   setDraft,
+  setQuotes = () => undefined,
   transcript,
   unrevertSession,
 }: ComposerNoticesInput) {
   const [cancelingPromptId, setCancelingPromptId] = useState<string | undefined>();
+  const [promotingPromptId, setPromotingPromptId] = useState<string | undefined>();
   const [isCancelingRevert, setIsCancelingRevert] = useState(false);
   const currentSessionIdRef = useRef(currentSessionId);
   const revertPrefillRef = useRef<RevertPrefill | undefined>(undefined);
@@ -58,13 +63,14 @@ export function useChatComposerNotices({
       const attachments = entry.details.flatMap((detail) => detail.kind === 'file' && detail.uri
         ? [{ uri: detail.uri, mime: detail.mime, filename: detail.filename }]
         : []);
-      revertPrefillRef.current = { sessionId, text: entry.text, attachments };
+      revertPrefillRef.current = { sessionId, text: entry.text, attachments, quotes: entry.quotes ?? [] };
       setDraft(entry.text);
       setAttachments(attachments);
+      setQuotes(entry.quotes ?? []);
     } finally {
       revertingSessionIdsRef.current.delete(sessionId);
     }
-  }, [revertSession, setAttachments, setDraft, transcript]);
+  }, [revertSession, setAttachments, setDraft, setQuotes, transcript]);
 
   const handleCancelRevert = useCallback(async (sessionId: string) => {
     if (isCancelingRevert) {
@@ -80,13 +86,14 @@ export function useChatComposerNotices({
           && inputRef.current.attachments === pending.attachments) {
           setDraft('');
           setAttachments([]);
+          setQuotes([]);
         }
         revertPrefillRef.current = undefined;
       }
     } finally {
       setIsCancelingRevert(false);
     }
-  }, [inputRef, isCancelingRevert, setAttachments, setDraft, unrevertSession]);
+  }, [inputRef, isCancelingRevert, setAttachments, setDraft, setQuotes, unrevertSession]);
 
   const handleCancelPendingPrompt = useCallback(async (prompt: PendingPrompt) => {
     if (cancelingPromptId) {
@@ -109,6 +116,16 @@ export function useChatComposerNotices({
     }
   }, [cancelPrompt, cancelingPromptId, inputRef, setAttachments, setContext, setDraft]);
 
+  const handlePromotePrompt = useCallback(async (prompt: PendingPrompt) => {
+    if (promotingPromptId) return;
+    setPromotingPromptId(prompt.id);
+    try {
+      await promotePrompt(prompt.sessionId, prompt.id);
+    } finally {
+      setPromotingPromptId(undefined);
+    }
+  }, [promotePrompt, promotingPromptId]);
+
   const clearRevertPrefill = useCallback((sessionId: string) => {
     if (revertPrefillRef.current?.sessionId === sessionId) {
       revertPrefillRef.current = undefined;
@@ -117,9 +134,11 @@ export function useChatComposerNotices({
 
   return {
     cancelingPromptId,
+    promotingPromptId,
     clearRevertPrefill,
     handleCancelPendingPrompt,
     handleCancelRevert,
+    handlePromotePrompt,
     handleRevertMessage,
     isCancelingRevert,
   };

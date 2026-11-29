@@ -16,6 +16,26 @@ app starts, renders or initializes native modules on a device. Google Play
 internal testing and TestFlight are the real-device validation environments.
 There is no emulator, self-hosted device runner or paid device farm in CI.
 
+## Session archive, move and notification limits
+
+- Archived chats are fetched only from the archived view. A remote archive of a
+  session that is already running or blocked keeps Mission Control visible and
+  the background completion monitor uses a targeted `session.get`; the ordinary
+  active library still hides it. No archived-catalog polling is added.
+- Move is restricted to idle root sessions with a verified family, empty native
+  inbox, no pending interactions and an empty retained draft. Running-session
+  move scheduling and background-shell inspection are deferred.
+- A remote move of the open chat disables prompt submission and project-scoped
+  interactions until the destination workspace is bound. The moved notice uses
+  the existing workspace navigation; it does not auto-switch.
+- Session mentions are model-visible `@session:<id>` text. The server does not
+  inject the referenced transcript; the downstream agent can read it only when
+  the optional session tools are available. Transcripts show the native token,
+  not a live title chip.
+- Selected-text quoting is deferred; only whole-message quoting is supported.
+- Notification policies are local. There is no push relay, cross-device policy
+  sync, or server-side per-session policy.
+
 ## Remote crash reporting
 
 Implemented for sanitized JavaScript errors and performance data through the

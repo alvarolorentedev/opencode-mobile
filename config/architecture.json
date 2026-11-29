@@ -285,6 +285,7 @@
     ],
     "features/sessions/runtime.ts": [
       "approvalsAccess",
+      "archivedSessionsKey",
       "clearMissionStatsCaches",
       "collectDescendantSessionIds",
       "createInteractionCommands",
@@ -318,6 +319,8 @@
       "useLibrarySessions",
       "useNativeSurfaces",
       "useApprovalsCatalog",
+      "useArchivedLibrarySessions",
+      "useConnectionSessions",
       "useSessionCatalog",
       "useSessionState"
     ],

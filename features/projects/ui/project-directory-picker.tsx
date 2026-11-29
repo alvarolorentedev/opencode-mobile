@@ -11,13 +11,14 @@ import { Text } from '@/shared/ui/text';
 import { TextField } from '@/shared/ui/text-field';
 import { childDirectory, parentDirectory } from '@/features/projects/model/project-directory';
 
-export function ProjectDirectoryPicker({ startPath, loadDirectories, onConfirm, busy = false, scrollable = true, testID }: {
+export function ProjectDirectoryPicker({ startPath, loadDirectories, onConfirm, busy = false, scrollable = true, testID, confirmAccessibilityLabel }: {
   startPath: string;
   loadDirectories: (path: string, signal?: AbortSignal) => Promise<string[]>;
   onConfirm: (path: string) => void;
   busy?: boolean;
   scrollable?: boolean;
   testID?: string;
+  confirmAccessibilityLabel?: string;
 }) {
   const { t } = useTranslation();
   const [path, setPath] = useState(startPath);
@@ -74,7 +75,7 @@ export function ProjectDirectoryPicker({ startPath, loadDirectories, onConfirm, 
         onSubmitEditing={() => { const next = path.trim(); if (next) setBrowsePath(next); }}
         placeholder={t('project:picker.serverDirectory')} accessibilityLabel={t('project:picker.serverDirectory')}
         autoCapitalize="none" autoCorrect={false} returnKeyType="go"
-        endAdornment={<Button testID="project-directory-add" disabled={!path.trim() || busy} onPress={confirm} variant="default" size="icon" accessibilityLabel={t('project:picker.add')}>
+        endAdornment={<Button testID="project-directory-add" disabled={!path.trim() || busy} onPress={confirm} variant="default" size="icon" accessibilityLabel={confirmAccessibilityLabel ?? t('project:picker.add')}>
           {busy ? <Spinner size="small" /> : <Icon name="check" size={20} />}
         </Button>} />
     </View>

@@ -22,6 +22,7 @@ export type DiffTurn = {
 export type ChatContextValue = {
   pendingPrompts: PendingPrompt[];
   cancelPrompt: (sessionId: string, promptId: string) => Promise<PromptInput | undefined>;
+  promotePrompt: (sessionId: string, promptId: string) => Promise<void>;
   currentMessages: SessionMessageRecord[];
   currentTranscript: TranscriptEntry[];
   currentUsage: SessionUsage;
@@ -63,6 +64,7 @@ export type ChatContextValue = {
   abortSession: (sessionId: string) => Promise<void>;
   sendingState: SendingState;
   promptError?: { message: string; occurredAt: number; sessionId?: string; sourceTitle?: string };
+  movedSession?: { sessionId: string; directory: string };
   clearPromptError: () => void;
   // Content shared into the app from the OS share sheet, grouped so the context
   // surface does not grow one member per share concern.
@@ -73,6 +75,7 @@ export type ChatCommands = Pick<ChatContextValue,
   'replyToPermission' | 'replyToQuestion' | 'rejectQuestion' | 'switchSessionModel' | 'switchSessionAgent' | 'sendPrompt' |
   'abortSession' | 'clearPromptError'
 > & {
+  promotePrompt: (sessionId: string, promptId: string) => Promise<void>;
   executeCommand: ChatContextValue['commands']['execute'];
   executeShell: ChatContextValue['commands']['executeShell'];
   loadOlderMessages: ChatContextValue['transcriptPaging']['loadOlder'];

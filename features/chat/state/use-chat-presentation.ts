@@ -94,6 +94,7 @@ export function useChatPresentation({
   transcriptReadError,
   retryTranscript,
   cancelPrompt,
+  promotePrompt,
   setDiffScope,
   selectDiffMessage,
   refreshDiffs,
@@ -108,6 +109,7 @@ export function useChatPresentation({
   abortSession,
   sendingState,
   promptError,
+  movedSession,
   clearPromptError,
 }: ChatPresentationInput) {
   const revertMessageID = activeSession?.revert?.messageID;
@@ -225,20 +227,20 @@ export function useChatPresentation({
   );
   return useMemo<ChatContextValue>(
     () => ({
-      pendingPrompts, cancelPrompt, currentMessages, currentTranscript, currentUsage, latestAssistantTurnUsage,
+      pendingPrompts, cancelPrompt, promotePrompt, currentMessages, currentTranscript, currentUsage, latestAssistantTurnUsage,
       currentDiffs, currentDiffScope, setDiffScope, diffTurns, selectedDiffMessageId, selectDiffMessage, refreshDiffs,
       currentTodos, currentPendingPermissions, currentPendingQuestions, isRefreshingMessages: chatRefreshingMessages,
       transcriptReadError, retryTranscript, isRefreshingDiffs, replyToPermission, replyToQuestion,
       rejectQuestion, commands: { available: commands, execute: executeCommand, executeShell }, availableSkills,
       availableReferences, switchSessionModel, switchSessionAgent, sendPrompt, abortSession, sendingState,
-      promptError: visiblePromptError, clearPromptError, transcriptPaging,
+      promptError: visiblePromptError, movedSession, clearPromptError, transcriptPaging,
     }),
-    [pendingPrompts, cancelPrompt, currentMessages, currentTranscript, currentUsage, latestAssistantTurnUsage,
+    [pendingPrompts, cancelPrompt, promotePrompt, currentMessages, currentTranscript, currentUsage, latestAssistantTurnUsage,
       currentDiffs, currentDiffScope, setDiffScope, diffTurns, selectedDiffMessageId, selectDiffMessage, refreshDiffs,
       currentTodos, currentPendingPermissions, currentPendingQuestions, chatRefreshingMessages, transcriptReadError,
       retryTranscript, isRefreshingDiffs, replyToPermission, replyToQuestion, rejectQuestion, commands,
       availableSkills, availableReferences, executeCommand, executeShell, switchSessionModel, switchSessionAgent, sendPrompt,
-      abortSession, sendingState, visiblePromptError, clearPromptError, transcriptPaging],
+      abortSession, sendingState, visiblePromptError, movedSession, clearPromptError, transcriptPaging],
   );
 
 }

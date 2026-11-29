@@ -19,6 +19,12 @@ export function createPromptCommands({ store, clock, queryClient }: Pick<Command
       if (readSending() === submission) setPrompt(scopeKey, { sending: { active: false } });
     }
     const operations = {
+      assertWritable(sessionId: string) {
+        const moved = store.getState().chat[scopeKey]?.movedSession;
+        if (moved?.sessionId === sessionId) {
+          throw new Error('Open this chat in its new folder before sending a message.');
+        }
+      },
       begin(sessionId: string, owner: string): PromptSubmission | undefined {
         const current = submissions.get(scopeKey);
         if (current?.active) return;

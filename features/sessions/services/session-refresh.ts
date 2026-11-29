@@ -12,13 +12,14 @@ import { approvalsAccess } from './approvals';
 import { recentlyCreatedSessionIds } from './session-creation';
 import { sessionCatalogAccess } from './session-catalog-access';
 
-export function sessionRefreshCommands({ cache, identity, client, isCurrent, clock, isPermissionReplyPending }: {
+export function sessionRefreshCommands({ cache, identity, client, isCurrent, clock, isPermissionReplyPending, readSelectedSessionId }: {
   cache: QueryClient;
   identity: QueryIdentity;
   client: ScopedOpencodeClient;
   isCurrent: () => boolean;
   clock: () => number;
   isPermissionReplyPending: (id: string) => boolean;
+  readSelectedSessionId?: () => string | undefined;
 }) {
   const catalog = sessionCatalogAccess(cache, identity, client);
   const approvals = approvalsAccess(cache, identity, client);
@@ -35,8 +36,29 @@ export function sessionRefreshCommands({ cache, identity, client, isCurrent, clo
     const now = clock();
     const seen = new Set(result.sessions.map(({ id }) => id));
     const recent = recentlyCreatedSessionIds(cache, identity, client, seen, now);
-    const retained = recent.size ? catalog.readSessions().filter(({ id }) => recent.has(id) && !seen.has(id)) : [];
-    const sessions = retained.length ? [...retained, ...result.sessions] : result.sessions;
+    const previous = catalog.readSessions();
+    const selected = readSelectedSessionId?.();
+    const statuses = catalog.readStatuses();
+    const approvals = approvalsAccess(cache, identity, client).read();
+    // A complete active list proves that a previously known, absent session is
+    // no longer active (archived or deleted). Keep it only when it still needs
+    // supervision or is the open chat. An incomplete list proves nothing, so it
+    // never causes a session to be reclassified as archived.
+    const retainedArchived = result.complete
+      ? previous.filter(({ id }) => !seen.has(id) && (id === selected
+        || statuses[id]?.type !== 'idle'
+        || Boolean(approvals.permissions[id]?.length)
+        || Boolean(approvals.questions[id]?.length))).map((session) => ({
+          ...session,
+          time: { ...session.time, archived: session.time.archived ?? now },
+        }))
+      : [];
+    const retained = [
+      ...(recent.size ? previous.filter(({ id }) => recent.has(id) && !seen.has(id)) : []),
+      ...retainedArchived,
+    ];
+    const merged = new Map(retained.map((session) => [session.id, session]));
+    const sessions = [...merged.values(), ...result.sessions];
     catalog.setSessions((current) => areSessionListsEqual(current, sessions) ? current : sessions);
     catalog.setSessionStatuses((current) => {
       const next = mergeSessionStatuses(current, result.statuses, now);
@@ -72,7 +94,14 @@ export function sessionRefreshCommands({ cache, identity, client, isCurrent, clo
     if (!isCurrent()) return;
     catalog.setSessions((current) => {
       const index = current.findIndex(({ id }) => id === session.id);
-      if (index < 0) return current;
+      if (index < 0) {
+        // Opening an archived chat needs a display summary in the project list
+        // so the header and archived notice can render. The active library
+        // filters it and the connection catalog stays active-only.
+        return session.directory && session.directory === client.__opencode.directory
+          ? [session, ...current]
+          : current;
+      }
       const next = current.slice();
       next[index] = { ...next[index], ...session };
       return next;

@@ -9,7 +9,7 @@ export type ResolvedPromptContext = {
 // Mentions are resolved from the final draft rather than tracked as live
 // offsets. Editing, deleting, or duplicating a token therefore cannot leave a
 // stale range behind; a removed token simply stops resolving.
-export function resolvePromptContext(text: string, items: PromptContextItem[] | undefined): ResolvedPromptContext {
+export function resolvePromptContext(text: string, items: readonly PromptContextItem[] | undefined): ResolvedPromptContext {
   const result: ResolvedPromptContext = { files: [], agents: [], skills: [] };
   if (!items?.length) return result;
 
@@ -25,7 +25,7 @@ export function resolvePromptContext(text: string, items: PromptContextItem[] | 
       result.files.push({ uri: `file://${item.path}`, name: item.token.slice(1), mention });
     } else if (item.kind === 'agent') {
       result.agents.push({ name: item.name, mention });
-    } else {
+    } else if (item.kind === 'skill') {
       result.skills.push({ id: item.id, mention });
     }
   }

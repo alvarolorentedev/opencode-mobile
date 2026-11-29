@@ -195,7 +195,7 @@ export function createWorkspaceCommands({ store, connections, queryClient }: Pic
       const session = await findSessionForNavigation(catalogClient, target.sessionId, signal);
       check();
       if (!access.isCurrent()) throw new Error('This server is no longer available.');
-      if (!session || !inProject(session) || session.time.archived) {
+      if (!session || !inProject(session)) {
         throw new Error(`Session ${target.sessionId} was not found in the ${target.projectPath} project.`);
       }
     }

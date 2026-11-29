@@ -46,7 +46,7 @@ export function ConnectionCatalog({ entry, online, onCatalog, libraryVisible, mi
   const identity = useConnectionQueryIdentity(entry);
   const foreground = useQueryForeground();
   const sessions = useActiveSessions({ identity, catalogClient, connected: entry.enabled && lifecycle.connection.status === 'connected', currentSessionId: undefined, hideSubagentChats: false, visible: demanded && entry.enabled && foreground && libraryVisible });
-  const sessionCatalog = useMemo<WorkspaceCatalog>(() => ({ sessions: sessions.catalogSessions, statuses: sessions.catalogStatuses, refresh: sessions.refreshActiveSessions, removeSession: sessions.removeSession }), [sessions.catalogSessions, sessions.catalogStatuses, sessions.refreshActiveSessions, sessions.removeSession]);
+  const sessionCatalog = useMemo<WorkspaceCatalog>(() => ({ sessions: sessions.catalogSessions, statuses: sessions.catalogStatuses, complete: sessions.catalogComplete, refresh: sessions.refreshActiveSessions, removeSession: sessions.removeSession }), [sessions.catalogComplete, sessions.catalogSessions, sessions.catalogStatuses, sessions.refreshActiveSessions, sessions.removeSession]);
   const projects = useQuery({ ...projectsOptions(identity, catalogClient),
     enabled: entry.enabled && online && foreground && lifecycle.connection.status === 'connected' && lifecycle.serverContract === 'v2' }).data ?? EMPTY_PROJECTS;
   const knownDirectories = useMemo(() => projects.flatMap(({ worktree, sandboxes }) => [worktree, ...(sandboxes ?? [])]).filter(Boolean), [projects]);
@@ -56,10 +56,12 @@ export function ConnectionCatalog({ entry, online, onCatalog, libraryVisible, mi
   const defaultKey = workspaceKey({ connectionId: entry.id, projectPath: entry.projects[0] ?? '' });
   const currentSessionId = useAppStore(({ selection }) => focusedKey ? selection[focusedKey]?.currentSessionId : undefined);
   const prompt = useAppStore((state) => state.prompt[focusedKey ?? defaultKey]);
+  const notificationPolicies = useAppStore((state) => state.shell.sessionNotificationPolicies);
   const manager = lifecycle.manager;
   const isStreamConnected = useCallback(() => manager?.realtime.getStatus() === 'connected', [manager]);
   const handleActivity = useActivityNotifications({
     catalogClient, settings: entry.settings, contract: lifecycle.serverContract, connectionScope: identity.connectionScope,
+    notificationPolicies,
     connected: entry.enabled && connected, currentSessionId, sessions: sessions.catalogSessions,
     sendingState: prompt?.sending ?? IDLE, promptError: prompt?.error, autoApprove: entry.preferences.autoApprove,
     isStreamConnected,

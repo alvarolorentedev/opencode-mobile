@@ -227,6 +227,7 @@ export function createLiveTranscript({ store, clock, scopeKey, partition, client
     createdAt: number;
     text: string;
     attachments: { url: string; mime?: string; filename?: string }[];
+    quotes?: import('@/shared/protocol/opencode/prompt-inbox').PromptQuote[];
   }) => {
     if (readCanonicalSession(sessionId)?.some((item) => item.info.id === input.id)) return;
     const users = ensureBuffer().localUsers;

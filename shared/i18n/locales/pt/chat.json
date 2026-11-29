@@ -178,12 +178,14 @@
       "files": "Arquivos",
       "references": "Referências",
       "searching": "Pesquisando arquivos do projeto…",
-      "empty": "Nenhum resultado"
+      "empty": "Nenhum resultado",
+      "sessions": "Sessions"
     },
     "readingReply": "A ler a resposta em voz alta. A escuta retoma no fim.",
     "confirming": "Confirmação",
     "confirmHint": "Revise o comando reconhecido e envie, tente novamente, edite ou cancele.",
-    "noWakeHint": "Ouvindo seu comando. A confirmação protege o que é enviado."
+    "noWakeHint": "Ouvindo seu comando. A confirmação protege o que é enviado.",
+    "quotesWithCommands": "Remove the quotes before running a command."
   },
   "newChat": {
     "title": "Novo chat",
@@ -249,7 +251,12 @@
     "newChat": "Novo chat",
     "running": "Em execução",
     "unread": "Não lida",
-    "noMatchingChats": "Nenhum chat corresponde à sua busca."
+    "noMatchingChats": "Nenhum chat corresponde à sua busca.",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedAt": "Archived {{time}}",
+    "showArchived": "Show archived",
+    "noArchivedChats": "No archived chats."
   },
   "overlay": {
     "conversationMode": "Modo conversa",
@@ -361,7 +368,8 @@
     "uncertain": "Entrega incerta — verifique antes de tentar novamente",
     "rejected": "Rejeitado — verifique a mensagem e tente novamente",
     "restore": "Restaurar",
-    "blocked": "Aguardando uma mensagem anterior"
+    "blocked": "Aguardando uma mensagem anterior",
+    "sendNow": "Send now"
   },
   "compaction": {
     "started": "Compactação da sessão iniciada",
@@ -470,5 +478,58 @@
     "contributionsCaption": "30 dias",
     "contributionsSummary": "Últimos 30 dias: {{steps}} passos em {{days}} dias ativos",
     "attentionShort": "Atenção"
+  },
+  "archivedNotice": {
+    "title": "This chat is archived",
+    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
+    "restore": "Restore",
+    "restoreFailed": "Could not restore this chat."
+  },
+  "sessionMore": {
+    "notifications": "Notifications",
+    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "policies": {
+      "default": {
+        "title": "Default",
+        "description": "Follow the app’s notification settings."
+      },
+      "all": {
+        "title": "All activity",
+        "description": "Completions, failures and requests that need you."
+      },
+      "attention": {
+        "title": "Attention only",
+        "description": "Requests that need you and failed runs."
+      },
+      "muted": {
+        "title": "Muted",
+        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+      }
+    },
+    "more": "More"
+  },
+  "quotes": {
+    "remove": "Remove quote",
+    "tooLong": "That message is too long to quote.",
+    "tooMany": "You can quote up to five messages.",
+    "quote": "Quote"
+  },
+  "sessionMove": {
+    "title": "Move chat",
+    "current": "Current folder",
+    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
+    "knownProjects": "Known projects",
+    "selectFolder": "Select this folder",
+    "destination": "Destination",
+    "confirm": "Move here",
+    "failed": "Could not move this chat.",
+    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
+    "action": "Move to folder…"
+  },
+  "movedNotice": {
+    "title": "This chat moved",
+    "hint": "Open it in {{directory}} before sending or using project files.",
+    "open": "Open",
+    "openFailed": "Could not open this chat in its new folder."
   }
 }

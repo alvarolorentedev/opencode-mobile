@@ -1064,7 +1064,7 @@ assert.equal((await canceledOpen).ok, false);
 assert.equal(selectedLinkSession(), 'second', 'cancelled links preserve the selected session');
 
 findLinkedSession = async () => ({ id: 'target', time: {}, directory: '/other' });
-assert.match((await bootstrap.openDeepLinkSession({ sessionId: 'target', projectPath: '/repo' })).error ?? '', /was not found/);
+assert.match((await bootstrap.openDeepLinkSession({ sessionId: 'target', projectPath: '/repo' })).error ?? '', /moved to \/other/);
 findLinkedSession = async () => ({ id: 'target', time: {}, directory: '/repo' });
 assert.equal((await bootstrap.openDeepLinkSession({ sessionId: 'target', projectPath: '/repo' })).ok, true);
 

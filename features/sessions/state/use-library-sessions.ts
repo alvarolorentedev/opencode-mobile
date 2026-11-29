@@ -6,9 +6,9 @@ import { useAppStore, useCachedProjectTranscripts, useConnectedProjectScopes } f
 import type { WorkspaceCatalog } from '@/shared/contracts/workspace';
 import type { Session } from '@/shared/protocol/opencode/types';
 
-import { librarySessions } from '../model/workspace-library';
+import { archivedLibrarySessions, librarySessions } from '../model/workspace-library';
 import { getSessionPreviewById } from '../model/selectors';
-import { projectSessionsOptions } from '../services/queries';
+import { archivedSessionsOptions, projectSessionsOptions } from '../services/queries';
 
 function readLists(results: readonly { data?: Session[] }[]) {
   return results.map(({ data }) => data);
@@ -33,4 +33,29 @@ export function useLibrarySessions(catalogs: Record<string, WorkspaceCatalog>, {
     }));
     return librarySessions(connections, projects, lifecycles, catalogs, favoriteSessions, focus);
   }, [catalogs, connections, currentIds, favoriteSessions, focus, lifecycles, previews, sessions, sources]);
+}
+
+// Demand-driven archived rows. The archived queries stay disabled until the
+// Chat Library shows them; active startup/polling never reads them.
+export function useArchivedLibrarySessions({ visible = true } = {}) {
+  const { connections, lifecycles, servers } = useConnectedProjectScopes(visible);
+  const archived = useQueries({
+    queries: servers.map(({ identity, client }) => ({ ...archivedSessionsOptions(identity, client), enabled: visible })),
+  });
+  const favoriteSessions = useAppStore((state) => visible ? state.shell.favoriteSessions : undefined);
+  const sessions = useMemo(() => {
+    if (!favoriteSessions) return [];
+    const catalogs: Record<string, Pick<WorkspaceCatalog, 'sessions' | 'statuses'>> = {};
+    servers.forEach(({ entry }, index) => {
+      catalogs[entry.id] = {
+        sessions: archived[index]?.data ?? [],
+        statuses: {},
+      };
+    });
+    return archivedLibrarySessions(connections, catalogs, lifecycles, favoriteSessions);
+  }, [archived, connections, favoriteSessions, lifecycles, servers]);
+  const refresh = useMemo(() => async () => {
+    await Promise.all(archived.map((query) => query.refetch().catch(() => undefined)));
+  }, [archived]);
+  return { sessions, refresh };
 }

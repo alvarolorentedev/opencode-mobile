@@ -53,6 +53,7 @@ export type SessionLibraryContextValue = {
   forkSession: (sessionId: string, messageId?: string) => Promise<Session>;
   revertSession: (sessionId: string, messageId: string) => Promise<void>;
   unrevertSession: (sessionId: string) => Promise<void>;
+  restoreSession: (sessionId: string) => Promise<void>;
   openSessionInProject: (projectPath: string, sessionId: string, connectionScope?: string) => Promise<void>;
 };
 

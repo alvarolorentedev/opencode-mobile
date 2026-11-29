@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import type { Command, Reference, Skill } from '@/shared/protocol/opencode/types';
-import { findComposerTrigger } from '@/features/chat/model/composer';
+import type { Command, Reference, Session, Skill } from '@/shared/protocol/opencode/types';
+import { findComposerTrigger, findSessionMentionTrigger, matchesSessionTitle } from '@/features/chat/model/composer';
 import type { AgentOption } from '@/shared/contracts/model-options';
 import type { ComposerSuggestion, ComposerSuggestionGroup } from '@/features/chat/ui/composer-suggestion-types';
 
@@ -14,6 +14,8 @@ type ComposerSuggestionsInput = {
   agents: AgentOption[];
   skills: Skill[];
   references: Reference[];
+  sessions?: Session[];
+  currentSessionId?: string;
   searchFiles: (query: string) => Promise<string[]>;
 };
 
@@ -40,10 +42,13 @@ export function useComposerSuggestions({
   agents,
   skills,
   references,
+  sessions = [],
+  currentSessionId,
   searchFiles,
 }: ComposerSuggestionsInput) {
   const cursor = selection.end;
   const trigger = useMemo(() => (enabled ? findComposerTrigger(draft, cursor) : undefined), [cursor, draft, enabled]);
+  const sessionTrigger = useMemo(() => (enabled ? findSessionMentionTrigger(draft, cursor) : undefined), [cursor, draft, enabled]);
   const [fileState, setFileState] = useState<{
     query: string;
     search: ComposerSuggestionsInput['searchFiles'];
@@ -88,10 +93,10 @@ export function useComposerSuggestions({
   const error = activeFileState.error;
 
   const groups = useMemo<ComposerSuggestionGroup[]>(() => {
-    if (!trigger) return [];
-    const query = trigger.query.trim();
+    if (!trigger && !sessionTrigger) return [];
+    const query = trigger?.query.trim() ?? '';
 
-    if (trigger.kind === 'command') {
+    if (trigger?.kind === 'command') {
       const serverNames = new Set(commands.map((command) => command.name));
       const available = [
         ...builtinCommands.filter((command) => !serverNames.has(command.name)),
@@ -112,32 +117,60 @@ export function useComposerSuggestions({
     }
 
     const result: ComposerSuggestionGroup[] = [];
-    const agentItems = uniqueSuggestions(agents
-      .filter((agent) => !agent.hidden)
-      .filter((agent) => includesQuery([agent.id, agent.label, agent.description], query))
-      .slice(0, 8)
-      .map((agent) => ({
-        key: `agent:${agent.id}`,
-        kind: 'agent' as const,
-        label: `@${agent.id}`,
-        description: agent.description,
-        insert: `@${agent.id} `,
-        context: { kind: 'agent' as const, name: agent.id, token: `@${agent.id}` },
-      })));
-    if (agentItems.length) result.push({ kind: 'agent', items: agentItems });
+    if (trigger) {
+      const agentItems = uniqueSuggestions(agents
+        .filter((agent) => !agent.hidden)
+        .filter((agent) => includesQuery([agent.id, agent.label, agent.description], query))
+        .slice(0, 8)
+        .map((agent) => ({
+          key: `agent:${agent.id}`,
+          kind: 'agent' as const,
+          label: `@${agent.id}`,
+          description: agent.description,
+          insert: `@${agent.id} `,
+          context: { kind: 'agent' as const, name: agent.id, token: `@${agent.id}` },
+        })));
+      if (agentItems.length) result.push({ kind: 'agent', items: agentItems });
 
-    const skillItems = uniqueSuggestions(skills
-      .filter((skill) => includesQuery([skill.name, skill.id, skill.description], query))
-      .slice(0, 8)
-      .map((skill) => ({
-        key: `skill:${skill.id}`,
-        kind: 'skill' as const,
-        label: `@${skill.name}`,
-        description: skill.description,
-        insert: `@${skill.name} `,
-        context: { kind: 'skill' as const, id: skill.id, name: skill.name, token: `@${skill.name}` },
-      })));
-    if (skillItems.length) result.push({ kind: 'skill', items: skillItems });
+      const skillItems = uniqueSuggestions(skills
+        .filter((skill) => includesQuery([skill.name, skill.id, skill.description], query))
+        .slice(0, 8)
+        .map((skill) => ({
+          key: `skill:${skill.id}`,
+          kind: 'skill' as const,
+          label: `@${skill.name}`,
+          description: skill.description,
+          insert: `@${skill.name} `,
+          context: { kind: 'skill' as const, id: skill.id, name: skill.name, token: `@${skill.name}` },
+        })));
+      if (skillItems.length) result.push({ kind: 'skill', items: skillItems });
+    }
+
+    const sessionQuery = sessionTrigger?.query.trim() ?? '';
+    if (sessionQuery.length >= 1) {
+      const eligible = sessions.filter((session) => !session.parentID && !session.time.archived
+        && session.id !== currentSessionId && Boolean(session.directory)
+        && matchesSessionTitle(session.title || 'Untitled chat', sessionQuery));
+      const titleCounts = new Map<string, number>();
+      for (const session of eligible) titleCounts.set(session.title, (titleCounts.get(session.title) ?? 0) + 1);
+      const sessionItems = eligible.slice(0, 8).map((session) => {
+        const title = (session.title || 'Untitled chat').trim();
+        const folder = session.directory?.split('/').filter(Boolean).at(-1) ?? '';
+        const duplicate = (titleCounts.get(session.title) ?? 0) > 1;
+        const suffix = duplicate ? ` (${folder || session.id.slice(-4)})` : '';
+        const token = `@${title.slice(0, 48)}${suffix}`;
+        return {
+          key: `session:${session.id}`,
+          kind: 'session' as const,
+          label: token,
+          description: `${folder || session.directory}${duplicate ? ` · ${session.id.slice(-4)}` : ''}`,
+          insert: `${token} `,
+          replace: sessionTrigger ? { start: sessionTrigger.start, end: sessionTrigger.end } : undefined,
+          context: { kind: 'session' as const, id: session.id, title, token },
+        };
+      });
+      if (sessionItems.length) result.push({ kind: 'session', items: sessionItems });
+    }
 
     if (query.length >= 2) {
       const fileItems = files.map((path) => ({
@@ -150,21 +183,23 @@ export function useComposerSuggestions({
       if (fileItems.length) result.push({ kind: 'file', items: fileItems });
     }
 
-    const referenceItems = references
-      .filter((reference) => includesQuery([reference.name, reference.path, reference.description], query))
-      .slice(0, 8)
-      .map((reference) => ({
-        key: `reference:${reference.name}`,
-        kind: 'reference' as const,
-        label: `@${reference.name}`,
-        description: reference.description || reference.path,
-        insert: `@${reference.name} `,
-        context: { kind: 'file' as const, path: reference.path, token: `@${reference.name}` },
-      }));
-    if (referenceItems.length) result.push({ kind: 'reference', items: referenceItems });
+    if (trigger) {
+      const referenceItems = references
+        .filter((reference) => includesQuery([reference.name, reference.path, reference.description], query))
+        .slice(0, 8)
+        .map((reference) => ({
+          key: `reference:${reference.name}`,
+          kind: 'reference' as const,
+          label: `@${reference.name}`,
+          description: reference.description || reference.path,
+          insert: `@${reference.name} `,
+          context: { kind: 'file' as const, path: reference.path, token: `@${reference.name}` },
+        }));
+      if (referenceItems.length) result.push({ kind: 'reference', items: referenceItems });
+    }
 
     return result;
-  }, [agents, builtinCommands, commands, files, references, skills, trigger]);
+  }, [agents, builtinCommands, commands, currentSessionId, files, references, sessionTrigger, sessions, skills, trigger]);
 
-  return { trigger, groups, searching, error };
+  return { trigger, sessionTrigger, groups, searching, error };
 }

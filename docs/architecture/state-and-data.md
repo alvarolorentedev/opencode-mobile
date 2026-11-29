@@ -1176,6 +1176,16 @@ Pending completion notification storage records:
 - `requestedAt`
 - an optional non-secret `attentionKey` marking the last needs-input alert raised
 
+Per-session notification policies are a device preference list, not a second
+notification store. Entries are keyed by connection scope + stable session ID
+and hold only non-default values (`all`, `attention`, `muted`). The policy
+controls optional alerts and aggregate presence; pending records, background
+monitoring, in-app permission/question UI and Mission Control remain active
+while muted. A successful completion is suppressed for `attention`; failures
+count as attention. Catalog absence never deletes a policy: only confirmed
+deletion does. A failed background preference read suppresses optional alerts
+while monitoring continues.
+
 Records are keyed by connection scope + session ID, so a pending task on one
 server survives switching to another server, and identical session IDs on two
 servers never collide. The background monitor resolves the password and custom
@@ -1312,7 +1322,24 @@ Project browser state and request-scope guards remain provider-owned. `FilesPane
 
 ## Archived Sessions And Deep Links
 
-Session lists exclude records with a truthy `time.archived`. V1 archive/restore is not supported because it has no V2 equivalent. Explicit open targets absent from cached lists trigger a fresh list read rather than creation of a replacement session. Session idle events only refresh domain state.
+The active V2 session list stays active-only: it requests `archived: false` and
+keeps the client-side filter as a safety net. The Chat Library opens a separate,
+demand-driven archived query using `session.list({ archived: true,
+parentID: null })`; it is disabled at startup and outside the archived view, and
+lifecycle events invalidate it only while it is observed. Favorites use the
+fallback only until the active page walk establishes completeness; `checkedAt`
+alone is not completeness. Archive/restore is V2-only and only offered for idle
+root sessions whose full family, raw inbox, pending interactions and local
+outbox are verified. V1 archive/restore remains unsupported because it has no
+equivalent server operation.
+
+Opening an archived session inserts its summary into the project display list so
+the chat header and archived notice render; the active catalog itself never
+includes it. The archived row opens through the existing workspace navigation
+and `session.get`. A moved session names its new directory instead of reporting
+a missing session. Remote archive of a running/blocked session keeps Mission
+Control visibility and background completion monitoring through retained
+activity/targeted summary reads, without downloading the archived catalog.
 
 
 Transcript, diff, and todo cache pruning pauses during session bootstrap. The visible workspace prunes its project transcript queries and the connection-scoped diff and todo resources. Its keep set retains a pending deep-link target until selection completes, so early transcript reads survive slower capability and configuration requests when reopening a favorite from another project.

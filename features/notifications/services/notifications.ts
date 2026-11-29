@@ -1,4 +1,4 @@
-import { listSessions, readSessionSettlement } from '@/shared/protocol/services/session-service';
+import { findSessionForNavigation, listSessions, readSessionSettlement } from '@/shared/protocol/services/session-service';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as BackgroundTask from 'expo-background-task';
 import Constants from 'expo-constants';
@@ -13,7 +13,15 @@ import { isActivityCompletionManaged } from '@/shared/platform/activity-notifica
 import { i18n } from '@/shared/i18n/index';
 import { buildClient, detectServerContract, type OpencodeConnectionSettings } from '@/shared/protocol/opencode/client';
 import { parsePendingNotificationSessions, pendingNotificationKey, serializePendingNotificationSessions, type PendingNotificationSession } from '@/features/notifications/model/notification-pending';
-import { PENDING_NOTIFICATION_SESSIONS_STORAGE_KEY } from '@/shared/storage/keys';
+import { PENDING_NOTIFICATION_SESSIONS_STORAGE_KEY, SESSION_NOTIFICATION_POLICIES_STORAGE_KEY } from '@/shared/storage/keys';
+import {
+  allowsNotificationAlert,
+  parseSessionNotificationPolicies,
+  rootSessionId,
+  sessionNotificationPolicy,
+  type SessionNotificationPreference,
+  type SessionNotificationPolicy,
+} from '@/shared/preferences/session-notification-policy';
 
 const TASK_FINISHED_CHANNEL_ID = 'task-finished-silent';
 const TASK_ATTENTION_CHANNEL_ID = 'task-attention';
@@ -81,6 +89,17 @@ async function readPendingNotificationSessions() {
   // Write errors propagate without being confused with malformed JSON.
   if (serializePendingNotificationSessions(pending) !== raw) await writePendingNotificationSessions(pending);
   return pending;
+}
+
+// Background work cannot read the app store. A failed preference read is not
+// "Default": it suppresses optional alerts while monitoring/clearing continues.
+async function readStoredNotificationPolicies(): Promise<{ policies: SessionNotificationPreference[]; failed: boolean }> {
+  try {
+    const raw = await AsyncStorage.getItem(SESSION_NOTIFICATION_POLICIES_STORAGE_KEY);
+    return { policies: raw ? parseSessionNotificationPolicies(raw) : [], failed: false };
+  } catch {
+    return { policies: [], failed: true };
+  }
 }
 
 async function writePendingNotificationSessions(value: Record<string, PendingNotificationSession>) {
@@ -211,6 +230,7 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(CHAT_COMPLETION_TASK_NAM
     try {
       const pendingByKey = await withPendingSessions(readPendingNotificationSessions);
       const pendingSessions = Object.entries(pendingByKey);
+      const policyRead = await readStoredNotificationPolicies();
 
       if (pendingSessions.length === 0) {
         return BackgroundTask.BackgroundTaskResult.Success;
@@ -241,14 +261,21 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(CHAT_COMPLETION_TASK_NAM
           const workspace = await read;
           if (!workspace) continue;
           const { client, statuses, sessions } = workspace;
+          const policy = policyRead.failed
+            ? 'muted' as const
+            : sessionNotificationPolicy(policyRead.policies, pending.connectionScope, rootSessionId(sessions, pending.sessionId));
           const settlement = await readSessionSettlement(client, pending.sessionId, statuses[pending.sessionId], pending.requestedAt);
           if (settlement.state === 'running' || settlement.state === 'retrying' || settlement.state === 'unknown') continue;
           if (settlement.state === 'blocked') {
-            await raisePendingAttention(pending.connectionScope, pending.sessionId, 'blocked').catch(() => undefined);
+            await raisePendingAttention(pending.connectionScope, pending.sessionId, 'blocked', policy).catch(() => undefined);
             continue;
           }
 
-          const session = sessions.find((item: { id: string; title?: string }) => item.id === pending.sessionId);
+          // A remotely archived running session leaves the active list. Read
+          // that one summary directly so its completion is not mistaken for a
+          // deletion; no archived catalog is fetched.
+          const session = sessions.find((item: { id: string; title?: string }) => item.id === pending.sessionId)
+            ?? await findSessionForNavigation(client, pending.sessionId).catch(() => undefined);
           if (!session || settlement.state === 'aborted') {
             // A deleted session or an interrupted run is dropped without an alert.
             await completePendingNotification(key, pending);
@@ -262,6 +289,7 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(CHAT_COMPLETION_TASK_NAM
             projectPath: pending.projectPath,
             connectionScope: pending.connectionScope,
             outcome: settlement.state === 'failed' ? 'failed' : 'finished',
+            policy,
           }));
         } catch {
           continue;
@@ -412,8 +440,11 @@ export async function notifyTaskFinished(input: {
   projectPath?: string;
   connectionScope?: string;
   outcome?: CompletionOutcome;
+  policy?: SessionNotificationPolicy;
 }) {
   if (isActivityCompletionManaged(input.connectionScope)) return;
+  const kind = (input.outcome ?? 'finished') === 'failed' ? 'failure' : 'completion';
+  if (!allowsNotificationAlert(input.policy ?? 'default', kind)) return;
   await scheduleTaskFinishedNotification({
     sessionTitle: input.sessionTitle,
     outcome: input.outcome ?? 'finished',
@@ -454,7 +485,8 @@ export async function clearPendingAttention(connectionScope: string, sessionId: 
 // Local, best-effort needs-input alert for a task already tracked by this
 // connection. Callers must skip it while the app is foregrounded, where the
 // in-app prompt is already visible.
-export async function raisePendingAttention(connectionScope: string, sessionId: string, key: string) {
+export async function raisePendingAttention(connectionScope: string, sessionId: string, key: string, policy: SessionNotificationPolicy = 'default') {
+  if (!allowsNotificationAlert(policy, 'attention')) return false;
   const pending = await claimPendingAttention(connectionScope, sessionId, key);
   if (!pending) return false;
   await scheduleAttentionNotification(pending);

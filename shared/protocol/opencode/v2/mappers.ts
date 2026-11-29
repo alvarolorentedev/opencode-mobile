@@ -2,6 +2,7 @@ import type { SessionMessageRecord } from '@/shared/presentation/format/types';
 import type { Part, ToolPart } from '@/shared/protocol/opencode/types';
 import type { PendingQuestionPrompt, PendingQuestionRequest } from '@/shared/protocol/opencode/client';
 import { extractErrorMessage, numberField, stringField } from '@/shared/protocol/opencode/v2/fields';
+import { metadataForDisplay, parseQuoteComments } from '@/shared/protocol/opencode/prompt-composition';
 import type { V2Context, V2Form, V2Message, V2Permission } from '@/shared/protocol/opencode/v2/shared';
 
 export function toFileDetail(file: unknown) {
@@ -189,7 +190,11 @@ export function toMessageRecord(message: V2Message, sessionID: string): SessionM
 
   if (type === 'user') {
     const parts: Part[] = [];
-    const text = stringField((message as Record<string, unknown>).text);
+    const metadata = (message as Record<string, unknown>).metadata as Record<string, unknown> | undefined;
+    const quotes = parseQuoteComments(metadata);
+    const text = quotes.length
+      ? metadataForDisplay(metadata, stringField((message as Record<string, unknown>).text))
+      : stringField((message as Record<string, unknown>).text);
     if (text) {
       parts.push({ id: `${message.id}-text-0`, sessionID, messageID: message.id, type: 'text', text });
     }
@@ -207,11 +212,10 @@ export function toMessageRecord(message: V2Message, sessionID: string): SessionM
         });
       });
     }
-    const metadata = (message as Record<string, unknown>).metadata as Record<string, unknown> | undefined;
     if (isServerNoticeMetadata(metadata)) {
       return { info: { ...baseInfo, role: 'assistant', providerID: '', modelID: '', synthetic: true, noticeKind: 'plugin' }, parts };
     }
-    return { info: { ...baseInfo, role: 'user' }, parts };
+    return { info: { ...baseInfo, role: 'user' }, parts, ...(quotes.length ? { quotes } : {}) };
   }
 
   if (type === 'assistant') {
@@ -478,7 +482,6 @@ export function toAnswer(form: V2Form, answers: unknown): Record<string, string 
       ? value.length > 0 ? String(value[0]) : ''
       : value === undefined || value === null ? '' : String(value);
     const resolved = resolveOptionValue(record, raw);
-
     if (type === 'number' || type === 'integer') {
       const numeric = Number(resolved);
       answer[key] = resolved !== '' && Number.isFinite(numeric) ? numeric : resolved;

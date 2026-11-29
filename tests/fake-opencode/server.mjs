@@ -178,6 +178,7 @@ function deliverInboxItem(item) {
     files: item.payload.files,
     agents: item.payload.agents,
     skills: item.payload.skills,
+    metadata: item.payload.metadata,
   });
   emitV2Event(event('session.inbox.delivered', { sessionID: item.sessionID, inboxID: item.id }));
 }
@@ -861,7 +862,12 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && pathname === '/api/session') {
       const directory = requestUrl.searchParams.get('directory');
-      const all = directory ? state.sessions.filter((session) => session.location.directory === directory) : state.sessions;
+      const archived = requestUrl.searchParams.get('archived');
+      const parentID = requestUrl.searchParams.get('parentID');
+      const all = state.sessions.filter((session) =>
+        (!directory || session.location.directory === directory)
+        && (archived === null || Boolean(session.time.archived) === (archived === 'true'))
+        && (parentID === null || (parentID === 'null' ? !session.parentID : session.parentID === parentID)));
       // Cursor pages, like the real server: a first page alone must never be
       // mistaken for the complete list.
       const cursor = requestUrl.searchParams.get('cursor');
@@ -955,6 +961,27 @@ const server = http.createServer(async (req, res) => {
       const session = helpers.getSession(sessionID);
       if (!session) return notFound(res);
       if (typeof body?.title === 'string') session.title = body.title;
+      if (typeof body?.archived === 'boolean') {
+        if (body.archived) session.time.archived = getNow();
+        else delete session.time.archived;
+        emitV2Event(event(body.archived ? 'session.archived' : 'session.unarchived', { sessionID }));
+      }
+      res.writeHead(204, { 'Access-Control-Allow-Origin': '*' });
+      res.end();
+      return;
+    }
+
+    if (req.method === 'POST' && /^\/api\/session\/[^/]+\/move$/.test(pathname)) {
+      const sessionID = pathname.split('/')[3];
+      const body = await readJson(req);
+      const session = helpers.getSession(sessionID);
+      if (!session) return notFound(res);
+      const directory = typeof body?.directory === 'string' ? body.directory.trim() : '';
+      if (!directory) return sendJson(res, 400, { error: 'Directory is required' });
+      session.location = { ...session.location, directory };
+      session.projectID = resolveProject(state, directory)?.id || session.projectID;
+      delete session.subpath;
+      emitV2Event(event('session.moved', { sessionID, location: session.location, projectID: session.projectID, subpath: session.subpath }));
       res.writeHead(204, { 'Access-Control-Allow-Origin': '*' });
       res.end();
       return;
@@ -1059,6 +1086,7 @@ const server = http.createServer(async (req, res) => {
           files,
           ...(body?.agents?.length ? { agents: body.agents } : {}),
           ...(body?.skills?.length ? { skills: body.skills } : {}),
+          ...(body?.metadata ? { metadata: body.metadata } : {}),
         },
         delivery: body?.delivery || 'steer', time: { created: getNow() },
       };

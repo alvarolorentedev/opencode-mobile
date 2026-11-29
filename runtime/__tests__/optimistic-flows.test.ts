@@ -30,7 +30,7 @@ import { promptFixture } from './real-prompt-fixture';
 vi.mock('expo-router', () => ({ usePathname: () => '/' }));
 vi.mock('expo-clipboard', () => ({}));
 
-function sessionData(id: string) {
+function sessionData(id: string): { id: string; title: string; time: { created: number; updated: number; archived?: number } } {
   return { id, title: '', time: { created: 1_000, updated: 1_000 } };
 }
 
@@ -45,7 +45,7 @@ function sessionCreationFixture({ inherited = {} }: { inherited?: SessionChatCon
       fork: vi.fn(async () => sessionData('fork')),
       switchModel: vi.fn(async () => {}), list: vi.fn(async () => ({ data: [] as ReturnType<typeof sessionData>[] })),
       active: vi.fn(async () => ({})), remove: vi.fn(async () => {}),
-      update: vi.fn(async () => {}), get: vi.fn(async () => sessionData('s')),
+      update: vi.fn(async () => {}), move: vi.fn(async () => {}), get: vi.fn(async () => sessionData('s')),
       interrupt: vi.fn(async () => {}), wait: vi.fn(async () => {}),
       revert: { stage: vi.fn(async () => {}), clear: vi.fn(async () => {}) },
     },
@@ -63,6 +63,15 @@ function sessionCreationFixture({ inherited = {} }: { inherited?: SessionChatCon
 
 function sessionEditFixture() {
   const { cache, catalog, client, identity, api } = sessionCreationFixture();
+  const inbox = vi.fn(async () => []);
+  (client as unknown as { promptInbox: unknown }).promptInbox = {
+    listAll: inbox,
+    list: vi.fn(async () => []),
+    listNotices: vi.fn(async () => []),
+    cancel: vi.fn(async () => {}),
+    prepare: vi.fn(async () => {}),
+    submit: vi.fn(async () => ({ id: 'x' })),
+  };
   const refreshMessages = vi.fn(async (..._args: unknown[]) => []);
   const clearSession = vi.fn();
   const removeFavorite = vi.fn(() => vi.fn());
@@ -71,7 +80,7 @@ function sessionEditFixture() {
     clearSession, removeFavorite, runRename: (_key, rename) => rename(), refreshSessions: async () => [],
     refreshSessionDiff: async () => [], refreshMessages, refreshActiveSessions,
   });
-  return { cache, catalog, client, ...commands, clearSession, removeFavorite, refreshActiveSessions, refreshMessages, api };
+  return { cache, catalog, client, inbox, ...commands, clearSession, removeFavorite, refreshActiveSessions, refreshMessages, api };
 }
 
 function sessionNavigationFixture(sessions: { id: string }[] = [], overrides: Partial<RealtimeScopeInput> = {}) {
@@ -288,7 +297,7 @@ describe('local-first session selection', () => {
     const list = commands.refreshSessions();
 
     await expect(fixture.createSession()).resolves.toEqual(created);
-    expect(api.session.list).toHaveBeenCalledExactlyOnceWith({ directory: '/repo' });
+    expect(api.session.list).toHaveBeenCalledExactlyOnceWith({ directory: '/repo', archived: false });
     expect(api.session.create).toHaveBeenCalledOnce();
     expect(api.session.switchModel).not.toHaveBeenCalled();
     expect(catalog.readSessions()).toEqual([created]);
@@ -406,6 +415,90 @@ describe('local-first session selection', () => {
       sessions: [catalogSession, sessionData('keep')], statuses: { delete: { type: 'busy' } },
     });
     expect(fixture.clearSession).not.toHaveBeenCalled();
+    fixture.cache.clear();
+  });
+
+  it('archives an idle root session and removes it from the active catalog', async () => {
+    const fixture = sessionEditFixture();
+    const session = { ...sessionData('s1'), directory: '/repo' };
+    fixture.catalog.setSessions([session]);
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, {
+      sessions: [session], statuses: { s1: { type: 'idle' } },
+    });
+    fixture.api.session.get.mockResolvedValueOnce({ ...session, time: { ...session.time, archived: 2_000 } });
+
+    await fixture.setArchived('s1', true);
+
+    expect(fixture.api.session.update).toHaveBeenCalledWith({ sessionID: 's1', archived: true });
+    expect(fixture.catalog.readSessions()[0].time.archived).toBe(2_000);
+    expect(fixture.catalog.readCatalog()?.sessions).toEqual([]);
+    expect(fixture.refreshActiveSessions).toHaveBeenCalledOnce();
+    fixture.cache.clear();
+  });
+
+  it('blocks archive when a subagent is still busy or its inbox is not empty', async () => {
+    const fixture = sessionEditFixture();
+    const root = { ...sessionData('s1'), directory: '/repo' };
+    const child = { ...sessionData('s2'), directory: '/repo', parentID: 's1' };
+    fixture.catalog.setSessions([root, child]);
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, {
+      sessions: [root, child], statuses: { s1: { type: 'idle' }, s2: { type: 'busy' } },
+    });
+    await expect(fixture.setArchived('s1', true)).rejects.toThrow('finish');
+    expect(fixture.api.session.update).not.toHaveBeenCalled();
+
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, {
+      sessions: [root, child], statuses: { s1: { type: 'idle' }, s2: { type: 'idle' } },
+    });
+    fixture.inbox.mockResolvedValueOnce([{ id: 'queued' }] as never);
+    await expect(fixture.setArchived('s1', true)).rejects.toThrow('pending work');
+    expect(fixture.api.session.update).not.toHaveBeenCalled();
+    fixture.cache.clear();
+  });
+
+  it('moves an idle root only after the family is verified', async () => {
+    const fixture = sessionEditFixture();
+    const root = { ...sessionData('s1'), directory: '/repo' };
+    const child = { ...sessionData('s2'), directory: '/repo', parentID: 's1' };
+    fixture.catalog.setSessions([root, child]);
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, {
+      sessions: [root, child], statuses: { s1: { type: 'idle' }, s2: { type: 'idle' } },
+    });
+    const moved = { ...root, location: { directory: '/new' } };
+    fixture.api.session.get.mockResolvedValue(moved);
+
+    await expect(fixture.moveSession('s1', '/new')).resolves.toMatchObject({ confirmed: true });
+    expect(fixture.api.session.move).toHaveBeenCalledWith({ sessionID: 's1', directory: '/new' });
+
+    fixture.catalog.setSessions([root, child]);
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, {
+      sessions: [root, child], statuses: { s1: { type: 'idle' }, s2: { type: 'busy' } },
+    });
+    await expect(fixture.moveSession('s1', '/new')).rejects.toThrow('finish');
+    fixture.cache.clear();
+  });
+
+  it('keeps an ambiguous move unresolved even when the old directory and inbox look unchanged', async () => {
+    const fixture = sessionEditFixture();
+    const root = { ...sessionData('s1'), directory: '/repo' };
+    fixture.catalog.setSessions([root]);
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, { sessions: [root], statuses: { s1: { type: 'idle' } } });
+    fixture.api.session.move.mockRejectedValueOnce(new Error('offline'));
+    fixture.api.session.get.mockResolvedValue(root);
+
+    await expect(fixture.moveSession('s1', '/new')).resolves.toMatchObject({ confirmed: false });
+    await expect(fixture.moveSession('s1', '/new')).rejects.toThrow('still unconfirmed');
+    expect(fixture.api.session.move).toHaveBeenCalledOnce();
+    fixture.cache.clear();
+  });
+
+  it('blocks archive when a family status is unavailable', async () => {
+    const fixture = sessionEditFixture();
+    const root = { ...sessionData('s1'), directory: '/repo' };
+    fixture.catalog.setSessions([root]);
+    fixture.cache.setQueryData(fixture.catalog.catalogKey, { sessions: [root], statuses: {} });
+    await expect(fixture.setArchived('s1', true)).rejects.toThrow('verify');
+    expect(fixture.api.session.update).not.toHaveBeenCalled();
     fixture.cache.clear();
   });
 
@@ -557,7 +650,7 @@ describe('session status reconciliation', () => {
     api.session.active.mockResolvedValueOnce({});
     api.session.list.mockResolvedValueOnce({ data: sessions });
     await commands.refreshSessionStatuses();
-    expect(api.session.list).toHaveBeenCalledExactlyOnceWith({ directory: '/repo' });
+    expect(api.session.list).toHaveBeenCalledExactlyOnceWith({ directory: '/repo', archived: false });
     expect(catalog.readSessions()).toEqual(sessions);
     expect(cache.getQueryData(catalog.catalogKey)).toEqual({ sessions: [], statuses: { recovered: { type: 'idle' } } });
     cache.clear();

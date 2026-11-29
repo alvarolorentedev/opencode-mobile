@@ -49,8 +49,8 @@ test('V2 mixes colliding chats, filters without navigation, and retains each dra
   const library = page.getByTestId('chat-library');
   await expect(library.getByText('MacBook Pro', { exact: true })).toBeVisible();
   await expect(library.getByText('Build server', { exact: true })).toBeVisible();
-  await expect(library.getByRole('switch')).toHaveCount(1);
-  await expect(library.getByRole('switch')).toBeChecked();
+  await expect(library.getByRole('switch')).toHaveCount(2);
+  await expect(library.getByTestId('chat-hide-subagents')).toBeChecked();
   await expect(library.getByText('Archived', { exact: true })).toHaveCount(0);
   await choose(page, 'chat-server-filter', 'Build server');
   await expect(library.getByRole('button', { name: /^Open Chat on MacBook/ })).toHaveCount(0);

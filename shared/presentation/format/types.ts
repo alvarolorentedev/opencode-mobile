@@ -1,8 +1,10 @@
 import type { Message, Part } from '@/shared/protocol/opencode/types';
+import type { PromptQuote } from '@/shared/protocol/opencode/prompt-inbox';
 
 export type SessionMessageRecord = {
   info: Message;
   parts: Part[];
+  quotes?: PromptQuote[];
 };
 
 export type TranscriptFileDiff = {
@@ -48,6 +50,7 @@ export type TranscriptEntry = {
   text: string;
   details: TranscriptDetail[];
   error?: string;
+  quotes?: PromptQuote[];
   // A server notice, not a model reply. It must not feed read-aloud/voice.
   notice?: boolean;
   // Plugin-posted reports use the distinct notice card; synthetic notices keep

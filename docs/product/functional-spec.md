@@ -222,6 +222,9 @@ The Chats overlay opened from the Chat title provides lifecycle operations throu
 - create a new session
 - rename a session
 - permanently delete a session immediately; the row disappears on the tap and returns if the server rejects the delete
+- archive an idle root session on OpenCode 2; the row leaves the active list and can be restored from the `Show archived` view. Archiving verifies the full session family, native inbox, pending interactions and local outbox; missing information blocks it. This archives the chat, not the project
+- move an idle root session to another folder on the same OpenCode 2 server; files, Git changes and worktrees do not move. A non-empty draft blocks the move, and an unconfirmed move cannot be repeated from a reopened sheet
+- choose per-session notifications: Default, All activity, Attention only or Muted. Muting suppresses optional alerts only; in-app requests and Mission Control remain available
 
 Session list behavior:
 
@@ -345,6 +348,7 @@ Overlay sheets also dismiss on a downward drag of their header (the grabber/titl
 - tail reconcile fetches at most the newest 20 records and never scans or refreshes the whole transcript
 - automatic scroll-to-end happens for new content unless the view is currently paginating older items or the user is dragging; a drag detaches immediately so a streaming update cannot cancel it
 - when the user is away from the tail, a floating `Jump to latest` control appears and changes to `New messages` when rows arrive; tapping it restores tail-follow mode
+- returning to a session with content that arrived while the app observed the previous tail shows a subtle `New messages` divider before the first unseen row. It uses the local seen row identity only; if that boundary is unavailable (cold start, history rewrite) the existing unread indicators remain and no divider is guessed
 - long-pressing a message copies its text/error content
 - `@` references and line-start `/` commands render bold in the accent color;
   code spans, fenced blocks, and existing links are left unchanged
@@ -363,9 +367,10 @@ The composer includes:
 - reasoning picker
 - auto-approve toggle
 - optional conversation mode banner
-- server-backed suggestions when the draft starts with `/` (commands) or contains an `@` context token
+- server-backed suggestions when the draft starts with `/` (commands) or contains an `@` context token; the sessions group searches active root chats across the same server, including multi-word titles, and sends `@session:<id>`
 - shell mode when the draft starts with `!`
 - attachment chips
+- removable whole-message quotes. Quotes are included in the model-visible prompt and rendered distinctly in the transcript. Quotes cannot be combined with slash or shell commands
 - text input; on iOS and Android, `@` mentions and leading `/` commands are bold
   in the accent color while typing. Web keeps the plain input.
 

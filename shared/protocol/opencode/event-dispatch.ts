@@ -39,6 +39,9 @@ export type ProviderEventActions = {
   refreshSessions: () => Promise<unknown>;
   scheduleSessionRefresh: (sessionId: string, options?: SessionRefreshOptions) => void;
   scheduleSessionsRefresh?: () => void;
+  refreshConnectionCatalog?: () => void;
+  invalidateArchivedSessions?: () => void;
+  sessionMoved?: (sessionId: string, directory: string) => void;
   refreshPendingInteractions: () => Promise<unknown>;
   refreshTerminals: () => Promise<unknown>;
   // Applies a live V2 stream event to the open transcript. Returning true means
@@ -124,10 +127,24 @@ export function handleProviderEvent(event: OpencodeEvent, actions: ProviderEvent
       });
       actions.clearExplicitSelection?.(sessionID);
     }
+    actions.refreshConnectionCatalog?.();
+    actions.invalidateArchivedSessions?.();
     scheduleSessions();
     return;
   }
-  if (/^session\.(created|renamed|moved|forked|permissions|viewed|agent\.selected|model\.selected|metadata\.updated|instructions\.updated)$/.test(type)) {
+  if (/^session\.(created|renamed|moved|forked|permissions|viewed|agent\.selected|model\.selected|metadata\.updated|instructions\.updated|archived|unarchived)$/.test(type)) {
+    if (type === 'session.created' || type === 'session.renamed'
+      || type === 'session.archived' || type === 'session.unarchived' || type === 'session.moved') {
+      actions.refreshConnectionCatalog?.();
+    }
+    if (type === 'session.archived' || type === 'session.unarchived' || type === 'session.moved') {
+      actions.invalidateArchivedSessions?.();
+    }
+    if (type === 'session.moved' && sessionID) {
+      const location = data.location as Record<string, unknown> | undefined;
+      const directory = stringField(location?.directory);
+      if (directory) actions.sessionMoved?.(sessionID, directory);
+    }
     scheduleSessions();
     return;
   }

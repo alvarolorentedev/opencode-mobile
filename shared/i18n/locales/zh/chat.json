@@ -178,12 +178,14 @@
       "files": "文件",
       "references": "引用",
       "searching": "正在搜索项目文件…",
-      "empty": "没有匹配结果"
+      "empty": "没有匹配结果",
+      "sessions": "Sessions"
     },
     "readingReply": "正在朗读回复。朗读结束后会继续聆听。",
     "confirming": "确认中",
     "confirmHint": "查看识别出的命令，然后发送、重试、编辑或取消。",
-    "noWakeHint": "正在聆听你的命令。确认步骤会保护发送的内容。"
+    "noWakeHint": "正在聆听你的命令。确认步骤会保护发送的内容。",
+    "quotesWithCommands": "Remove the quotes before running a command."
   },
   "newChat": {
     "title": "新建聊天",
@@ -249,7 +251,12 @@
     "newChat": "新建聊天",
     "running": "运行中",
     "unread": "未读",
-    "noMatchingChats": "没有与搜索匹配的聊天。"
+    "noMatchingChats": "没有与搜索匹配的聊天。",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedAt": "Archived {{time}}",
+    "showArchived": "Show archived",
+    "noArchivedChats": "No archived chats."
   },
   "overlay": {
     "conversationMode": "对话模式",
@@ -361,7 +368,8 @@
     "uncertain": "发送状态不确定 — 重试前请检查",
     "rejected": "已拒绝 — 请检查消息后重试",
     "restore": "恢复",
-    "blocked": "正在等待较早的消息"
+    "blocked": "正在等待较早的消息",
+    "sendNow": "Send now"
   },
   "compaction": {
     "started": "会话压缩已开始",
@@ -470,5 +478,58 @@
     "contributionsCaption": "30 天",
     "contributionsSummary": "最近 30 天：{{days}} 个活跃日共 {{steps}} 步",
     "attentionShort": "需注意"
+  },
+  "archivedNotice": {
+    "title": "This chat is archived",
+    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
+    "restore": "Restore",
+    "restoreFailed": "Could not restore this chat."
+  },
+  "sessionMore": {
+    "notifications": "Notifications",
+    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "policies": {
+      "default": {
+        "title": "Default",
+        "description": "Follow the app’s notification settings."
+      },
+      "all": {
+        "title": "All activity",
+        "description": "Completions, failures and requests that need you."
+      },
+      "attention": {
+        "title": "Attention only",
+        "description": "Requests that need you and failed runs."
+      },
+      "muted": {
+        "title": "Muted",
+        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+      }
+    },
+    "more": "More"
+  },
+  "quotes": {
+    "remove": "Remove quote",
+    "tooLong": "That message is too long to quote.",
+    "tooMany": "You can quote up to five messages.",
+    "quote": "Quote"
+  },
+  "sessionMove": {
+    "title": "Move chat",
+    "current": "Current folder",
+    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
+    "knownProjects": "Known projects",
+    "selectFolder": "Select this folder",
+    "destination": "Destination",
+    "confirm": "Move here",
+    "failed": "Could not move this chat.",
+    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
+    "action": "Move to folder…"
+  },
+  "movedNotice": {
+    "title": "This chat moved",
+    "hint": "Open it in {{directory}} before sending or using project files.",
+    "open": "Open",
+    "openFailed": "Could not open this chat in its new folder."
   }
 }
