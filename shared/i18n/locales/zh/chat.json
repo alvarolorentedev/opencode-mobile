@@ -186,7 +186,9 @@
     "confirming": "确认中",
     "confirmHint": "查看识别出的命令，然后发送、重试、编辑或取消。",
     "noWakeHint": "正在聆听你的命令。确认步骤会保护发送的内容。",
-    "quotesWithCommands": "Remove the quotes before running a command."
+    "quotesWithCommands": "Remove the quotes before running a command.",
+    "takePhoto": "拍照",
+    "cameraUnavailable": "相机访问已关闭。请在系统设置中开启，或改选照片或文件。"
   },
   "newChat": {
     "title": "新建聊天",
@@ -231,7 +233,8 @@
     "partialBreakdown": "模型明细和调用次数仅包含已加载的历史记录。",
     "nextChat": "下一个聊天",
     "previousChat": "上一个聊天",
-    "switchFailed": "无法打开该聊天。"
+    "switchFailed": "无法打开该聊天。",
+    "sessionActions": "会话操作"
   },
   "library": {
     "title": "聊天",
@@ -359,7 +362,9 @@
     "saveOrShare": "保存或分享",
     "download": "下载",
     "saveFailed": "无法保存文件。",
-    "previewFailed": "无法预览或打开此文件。它可能不可用或不受支持。"
+    "previewFailed": "无法预览或打开此文件。它可能不可用或不受支持。",
+    "previous": "上一张",
+    "next": "下一张"
   },
   "pendingPrompts": {
     "sending": "正在发送…",
@@ -649,5 +654,85 @@
     "auth": "请登录或检查此服务器的权限。",
     "unavailable": "自动化暂时不可用。",
     "failed": "无法加载自动化。"
+  },
+  "sessionMedia": {
+    "action": "会话媒体",
+    "actionHint": "此对话中分享的图片、音频和视频。",
+    "title": "会话媒体",
+    "empty": "此对话中还没有图片、音频或视频。",
+    "loadEarlier": "加载更早内容",
+    "historyHint": "更早的历史记录可能包含更多媒体。",
+    "onlyLoaded": "仅显示已加载对话中的媒体。",
+    "fromYou": "来自你",
+    "fromAgent": "来自 OpenCode"
+  },
+  "sessionExport": {
+    "action": "导出会话",
+    "actionHint": "将此对话保存或分享为 OpenCode 会话文件。",
+    "title": "导出会话",
+    "hint": "该文件使用服务器原生的会话传输格式。",
+    "redacted": "脱敏",
+    "redactedHint": "用占位符替换对话文本、文件数据、路径和工具输出。脱敏是服务器的净化行为，并不保证不残留任何可识别信息。",
+    "fullHint": "包含完整对话、源代码、文件数据和路径。",
+    "warning": "完整导出可能包含敏感代码、路径和对话内容。请只与你信任的人分享。",
+    "export": "导出",
+    "failed": "无法导出此会话。",
+    "unavailable": "此连接已无法导出该会话。"
+  },
+  "sessionImport": {
+    "action": "导入会话",
+    "confirmTitle": "导入会话",
+    "destination": "目标：{{path}}",
+    "hint": "对话将作为新聊天加入此项目。现有聊天绝不会被替换，在你发送消息前不会运行任何内容。",
+    "import": "导入",
+    "errors": {
+      "tooLarge": "此文件太大，无法在此设备上导入。",
+      "unreadable": "无法读取此文件。",
+      "invalid": "这不是受支持的 OpenCode 会话文件。",
+      "subagent": "无法导入子代理聊天。请改为导出父对话。",
+      "destination": "所选项目已更改。请重新选择文件。",
+      "exists": "此服务器上已存在相同标识的聊天。",
+      "missingParent": "此服务器上缺少父对话。",
+      "failed": "无法导入此会话。"
+    }
+  },
+  "annotation": {
+    "action": "标注",
+    "title": "在图片上绘制",
+    "undo": "撤销笔画",
+    "clear": "清除绘制",
+    "save": "添加到提示",
+    "failed": "无法创建标注副本。原图未更改。",
+    "width": "笔画宽度 {{percent}}%",
+    "inks": {
+      "red": "红色",
+      "yellow": "黄色",
+      "green": "绿色",
+      "blue": "蓝色",
+      "white": "白色",
+      "black": "黑色"
+    }
+  },
+  "artifacts": {
+    "action": "产物",
+    "actionHint": "此聊天发布的结果。",
+    "title": "产物",
+    "empty": "此聊天尚未发布任何产物。",
+    "hint": "产物在此处为只读。此应用不会发布、编辑或删除任何内容。",
+    "localProvider": "本地",
+    "readOnlyHint": "文件以纯文本显示。生成的 HTML 和脚本绝不会在应用中执行。",
+    "htmlDeferred": "此产物是 HTML。嵌入式查看将推迟到能够与应用及其凭据隔离时。",
+    "openExternal": "打开提供方链接",
+    "readFailed": "无法读取此产物。",
+    "files": "{{files}} 个文件",
+    "selectFile": "选择要检查的文件。",
+    "binary": "此文件为二进制，不予显示。",
+    "tooLarge": "此文件过大，无法显示。",
+    "openFailed": "无法打开链接。",
+    "disabled": "此服务器已关闭产物。请在其位置配置中启用 experimental.artifacts。",
+    "unsupported": "此服务器不支持产物。",
+    "auth": "此连接已不再获得授权。请重新连接以读取产物。",
+    "missing": "此产物已不存在。",
+    "failed": "无法加载产物。"
   }
 }

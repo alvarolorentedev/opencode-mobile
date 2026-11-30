@@ -214,6 +214,7 @@ describe('handleProviderEvent', () => {
     expect(serverDataResources({ type: 'config.updated' } as never)).toContain('configuration');
     expect(serverDataResources({ type: 'filesystem.changed' } as never)).toContain('directory');
     expect(serverDataResources({ type: 'project.updated' } as never)).toContain('projects');
+    expect(serverDataResources({ type: 'artifact.updated' } as never)).toContain('artifacts');
     expect(scheduleCapabilities).not.toHaveBeenCalled();
     expect(scheduleFeatures).not.toHaveBeenCalled();
     expect(scheduleCatalog).not.toHaveBeenCalled();

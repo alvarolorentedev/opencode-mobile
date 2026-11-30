@@ -80,13 +80,16 @@ const buildPropertiesPlugin: [string, {
 // scanning) and expo-iap (Google Play Billing) plugins. Typed constants keep
 // the tuple shape so `plugins` stays assignable to ExpoConfig.
 type PluginList = NonNullable<ExpoConfig['plugins']>;
+// Both camera plugins write the same usage string; one constant means whichever
+// config plugin runs last cannot leave a QR-only description behind for photos.
+const cameraUsage = 'Allow $(PRODUCT_NAME) to take photos you attach to a message and to scan a pairing QR code.';
 const cameraPlugin: PluginList = [['expo-camera', {
-  cameraPermission: 'Allow $(PRODUCT_NAME) to scan an OpenCode pairing QR code.',
+  cameraPermission: cameraUsage,
   recordAudioAndroid: false,
 }]];
 const imagePickerPlugin: PluginList = [['expo-image-picker', {
   photosPermission: 'Allow OpenCode Mobile to access photos you choose to attach to chat messages.',
-  cameraPermission: isFossVariant ? false : 'Allow $(PRODUCT_NAME) to scan an OpenCode pairing QR code.',
+  cameraPermission: isFossVariant ? false : cameraUsage,
   microphonePermission: 'Allow $(PRODUCT_NAME) to access the microphone for voice input.',
 }]];
 const iapPlugin: PluginList = ['expo-iap'];

@@ -20,6 +20,8 @@ import { ProjectPicker, ProjectPickerButton } from '@/features/projects/index';
 import { formatRelativeTime } from '@/shared/presentation/format';
 import { useWorkspacePreferences , useWorkspaces } from '@/runtime/workspace';
 import { useProjects } from '@/features/projects/context';
+import { useSessionImport, type SessionImportFailure } from '@/features/sessions/state/use-session-import';
+import { useCurrentSession } from '@/features/sessions/context';
 import { useLibraryOperation } from './use-library-operation';
 import { useWorkspaceLibrary } from '@/features/sessions/state/use-workspace-library';
 import { sessionKey, workspaceKey } from '@/shared/contracts/workspace';
@@ -47,6 +49,9 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
   const [moving, setMoving] = useState<LibrarySession>();
   const [title, setTitle] = useState('');
   const { busy, error, setError, reset, run } = useLibraryOperation(visible, t('chat:library.couldNotUpdate'));
+  const sessionImport = useSessionImport();
+  const { openSession } = useCurrentSession();
+  const importError = sessionImport.error ? importFailureMessage(sessionImport.error, t) : undefined;
   const { refresh } = library;
   useEffect(() => {
     if (!visible) return;
@@ -137,7 +142,54 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
       <FlashList data={rows} extraData={busy} keyExtractor={sessionKey} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" renderItem={({ item }) => renderRow(item)}
         ListEmptyComponent={<Text style={{ color: palette.muted }}>{t(query.trim() ? 'chat:library.noMatchingChats' : showArchived ? 'chat:library.noArchivedChats' : 'chat:library.noChats')}</Text>} />
       <Button disabled={Boolean(busy)} onPress={onNewChat} variant="ghost"><Icon name={"plus"} size={20} /><Text>{t('chat:library.newChat')}</Text></Button>
+      <Button
+        disabled={Boolean(busy) || sessionImport.busy}
+        onPress={() => { void sessionImport.chooseFile(); }}
+        testID="chat-library-import"
+        variant="ghost"
+      >
+        {sessionImport.busy && !sessionImport.candidate ? <Spinner size="small" /> : <Icon name={"tray-arrow-up"} size={20} />}
+        <Text>{t('chat:sessionImport.action')}</Text>
+      </Button>
+      {importError ? <Text accessibilityRole="alert" className={cn("text-destructive")}>{importError}</Text> : null}
     </OverlaySheet>
+    {visible && sessionImport.candidate ? (
+      <OverlaySheet
+        visible
+        fitContent
+        scrollable={false}
+        testID="session-import-confirm"
+        title={t('chat:sessionImport.confirmTitle')}
+        onClose={sessionImport.cancel}
+      >
+        <View className={cn("gap-3")}>
+          <Text className={cn("text-foreground")} variant="title">{sessionImport.candidate.transfer.title}</Text>
+          <Text className={cn("text-muted-foreground")} variant="label">{sessionImport.candidate.transfer.sessionId}</Text>
+          <Text className={cn("text-muted-foreground")} variant="label">{t('chat:sessionImport.destination', { path: sessionImport.candidate.directory })}</Text>
+          <Text className={cn("text-muted-foreground")} variant="description">{t('chat:sessionImport.hint')}</Text>
+          {importError ? <Text accessibilityRole="alert" className={cn("text-destructive")}>{importError}</Text> : null}
+          <View className={cn("flex-row justify-end gap-2")}>
+            <Button disabled={sessionImport.busy} onPress={sessionImport.cancel} variant="ghost"><Text>{t('common:actions.cancel')}</Text></Button>
+            <Button
+              disabled={sessionImport.busy}
+              testID="session-import-run"
+              variant="default"
+              onPress={() => {
+                void sessionImport.confirm().then(async (sessionId) => {
+                  if (!sessionId) return;
+                  await refresh().catch(() => undefined);
+                  close();
+                  await openSession(sessionId).catch(() => undefined);
+                });
+              }}
+            >
+              {sessionImport.busy ? <Spinner size="small" /> : null}
+              <Text>{t('chat:sessionImport.import')}</Text>
+            </Button>
+          </View>
+        </View>
+      </OverlaySheet>
+    ) : null}
     {visible && projectVisible ? <ProjectPicker visible testID="chat-project-picker" activePath={activeProject?.path} onClose={() => setProjectVisible(false)} onSelected={close} /> : null}
     <SessionMoreSheet
       visible={visible && Boolean(more)}
@@ -172,3 +224,12 @@ const stylesClasses = {
   "renameForm": "border rounded-[14px] p-2.5 gap-2",
   "renameActions": "flex-row justify-end gap-2"
 } as const;
+
+function importFailureMessage(reason: SessionImportFailure, t: ReturnType<typeof useTranslation>['t']) {
+  if (reason === 'cancelled') return undefined;
+  const key = reason === 'tooLarge' || reason === 'unreadable' || reason === 'subagent' || reason === 'destination'
+    || reason === 'exists' || reason === 'missingParent' || reason === 'failed'
+    ? reason
+    : 'invalid';
+  return t(`chat:sessionImport.errors.${key}`);
+}

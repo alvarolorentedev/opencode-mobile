@@ -186,7 +186,9 @@
     "confirming": "Confirmação",
     "confirmHint": "Revise o comando reconhecido e envie, tente novamente, edite ou cancele.",
     "noWakeHint": "Ouvindo seu comando. A confirmação protege o que é enviado.",
-    "quotesWithCommands": "Remove the quotes before running a command."
+    "quotesWithCommands": "Remove the quotes before running a command.",
+    "takePhoto": "Tirar foto",
+    "cameraUnavailable": "O acesso à câmara está desligado. Ative-o nas definições do sistema ou escolha uma foto ou ficheiro."
   },
   "newChat": {
     "title": "Novo chat",
@@ -231,7 +233,8 @@
     "partialBreakdown": "Os detalhes por modelo e as chamadas incluem apenas o histórico carregado.",
     "nextChat": "Chat seguinte",
     "previousChat": "Chat anterior",
-    "switchFailed": "Não foi possível abrir esse chat."
+    "switchFailed": "Não foi possível abrir esse chat.",
+    "sessionActions": "Ações da conversa"
   },
   "library": {
     "title": "Chats",
@@ -359,7 +362,9 @@
     "saveOrShare": "Salvar ou compartilhar",
     "download": "Baixar",
     "saveFailed": "Não foi possível salvar o arquivo.",
-    "previewFailed": "Não foi possível visualizar ou abrir este arquivo. Ele pode estar indisponível ou não ser compatível."
+    "previewFailed": "Não foi possível visualizar ou abrir este arquivo. Ele pode estar indisponível ou não ser compatível.",
+    "previous": "Anterior",
+    "next": "Seguinte"
   },
   "pendingPrompts": {
     "sending": "Enviando…",
@@ -649,5 +654,85 @@
     "auth": "Inicie sessão ou verifique as permissões deste servidor.",
     "unavailable": "As automações não estão disponíveis agora.",
     "failed": "Não foi possível carregar as automações."
+  },
+  "sessionMedia": {
+    "action": "Multimédia da sessão",
+    "actionHint": "Imagens, áudio e vídeo partilhados nesta conversa.",
+    "title": "Multimédia da sessão",
+    "empty": "Ainda não há imagens, áudio ou vídeo nesta conversa.",
+    "loadEarlier": "Carregar anteriores",
+    "historyHint": "O histórico mais antigo pode conter mais multimédia.",
+    "onlyLoaded": "Só é mostrada a multimédia da conversa carregada.",
+    "fromYou": "De si",
+    "fromAgent": "Do OpenCode"
+  },
+  "sessionExport": {
+    "action": "Exportar sessão",
+    "actionHint": "Guarde ou partilhe esta conversa como ficheiro de sessão OpenCode.",
+    "title": "Exportar sessão",
+    "hint": "O ficheiro usa o formato nativo de transferência do servidor.",
+    "redacted": "Redigido",
+    "redactedHint": "Substitui o texto da conversa, os dados de ficheiros, os caminhos e a saída das ferramentas por marcadores. A redação é o comportamento de saneamento do servidor, não uma garantia de que nada identificável permaneça.",
+    "fullHint": "Inclui a conversa completa, código-fonte, dados de ficheiros e caminhos.",
+    "warning": "As exportações completas podem conter código, caminhos e conteúdo sensíveis. Partilhe-as apenas com pessoas de confiança.",
+    "export": "Exportar",
+    "failed": "Não foi possível exportar esta sessão.",
+    "unavailable": "Esta ligação já não pode exportar a sessão."
+  },
+  "sessionImport": {
+    "action": "Importar sessão",
+    "confirmTitle": "Importar sessão",
+    "destination": "Destino: {{path}}",
+    "hint": "A conversa é adicionada como uma nova conversa neste projeto. As conversas existentes nunca são substituídas e nada é executado até enviar uma mensagem.",
+    "import": "Importar",
+    "errors": {
+      "tooLarge": "Este ficheiro é demasiado grande para importar neste dispositivo.",
+      "unreadable": "Não foi possível ler este ficheiro.",
+      "invalid": "Este não é um ficheiro de sessão OpenCode suportado.",
+      "subagent": "As conversas de subagente não podem ser importadas. Exporte a conversa principal.",
+      "destination": "O projeto selecionado mudou. Escolha o ficheiro novamente.",
+      "exists": "Este servidor já tem uma conversa com a mesma identidade.",
+      "missingParent": "Falta a conversa principal neste servidor.",
+      "failed": "Não foi possível importar esta sessão."
+    }
+  },
+  "annotation": {
+    "action": "Anotar",
+    "title": "Desenhar na imagem",
+    "undo": "Anular traço",
+    "clear": "Limpar desenho",
+    "save": "Adicionar ao prompt",
+    "failed": "Não foi possível criar a cópia anotada. O original não foi alterado.",
+    "width": "Espessura do traço {{percent}} por cento",
+    "inks": {
+      "red": "Vermelho",
+      "yellow": "Amarelo",
+      "green": "Verde",
+      "blue": "Azul",
+      "white": "Branco",
+      "black": "Preto"
+    }
+  },
+  "artifacts": {
+    "action": "Artefactos",
+    "actionHint": "Resultados publicados a partir desta conversa.",
+    "title": "Artefactos",
+    "empty": "Nenhum artefacto foi publicado para esta conversa.",
+    "hint": "Os artefactos são só de leitura aqui. Nada é publicado, editado ou eliminado a partir desta app.",
+    "localProvider": "Local",
+    "readOnlyHint": "Os ficheiros são mostrados como texto simples. O HTML e os scripts gerados nunca são executados na app.",
+    "htmlDeferred": "Este artefacto é HTML. A vista incorporada fica adiada até poder ser isolada da app e das suas credenciais.",
+    "openExternal": "Abrir ligação do fornecedor",
+    "readFailed": "Não foi possível ler este artefacto.",
+    "files": "{{files}} ficheiros",
+    "selectFile": "Escolha um ficheiro para inspecionar.",
+    "binary": "Este ficheiro é binário e não é apresentado.",
+    "tooLarge": "Este ficheiro é demasiado grande para apresentar.",
+    "openFailed": "Não foi possível abrir a ligação.",
+    "disabled": "Os artefactos estão desligados neste servidor. Ative experimental.artifacts na configuração da localização.",
+    "unsupported": "Este servidor não suporta artefactos.",
+    "auth": "Esta ligação já não está autorizada. Volte a ligar para ler artefactos.",
+    "missing": "Este artefacto já não está disponível.",
+    "failed": "Não foi possível carregar os artefactos."
   }
 }

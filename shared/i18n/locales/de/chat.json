@@ -186,7 +186,9 @@
     "confirming": "Bestätigung",
     "confirmHint": "Prüfe den erkannten Befehl und sende, wiederhole, bearbeite oder brich ab.",
     "noWakeHint": "Ich höre auf deinen Befehl. Die Bestätigung schützt das Gesendete.",
-    "quotesWithCommands": "Remove the quotes before running a command."
+    "quotesWithCommands": "Remove the quotes before running a command.",
+    "takePhoto": "Foto aufnehmen",
+    "cameraUnavailable": "Der Kamerazugriff ist aus. Aktiviere ihn in den Systemeinstellungen oder wähle ein Foto oder eine Datei."
   },
   "newChat": {
     "title": "Neuer Chat",
@@ -231,7 +233,8 @@
     "partialBreakdown": "Modellübersicht und Aufrufzahlen umfassen nur den geladenen Verlauf.",
     "nextChat": "Nächster Chat",
     "previousChat": "Vorheriger Chat",
-    "switchFailed": "Dieser Chat konnte nicht geöffnet werden."
+    "switchFailed": "Dieser Chat konnte nicht geöffnet werden.",
+    "sessionActions": "Chat-Aktionen"
   },
   "library": {
     "title": "Chats",
@@ -359,7 +362,9 @@
     "saveOrShare": "Speichern oder teilen",
     "download": "Herunterladen",
     "saveFailed": "Die Datei konnte nicht gespeichert werden.",
-    "previewFailed": "Diese Datei konnte nicht angezeigt oder geöffnet werden. Sie ist möglicherweise nicht verfügbar oder wird nicht unterstützt."
+    "previewFailed": "Diese Datei konnte nicht angezeigt oder geöffnet werden. Sie ist möglicherweise nicht verfügbar oder wird nicht unterstützt.",
+    "previous": "Zurück",
+    "next": "Weiter"
   },
   "pendingPrompts": {
     "sending": "Wird gesendet…",
@@ -649,5 +654,85 @@
     "auth": "Anmelden oder Berechtigungen dieses Servers prüfen.",
     "unavailable": "Automatisierungen sind derzeit nicht verfügbar.",
     "failed": "Automatisierungen konnten nicht geladen werden."
+  },
+  "sessionMedia": {
+    "action": "Sitzungsmedien",
+    "actionHint": "Bilder, Audio und Video aus diesem Chat.",
+    "title": "Sitzungsmedien",
+    "empty": "Noch keine Bilder, Audio- oder Videodateien in diesem Chat.",
+    "loadEarlier": "Frühere laden",
+    "historyHint": "Älterer Verlauf kann weitere Medien enthalten.",
+    "onlyLoaded": "Es werden nur Medien aus dem geladenen Verlauf angezeigt.",
+    "fromYou": "Von dir",
+    "fromAgent": "Von OpenCode"
+  },
+  "sessionExport": {
+    "action": "Sitzung exportieren",
+    "actionHint": "Diesen Chat als OpenCode-Sitzungsdatei speichern oder teilen.",
+    "title": "Sitzung exportieren",
+    "hint": "Die Datei nutzt das native Sitzungsformat des Servers.",
+    "redacted": "Redigiert",
+    "redactedHint": "Ersetzt Gesprächstext, Dateidaten, Pfade und Tool-Ausgaben durch Platzhalter. Die Redaktion ist das Sanitize-Verhalten des Servers, keine Garantie, dass nichts Identifizierendes übrig bleibt.",
+    "fullHint": "Enthält das vollständige Gespräch, Quellcode, Dateidaten und Pfade.",
+    "warning": "Vollständige Exporte können sensiblen Code, Pfade und Gesprächsinhalte enthalten. Teile sie nur mit Personen, denen du vertraust.",
+    "export": "Exportieren",
+    "failed": "Diese Sitzung konnte nicht exportiert werden.",
+    "unavailable": "Diese Verbindung kann die Sitzung nicht mehr exportieren."
+  },
+  "sessionImport": {
+    "action": "Sitzung importieren",
+    "confirmTitle": "Sitzung importieren",
+    "destination": "Ziel: {{path}}",
+    "hint": "Das Gespräch wird als neuer Chat in diesem Projekt hinzugefügt. Bestehende Chats werden nie ersetzt, und nichts läuft, bis du eine Nachricht sendest.",
+    "import": "Importieren",
+    "errors": {
+      "tooLarge": "Diese Datei ist zu groß für den Import auf diesem Gerät.",
+      "unreadable": "Diese Datei konnte nicht gelesen werden.",
+      "invalid": "Das ist keine unterstützte OpenCode-Sitzungsdatei.",
+      "subagent": "Subagent-Chats können nicht importiert werden. Exportiere stattdessen das übergeordnete Gespräch.",
+      "destination": "Das ausgewählte Projekt hat sich geändert. Wähle die Datei erneut.",
+      "exists": "Dieser Server hat bereits einen Chat mit derselben Kennung.",
+      "missingParent": "Das übergeordnete Gespräch fehlt auf diesem Server.",
+      "failed": "Diese Sitzung konnte nicht importiert werden."
+    }
+  },
+  "annotation": {
+    "action": "Markieren",
+    "title": "Auf Bild zeichnen",
+    "undo": "Strich zurücknehmen",
+    "clear": "Zeichnung löschen",
+    "save": "Zum Prompt hinzufügen",
+    "failed": "Die markierte Kopie konnte nicht erstellt werden. Das Original ist unverändert.",
+    "width": "Strichbreite {{percent}} Prozent",
+    "inks": {
+      "red": "Rot",
+      "yellow": "Gelb",
+      "green": "Grün",
+      "blue": "Blau",
+      "white": "Weiß",
+      "black": "Schwarz"
+    }
+  },
+  "artifacts": {
+    "action": "Artefakte",
+    "actionHint": "Veröffentlichte Ergebnisse aus diesem Chat.",
+    "title": "Artefakte",
+    "empty": "Für diesen Chat wurden keine Artefakte veröffentlicht.",
+    "hint": "Artefakte sind hier schreibgeschützt. Aus dieser App wird nichts veröffentlicht, bearbeitet oder gelöscht.",
+    "localProvider": "Lokal",
+    "readOnlyHint": "Dateien werden als reiner Text angezeigt. Generiertes HTML und Skripte werden in der App nie ausgeführt.",
+    "htmlDeferred": "Dieses Artefakt ist HTML. Die eingebettete Ansicht ist zurückgestellt, bis sie von der App und ihren Zugangsdaten isoliert werden kann.",
+    "openExternal": "Anbieter-Link öffnen",
+    "readFailed": "Dieses Artefakt konnte nicht gelesen werden.",
+    "files": "{{files}} Dateien",
+    "selectFile": "Wähle eine Datei zur Ansicht.",
+    "binary": "Diese Datei ist binär und wird nicht angezeigt.",
+    "tooLarge": "Diese Datei ist zu groß für die Anzeige.",
+    "openFailed": "Der Link konnte nicht geöffnet werden.",
+    "disabled": "Artefakte sind auf diesem Server aus. Aktiviere experimental.artifacts in seiner Standortkonfiguration.",
+    "unsupported": "Dieser Server unterstützt keine Artefakte.",
+    "auth": "Diese Verbindung ist nicht mehr autorisiert. Verbinde dich neu, um Artefakte zu lesen.",
+    "missing": "Dieses Artefakt ist nicht mehr verfügbar.",
+    "failed": "Artefakte konnten nicht geladen werden."
   }
 }

@@ -1,0 +1,79 @@
+# ADR 0065: Native media references, trusted attachment transport and read-only artifacts
+
+- Status: Accepted
+- Date: 2026-11-29
+- Deciders: maintainers
+- Supersedes: —
+- Related: [API contract](../architecture/api-contract.md), [network resilience](../architecture/network-resilience.md), [known gaps](../engineering/known-gaps.md), `shared/protocol/opencode/media-service.ts`, `shared/protocol/opencode/client/trusted-attachment.ts`, `features/sessions/ui/session-artifacts-sheet.tsx`
+
+## Context
+
+A V2 server stores prompt media inline in every message row, so a transcript
+read transfers those bytes even though almost none of them are previewed. The
+server can instead store media once and return `media:<sha256>` refs, but only
+when its location enables `experimental.media_blob` and only to clients that opt
+in with the SDK's `withMediaRefs` capability header.
+
+Attachment previews fetch their URL directly. Those URLs come from message
+content, so attaching connection credentials to them would leak gateway tokens
+to arbitrary hosts; leaving them credential-free makes server-hosted attachments
+behind authentication fail. Generated artifacts add a third case: HTML and
+scripts produced by an agent, served by the same authenticated server or by an
+external provider.
+
+## Decision
+
+1. **Media refs are an opt-in read mode, not a storage change.** Native project
+   clients pass `{ mediaRefs: true }` to `buildClient`, which applies the SDK's
+   `withMediaRefs`. Browsers stay on inline bytes because the capability header
+   forces a CORS preflight. The app never changes server configuration.
+2. **References stay references until content is needed.** `media:` URIs remain
+   in transcript, inbox, drafts and prompt admission. Tiles show a placeholder;
+   only preview, save, share and playback resolve bytes through
+   `experimental.media.get`. The SDK buffers the whole blob, so resolution has a
+   25 MB preview bound and no streaming claim.
+3. **Prompt admission forwards refs unchanged.** The server re-admits a stored
+   ref without the client resending the bytes. A ref the server no longer holds
+   fails admission visibly; the client never inlines a substitute.
+4. **Attachment credentials are origin-bound.** `createTrustedAttachmentTransport`
+   attaches the connection's headers only when the URI's origin equals the
+   connected server's origin, and always sends `redirect: 'error'`. Every other
+   URL stays on the credential-free transport.
+5. **Artifacts are read-only, and generated markup is never executed in the
+   app.** List and inspect through the native SDK; render file contents as plain
+   text. Only explicit, well-formed HTTP(S) links on a provider's own origin can
+   be opened externally, without credentials. The connected server's own origin
+   is excluded because a browser hand-off would drop its credentials.
+
+## Consequences
+
+- Transcripts on a media-blob server stay small; servers without the flag behave
+  exactly as before.
+- A media blob above the preview bound cannot be previewed on mobile. Streaming
+  would need a native loader that bypasses the app's fetch stack, losing custom
+  CA trust and OIDC refresh, so it is deliberately not used.
+- Server-hosted attachments behind a gateway now preview when same-origin, and
+  still fail safely for third-party hosts.
+- Artifact HTML is not rendered. Embedded viewing waits for a demonstrated
+  isolation and credential story; `view` already returns sandbox-CSP bytes for
+  that future work.
+- Custom-CA servers may still fail artifact byte reads only if the SDK path were
+  bypassed; it is not.
+
+## Alternatives considered
+
+- **Always opt into media refs:** breaks the browser build on a CORS preflight
+  the fake server and many reverse proxies do not allow.
+- **Build media URLs for `expo-image`/`expo-video`:** gives streaming and range
+  requests, but bypasses `fetchConnection`, so custom CA trust, OIDC refresh and
+  CloudLink headers would be lost.
+- **Send connection headers to every attachment host:** leaks credentials.
+- **Embed artifacts in a WebView now:** requires a new native dependency and a
+  sandbox/authenticated-subresource design that has not been demonstrated.
+
+## Follow-up
+
+- [x] Update the API contract and network-resilience docs.
+- [x] Cover origin scoping, redirect handling, ref recovery and artifact error
+      mapping with Vitest.
+- [ ] Physical-device check for a media-blob server and a protected attachment.

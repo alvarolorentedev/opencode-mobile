@@ -124,12 +124,15 @@ Per-connection custom headers cover probes, REST, SSE, terminal connect-token
 requests and native terminal WebSocket upgrades, and values live in SecureStore.
 Two direct paths remain outside that guarantee by design:
 
-- **Attachment previews.** `shared/platform/attachments.ts` fetches attachment `uri`
-  values directly, and those URLs may be arbitrary hosts. Attaching a
-  connection's gateway headers there could leak service-token secrets to a third
-  party, so previews stay header-free until the app can restrict them to the
-  exact server origin. Server-hosted attachments behind Access will fail to
-  preview/open.
+- **Attachment previews.** `shared/platform/attachments.ts` reads attachment
+  `uri` values directly. A URI whose origin equals the connected server now goes
+  through `createTrustedAttachmentTransport` (`createPrefixFetch`/`fetchConnection`
+  with `redirect: 'error'`), so gateway headers, OIDC refresh, custom CA trust and
+  Cloud Link credentials apply again. Any other host stays credential-free:
+  attaching connection headers there would leak service-token secrets.
+  Non-image tiles still render remote URLs through `expo-image`, which has no
+  credential path, so a protected image may show its failed state in a tile and
+  succeed once opened in the preview.
 - **WebSocket upgrades on web.** Browser `WebSocket` has no API for custom
   headers. The terminal still authenticates its ticket request over HTTP with
   the connection's headers; only the upgrade is header-free. Native builds send
@@ -381,19 +384,56 @@ Exit plan:
 A V2 server stores prompt attachments inline in the user message
 (`FilePart.url` is the data URL), so a message read returns their bytes. The live
 transcript ([ADR 0050](../adr/0050-live-v2-transcript-with-reconciliation.md))
-no longer re-reads that message per event, but the bytes are still transferred
+no longer re-reads that message per event, but those bytes are still transferred
 when a session opens, on reconnect/foreground, and after a history rewrite.
 
-The client supports the server's experimental media mode only when the server
-enables it: `experimental.media_blob` stores media as blobs and returns
-`media:<hash>` refs, which `experimental.media.get` resolves. That flag is a
-server-side opt-in users control and is off in release builds; the app must not
-enable it on their behalf.
+The client now opts into the server's experimental media mode on native
+(`withMediaRefs`, see [ADR 0065](../adr/0065-native-media-references-and-trusted-attachments.md)).
+When the location enables `experimental.media_blob`, `session.message.get`,
+`message.list` and `session.inbox.list` return `media:<hash>` refs. References
+stay in transcript, inbox, drafts and prompt admission; tiles show a placeholder,
+and bytes are resolved only for a preview, save, share or playback. The SDK
+buffers the whole blob, so resolution is bounded to 25 MB and is not streaming.
+That flag remains a server-side opt-in users control; the app must not enable it
+on their behalf, and browsers keep inline bytes because the capability header
+forces a CORS preflight.
 
-Exit plan:
+Remaining limits:
 
-- If media refs become available without a server flag, read messages and inbox
-  items with refs, resolve `media:` only when the user previews or downloads,
-  and keep inline bytes out of transcript state and the cache.
-- Keep the current live transcript and boundary reconciliation regardless: they
-  remove the recurring reads, not just the attachment variant.
+- Sessions on a server without the flag still transfer inline bytes as before.
+- A media blob above the preview bound cannot be previewed; the message still
+  renders and the rest of the attachment actions remain.
+- Imported or forwarded `media:` refs that the destination server no longer
+  stores fail prompt admission visibly instead of being inlined silently.
+
+## Deferred generated content- **Mermaid diagrams.** The installed Markdown renderer parses LaTeX math but has
+  no diagram renderer. Rendering Mermaid would require a bundled runtime executed
+  per fenced block inside an isolated web view during streaming; fenced code with
+  copy remains the fallback until that is justified.
+- **Embedded artifact HTML.** Artifacts are discovered and inspected as plain
+  text only. Running generated HTML/JS inside the authenticated app needs a
+  demonstrated isolation and authenticated-subresource story first.
+- **Web math.** The renderer's MathML path expects the optional `katex` peer,
+  which is not installed. Web is the development/E2E harness; native renders via
+  RaTeX.
+
+## Artifacts and session transfer limits
+
+Artifacts require `experimental.artifacts` in the server location, and this app
+never enables it. Discovery, inspection and transfer are read-only:
+
+- The list carries no description or status; the sheet shows title, provider,
+  entry kind and update time.
+- `experimental.artifacts.get` decodes every file as UTF-8, so inspection is
+  plain text only. Binary assets are listed but not displayed, and content is
+  read only when someone opens an artifact.
+- Only HTTP(S) links on a provider's own origin can be opened externally, and
+  never with the connection's credentials. The connected server's origin is
+  excluded because a browser hand-off cannot authenticate.
+- Session import admits the current native transfer format only, root sessions
+  only, up to 25 MB and 5000 messages. Imported permission rules, session
+  metadata and a staged revert are stripped; no prompt is replayed and nothing
+  resumes. A duplicate ID reports as already existing rather than replacing.
+- Export uses the server's `sanitize` option; it is placeholder redaction, not a
+  guarantee of anonymization. A sanitized export uses a neutral filename.
+- Embedded HTML viewing and Mermaid rendering remain deferred (see above).

@@ -162,8 +162,10 @@
     "reasoning": "Reasoning",
     "approvals": "Approvals",
     "attachFiles": "Attach files",
+    "takePhoto": "Take Photo",
     "photoLibrary": "Photo Library",
     "chooseFiles": "Choose Files",
+    "cameraUnavailable": "Camera access is off. Enable it in system settings, or choose a photo or file instead.",
     "startDictation": "Start dictation",
     "stopDictation": "Stop dictation",
     "sendTask": "Send task",
@@ -231,7 +233,8 @@
     "partialBreakdown": "Model breakdown and call counts cover loaded history only.",
     "nextChat": "Next chat",
     "previousChat": "Previous chat",
-    "switchFailed": "Could not open that chat."
+    "switchFailed": "Could not open that chat.",
+    "sessionActions": "Chat actions"
   },
   "library": {
     "title": "Chats",
@@ -355,6 +358,8 @@
     "preview": "Preview {{name}}",
     "play": "Play",
     "pause": "Pause",
+    "previous": "Previous",
+    "next": "Next",
     "openExternally": "Open in another app",
     "saveOrShare": "Save or share",
     "download": "Download",
@@ -649,5 +654,85 @@
     "auth": "Sign in or check this server’s permissions.",
     "unavailable": "Automations are unavailable right now.",
     "failed": "Could not load automations."
+  },
+  "sessionMedia": {
+    "action": "Session media",
+    "actionHint": "Images, audio and video shared in this chat.",
+    "title": "Session media",
+    "empty": "No images, audio or video in this conversation yet.",
+    "loadEarlier": "Load earlier",
+    "historyHint": "Older history may contain more media.",
+    "onlyLoaded": "Only media from the loaded conversation is shown.",
+    "fromYou": "From you",
+    "fromAgent": "From OpenCode"
+  },
+  "sessionExport": {
+    "action": "Export session",
+    "actionHint": "Save or share this conversation as an OpenCode session file.",
+    "title": "Export session",
+    "hint": "The file uses the server's native session transfer format.",
+    "redacted": "Redacted",
+    "redactedHint": "Replaces conversation text, file data, paths and tool output with placeholders. Redaction is the server's sanitize behaviour, not a guarantee that nothing identifying remains.",
+    "fullHint": "Includes the full conversation, source code, file data and paths.",
+    "warning": "Full exports can contain sensitive code, paths and conversation content. Share them only with people you trust.",
+    "export": "Export",
+    "failed": "Could not export this session.",
+    "unavailable": "This connection can no longer export the session."
+  },
+  "sessionImport": {
+    "action": "Import session",
+    "confirmTitle": "Import session",
+    "destination": "Destination: {{path}}",
+    "hint": "The conversation is added as a new chat in this project. Existing chats are never replaced, and nothing runs until you send a message.",
+    "import": "Import",
+    "errors": {
+      "tooLarge": "This file is too large to import on this device.",
+      "unreadable": "This file could not be read.",
+      "invalid": "This is not a supported OpenCode session file.",
+      "subagent": "Subagent chats cannot be imported. Export the parent conversation instead.",
+      "destination": "The selected project changed. Choose the file again.",
+      "exists": "This server already has a chat with the same identity.",
+      "missingParent": "The parent conversation is missing on this server.",
+      "failed": "Could not import this session."
+    }
+  },
+  "artifacts": {
+    "action": "Artifacts",
+    "actionHint": "Published results from this chat.",
+    "title": "Artifacts",
+    "empty": "No artifacts were published for this chat.",
+    "hint": "Artifacts are read-only here. Nothing is published, edited or deleted from this app.",
+    "localProvider": "Local",
+    "readOnlyHint": "Files are shown as plain text. Generated HTML and scripts are never run in the app.",
+    "htmlDeferred": "This artifact is HTML. Embedded viewing is deferred until it can be isolated from the app and its credentials.",
+    "openExternal": "Open provider link",
+    "readFailed": "Could not read this artifact.",
+    "files": "{{files}} files",
+    "selectFile": "Select a file to inspect.",
+    "binary": "This file is binary and is not displayed.",
+    "tooLarge": "This file is too large to display.",
+    "openFailed": "The link could not be opened.",
+    "disabled": "Artifacts are off on this server. Enable experimental.artifacts in its location configuration to use them.",
+    "unsupported": "This server does not support artifacts.",
+    "auth": "This connection is no longer authorized. Reconnect to read artifacts.",
+    "missing": "This artifact is no longer available.",
+    "failed": "Could not load artifacts."
+  },
+  "annotation": {
+    "action": "Annotate",
+    "title": "Draw on image",
+    "undo": "Undo stroke",
+    "clear": "Clear drawing",
+    "save": "Add to prompt",
+    "failed": "The annotated copy could not be created. The original is unchanged.",
+    "width": "Stroke width {{percent}} percent",
+    "inks": {
+      "red": "Red",
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue",
+      "white": "White",
+      "black": "Black"
+    }
   }
 }

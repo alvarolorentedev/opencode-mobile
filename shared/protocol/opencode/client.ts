@@ -6,6 +6,12 @@ import { buildV2Client } from '@/shared/protocol/opencode/v2-client';
 import { joinUrlPath, normalizeServerUrl } from '@/shared/contracts/server-url';
 import type { OpencodeConnectionSettings, ScopedOpencodeClient, ServerContract } from '@/shared/protocol/opencode/client/types';
 
+export type ClientBuildOptions = {
+  // Native clients opt into `media:<hash>` refs. Browsers skip the capability
+  // header because it turns three cross-origin reads into preflighted requests.
+  mediaRefs?: boolean;
+};
+
 export type { ServerContract, PendingPermissionRequest, PendingPermission, PendingQuestionPrompt, PendingQuestionRequest, PendingQuestion, PendingQuestionAnswer, SavedPermissionRule, OpencodeConnectionSettings, ScopedOpencodeClient, ProviderAccountInfo } from '@/shared/protocol/opencode/client/types';
 export { defaultConnectionSettings } from '@/shared/protocol/opencode/client/types';
 export { getNormalizedServerUrl, isValidServerUrl, getServerBase } from '@/shared/contracts/server-url';
@@ -19,10 +25,10 @@ export { probeConnection, detectServerContract, type ConnectionProbeResult } fro
 export { listPendingInteractions, replyToPendingPermission, replyToPendingQuestion, rejectPendingQuestion, listSavedPermissionRules, removeSavedPermissionRule } from '@/shared/protocol/opencode/client/interactions';
 
 const readFactories = new WeakMap<ScopedOpencodeClient, (signal: AbortSignal) => ScopedOpencodeClient>();
-export function buildClient(settings: OpencodeConnectionSettings, contract: ServerContract = 'v2', signal?: AbortSignal, lifetimeSignal?: AbortSignal): ScopedOpencodeClient {
-  const client = contract === 'v2' ? buildV2Client(settings, signal, lifetimeSignal)
+export function buildClient(settings: OpencodeConnectionSettings, contract: ServerContract = 'v2', signal?: AbortSignal, lifetimeSignal?: AbortSignal, options?: ClientBuildOptions): ScopedOpencodeClient {
+  const client = contract === 'v2' ? buildV2Client(settings, signal, lifetimeSignal, options)
     : { compatibility: buildV1Compatibility(settings, signal, lifetimeSignal), __opencode: { contract, directory: settings.directory.trim() || undefined } };
-  readFactories.set(client, (readSignal) => buildClient(settings, contract, readSignal, lifetimeSignal ?? signal));
+  readFactories.set(client, (readSignal) => buildClient(settings, contract, readSignal, lifetimeSignal ?? signal, options));
   return client;
 }
 export function withReadSignal(client: ScopedOpencodeClient, signal: AbortSignal): ScopedOpencodeClient {

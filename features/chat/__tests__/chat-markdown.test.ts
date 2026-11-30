@@ -14,6 +14,7 @@ type MarkdownElement = {
   type: unknown;
   props: {
     markdown?: string;
+    md4cFlags?: { latexMath?: boolean };
     markdownStyle?: {
       blockquote?: { backgroundColor?: string };
       codeBlock?: {
@@ -21,6 +22,8 @@ type MarkdownElement = {
         color?: string;
         syntaxColors?: { keyword?: string };
       };
+      math?: { backgroundColor?: string; color?: string; textAlign?: string };
+      inlineMath?: { color?: string };
       linkVariants?: Record<string, { color?: string; fontWeight?: string; underline?: boolean }>;
     };
     onCopyPress?: (event: { code: string; language: string }) => void;
@@ -92,5 +95,17 @@ describe('chat markdown code blocks', () => {
     const { value } = mountMarkdown('Use @general');
 
     expect(value.props.markdown).toBe('Use [@general](mention://x)');
+  });
+
+  it('renders math from the transcript theme instead of the light defaults', async () => {
+    const { value } = mountMarkdown('$$x^2$$ and $y$');
+
+    expect(value.props.md4cFlags).toMatchObject({ latexMath: true });
+    expect(value.props.markdownStyle?.math).toMatchObject({
+      color: '#182320',
+      backgroundColor: codePalette.background,
+      textAlign: 'center',
+    });
+    expect(value.props.markdownStyle?.inlineMath).toEqual({ color: '#182320' });
   });
 });

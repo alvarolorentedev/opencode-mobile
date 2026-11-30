@@ -155,7 +155,12 @@
       "redirectSystemPath",
       "SharedInput",
       "ShareScreen",
-      "AttachmentStrip"
+      "AttachmentStrip",
+      "AttachmentPreview",
+      "ImageAnnotationEditor",
+      "MediaSource",
+      "MediaSourceContext",
+      "useMediaSource"
     ],
     "features/onboarding/index.ts": [
       "OnboardingAiScreen",
@@ -193,7 +198,9 @@
       "missionBadge",
       "resolveSessionChatConfig",
       "useQuickActionRoute",
-      "useSessionViewed"
+      "useSessionViewed",
+      "SessionArtifactsSheet",
+      "useSessionExport"
     ],
     "features/projects/runtime.ts": [
       "HIDDEN_PROJECTS_MAX",

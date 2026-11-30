@@ -427,7 +427,9 @@ Secondary action rules:
 
 - with content present, the secondary button attaches files
 - without content, the secondary button toggles microphone dictation
-- on iOS, an attach action offers Photo Library for images or Choose Files; Android and web keep their existing picker flow
+- on native, an attach action offers Take Photo, Photo Library and Choose Files (an action sheet on iOS, a bottom sheet on Android). FOSS builds hide capture because `app.config.ts` removes the camera permission; web keeps the file picker.
+- captured and picked images pass through the same size check, compression, preview and submission path, are never sent automatically, and land in the chat that started the pick even if the composer changed meanwhile
+- a composer image can be annotated: draw with six inks and three widths, undo, clear, then add the flattened copy. The original stays untouched, and the annotated copy replaces that attachment only after a successful save.
 
 Slash command behavior:
 
@@ -462,6 +464,37 @@ Shell behavior:
 - an empty `!` command is rejected without clearing the draft
 - attachments prevent shell interpretation and use normal prompt submission
 - OpenCode 2 only. V1 keeps its existing slash-command chips and attachment flow.
+
+## Session Actions, Media And Results
+
+The chat header's actions menu gathers the surfaces that need the open
+transcript:
+
+- **Session media** lists images, audio and video from the loaded conversation,
+  newest first. Stored media references show a placeholder tile until opened;
+  images page in the existing full-screen viewer, and audio/video use the
+  existing players. A `Load earlier` action reuses the transcript's older-page
+  read. No gallery database or background sync exists, and project files and
+  artifacts are not mixed in.
+- **Artifacts** (V2 and only when the server location enables
+  `experimental.artifacts`) lists published results with title, provider, entry
+  kind and update time. Opening one inspects files as plain text; generated HTML
+  and scripts never run in the app. A provider's own HTTP(S) link can be opened
+  externally without connection credentials. The app never publishes, edits or
+  deletes artifacts and never enables the server flag.
+- **Export session** (V2) writes the server's native transfer JSON through the
+  system save/share sheet. Redacted is the default and explains that it is the
+  server's placeholder redaction, not anonymization; a full export carries a
+  warning. Sanitized exports use a neutral filename.
+
+The session library adds **Import session**: choose a JSON transfer, review the
+parsed title and destination, then import. Existing chats are never replaced,
+permission rules, session metadata and staged reverts are not restored, subagent
+chats are refused in this phase, and nothing runs until the user sends a
+message. The imported chat opens only after the server returns its identity.
+
+Transcript Markdown renders LaTeX math natively and follows the theme. Mermaid
+diagrams remain fenced code with copy.
 
 ## Abort Behavior
 

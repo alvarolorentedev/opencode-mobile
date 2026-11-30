@@ -2,7 +2,7 @@ import { base64 } from '@scure/base';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createTestInbox } from '../../../tests/helpers/prompt-inbox';
-import { attachmentKind, dataUrlBytes, pickedAttachment, prepareAttachmentFile, openAttachmentExternally, readAttachmentText } from '@/shared/platform/attachments';
+import { attachmentKind, attachmentThumbnailUri, dataUrlBytes, isMediaReference, MAX_MEDIA_REFERENCE_BYTES, pickedAttachment, prepareAttachmentFile, openAttachmentExternally, readAttachmentText, validateAttachmentUri } from '@/shared/platform/attachments';
 import { defaultChatPreferences } from '@/shared/preferences/opencode-preferences';
 import { parseChatPreferences } from '@/shared/storage/persisted-preferences';
 import { toFileDetail, toMessageRecord } from '@/shared/protocol/opencode/v2/mappers';
@@ -97,7 +97,7 @@ describe('feed attachments', () => {
     expect(decodeSpy).not.toHaveBeenCalled();
     const controller = new AbortController(); controller.abort();
     const transport = vi.spyOn(globalThis, 'fetch');
-    try { await expect(readAttachmentText({ uri: 'https://server/file' }, controller.signal)).rejects.toThrow('canceled'); expect(transport).not.toHaveBeenCalled(); }
+    try { await expect(readAttachmentText({ uri: 'https://server/file' }, { signal: controller.signal })).rejects.toThrow('canceled'); expect(transport).not.toHaveBeenCalled(); }
     finally { transport.mockRestore(); }
     native.files.set('file:///too-big', new Uint8Array(10 * 1024 * 1024 + 1));
     await expect(prepareAttachmentFile({ uri: 'file:///too-big' })).rejects.toThrow('10 MB');
@@ -456,6 +456,41 @@ describe('provider-owned prompt inbox', () => {
     await sending;
     expect(oldSubmit).not.toHaveBeenCalled();
     await expect.poll(() => newSubmit).toHaveBeenCalledOnce();
+  });
+
+  describe('stored media references', () => {
+    const media = { uri: `media:${'a'.repeat(64)}`, mime: 'image/png', filename: 'shot.png' };
+
+    it('resolves only through the connection reader and stays out of tiles', async () => {
+      const readMedia = vi.fn(async () => new TextEncoder().encode('pixels'));
+
+      expect(isMediaReference(media)).toBe(true);
+      expect(attachmentThumbnailUri(media)).toBeUndefined();
+      expect(attachmentThumbnailUri(textAttachment)).toBe(textAttachment.uri);
+      expect(await readAttachmentText(media, { readMedia })).toBe('pixels');
+      expect(readMedia).toHaveBeenCalledWith('a'.repeat(64), undefined);
+      await expect(readAttachmentText(media)).rejects.toThrow('unavailable');
+      expect(() => validateAttachmentUri('media:not-a-hash')).toThrow('unavailable');
+    });
+
+    it('rejects an over-budget blob after the buffered read and writes nothing', async () => {
+      const readMedia = vi.fn(async () => new Uint8Array(MAX_MEDIA_REFERENCE_BYTES + 1));
+
+      await expect(prepareAttachmentFile(media, { readMedia })).rejects.toThrow('preview limit');
+      expect(native.files.size).toBe(0);
+    });
+
+    it('materializes the blob into the existing temporary-file lifecycle', async () => {
+      const readMedia = vi.fn(async () => new TextEncoder().encode('pixels'));
+      const file = await prepareAttachmentFile(media, { readMedia });
+      expect(native.files.get(file.uri)).toEqual(new TextEncoder().encode('pixels'));
+      file.release();
+      expect(native.files.size).toBe(0);
+
+      await openAttachmentExternally(media, { readMedia });
+      expect(native.shared).toHaveBeenCalledOnce();
+      expect(native.files.size).toBe(0);
+    });
   });
 
 });

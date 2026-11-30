@@ -329,6 +329,15 @@ manipulator is unavailable. This avoids turning a 10 MB camera image into a
 13 MB JSON body on a cellular uplink. Query persistence bounds transcript data before serialization, strips inline
 and transient media, and keeps safe text from mixed prompts.
 
+`shared/platform/attachments.ts` reads remote attachment URLs through an optional
+same-origin transport (`shared/protocol/opencode/client/trusted-attachment.ts`):
+the connection's headers, OIDC refresh and custom CA trust apply only when the
+URI origin equals the connected server, and the request always rejects
+redirects. Third-party URLs stay credential-free. Stored `media:` refs resolve
+through `experimental.media.get` only when a preview, save, share or playback
+needs them; the SDK buffers the blob, so the read is bounded to 25 MB and is
+not a streaming path. Tiles never resolve refs.
+
 ## Terminal
 
 Terminal transports reconnect when the radio returns, not only on foreground.

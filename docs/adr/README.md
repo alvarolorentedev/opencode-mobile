@@ -97,6 +97,8 @@ All current decisions are `Accepted`.
 | [0062](0062-catch-up-over-viewed-receipts.md) | Catch Up as a view over native viewed receipts |
 | [0063](0063-on-demand-usage-limits.md) | On-demand Go and Console usage limits |
 | [0064](0064-native-push-and-live-activities-deferred.md) | Native push and additional live activities stay deferred |
+| [0065](0065-native-media-references-and-trusted-attachments.md) | Native media references, trusted attachment transport and read-only artifacts |
+| [0066](0066-native-session-transfer-safety.md) | Native session transfer with a safety boundary |
 
 ## Superseded history
 

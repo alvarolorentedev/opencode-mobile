@@ -21,6 +21,7 @@ import { SessionStateNotice } from '@/features/chat/ui/session-state-notice';
 import { SessionMovedNotice } from '@/features/chat/ui/session-moved-notice';
 import { ChatHeader } from '@/features/chat/ui/chat-header';
 import { ChatLibrary , NewChatSheet, ChatBackgroundWork, useSessionViewed } from '@/features/sessions/index';
+import { ChatSessionSheet } from '@/features/chat/ui/chat-session-sheet';
 import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
 import { ChangesOverlay } from '@/features/chat/ui/content/changes-overlay';
 import { SideQuestionOverlay } from '@/features/chat/ui/side-question-overlay';
@@ -29,6 +30,7 @@ import { TranscriptList } from '@/features/chat/ui/content/transcript-list';
 import { useChatViewController } from '@/features/chat/ui/use-chat-view-controller';
 import { useSessionSwipe } from '@/features/chat/ui/use-session-swipe';
 import { ConnectionStatusBanner } from '@/features/connections/index';
+import { MediaSourceContext } from '@/features/sharing/index';
 import { useSharedInput, useWorkspaceActions, useWorkspacePresentation } from '@/runtime/workspace';
 import { normalizeTranscriptFontSize } from '@/shared/preferences/opencode-preferences';
 import { usePalette } from '@/shared/ui/theme/use-palette';
@@ -92,7 +94,7 @@ export function ChatView() {
   ) : null;
 
   return (
-    <><ShareDraftReceiver {...sharedDraft} />
+    <MediaSourceContext.Provider value={content.mediaSource}><ShareDraftReceiver {...sharedDraft} />
       <GestureDetector gesture={sessionSwipe}>
         <View collapsable={false} className={cn(stylesClasses.screen, "bg-background")}>
       <KeyboardAvoidingView
@@ -107,6 +109,7 @@ export function ChatView() {
           onStopConversation={actions.handleStopConversation}
           onCreateSession={() => setNewChatVisible(true)}
           onOpenSessionMenu={() => actions.setSessionMenuVisible(true)}
+          onOpenSessionSheet={() => actions.setSessionSheetVisible(true)}
           onSwitchSession={actions.switchSession}
           palette={palette}
           selectedSession={header.selectedSession}
@@ -271,6 +274,8 @@ export function ChatView() {
         <ChatComposer
           key={`${content.currentSessionId}:${content.currentPendingPermissions.map((item) => item.id).join()}:${content.currentPendingQuestions.map((item) => item.id).join()}`}
           attachments={composer.attachments}
+          composerOrigin={composer.composerOrigin}
+          onReplaceAttachment={composer.onReplaceAttachment}
           quotes={composer.quotes}
           onRemoveQuote={composer.onRemoveQuote}
           workspaceMismatch={content.workspaceMismatch}
@@ -290,7 +295,7 @@ export function ChatView() {
           isStoppingSession={composer.isStoppingSession}
           isUpdatingAutoApprove={composer.isUpdatingAutoApprove}
           onToggleConversationMode={() => void actions.toggleConversationMode()}
-          onAttach={(anchor) => { if (!content.workspaceMismatch) void actions.handleAttach(anchor); }}
+          onAttach={(source, anchor) => { if (!content.workspaceMismatch) void actions.handleAttach(source, anchor); }}
           onAgentSelect={composer.onAgentSelect}
           onDraftChange={actions.handleDraftChange}
           isV2={composer.isV2}
@@ -352,6 +357,21 @@ export function ChatView() {
           setNewChatVisible(true);
         }}
       />
+      <ChatSessionSheet
+        visible={overlay.sessionSheetVisible}
+        title={header.selectedSession?.title || t('chat:header.untitledChat')}
+        sessionId={content.currentSessionId}
+        canExport={composer.isV2}
+        canUseArtifacts={composer.isV2}
+        messages={content.currentMessages}
+        hasOlder={content.transcriptPaging.hasOlder}
+        loadingOlder={content.transcriptPaging.isLoadingOlder}
+        onLoadOlder={() => {
+          if (!content.currentSessionId || content.transcriptPaging.isLoadingOlder || !content.transcriptPaging.hasOlder) return;
+          void content.transcriptPaging.loadOlder(content.currentSessionId);
+        }}
+        onClose={() => actions.setSessionSheetVisible(false)}
+      />
       {newChatVisible ? (
         <NewChatSheet
           target={focus ? { ...focus, projectPath: header.activeProject?.path ?? focus.projectPath } : undefined}
@@ -368,7 +388,7 @@ export function ChatView() {
           actions.setVoiceFeedback(undefined);
           actions.clearConversationFeedback();
         })()}>{header.conversation.feedback || overlay.voiceFeedback}</Feedback>
-    </>
+    </MediaSourceContext.Provider>
   );
 }
 

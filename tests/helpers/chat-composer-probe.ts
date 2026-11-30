@@ -30,6 +30,8 @@ export function chatComposerProbe(overrides: Partial<Props> = {}) {
     connectionStatus: 'connected',
     conversation: { active: false, isListening: false, phase: 'off', readbackPhase: 'idle', wakePhrase: 'hey code', wakePhraseRequired: true },
     currentSessionId: 'session-1',
+    composerOrigin: { owner: 'test-workspace', sessionId: 'session-1' },
+    onReplaceAttachment: vi.fn(),
     draft: '',
     quotes: [],
     onRemoveQuote: vi.fn(),

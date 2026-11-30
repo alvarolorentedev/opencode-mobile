@@ -36,8 +36,8 @@ function toPendingNotice(item: SessionInboxInfo): PendingNotice | undefined {
   return { id: item.id, sessionId: item.sessionID, createdAt: item.time.created, text: item.payload.text, ...(item.payload.description ? { description: item.payload.description } : {}) };
 }
 
-export function buildV2Client(settings: OpencodeConnectionSettings, signal?: AbortSignal, lifetimeSignal?: AbortSignal): ScopedOpencodeClient {
-  const context = buildV2Raw(settings, signal, lifetimeSignal);
+export function buildV2Client(settings: OpencodeConnectionSettings, signal?: AbortSignal, lifetimeSignal?: AbortSignal, options?: { mediaRefs?: boolean }): ScopedOpencodeClient {
+  const context = buildV2Raw(settings, signal, lifetimeSignal, options);
   const { api, directory } = context;
   // Prompts and notices share one inbox read per refresh instead of two
   // concurrent list requests.

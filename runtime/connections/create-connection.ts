@@ -43,10 +43,13 @@ function isRenewalPaused(phase: ConnectSetup['phase']) {
   return phase === 'waitingForApproval' || phase === 'delayed';
 }
 
-export function createConnection({ queryClient, foreground, clock = systemClock }: {
+export function createConnection({ queryClient, foreground, clock = systemClock, mediaRefs = true }: {
   queryClient: QueryClient;
   foreground: Foreground;
   clock?: typeof systemClock;
+  // Native callers request `media:<hash>` refs; the browser build keeps inline
+  // bytes because the capability header forces a CORS preflight.
+  mediaRefs?: boolean;
 }) {
   const lifecycle = createConnectionLifecycle();
   const invalidations = new Set<() => void>();
@@ -86,7 +89,9 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
     const { contract } = lifecycle.getState();
     const cached = projectClients.get(projectPath);
     if (cached?.contract === contract) return cached.client;
-    const client = buildClient({ ...input.entry.settings, directory: projectPath }, contract);
+    // Project clients are the ones that read transcripts, so they are the ones
+    // that ask for media references where the platform supports them.
+    const client = buildClient({ ...input.entry.settings, directory: projectPath }, contract, undefined, undefined, { mediaRefs });
     projectClients.set(projectPath, { contract, client });
     return client;
   }

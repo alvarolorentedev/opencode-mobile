@@ -15,3 +15,5 @@ export { useQuickActionRoute } from './state/use-quick-action-route';
 export { useSessionViewed } from './state/use-session-viewed';
 export { ChatBackgroundWork } from './ui/chat-background-work';
 export type { ActiveSessionItem, FavoriteSession, SessionDeepLinkTarget } from './model/types';
+export { useSessionExport } from './state/use-session-export';
+export { SessionArtifactsSheet } from './ui/session-artifacts-sheet';

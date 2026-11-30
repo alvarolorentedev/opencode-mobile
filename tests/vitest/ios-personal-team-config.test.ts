@@ -22,7 +22,7 @@ describe('iOS Personal Team config', () => {
     assert.equal(production.plugins.some((plugin: unknown) => (plugin as Function).name === 'withoutPushEntitlement'), false);
     const imagePicker = production.plugins.find((plugin: unknown) => Array.isArray(plugin) && plugin[0] === 'expo-image-picker') as [string, Record<string, unknown>];
     assert.equal(imagePicker[1].photosPermission, production.ios.infoPlist.NSPhotoLibraryUsageDescription);
-    assert.equal(imagePicker[1].cameraPermission, 'Allow $(PRODUCT_NAME) to scan an OpenCode pairing QR code.');
+    assert.equal(imagePicker[1].cameraPermission, 'Allow $(PRODUCT_NAME) to take photos you attach to a message and to scan a pairing QR code.');
     assert.equal(imagePicker[1].microphonePermission, 'Allow $(PRODUCT_NAME) to access the microphone for voice input.');
     const fossImagePicker = loadConfig({ EXPO_APP_VARIANT: 'foss' }).plugins.find((plugin: unknown) => Array.isArray(plugin) && plugin[0] === 'expo-image-picker') as [string, Record<string, unknown>];
     assert.equal(fossImagePicker[1].cameraPermission, false);

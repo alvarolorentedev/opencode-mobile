@@ -23,9 +23,13 @@ type AttachmentImageViewerProps = {
   onSave: () => void;
   saveError: boolean;
   saving: boolean;
+  onPrevious?: () => void;
+  onNext?: () => void;
+  position?: { index: number; total: number };
+  onAnnotate?: () => void;
 };
 
-export function AttachmentImageViewer({ failed, filename, mediaUri, onClose, onImageError, onSave, saveError, saving }: AttachmentImageViewerProps) {
+export function AttachmentImageViewer({ failed, filename, mediaUri, onClose, onImageError, onSave, saveError, saving, onPrevious, onNext, position, onAnnotate }: AttachmentImageViewerProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const palette = usePalette();
@@ -48,6 +52,10 @@ export function AttachmentImageViewer({ failed, filename, mediaUri, onClose, onI
               <Icon color={palette.text} name="close" size={24} />
             </Button>
             <Text className={cn('text-foreground flex-1 px-2')} numberOfLines={1} variant="title">{filename}</Text>
+            {onAnnotate ? <Button accessibilityLabel={t('chat:annotation.action')} onPress={onAnnotate} size="icon" testID="attachment-annotate" variant="ghost"><Icon color={palette.text} name="draw" size={22} /></Button> : null}
+            {onPrevious ? <Button accessibilityLabel={t('chat:attachments.previous')} disabled={!position || position.index <= 0} onPress={onPrevious} size="icon" testID="attachment-previous" variant="ghost"><Icon color={palette.text} name="chevron-left" size={24} /></Button> : null}
+            {position ? <Text className={cn('text-muted-foreground')} variant="label">{position.index + 1}/{position.total}</Text> : null}
+            {onNext ? <Button accessibilityLabel={t('chat:attachments.next')} disabled={!position || position.index >= position.total - 1} onPress={onNext} size="icon" testID="attachment-next" variant="ghost"><Icon color={palette.text} name="chevron-right" size={24} /></Button> : null}
             <Button
               accessibilityLabel={saveLabel}
               disabled={saving || failed || !mediaUri}
@@ -67,8 +75,8 @@ export function AttachmentImageViewer({ failed, filename, mediaUri, onClose, onI
               </View>
             ) : mediaUri ? (
               Platform.OS === 'web'
-                ? <Image accessibilityLabel={filename} contentFit="contain" onError={onImageError} source={{ uri: mediaUri }} style={styles.image} testID="attachment-image-preview" />
-                : <ZoomableImage filename={filename} mediaUri={mediaUri} onImageError={onImageError} />
+                ? <Image key={mediaUri} accessibilityLabel={filename} contentFit="contain" onError={onImageError} source={{ uri: mediaUri }} style={styles.image} testID="attachment-image-preview" />
+                : <ZoomableImage key={mediaUri} filename={filename} mediaUri={mediaUri} onImageError={onImageError} />
             ) : (
               <View className={cn('flex-1 items-center justify-center')}><Spinner /></View>
             )}

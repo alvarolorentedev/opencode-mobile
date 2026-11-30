@@ -186,7 +186,9 @@
     "confirming": "Confirmation",
     "confirmHint": "Vérifiez la commande reconnue, puis envoyez, réessayez, modifiez ou annulez.",
     "noWakeHint": "J’écoute votre commande. La confirmation protège ce qui est envoyé.",
-    "quotesWithCommands": "Remove the quotes before running a command."
+    "quotesWithCommands": "Remove the quotes before running a command.",
+    "takePhoto": "Prendre une photo",
+    "cameraUnavailable": "L’accès à l’appareil photo est désactivé. Activez-le dans les réglages système, ou choisissez une photo ou un fichier."
   },
   "newChat": {
     "title": "Nouveau chat",
@@ -231,7 +233,8 @@
     "partialBreakdown": "Le détail par modèle et les appels couvrent uniquement l’historique chargé.",
     "nextChat": "Chat suivant",
     "previousChat": "Chat précédent",
-    "switchFailed": "Impossible d’ouvrir ce chat."
+    "switchFailed": "Impossible d’ouvrir ce chat.",
+    "sessionActions": "Actions de la conversation"
   },
   "library": {
     "title": "Chats",
@@ -359,7 +362,9 @@
     "saveOrShare": "Enregistrer ou partager",
     "download": "Télécharger",
     "saveFailed": "Impossible d’enregistrer le fichier.",
-    "previewFailed": "Impossible de prévisualiser ou d’ouvrir ce fichier. Il est peut-être indisponible ou non pris en charge."
+    "previewFailed": "Impossible de prévisualiser ou d’ouvrir ce fichier. Il est peut-être indisponible ou non pris en charge.",
+    "previous": "Précédent",
+    "next": "Suivant"
   },
   "pendingPrompts": {
     "sending": "Envoi…",
@@ -649,5 +654,85 @@
     "auth": "Connectez-vous ou vérifiez les autorisations du serveur.",
     "unavailable": "Les automatisations sont indisponibles.",
     "failed": "Impossible de charger les automatisations."
+  },
+  "sessionMedia": {
+    "action": "Médias de la session",
+    "actionHint": "Images, audio et vidéo partagés dans cette conversation.",
+    "title": "Médias de la session",
+    "empty": "Aucune image, aucun audio ni vidéo dans cette conversation pour l’instant.",
+    "loadEarlier": "Charger les précédents",
+    "historyHint": "L’historique plus ancien peut contenir d’autres médias.",
+    "onlyLoaded": "Seuls les médias de la conversation chargée sont affichés.",
+    "fromYou": "De vous",
+    "fromAgent": "D’OpenCode"
+  },
+  "sessionExport": {
+    "action": "Exporter la session",
+    "actionHint": "Enregistrez ou partagez cette conversation comme fichier de session OpenCode.",
+    "title": "Exporter la session",
+    "hint": "Le fichier utilise le format de transfert natif du serveur.",
+    "redacted": "Caviardé",
+    "redactedHint": "Remplace le texte de la conversation, les données de fichiers, les chemins et la sortie des outils par des repères. Le caviardage est le comportement d’assainissement du serveur, pas une garantie qu’aucun élément identifiant ne subsiste.",
+    "fullHint": "Inclut la conversation complète, le code source, les données de fichiers et les chemins.",
+    "warning": "Les exports complets peuvent contenir du code, des chemins et des contenus sensibles. Ne les partagez qu’avec des personnes de confiance.",
+    "export": "Exporter",
+    "failed": "Impossible d’exporter cette session.",
+    "unavailable": "Cette connexion ne peut plus exporter la session."
+  },
+  "sessionImport": {
+    "action": "Importer une session",
+    "confirmTitle": "Importer une session",
+    "destination": "Destination : {{path}}",
+    "hint": "La conversation est ajoutée comme nouvelle discussion dans ce projet. Les discussions existantes ne sont jamais remplacées, et rien ne s’exécute avant l’envoi d’un message.",
+    "import": "Importer",
+    "errors": {
+      "tooLarge": "Ce fichier est trop volumineux pour être importé sur cet appareil.",
+      "unreadable": "Impossible de lire ce fichier.",
+      "invalid": "Ce n’est pas un fichier de session OpenCode pris en charge.",
+      "subagent": "Les discussions de sous-agent ne peuvent pas être importées. Exportez plutôt la conversation parente.",
+      "destination": "Le projet sélectionné a changé. Choisissez à nouveau le fichier.",
+      "exists": "Ce serveur possède déjà une discussion avec la même identité.",
+      "missingParent": "La conversation parente est absente de ce serveur.",
+      "failed": "Impossible d’importer cette session."
+    }
+  },
+  "annotation": {
+    "action": "Annoter",
+    "title": "Dessiner sur l’image",
+    "undo": "Annuler le trait",
+    "clear": "Effacer le dessin",
+    "save": "Ajouter au prompt",
+    "failed": "La copie annotée n’a pas pu être créée. L’original est inchangé.",
+    "width": "Épaisseur du trait {{percent}} pour cent",
+    "inks": {
+      "red": "Rouge",
+      "yellow": "Jaune",
+      "green": "Vert",
+      "blue": "Bleu",
+      "white": "Blanc",
+      "black": "Noir"
+    }
+  },
+  "artifacts": {
+    "action": "Artefacts",
+    "actionHint": "Résultats publiés depuis cette conversation.",
+    "title": "Artefacts",
+    "empty": "Aucun artefact n’a été publié pour cette conversation.",
+    "hint": "Les artefacts sont en lecture seule ici. Rien n’est publié, modifié ou supprimé depuis cette application.",
+    "localProvider": "Local",
+    "readOnlyHint": "Les fichiers sont affichés en texte brut. Le HTML et les scripts générés ne sont jamais exécutés dans l’application.",
+    "htmlDeferred": "Cet artefact est du HTML. L’affichage intégré est reporté jusqu’à ce qu’il puisse être isolé de l’application et de ses identifiants.",
+    "openExternal": "Ouvrir le lien du fournisseur",
+    "readFailed": "Impossible de lire cet artefact.",
+    "files": "{{files}} fichiers",
+    "selectFile": "Choisissez un fichier à inspecter.",
+    "binary": "Ce fichier est binaire et n’est pas affiché.",
+    "tooLarge": "Ce fichier est trop volumineux pour être affiché.",
+    "openFailed": "Le lien n’a pas pu être ouvert.",
+    "disabled": "Les artefacts sont désactivés sur ce serveur. Activez experimental.artifacts dans la configuration de son emplacement.",
+    "unsupported": "Ce serveur ne prend pas en charge les artefacts.",
+    "auth": "Cette connexion n’est plus autorisée. Reconnectez-vous pour lire les artefacts.",
+    "missing": "Cet artefact n’est plus disponible.",
+    "failed": "Impossible de charger les artefacts."
   }
 }

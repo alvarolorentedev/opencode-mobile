@@ -43,6 +43,7 @@ type ChatHeaderProps = {
   onStopConversation: () => void;
   onCreateSession: () => void;
   onOpenSessionMenu: () => void;
+  onOpenSessionSheet: () => void;
   onSwitchSession: (direction: SessionSwipeDirection) => void;
   palette: Palette;
   selectedSession?: Session;
@@ -61,6 +62,7 @@ export function ChatHeader({
   onStopConversation,
   onCreateSession,
   onOpenSessionMenu,
+  onOpenSessionSheet,
   onSwitchSession,
   palette,
   selectedSession,
@@ -114,6 +116,7 @@ export function ChatHeader({
           <Button accessibilityLabel={t('chat:header.newChat')} onPress={onCreateSession} variant="ghost" size="icon"><Icon name={"plus"} size={24} /></Button>
           <PluginGuiLauncher session={selectedSession} />
           <Button onPress={() => setUsageVisible(true)} accessibilityLabel={t('chat:header.showUsage')} variant="ghost" size="icon"><Icon name={usageIcon} size={24} /></Button>
+          <Button testID="chat-session-sheet-button" onPress={onOpenSessionSheet} accessibilityLabel={t('chat:header.sessionActions')} variant="ghost" size="icon"><Icon name={"dots-horizontal"} size={24} /></Button>
         </View></ScreenHeader>
       <Portal>{conversation.active ? (
           <ConversationOverlay

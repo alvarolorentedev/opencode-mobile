@@ -9,10 +9,20 @@ pending stack and message cards, above each message's text. Images fill the tile
 audio and documents use icons. Filename labels remain available to assistive
 technology. Composer removal is a separate 44 px action.
 
+The composer's attach action offers Take Photo, Photo Library and Choose Files on
+native iOS (action sheet) and Android (house sheet); web keeps the file picker.
+Camera capture uses `expo-image-picker`'s OS camera, is hidden in FOSS builds
+where `app.config.ts` removes the camera permission, and passes through the same
+10 MB admission, compression, preview and submission path. A picker or capture
+that resolves after the composer changed still writes into the chat that started
+it (`useChatDraft.appendAttachments`), and the editor/attachment identity is the
+URI, never the current array index.
+
 `attachment-preview.tsx` uses the existing overlay sheet for text, audio, video,
 and documents. Images open a dedicated full-screen viewer instead:
 `attachment-image-viewer.tsx` provides pinch zoom (1–4×), panning while zoomed,
-double-tap zoom toggle, explicit Android sizing, a close action, and a save/share action.
+double-tap zoom toggle, explicit Android sizing, a close action, a save/share action,
+and optional previous/next paging for the session media gallery.
 Text, audio, and video sheet previews expose the same save/share action in the
 header. Save uses the system share sheet on native and browser download/open on
 web. Closing or backgrounding stops media and aborts pending reads; temporary
@@ -25,6 +35,22 @@ never deleted. Image tiles and the full image viewer use contain fit; the viewer
 fills the screen. The audio and video players live in
 `shared/ui/media-preview.tsx` and are shared with project file previews. Image
 tiles carry an expand affordance and dismiss the keyboard before opening.
+
+Composer images also expose Annotate (`features/sharing/ui/image-annotation-editor.tsx`).
+Strokes are normalized to the upright image, rendered over the fitted picture, and
+flattened by the SVG renderer into a bounded 2048 px JPEG copy through the existing
+compression path. The original file and attachment are untouched; the annotated
+copy replaces that attachment only after a successful save. The editor is lazily
+loaded and hidden on web. Saved media references (`media:<hash>`) render a
+placeholder tile until someone opens them, then resolve through the connection.
+
+The chat header's actions menu (`chat-session-sheet.tsx`) holds Session Media,
+Artifacts and Export. Session Media
+(`features/chat/ui/session-media-sheet.tsx`) derives images, audio and video from
+the loaded transcript only, dedupes stored blobs by hash while keeping later
+mentions, pages images in the existing viewer, and offers the existing
+`loadOlder` read for older history. It creates no gallery store and downloads
+nothing to populate itself.
 
 `pending-prompts.tsx` renders provider-derived OpenCode 2 sending/waiting entries
 in a bounded, scrollable stack directly above the composer. It does not own
@@ -429,6 +455,7 @@ V2 mapper and never render as transcript text.
 
 - Transcript Markdown text and line spacing follow the persisted chat text-size preference.
 - GitHub-flavored Markdown, including tables, ordered and unordered lists, links, emphasis, blockquotes, and fenced code blocks
+- LaTeX math (`$…$` inline and `$$…$$` blocks) through the renderer's native RaTeX engine. Block math follows the theme's code surface and text color instead of the renderer's light defaults; `md4cFlags` pins math parsing so a library default change cannot silently disable it. Malformed expressions fall back to the source text.
 - native text selection and link handling on iOS/Android, plus semantic HTML rendering on web
 
 ### `features/chat/ui/chat-overlay.tsx`

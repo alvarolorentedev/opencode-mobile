@@ -13,6 +13,7 @@ vi.mock('react-native', async () => ({
   ActionSheetIOS: { showActionSheetWithOptions: vi.fn() },
 }));
 vi.mock('@/features/updates/context', () => ({ useUpdates: () => ({ block: () => () => undefined }) }));
+vi.mock('expo-constants', () => ({ default: { expoConfig: {} } }));
 vi.mock('@/shared/platform/attachments', () => ({ pickedAttachment: (asset: unknown) => asset }));
 vi.mock('@/shared/platform/voice/speech-output', () => ({
   speakText: vi.fn(async () => true),
@@ -32,7 +33,8 @@ describe('chat view actions', () => {
       currentSessionId: 'session-1',
       abortSession: vi.fn(async () => undefined),
       toggleConversationMode,
-      setAttachments: vi.fn(),
+      composerOrigin: { owner: 'workspace', sessionId: 'session-1' },
+      appendAttachments: vi.fn(),
       setSendFeedback: vi.fn(),
       setIsStoppingSession: vi.fn(),
       setSpeakingMessageId: vi.fn(),

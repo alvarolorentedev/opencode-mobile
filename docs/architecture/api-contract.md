@@ -108,6 +108,12 @@ The native admission record identifies the accepted input. Completion is observe
 
 Attachment capability checks, 10 MB local-file limits, temporary-file cleanup and URI/base64 preparation remain app-owned. File-only messages retain attachment details. Commands use native `session.command({ name, text, files, agents, skills })` after model/agent selection; v1 receives its legacy command/arguments fields. A leading `!` uses `session.shell({ sessionID, command })` and renders the native `shell` timeline record as the existing shell activity row when the selected timeline detail includes tools. Abort uses native `session.interrupt`; title summarization is v1-only.
 
+Native clients opt into stored media refs with the SDK's `withMediaRefs` capability header on message and inbox reads ([ADR 0065](../adr/0065-native-media-references-and-trusted-attachments.md)). When the location enables `experimental.media_blob`, those reads return `media:<sha256>` refs instead of inline bytes. A ref stays a ref in transcript state, drafts, inbox and prompt admission: the server re-admits the stored blob, and `experimental.media.get({ hash })` reads bytes only for a preview, save, share or playback (bounded to 25 MB, buffered by the SDK). Browsers keep inline bytes because the header forces a CORS preflight. The app never enables the server flag.
+
+Artifacts use `experimental.artifacts.list({ sessionID })` for metadata and are read-only: `get({ artifactID })` decodes files as UTF-8 for plain-text inspection, `view({ artifactID, path })` returns sandbox-CSP bytes for a future viewer, and `artifact.updated` invalidates the project-scoped list. A `403` means the location has artifacts disabled, `404` means that artifact is gone and `405` means the server lacks the surface. External opening is limited to validated HTTP(S) links on a provider's own origin, without connection credentials.
+
+Session transfer uses `experimental.session.export({ sessionID, sanitize })` and `experimental.session.import({ info, messages, location })` ([ADR 0066](../adr/0066-native-session-transfer-safety.md)). The export is the native `{ info, messages }` object serialized as JSON; `sanitize` is upstream placeholder redaction. Import is bounded to 25 MB and 5000 messages, strips permission rules, session metadata and a staged revert, accepts root sessions only, and never replaces, replays or retries. Conflict (`409`) and missing-parent (`404`) results are reported to the user.
+
 ## Server Plugin Commands
 
 Related: [ADR 0025](../adr/0025-server-exposed-plugin-commands.md).
