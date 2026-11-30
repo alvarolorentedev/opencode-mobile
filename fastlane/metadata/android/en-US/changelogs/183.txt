@@ -1,0 +1,6 @@
+- Take, pick or annotate photos before sending them in a chat.
+- Browse a session's images, audio and video from the chat header.
+- Read published artifacts as plain text; generated HTML never runs.
+- Export a chat as JSON, or import an exported chat into the library.
+- Replies render math natively, and Mermaid stays copyable code.
+- Failed sends explain what went wrong.
