@@ -12,7 +12,7 @@ import type { SessionMessageRecord } from '@/shared/presentation/format';
 import { prepareAttachment } from '@/shared/protocol/opencode/attachment';
 import type { OpencodeConnectionSettings, ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { SessionRefreshOptions } from '@/shared/protocol/opencode/event-dispatch';
-import type { PendingPrompt, PromptContextItem, PromptDelivery, PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PendingPrompt, PromptAttachment, PromptContextItem, PromptDelivery, PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
 import type { Config, FilePartInput, Session, SessionStatus, TextPartInput } from '@/shared/protocol/opencode/types';
 import { interruptSession, switchSessionAgent as switchSessionAgentService, switchSessionModel as switchSessionModelService } from '@/shared/protocol/services/session-service';
 
@@ -62,7 +62,7 @@ export function createPromptSubmissionActions({
   async function sendPrompt(
     sessionId: string,
     prompt: string,
-    attachments?: { uri: string; mime?: string; filename?: string }[],
+    attachments?: PromptAttachment[],
     context?: PromptContextItem[],
     quotes?: import('@/shared/protocol/opencode/prompt-inbox').PromptQuote[],
   ) {
@@ -126,13 +126,19 @@ export function createPromptSubmissionActions({
       // Prepare file parts. For local URIs (file://, content://, asset://) read the
       // file and convert it to a data URL so the server receives the attachment bytes.
       // Mobile-local URIs are not reachable from the OpenCode server.
-      const preparedFileParts: { type: 'file'; mime: string; filename?: string; url: string }[] = [];
+      const preparedFileParts: { type: 'file'; mime: string; filename?: string; url: string; bytes?: number; width?: number; height?: number }[] = [];
 
       if (attachments && attachments.length > 0) {
         for (const att of attachments) {
           const filename = att.filename || att.uri.split('/').pop();
           try {
-            preparedFileParts.push(await prepareAttachment(att));
+            const prepared = await prepareAttachment(att);
+            preparedFileParts.push({
+              ...prepared,
+              ...(att.bytes !== undefined ? { bytes: att.bytes } : {}),
+              ...(att.width !== undefined ? { width: att.width } : {}),
+              ...(att.height !== undefined ? { height: att.height } : {}),
+            });
           } catch (error) {
             const reason = error instanceof Error ? error.message : 'unknown error';
             throw new Error(`Could not read attachment${filename ? ` \"${filename}\"` : ''}: ${reason}`);

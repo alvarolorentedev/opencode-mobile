@@ -5,19 +5,8 @@ import { extractErrorMessage, numberField, stringField } from '@/shared/protocol
 import { metadataForDisplay, parseQuoteComments } from '@/shared/protocol/opencode/prompt-composition';
 import type { V2Context, V2Form, V2Message, V2Permission } from '@/shared/protocol/opencode/v2/shared';
 
-export function toFileDetail(file: unknown) {
-  const record = (file ?? {}) as Record<string, unknown>;
-  const source = (record.source ?? {}) as Record<string, unknown>;
-  const mime = stringField(record.mime, 'application/octet-stream');
-  return {
-    type: 'file' as const,
-    mime,
-    filename: stringField(record.name, 'Attachment'),
-    url: typeof record.data === 'string'
-      ? `data:${mime};base64,${record.data}`
-      : stringField(record.uri, stringField(source.uri)),
-  };
-}
+import { toFileDetail } from '@/shared/protocol/opencode/v2/file-detail';
+export { toFileDetail } from '@/shared/protocol/opencode/v2/file-detail';
 
 function toolContentToText(content: unknown): string {
   if (!Array.isArray(content)) return '';

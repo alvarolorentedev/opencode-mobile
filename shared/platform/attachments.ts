@@ -25,16 +25,29 @@ async function readMediaReference(attachment: PromptAttachment, options: Attachm
   const hash = mediaHashFromUri(attachment.uri);
   if (!hash) return undefined;
   if (!options.readMedia) throw new Error('Attachment content is unavailable.');
+  // `bytes` is optional server metadata. When present it is checked before the
+  // buffered SDK request; the post-read check remains the hard safeguard.
+  if (typeof attachment.bytes === 'number' && Number.isSafeInteger(attachment.bytes) && attachment.bytes >= 0
+    && attachment.bytes > MAX_MEDIA_REFERENCE_BYTES) {
+    throw new Error('File exceeds the preview limit.');
+  }
   const bytes = await options.readMedia(hash, options.signal);
   if (bytes.byteLength > MAX_MEDIA_REFERENCE_BYTES) throw new Error('File exceeds the preview limit.');
   return bytes;
 }
 
-export function pickedAttachment(asset: { uri: string; base64?: string; mimeType?: string; name: string }): PromptAttachment {
+export function pickedAttachment(asset: { uri: string; base64?: string; mimeType?: string; name: string; size?: number; width?: number; height?: number }): PromptAttachment {
   const mime = asset.mimeType || 'application/octet-stream';
   const uri = asset.base64 ? asset.base64.startsWith('data:') ? asset.base64 : `data:${mime};base64,${asset.base64}` : asset.uri;
   if (Platform.OS === 'web' && asset.base64 && asset.uri.startsWith('blob:')) URL.revokeObjectURL(asset.uri);
-  return { uri, mime, filename: asset.name };
+  return {
+    uri,
+    mime,
+    filename: asset.name,
+    ...(typeof asset.size === 'number' && Number.isSafeInteger(asset.size) && asset.size >= 0 ? { bytes: asset.size } : {}),
+    ...(typeof asset.width === 'number' && Number.isSafeInteger(asset.width) && asset.width > 0 ? { width: asset.width } : {}),
+    ...(typeof asset.height === 'number' && Number.isSafeInteger(asset.height) && asset.height > 0 ? { height: asset.height } : {}),
+  };
 }
 
 // Stored media resolves only when a preview, save or playback asks for it.

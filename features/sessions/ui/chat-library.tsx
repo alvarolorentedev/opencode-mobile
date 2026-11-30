@@ -52,6 +52,7 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
   const sessionImport = useSessionImport();
   const { openSession } = useCurrentSession();
   const importError = sessionImport.error ? importFailureMessage(sessionImport.error, t) : undefined;
+  const importNotice = sessionImport.notice ? t('chat:sessionImport.importedElsewhere') : undefined;
   const { refresh } = library;
   useEffect(() => {
     if (!visible) return;
@@ -142,16 +143,19 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
       <FlashList data={rows} extraData={busy} keyExtractor={sessionKey} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" renderItem={({ item }) => renderRow(item)}
         ListEmptyComponent={<Text style={{ color: palette.muted }}>{t(query.trim() ? 'chat:library.noMatchingChats' : showArchived ? 'chat:library.noArchivedChats' : 'chat:library.noChats')}</Text>} />
       <Button disabled={Boolean(busy)} onPress={onNewChat} variant="ghost"><Icon name={"plus"} size={20} /><Text>{t('chat:library.newChat')}</Text></Button>
-      <Button
-        disabled={Boolean(busy) || sessionImport.busy}
-        onPress={() => { void sessionImport.chooseFile(); }}
-        testID="chat-library-import"
-        variant="ghost"
-      >
-        {sessionImport.busy && !sessionImport.candidate ? <Spinner size="small" /> : <Icon name={"tray-arrow-up"} size={20} />}
-        <Text>{t('chat:sessionImport.action')}</Text>
-      </Button>
+      {sessionImport.supported ? (
+        <Button
+          disabled={Boolean(busy) || sessionImport.busy}
+          onPress={() => { void sessionImport.chooseFile(); }}
+          testID="chat-library-import"
+          variant="ghost"
+        >
+          {sessionImport.busy && !sessionImport.candidate ? <Spinner size="small" /> : <Icon name={"tray-arrow-up"} size={20} />}
+          <Text>{t('chat:sessionImport.action')}</Text>
+        </Button>
+      ) : null}
       {importError ? <Text accessibilityRole="alert" className={cn("text-destructive")}>{importError}</Text> : null}
+      {importNotice ? <Text accessibilityRole="status" className={cn("text-muted-foreground")}>{importNotice}</Text> : null}
     </OverlaySheet>
     {visible && sessionImport.candidate ? (
       <OverlaySheet
@@ -178,6 +182,10 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
                 void sessionImport.confirm().then(async (sessionId) => {
                   if (!sessionId) return;
                   await refresh().catch(() => undefined);
+                  if (!sessionImport.canOpenImportedSession(sessionId)) {
+                    sessionImport.reportDestinationChanged();
+                    return;
+                  }
                   close();
                   await openSession(sessionId).catch(() => undefined);
                 });
@@ -228,7 +236,8 @@ const stylesClasses = {
 function importFailureMessage(reason: SessionImportFailure, t: ReturnType<typeof useTranslation>['t']) {
   if (reason === 'cancelled') return undefined;
   const key = reason === 'tooLarge' || reason === 'unreadable' || reason === 'subagent' || reason === 'destination'
-    || reason === 'exists' || reason === 'missingParent' || reason === 'failed'
+    || reason === 'exists' || reason === 'missingParent' || reason === 'auth' || reason === 'unsupported'
+    || reason === 'uncertain' || reason === 'failed'
     ? reason
     : 'invalid';
   return t(`chat:sessionImport.errors.${key}`);

@@ -52,6 +52,13 @@ describe('feed attachments', () => {
     revoke.mockRestore();
   });
 
+  it('preserves picker metadata without inventing missing dimensions', () => {
+    expect(pickedAttachment({ uri: 'file:///photo', name: 'photo.jpg', mimeType: 'image/jpeg', size: 2048, width: 4032, height: 3024 }))
+      .toEqual({ uri: 'file:///photo', mime: 'image/jpeg', filename: 'photo.jpg', bytes: 2048, width: 4032, height: 3024 });
+    expect(pickedAttachment({ uri: 'file:///unknown', name: 'unknown.bin' }))
+      .toEqual({ uri: 'file:///unknown', mime: 'application/octet-stream', filename: 'unknown.bin' });
+  });
+
   it('reads UTF-8 text and rejects malformed or oversized content', async () => {
     expect(await readAttachmentText(textAttachment)).toBe('hello');
     expect(new TextDecoder().decode(dataUrlBytes('data:text/plain;base64,aGVs\nbG8=\n'))).toBe('hello');
@@ -104,9 +111,12 @@ describe('feed attachments', () => {
     expect(native.files.has('file:///too-big')).toBe(true);
   });
 
-  it('normalizes both user and tool attachments without dropping media-only messages', () => {
-    const file = { name: 'result.png', mime: 'image/png', data: 'aGVsbG8=', source: { type: 'file', uri: 'file:///server/path' } };
+  it('normalizes both user and tool attachments without dropping media-only messages or metadata', () => {
+    const file = { name: 'result.png', mime: 'image/png', data: 'aGVsbG8=', source: { type: 'file', uri: 'file:///server/path' }, bytes: 5, width: 640, height: 480 };
     expect(toFileDetail(file).url).toBe('data:image/png;base64,aGVsbG8=');
+    expect(toFileDetail(file)).toMatchObject({ bytes: 5, width: 640, height: 480 });
+    expect(toFileDetail({ name: 'unknown', mime: 'image/png', uri: 'media:abc' })).not.toHaveProperty('bytes');
+    expect(toFileDetail({ bytes: -1, width: 0, height: 1.5 })).not.toMatchObject({ bytes: expect.any(Number), width: expect.any(Number), height: expect.any(Number) });
     expect(attachmentKind({ uri: '', mime: 'audio/wav' })).toBe('audio');
     expect(attachmentKind({ uri: '', mime: 'video/mp4', filename: 'clip.mp4' })).toBe('video');
     expect(attachmentKind({ uri: '', filename: 'clip.mp4' })).toBe('video');
@@ -114,7 +124,7 @@ describe('feed attachments', () => {
     expect(attachmentKind({ uri: '', mime: 'application/pdf' })).toBe('document');
     const mapped = toMessageRecord({ id: 'm', type: 'user', time: { created: 1 }, text: '', files: [file] } as never, 's');
     const entry = toTranscriptEntry(mapped as never);
-    expect(entry.details[0]).toMatchObject({ kind: 'file', uri: 'data:image/png;base64,aGVsbG8=', mime: 'image/png', filename: 'result.png' });
+    expect(entry.details[0]).toMatchObject({ kind: 'file', uri: 'data:image/png;base64,aGVsbG8=', mime: 'image/png', filename: 'result.png', bytes: 5, width: 640, height: 480 });
     const assistant = toTranscriptEntry({ info: { id: 'a', role: 'assistant', time: { created: 1 } }, parts: [{ type: 'tool', tool: 'capture', state: { status: 'completed', output: '', attachments: [{ type: 'file', url: 'data:image/png;base64,aGVsbG8=', mime: 'image/png', filename: 'result.png' }] } }] } as never);
     expect(isTranscriptDisplayMessage(assistant)).toBe(true);
     expect(assistant.details[1]).toMatchObject({ uri: 'data:image/png;base64,aGVsbG8=' });
@@ -471,6 +481,18 @@ describe('provider-owned prompt inbox', () => {
       expect(readMedia).toHaveBeenCalledWith('a'.repeat(64), undefined);
       await expect(readAttachmentText(media)).rejects.toThrow('unavailable');
       expect(() => validateAttachmentUri('media:not-a-hash')).toThrow('unavailable');
+    });
+
+    it('rejects known oversized media before retrieval and keeps missing metadata safe', async () => {
+      const readMedia = vi.fn(async () => new Uint8Array([1]));
+      const oversized = { ...media, bytes: MAX_MEDIA_REFERENCE_BYTES + 1 };
+
+      await expect(prepareAttachmentFile(oversized, { readMedia })).rejects.toThrow('preview limit');
+      expect(readMedia).not.toHaveBeenCalled();
+      const prepared = await prepareAttachmentFile(media, { readMedia });
+      expect(prepared.uri).toEqual(expect.any(String));
+      prepared.release();
+      expect(readMedia).toHaveBeenCalledOnce();
     });
 
     it('rejects an over-budget blob after the buffered read and writes nothing', async () => {

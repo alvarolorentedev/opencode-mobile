@@ -109,7 +109,7 @@ describe('chat attachment picker', () => {
     expect(app.launchImageLibraryAsync).toHaveBeenCalledWith({ mediaTypes: ['images'], allowsMultipleSelection: true });
     expect(app.attachments()).toEqual([
       { origin: { owner: 'workspace', sessionId: 'session-1' }, ...existing },
-      { origin: { owner: 'workspace', sessionId: 'session-1' }, uri: 'file:///new.png', mime: 'image/png', filename: 'screenshot.png' },
+      { origin: { owner: 'workspace', sessionId: 'session-1' }, uri: 'file:///new.png', mime: 'image/png', filename: 'screenshot.png', bytes: 1024 },
     ]);
     expect(app.getDocumentAsync).not.toHaveBeenCalled();
     expect(app.requestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
@@ -128,7 +128,7 @@ describe('chat attachment picker', () => {
     await act(() => app.runtime.result.current.handleAttach(undefined, 12));
 
     expect(app.launchCameraAsync).toHaveBeenCalledWith({ mediaTypes: ['images'], quality: 1, allowsEditing: false });
-    expect(app.appendAttachments).toHaveBeenCalledWith(origin, [{ uri: 'file:///camera.jpg', mime: 'image/jpeg', filename: 'camera.jpg' }]);
+    expect(app.appendAttachments).toHaveBeenCalledWith(origin, [{ uri: 'file:///camera.jpg', mime: 'image/jpeg', filename: 'camera.jpg', bytes: 2048 }]);
     expect(app.launchImageLibraryAsync).not.toHaveBeenCalled();
   });
 
@@ -234,6 +234,6 @@ describe('chat attachment picker', () => {
     resolvePicker({ canceled: false, assets: [{ uri: 'file:///late.png', fileName: 'late.png', mimeType: 'image/png', fileSize: 4 }] });
     await act(async () => { await pending; });
 
-    expect(app.appendAttachments).toHaveBeenCalledWith(origin, [{ uri: 'file:///late.png', mime: 'image/png', filename: 'late.png' }]);
+    expect(app.appendAttachments).toHaveBeenCalledWith(origin, [{ uri: 'file:///late.png', mime: 'image/png', filename: 'late.png', bytes: 4 }]);
   });
 });

@@ -4,17 +4,18 @@ import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
 import { Spinner } from '@/shared/ui/spinner';
 import { Text } from '@/shared/ui/text';
-import { FlashList } from '@shopify/flash-list';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 
 import { AttachmentPreview } from '@/features/sharing/index';
-import { collectSessionMedia, sessionMediaImages, type SessionMediaItem } from '@/features/chat/model/session-media';
+import { chunkSessionMedia, collectSessionMedia, groupSessionMediaByMonth, sessionMediaImages, type SessionMediaItem } from '@/features/chat/model/session-media';
 import { attachmentThumbnailUri } from '@/shared/platform/attachments';
-import { formatRelativeTime, type SessionMessageRecord } from '@/shared/presentation/format';
+import { formatMessageTime, type SessionMessageRecord } from '@/shared/presentation/format';
 import { usePalette } from '@/shared/ui/theme/use-palette';
+
+const MAX_EMPTY_HISTORY_LOADS = 3;
 
 type Props = {
   visible: boolean;
@@ -30,14 +31,26 @@ type Props = {
 // tiles render only when their bytes are already local, and a stored reference
 // is resolved by the preview when the user opens it.
 export function SessionMediaSheet({ visible, title, messages, hasOlder, loadingOlder, onLoadOlder, onClose }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const items = useMemo(() => visible ? collectSessionMedia(messages) : [], [messages, visible]);
   const newestFirst = useMemo(() => [...items].reverse(), [items]);
   const images = useMemo(() => sessionMediaImages(items), [items]);
+  const sections = useMemo(() => groupSessionMediaByMonth(newestFirst, new Date(), i18n.resolvedLanguage || i18n.language)
+    .map((month) => ({ title: month.label ?? t('chat:sessionMedia.unknownDate'), data: chunkSessionMedia(month.items) })), [i18n.language, i18n.resolvedLanguage, newestFirst, t]);
   const [selectedId, setSelectedId] = useState<string>();
+  const [emptyLoads, setEmptyLoads] = useState(0);
+  const previousCount = useRef(items.length);
+  useEffect(() => {
+    if (items.length > previousCount.current) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- newly discovered media resets the bounded history-search budget.
+      setEmptyLoads(0);
+    }
+    previousCount.current = items.length;
+  }, [items.length]);
   const selected = items.find((item) => item.id === selectedId);
   const imageIndex = selected ? images.findIndex((item) => item.id === selected.id) : -1;
   const origin = (item: SessionMediaItem) => t(item.role === 'user' ? 'chat:sessionMedia.fromYou' : 'chat:sessionMedia.fromAgent');
+  const historyLimited = emptyLoads >= MAX_EMPTY_HISTORY_LOADS;
 
   return (
     <>
@@ -46,28 +59,40 @@ export function SessionMediaSheet({ visible, title, messages, hasOlder, loadingO
           {items.length === 0 ? (
             <Text className={cn('text-muted-foreground')} variant="description">{t('chat:sessionMedia.empty')}</Text>
           ) : (
-            <FlashList
-              data={newestFirst}
-              keyExtractor={(item) => item.id}
-              numColumns={3}
+            <SectionList
+              sections={sections}
+              stickySectionHeadersEnabled
+              keyExtractor={(row, index) => row.map((item) => item.id).join('|') || `empty-${index}`}
               style={{ flex: 1 }}
-              renderItem={({ item }) => (
-                <MediaTile
-                  item={item}
-                  label={`${item.attachment.filename || t('chat:composer.attachment')}, ${origin(item)}, ${formatRelativeTime(item.createdAt)}`}
-                  onPress={() => setSelectedId(item.id)}
-                />
+              renderSectionHeader={({ section }) => <Text className={cn('text-foreground px-1 py-2')} variant="title">{section.title}</Text>}
+              renderItem={({ item: row }) => (
+                <View className={cn('flex-row gap-1')}>
+                  {row.map((item) => (
+                    <MediaTile
+                      key={item.id}
+                      item={item}
+                      origin={origin(item)}
+                      fallbackName={t('chat:composer.attachment')}
+                      timestamp={formatMessageTime(item.createdAt)}
+                      onPress={() => setSelectedId(item.id)}
+                    />
+                  ))}
+                </View>
               )}
             />
           )}
           {hasOlder ? (
-            <Button disabled={loadingOlder} testID="session-media-load-earlier" variant="ghost" onPress={onLoadOlder}>
+            <Button disabled={loadingOlder || historyLimited} testID="session-media-load-earlier" variant="ghost" onPress={() => {
+              if (loadingOlder || historyLimited) return;
+              setEmptyLoads((count) => count + 1);
+              onLoadOlder();
+            }}>
               {loadingOlder ? <Spinner size="small" /> : null}
               <Text>{t('chat:sessionMedia.loadEarlier')}</Text>
             </Button>
           ) : null}
           <Text className={cn('text-muted-foreground')} variant="label">
-            {hasOlder ? t('chat:sessionMedia.historyHint') : t('chat:sessionMedia.onlyLoaded')}
+            {historyLimited ? t('chat:sessionMedia.historyLimit') : hasOlder ? t('chat:sessionMedia.historyHint') : t('chat:sessionMedia.onlyLoaded')}
           </Text>
         </View>
       </OverlaySheet>
@@ -85,28 +110,30 @@ export function SessionMediaSheet({ visible, title, messages, hasOlder, loadingO
   );
 }
 
-function MediaTile({ item, label, onPress }: { item: SessionMediaItem; label: string; onPress: () => void }) {
+function MediaTile({ item, origin, fallbackName, timestamp, onPress }: { item: SessionMediaItem; origin: string; fallbackName: string; timestamp: string; onPress: () => void }) {
   const palette = usePalette();
   const thumbnail = item.kind === 'image' ? attachmentThumbnailUri(item.attachment) : undefined;
+  const filename = item.attachment.filename || fallbackName;
   return (
-    <Pressable
-      accessibilityLabel={item.attachment.filename || label}
-      accessibilityRole="button"
-      className={cn('m-0.5 flex-1 overflow-hidden rounded-[10px] border')}
-      style={{ borderColor: palette.border, aspectRatio: 1 }}
-      testID="session-media-tile"
-      onPress={onPress}
-    >
-      {thumbnail ? (
-        <Image contentFit="cover" recyclingKey={item.id} source={{ uri: thumbnail }} style={StyleSheet.absoluteFill} />
-      ) : (
-        <View className={cn('flex-1 items-center justify-center gap-1 px-2')} style={{ backgroundColor: palette.surfaceAlt }}>
-          <Icon color={palette.muted} name={item.kind === 'image' ? 'image-outline' : item.kind === 'audio' ? 'file-music-outline' : 'video-outline'} size={26} />
-          <Text className={cn('text-muted-foreground text-center')} numberOfLines={2} variant="label">
-            {item.attachment.filename || item.kind}
-          </Text>
-        </View>
-      )}
-    </Pressable>
+    <View className={cn('m-0.5 flex-1 gap-1')}>
+      <Pressable
+        accessibilityLabel={`${filename}, ${origin}, ${timestamp}`}
+        accessibilityRole="button"
+        className={cn('overflow-hidden rounded-[10px] border')}
+        style={{ borderColor: palette.border, aspectRatio: 1 }}
+        testID="session-media-tile"
+        onPress={onPress}
+      >
+        {thumbnail ? (
+          <Image contentFit="cover" recyclingKey={item.id} source={{ uri: thumbnail }} style={StyleSheet.absoluteFill} />
+        ) : (
+          <View className={cn('flex-1 items-center justify-center px-2')} style={{ backgroundColor: palette.surfaceAlt }}>
+            <Icon color={palette.muted} name={item.kind === 'image' ? 'image-outline' : item.kind === 'audio' ? 'file-music-outline' : 'video-outline'} size={26} />
+          </View>
+        )}
+      </Pressable>
+      <Text className={cn('text-foreground')} numberOfLines={1} variant="label">{filename}</Text>
+      <Text className={cn('text-muted-foreground')} numberOfLines={1} variant="label">{origin} · {timestamp}</Text>
+    </View>
   );
 }

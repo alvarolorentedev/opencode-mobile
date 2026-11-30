@@ -214,7 +214,7 @@ export function ChatComposer({
                   ? t('chat:composer.conversationHint', { phrase: conversation.wakePhrase })
                   : t('chat:composer.noWakeHint')}</Text>
         </View>
-      ) : null}{quotes.length > 0 ? <QuoteStrip quotes={quotes} onRemove={onRemoveQuote} testID="composer-quotes" /> : null}{attachments.length > 0 ? <AttachmentStrip attachments={attachments} onRemove={onRemoveAttachment} onAnnotate={(index) => {
+      ) : null}{quotes.length > 0 ? <QuoteStrip quotes={quotes} onRemove={onRemoveQuote} testID="composer-quotes" /> : null}{attachments.length > 0 ? <AttachmentStrip attachments={attachments} onRemove={onRemoveAttachment} onAnnotate={Platform.OS === 'web' ? undefined : (index) => {
         const target = attachments[index];
         if (target) setAnnotating({ attachment: target, origin: composerOrigin });
       }} /> : null}{isV2 && suggestionsActive ? (

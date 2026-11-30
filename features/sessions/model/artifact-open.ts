@@ -1,5 +1,3 @@
-import { normalizeServerUrl } from '@/shared/contracts/server-url';
-
 export type ArtifactEntryKind = 'html' | 'markdown' | 'text' | 'other';
 
 export function artifactEntryKind(entry: string): ArtifactEntryKind {
@@ -10,16 +8,21 @@ export function artifactEntryKind(entry: string): ArtifactEntryKind {
   return 'other';
 }
 
-// Only an explicit, well-formed HTTP(S) link on a provider's own origin leaves
-// the app. The connected server's origin is excluded: opening it outside the
-// app would drop the connection's credentials and fail, and the app must never
-// forward them to a browser hand-off.
-export function externalArtifactUrl(url: string | undefined, serverUrl: string): string | undefined {
+// ArtifactInfo.url is an opaque provider result. The upstream contract has no
+// provider-origin or ownership field, so the app cannot establish that a URL
+// belongs to its provider. Absolute HTTP(S) links are therefore treated as
+// untrusted external destinations and opened without connection credentials.
+export function externalArtifactUrl(url: string | undefined): string | undefined {
   if (!url) return undefined;
   try {
     const target = new URL(url);
     if (target.protocol !== 'https:' && target.protocol !== 'http:') return undefined;
-    if (target.origin === normalizeServerUrl(serverUrl).origin) return undefined;
+    if (target.username || target.password) return undefined;
+    try {
+      decodeURIComponent(target.pathname);
+    } catch {
+      return undefined;
+    }
     return target.toString();
   } catch {
     return undefined;

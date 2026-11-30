@@ -5,16 +5,27 @@ import type { MediaSource } from '@/features/sharing';
 import { createTrustedAttachmentTransport } from '@/shared/protocol/opencode/client/trusted-attachment';
 import { readSessionMedia } from '@/shared/protocol/opencode/media-service';
 
+export type ChatMediaSource = MediaSource & { lifecycleKey: string };
+
 // Attachment content is read through the active connection only. A preview that
 // survives a connection or project switch re-renders with the new scope, and a
 // late read that no longer matches the current client is refused instead of
 // resolving bytes from the previous server.
-export function useChatMediaSource(): MediaSource {
-  const { client, settings, isCurrentClient } = useProjectScope();
+export function useChatMediaSource(): ChatMediaSource {
+  const { client, settings, isCurrentClient, identity, revision, scopeKey } = useProjectScope();
   const readMedia = useCallback((hash: string, signal?: AbortSignal) => {
     if (!isCurrentClient(client)) return Promise.reject(new Error('Attachment content is unavailable.'));
     return readSessionMedia(client, hash, signal);
   }, [client, isCurrentClient]);
   const transport = useMemo(() => createTrustedAttachmentTransport(settings), [settings]);
-  return useMemo(() => ({ readMedia, transport }), [readMedia, transport]);
+  const lifecycleKey = JSON.stringify([
+    identity.connectionId,
+    identity.connectionScope,
+    identity.authRevision,
+    revision,
+    scopeKey,
+    client.__opencode.contract,
+    client.__opencode.directory,
+  ]);
+  return useMemo(() => ({ readMedia, transport, lifecycleKey }), [lifecycleKey, readMedia, transport]);
 }

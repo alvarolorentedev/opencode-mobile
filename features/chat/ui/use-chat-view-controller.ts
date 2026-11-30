@@ -371,8 +371,9 @@ export function useChatViewController() {
     Keyboard.dismiss();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- session changes dismiss local review UI.
     setChangesVisible(false);
+    setSessionSheetVisible(false);
     closeSideQuestion();
-  }, [closeSideQuestion, currentSessionId]);
+  }, [closeSideQuestion, currentSessionId, mediaSource.lifecycleKey]);
 
   useEffect(() => {
     if (pendingInteractions > 0) {
@@ -434,9 +435,6 @@ export function useChatViewController() {
     void openSession(sessionId).catch(() => setSendFeedback(t('chat:header.switchFailed')));
   }, [currentSessionId, openSession, sessions, t]);
 
-  // Same signature as the navigation owner; no extra wrapper state is needed.
-  const handleOpenMovedSession = openSessionInProject;
-
   return {
     sharedDraft: { connectionScope, projectPath: activeProject?.path, sessionId: currentSessionId, apply: applySharedDraft },
     header: {
@@ -445,7 +443,7 @@ export function useChatViewController() {
     },
     content: {
       workspaceId,
-      sessionIdentity: `${connectionScope}:${currentSessionId ?? ''}`,
+      sessionIdentity: `${mediaSource.lifecycleKey}:${currentSessionId ?? ''}`,
       mediaSource,
       workspaceMismatch: Boolean(movedSession && movedSession.sessionId === currentSessionId),
       movedSession: movedSession?.sessionId === currentSessionId ? movedSession : undefined,
@@ -489,7 +487,7 @@ export function useChatViewController() {
       forkSession, handleAbort, handleAttach, handleCancelPendingPrompt, handleCancelRevert, handlePromotePrompt,
       handleStopConversation, handleCopyMessage, handleCopyPendingPrompt, handleEditQueuedPrompt,
       handleDraftChange, handleRevertMessage, handleSelectionChange: setSelection, handleSendPrompt,
-      handleSuggestionSelect, handleSpeakEntry, handleToggleRecording, handleModelSelect, handleQuoteMessage, handleOpenMovedSession,
+      handleSuggestionSelect, handleSpeakEntry, handleToggleRecording, handleModelSelect, handleQuoteMessage, handleOpenMovedSession: openSessionInProject,
       handleVoiceRecovery, recoverFailedInput, refreshDiffs, rejectQuestion, replyToPermission,
       replyToQuestion, revalidateSession, selectDiffMessage, setAttachments, setAutoApprove, setChangesVisible,
       setCopiedMessageId, setDiffScope, setDraft, setExpandedDiffId, setIsUpdatingAutoApprove,

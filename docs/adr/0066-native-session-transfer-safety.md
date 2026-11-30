@@ -66,6 +66,19 @@ transcript boundary, and none of it is visible in the confirmation step.
 - **A local JSON migration format:** diverges from `opencode import` and the
   server's own safety checks.
 
+## Implementation correction (2026-11-30)
+
+- Import is shown only for the active V2 client. File selection, confirmation
+  and post-admission navigation all revalidate the captured destination client.
+  A successful import on a previous connection is reported as such and never
+  opens through the newly active connection.
+- Transport and 5xx admission failures are uncertain: the candidate is
+  discarded, no retry is scheduled, and the user is told to inspect the chat
+  catalog before choosing the file again.
+- Sanitized remains the default. Disabling it opens a second explicit
+  confirmation that repeats the sensitive-content warning and explains that
+  upstream sanitization is placeholder redaction, not anonymization.
+
 ## Follow-up
 
 - [x] Cover sanitization, validation, destination capture and failure mapping

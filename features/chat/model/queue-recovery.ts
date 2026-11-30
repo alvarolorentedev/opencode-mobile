@@ -9,7 +9,14 @@ export function composerIsEmpty(input: { draft: string; attachments: PromptAttac
 export function recoveredInput(input: PromptInput): RecoveredInput {
   return {
     draft: input.parts.filter((part) => part.type === 'text').map((part) => part.text).join('\n\n'),
-    attachments: input.parts.filter((part) => part.type === 'file').map((part) => ({ uri: part.url, mime: part.mime, filename: part.filename })),
+    attachments: input.parts.filter((part) => part.type === 'file').map((part) => ({
+      uri: part.url,
+      mime: part.mime,
+      filename: part.filename,
+      ...(part.bytes !== undefined ? { bytes: part.bytes } : {}),
+      ...(part.width !== undefined ? { width: part.width } : {}),
+      ...(part.height !== undefined ? { height: part.height } : {}),
+    })),
     context: input.context ?? [],
     quotes: input.quotes ?? [],
   };

@@ -1,4 +1,3 @@
-import { base64 } from '@scure/base';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +11,6 @@ import {
   ANNOTATION_WIDTHS,
   EMPTY_DRAWING,
   addStroke,
-  annotatedFileName,
   annotationColor,
   annotationRenderSize,
   annotationStrokeWidthPx,
@@ -23,7 +21,8 @@ import {
   type AnnotationDrawing,
   type AnnotationPoint,
 } from '@/features/sharing/model/image-annotation';
-import { prepareAttachmentBytes, prepareAttachmentFile } from '@/shared/platform/attachments';
+import { prepareAttachmentFile } from '@/shared/platform/attachments';
+import { encodeAnnotatedJpeg, prepareAnnotationSource } from '@/features/sharing/services/image-annotation-export';
 import type { PromptAttachment } from '@/shared/protocol/opencode/prompt-inbox';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
@@ -56,13 +55,35 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
   const [failure, setFailure] = useState(false);
   const [saving, setSaving] = useState(false);
   const surface = useRef<Svg>(null);
-  const [surfaceReady, setSurfaceReady] = useState(false);
-  const [surfaceSize, setSurfaceSize] = useState<{ width: number; height: number }>();
-  const committed = useRef(false);
+  const [exportSurface, setExportSurface] = useState<{ uri: string; width: number; height: number }>();
+  const exportController = useRef<AbortController | undefined>(undefined);
+  const exportTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const exportResolver = useRef<{ resolve: (encoded: string) => void; reject: (error: Error) => void } | undefined>(undefined);
+  const normalizedRelease = useRef<(() => void) | undefined>(undefined);
   // Latest callbacks, so the export effect only depends on the render state it
   // owns and a parent re-render cannot cancel an in-flight save.
   const latest = useRef({ onSaved, filename: attachment.filename });
   useEffect(() => { latest.current = { onSaved, filename: attachment.filename }; });
+
+  const cancelExport = useCallback(() => {
+    exportController.current?.abort();
+    if (exportTimer.current) clearTimeout(exportTimer.current);
+    exportTimer.current = undefined;
+    exportResolver.current?.reject(new Error('Annotation export canceled.'));
+    exportResolver.current = undefined;
+  }, []);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => { if (state !== 'active') cancelExport(); });
+    return () => {
+      subscription.remove();
+      cancelExport();
+      normalizedRelease.current?.();
+    };
+  }, [cancelExport]);
+  const cancel = useCallback(() => {
+    cancelExport();
+    onCancel();
+  }, [cancelExport, onCancel]);
 
   useEffect(() => {
     let cancelled = false;
@@ -111,58 +132,67 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
   }, [fitted]);
 
   const save = useCallback(() => {
-    if (saving || !intrinsic || !drawing.strokes.length) return;
-    setSaving(true);
+    if (saving || !intrinsic || !imageUri || !drawing.strokes.length) return;
+    const controller = new AbortController();
+    exportController.current = controller;
+    normalizedRelease.current?.();
+    normalizedRelease.current = undefined;
     setFailure(false);
-    setSurfaceReady(false);
-    setSurfaceSize(annotationRenderSize(intrinsic.width, intrinsic.height));
-  }, [drawing.strokes.length, intrinsic, saving]);
-
-  // The offscreen surface carries the same strokes over the real pixels; its
-  // SVG view is the only thing exported, so no extra rasterizer is involved.
-  useEffect(() => {
-    if (!saving || !surfaceReady || !surfaceSize || committed.current) return;
-    const svg = surface.current;
-    if (!svg) return;
-    committed.current = true;
-    let cancelled = false;
-    const timer = setTimeout(() => { if (!cancelled) { setSaving(false); setFailure(true); committed.current = false; } }, SAVE_TIMEOUT_MS);
-    svg.toDataURL((encoded: string) => {
-      void (async () => {
-        let release: (() => void) | undefined;
-        try {
-          const bytes = base64.decode(encoded);
-          const file = await prepareAttachmentBytes(bytes, 'image/png', 'annotation.png');
-          release = file.release;
-          const manipulator = await import('expo-image-manipulator');
-          const jpeg = await manipulator.manipulateAsync(file.uri, [{ resize: { width: surfaceSize.width } }], {
-            compress: 0.8,
-            format: manipulator.SaveFormat.JPEG,
-            base64: true,
-          });
-          if (!cancelled && jpeg.base64) {
-            latest.current.onSaved({ uri: `data:image/jpeg;base64,${jpeg.base64}`, mime: 'image/jpeg', filename: annotatedFileName(latest.current.filename) });
-          }
-        } catch {
-          if (!cancelled) { setFailure(true); setSaving(false); committed.current = false; }
-        } finally {
-          clearTimeout(timer);
-          release?.();
+    setExportSurface(undefined);
+    setSaving(true);
+    exportTimer.current = setTimeout(() => {
+      controller.abort();
+      exportResolver.current?.reject(new Error('Annotation export timed out.'));
+      exportResolver.current = undefined;
+      setFailure(true);
+      setSaving(false);
+      exportTimer.current = undefined;
+    }, SAVE_TIMEOUT_MS);
+    void (async () => {
+      let saved = false;
+      try {
+        const target = annotationRenderSize(intrinsic.width, intrinsic.height);
+        const normalized = await prepareAnnotationSource(imageUri, target.width, target.height, controller.signal);
+        normalizedRelease.current = normalized.release;
+        const encoded = await new Promise<string>((resolve, reject) => {
+          exportResolver.current = { resolve, reject };
+          setExportSurface({ uri: normalized.uri, width: normalized.width, height: normalized.height });
+        });
+        const annotation = await encodeAnnotatedJpeg(encoded, latest.current.filename, controller.signal);
+        if (!controller.signal.aborted) {
+          saved = true;
+          latest.current.onSaved(annotation);
         }
-      })();
-    }, surfaceSize);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [saving, surfaceReady, surfaceSize]);
+      } catch {
+        if (!controller.signal.aborted) {
+          setFailure(true);
+          setSaving(false);
+        }
+      } finally {
+        if (exportTimer.current) clearTimeout(exportTimer.current);
+        exportTimer.current = undefined;
+        exportResolver.current = undefined;
+        normalizedRelease.current?.();
+        normalizedRelease.current = undefined;
+        if (!saved) setSaving(false);
+      }
+    })();
+  }, [drawing.strokes.length, imageUri, intrinsic, saving]);
 
-  const renderSize = surfaceSize;
+  const finishSurface = useCallback((encoded: string) => {
+    const pending = exportResolver.current;
+    exportResolver.current = undefined;
+    pending?.resolve(encoded);
+  }, []);
+
   const width = drawing.width;
 
   return (
-    <ModalSurface accessibilityLabel={t('chat:annotation.title')} animationType="fade" onRequestClose={onCancel} presentationStyle="fullScreen" statusBarTranslucent visible>
+    <ModalSurface accessibilityLabel={t('chat:annotation.title')} animationType="fade" onRequestClose={cancel} presentationStyle="fullScreen" statusBarTranslucent visible>
       <GestureHandlerRootView style={styles.root}>
       <View style={styles.root} className={cn('bg-background')}>
         <View style={[styles.header, { borderBottomColor: palette.border, backgroundColor: palette.surface }]}>
-          <Button accessibilityLabel={t('common:actions.cancel')} disabled={saving} onPress={onCancel} size="icon" testID="annotation-cancel" variant="ghost"><Icon color={palette.text} name="close" size={24} /></Button>
+          <Button accessibilityLabel={t('common:actions.cancel')} onPress={cancel} size="icon" testID="annotation-cancel" variant="ghost"><Icon color={palette.text} name="close" size={24} /></Button>
           <Text className={cn('text-foreground flex-1 px-2')} numberOfLines={1} variant="title">{t('chat:annotation.title')}</Text>
           <Button accessibilityLabel={t('chat:annotation.undo')} disabled={saving || !drawing.strokes.length} onPress={() => setDrawing(undoStroke)} size="icon" testID="annotation-undo" variant="ghost"><Icon color={palette.text} name="undo-variant" size={22} /></Button>
           <Button accessibilityLabel={t('chat:annotation.clear')} disabled={saving || !drawing.strokes.length} onPress={() => setDrawing(clearStrokes)} size="icon" testID="annotation-clear" variant="ghost"><Icon color={palette.text} name="delete-sweep-outline" size={22} /></Button>
@@ -222,12 +252,21 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
             </Button>
           </View>
         </View>
-        {saving && renderSize ? (
+        {saving && exportSurface ? (
           <View pointerEvents="none" style={styles.offscreen}>
-            <Svg ref={surface} height={renderSize.height} width={renderSize.width}>
-              <SvgImage height={renderSize.height} href={{ uri: imageUri }} onLoad={() => setSurfaceReady(true)} preserveAspectRatio="none" width={renderSize.width} x={0} y={0} />
+            <Svg ref={surface} height={exportSurface.height} width={exportSurface.width}>
+              <SvgImage height={exportSurface.height} href={{ uri: exportSurface.uri }} onLoad={() => {
+                const pending = exportResolver.current;
+                if (!pending) return;
+                try {
+                  surface.current?.toDataURL(finishSurface, { width: exportSurface.width, height: exportSurface.height });
+                } catch (error) {
+                  exportResolver.current = undefined;
+                  pending.reject(error instanceof Error ? error : new Error('Annotation export failed.'));
+                }
+              }} preserveAspectRatio="none" width={exportSurface.width} x={0} y={0} />
               {drawing.strokes.map((stroke, index) => (
-                <Path key={`export-${index}`} d={strokePath(stroke.points, renderSize.width, renderSize.height)} fill="none" stroke={annotationColor(stroke.ink)} strokeLinecap="round" strokeLinejoin="round" strokeWidth={annotationStrokeWidthPx(stroke.width, renderSize.width, renderSize.height)} />
+                <Path key={`export-${index}`} d={strokePath(stroke.points, exportSurface.width, exportSurface.height)} fill="none" stroke={annotationColor(stroke.ink)} strokeLinecap="round" strokeLinejoin="round" strokeWidth={annotationStrokeWidthPx(stroke.width, exportSurface.width, exportSurface.height)} />
               ))}
             </Svg>
           </View>

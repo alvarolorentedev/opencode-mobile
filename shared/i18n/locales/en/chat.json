@@ -664,7 +664,9 @@
     "historyHint": "Older history may contain more media.",
     "onlyLoaded": "Only media from the loaded conversation is shown.",
     "fromYou": "From you",
-    "fromAgent": "From OpenCode"
+    "fromAgent": "From OpenCode",
+    "unknownDate": "Unknown date",
+    "historyLimit": "Three more pages contained no new media. Older media will not be loaded further automatically."
   },
   "sessionExport": {
     "action": "Export session",
@@ -677,7 +679,9 @@
     "warning": "Full exports can contain sensitive code, paths and conversation content. Share them only with people you trust.",
     "export": "Export",
     "failed": "Could not export this session.",
-    "unavailable": "This connection can no longer export the session."
+    "unavailable": "This connection can no longer export the session.",
+    "confirmFullTitle": "Confirm unredacted export",
+    "confirmFullAction": "Export unredacted"
   },
   "sessionImport": {
     "action": "Import session",
@@ -686,15 +690,11 @@
     "hint": "The conversation is added as a new chat in this project. Existing chats are never replaced, and nothing runs until you send a message.",
     "import": "Import",
     "errors": {
-      "tooLarge": "This file is too large to import on this device.",
-      "unreadable": "This file could not be read.",
-      "invalid": "This is not a supported OpenCode session file.",
-      "subagent": "Subagent chats cannot be imported. Export the parent conversation instead.",
-      "destination": "The selected project changed. Choose the file again.",
-      "exists": "This server already has a chat with the same identity.",
-      "missingParent": "The parent conversation is missing on this server.",
-      "failed": "Could not import this session."
-    }
+      "auth": "This connection is no longer authorized. Sign in again before retrying the import.",
+      "unsupported": "This server does not support native session import.",
+      "uncertain": "The server may have completed the import, but the response was lost. Check the chat list before trying again."
+    },
+    "importedElsewhere": "Import completed on the original server. Switch back to that connection to open the chat."
   },
   "artifacts": {
     "action": "Artifacts",
@@ -716,7 +716,11 @@
     "unsupported": "This server does not support artifacts.",
     "auth": "This connection is no longer authorized. Reconnect to read artifacts.",
     "missing": "This artifact is no longer available.",
-    "failed": "Could not load artifacts."
+    "failed": "Could not load artifacts.",
+    "forbidden": "The server denied access to artifacts. Check this connection’s permissions.",
+    "openExternalWarningTitle": "Open external link?",
+    "openExternalWarning": "This link comes from an artifact and has not been verified as trusted. It will open in a browser without OpenCode credentials.",
+    "openExternalConfirm": "Open in browser"
   },
   "annotation": {
     "action": "Annotate",

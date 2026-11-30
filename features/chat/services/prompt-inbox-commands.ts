@@ -12,6 +12,7 @@ import type { QueryIdentity } from '@/shared/server-data/keys';
 import { getErrorMessage } from '@/shared/utilities/error-message';
 
 import { classifyAdmissionFailure, classifyPrepareFailure, keyOf, MAX_PREPARE_ATTEMPTS, mergePrompts, promptText, RETRY_DELAYS_MS, type PromptOutboxEntry } from './prompt-inbox-failure';
+import { attachmentPart, liveAttachment, promptAttachment } from '@/features/chat/model/prompt-attachment';
 import { createPromptPromotion } from './prompt-inbox-promotion';
 import { promptInboxKey } from './queries';
 const EMPTY_PROMPTS: Record<string, PendingPrompt[]> = {};
@@ -174,7 +175,7 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
       const parts: PromptInput['parts'] = [];
       if (serverPrompt.text) parts.push({ type: 'text', text: serverPrompt.text });
       for (const attachment of serverPrompt.attachments) {
-        parts.push({ type: 'file', url: attachment.uri, mime: attachment.mime ?? 'application/octet-stream', filename: attachment.filename });
+        parts.push(attachmentPart(attachment));
       }
       return parts.length ? { sessionID: sessionId, parts, ...(serverPrompt.quotes?.length ? { quotes: serverPrompt.quotes } : {}) } : undefined;
     }
@@ -320,7 +321,7 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
             id: options.inboxID ?? deliveredPrompt.id,
             createdAt: deliveredPrompt.createdAt,
             text: deliveredPrompt.text,
-            attachments: deliveredPrompt.attachments.map((attachment) => ({ url: attachment.uri, mime: attachment.mime, filename: attachment.filename })),
+            attachments: deliveredPrompt.attachments.map(liveAttachment),
             ...(deliveredPrompt.quotes?.length ? { quotes: deliveredPrompt.quotes } : {}),
           });
         }
@@ -354,7 +355,7 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
       const sequence = readOutbox().sequence + 1;
       const prompt: PendingPrompt = {
         id, sessionId, createdAt: clock(), delivery, state: 'queued', text: promptText(stableInput),
-        attachments: (stableInput.parts ?? []).filter((part) => part.type === 'file').map((part) => ({ uri: part.url, mime: part.mime, filename: part.filename })),
+        attachments: (stableInput.parts ?? []).filter((part) => part.type === 'file').map(promptAttachment),
         ...(stableInput.quotes?.length ? { quotes: stableInput.quotes } : {}),
       };
       const entry: PromptOutboxEntry = {

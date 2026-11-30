@@ -664,7 +664,9 @@
     "historyHint": "O histórico mais antigo pode conter mais multimédia.",
     "onlyLoaded": "Só é mostrada a multimédia da conversa carregada.",
     "fromYou": "De si",
-    "fromAgent": "Do OpenCode"
+    "fromAgent": "Do OpenCode",
+    "unknownDate": "Data desconhecida",
+    "historyLimit": "Três páginas adicionais não revelaram novos multimédia. O carregamento automático de multimédia mais antiga para aqui."
   },
   "sessionExport": {
     "action": "Exportar sessão",
@@ -677,7 +679,9 @@
     "warning": "As exportações completas podem conter código, caminhos e conteúdo sensíveis. Partilhe-as apenas com pessoas de confiança.",
     "export": "Exportar",
     "failed": "Não foi possível exportar esta sessão.",
-    "unavailable": "Esta ligação já não pode exportar a sessão."
+    "unavailable": "Esta ligação já não pode exportar a sessão.",
+    "confirmFullTitle": "Confirmar exportação sem redação",
+    "confirmFullAction": "Exportar sem redação"
   },
   "sessionImport": {
     "action": "Importar sessão",
@@ -686,15 +690,11 @@
     "hint": "A conversa é adicionada como uma nova conversa neste projeto. As conversas existentes nunca são substituídas e nada é executado até enviar uma mensagem.",
     "import": "Importar",
     "errors": {
-      "tooLarge": "Este ficheiro é demasiado grande para importar neste dispositivo.",
-      "unreadable": "Não foi possível ler este ficheiro.",
-      "invalid": "Este não é um ficheiro de sessão OpenCode suportado.",
-      "subagent": "As conversas de subagente não podem ser importadas. Exporte a conversa principal.",
-      "destination": "O projeto selecionado mudou. Escolha o ficheiro novamente.",
-      "exists": "Este servidor já tem uma conversa com a mesma identidade.",
-      "missingParent": "Falta a conversa principal neste servidor.",
-      "failed": "Não foi possível importar esta sessão."
-    }
+      "auth": "Esta ligação já não está autorizada. Inicie sessão novamente antes de tentar importar.",
+      "unsupported": "Este servidor não suporta a importação nativa de sessões.",
+      "uncertain": "O servidor pode ter concluído a importação, mas a resposta foi perdida. Verifique a lista de conversas antes de tentar novamente."
+    },
+    "importedElsewhere": "A importação terminou no servidor original. Volte a essa ligação para abrir a conversa."
   },
   "annotation": {
     "action": "Anotar",
@@ -733,6 +733,10 @@
     "unsupported": "Este servidor não suporta artefactos.",
     "auth": "Esta ligação já não está autorizada. Volte a ligar para ler artefactos.",
     "missing": "Este artefacto já não está disponível.",
-    "failed": "Não foi possível carregar os artefactos."
+    "failed": "Não foi possível carregar os artefactos.",
+    "forbidden": "O servidor negou o acesso aos artefactos. Verifique as permissões desta ligação.",
+    "openExternalWarningTitle": "Abrir ligação externa?",
+    "openExternalWarning": "Esta ligação vem de um artefacto e não foi verificada como fidedigna. Será aberta no navegador sem credenciais OpenCode.",
+    "openExternalConfirm": "Abrir no navegador"
   }
 }

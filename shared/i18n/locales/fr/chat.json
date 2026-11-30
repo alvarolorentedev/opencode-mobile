@@ -664,7 +664,9 @@
     "historyHint": "L’historique plus ancien peut contenir d’autres médias.",
     "onlyLoaded": "Seuls les médias de la conversation chargée sont affichés.",
     "fromYou": "De vous",
-    "fromAgent": "D’OpenCode"
+    "fromAgent": "D’OpenCode",
+    "unknownDate": "Date inconnue",
+    "historyLimit": "Trois pages supplémentaires n’ont révélé aucun nouveau média. Le chargement automatique des médias plus anciens s’arrête ici."
   },
   "sessionExport": {
     "action": "Exporter la session",
@@ -677,7 +679,9 @@
     "warning": "Les exports complets peuvent contenir du code, des chemins et des contenus sensibles. Ne les partagez qu’avec des personnes de confiance.",
     "export": "Exporter",
     "failed": "Impossible d’exporter cette session.",
-    "unavailable": "Cette connexion ne peut plus exporter la session."
+    "unavailable": "Cette connexion ne peut plus exporter la session.",
+    "confirmFullTitle": "Confirmer l’export non caviardé",
+    "confirmFullAction": "Exporter sans caviardage"
   },
   "sessionImport": {
     "action": "Importer une session",
@@ -686,15 +690,11 @@
     "hint": "La conversation est ajoutée comme nouvelle discussion dans ce projet. Les discussions existantes ne sont jamais remplacées, et rien ne s’exécute avant l’envoi d’un message.",
     "import": "Importer",
     "errors": {
-      "tooLarge": "Ce fichier est trop volumineux pour être importé sur cet appareil.",
-      "unreadable": "Impossible de lire ce fichier.",
-      "invalid": "Ce n’est pas un fichier de session OpenCode pris en charge.",
-      "subagent": "Les discussions de sous-agent ne peuvent pas être importées. Exportez plutôt la conversation parente.",
-      "destination": "Le projet sélectionné a changé. Choisissez à nouveau le fichier.",
-      "exists": "Ce serveur possède déjà une discussion avec la même identité.",
-      "missingParent": "La conversation parente est absente de ce serveur.",
-      "failed": "Impossible d’importer cette session."
-    }
+      "auth": "Cette connexion n’est plus autorisée. Reconnectez-vous avant de réessayer l’importation.",
+      "unsupported": "Ce serveur ne prend pas en charge l’importation native de sessions.",
+      "uncertain": "Le serveur a peut-être terminé l’importation, mais la réponse a été perdue. Vérifiez la liste des discussions avant de réessayer."
+    },
+    "importedElsewhere": "L’importation a terminé sur le serveur d’origine. Revenez à cette connexion pour ouvrir la discussion."
   },
   "annotation": {
     "action": "Annoter",
@@ -733,6 +733,10 @@
     "unsupported": "Ce serveur ne prend pas en charge les artefacts.",
     "auth": "Cette connexion n’est plus autorisée. Reconnectez-vous pour lire les artefacts.",
     "missing": "Cet artefact n’est plus disponible.",
-    "failed": "Impossible de charger les artefacts."
+    "failed": "Impossible de charger les artefacts.",
+    "forbidden": "Le serveur a refusé l’accès aux artefacts. Vérifiez les autorisations de cette connexion.",
+    "openExternalWarningTitle": "Ouvrir le lien externe ?",
+    "openExternalWarning": "Ce lien provient d’un artefact et n’est pas vérifié comme fiable. Il s’ouvrira dans le navigateur sans identifiants OpenCode.",
+    "openExternalConfirm": "Ouvrir dans le navigateur"
   }
 }

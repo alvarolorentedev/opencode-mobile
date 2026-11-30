@@ -1,9 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createTrustedAttachmentTransport } from '@/shared/protocol/opencode/client/trusted-attachment';
+import { createTrustedAttachmentTransport, isTrustedAttachmentUrl } from '@/shared/protocol/opencode/client/trusted-attachment';
 import { readSessionMedia, SessionMediaError } from '@/shared/protocol/opencode/media-service';
-import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client/types';
-import type { OpencodeConnectionSettings } from '@/shared/protocol/opencode/client/types';
+import type { OpencodeConnectionSettings, ScopedOpencodeClient } from '@/shared/protocol/opencode/client/types';
 
 const fetchConnection = vi.hoisted(() => vi.fn(async (_input: string, _init?: RequestInit, _settings?: unknown) => new Response('ok')));
 vi.mock('@/shared/protocol/opencode/client/fetch', () => ({ fetchConnection }));
@@ -11,33 +10,88 @@ vi.mock('expo-constants', () => ({ default: { expoConfig: {} } }));
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 
 const settings = {
-  serverUrl: 'https://code.example.com/prefix',
+  serverUrl: 'https://code.example.com/opencode/',
   directory: '/repo',
   username: 'opencode',
   password: 'secret',
 } as OpencodeConnectionSettings;
 
+beforeEach(() => { fetchConnection.mockClear(); });
+
 describe('trusted attachment transport', () => {
-  it('attaches credentials only to the connected origin and rejects redirects', async () => {
+  it('authenticates same-origin URLs inside the normalized base path and rejects redirects', async () => {
     const transport = createTrustedAttachmentTransport(settings);
 
-    await transport('https://code.example.com/prefix/files/a.png');
+    await transport('https://code.example.com/opencode/api/file');
+    await transport('https://code.example.com/opencode/');
 
-    expect(fetchConnection).toHaveBeenCalledOnce();
-    const [url, init, passedSettings] = fetchConnection.mock.calls[0];
-    expect(url).toBe('https://code.example.com/prefix/files/a.png');
-    expect(init).toMatchObject({ redirect: 'error' });
-    expect(new Headers(init?.headers).get('Authorization')).toMatch(/^Basic /);
-    expect(passedSettings).toBe(settings);
+    expect(fetchConnection).toHaveBeenCalledTimes(2);
+    for (const [url, init, passedSettings] of fetchConnection.mock.calls) {
+      expect(url).toMatch(/^https:\/\/code\.example\.com\/opencode(?:\/|$)/);
+      expect(init).toMatchObject({ redirect: 'error' });
+      expect(new Headers(init?.headers).get('Authorization')).toMatch(/^Basic /);
+      expect(passedSettings).toBe(settings);
+    }
   });
 
-  it('leaves third-party hosts to the credential-free default transport', async () => {
+  it('sends third-party URLs through the credential-free transport', async () => {
     const transport = createTrustedAttachmentTransport(settings);
-    fetchConnection.mockClear();
 
-    await expect(transport('https://cdn.example.net/a.png')).rejects.toThrow('not the connected server');
-    await expect(transport('https://code.example.com.evil.test/a.png')).rejects.toThrow('not the connected server');
+    await expect(transport('https://cdn.example.net/a.png')).resolves.toBeInstanceOf(Response);
+    await expect(transport('https://code.example.com.evil.test/a.png')).resolves.toBeInstanceOf(Response);
+
+    expect(fetchConnection).toHaveBeenCalledTimes(2);
+    for (const [url, init, passedSettings] of fetchConnection.mock.calls) {
+      expect(passedSettings).toBeUndefined();
+      expect(init).not.toHaveProperty('headers');
+      expect(init).not.toMatchObject({ redirect: 'error' });
+      expect(url).not.toContain('code.example.com/opencode');
+    }
+  });
+
+  it('does not downgrade a trusted authentication failure', async () => {
+    fetchConnection.mockRejectedValueOnce(Object.assign(new Error('unauthorized'), { status: 401 }));
+    const transport = createTrustedAttachmentTransport(settings);
+
+    await expect(transport('https://code.example.com/opencode/api/file')).rejects.toThrow('unauthorized');
+    expect(fetchConnection).toHaveBeenCalledOnce();
+  });
+
+  it('rejects same-origin sibling paths and prefix collisions without credentials', async () => {
+    const transport = createTrustedAttachmentTransport(settings);
+
+    await transport('https://code.example.com/another-service/file');
+    await transport('https://code.example.com/opencode-other/file');
+
+    expect(fetchConnection).toHaveBeenCalledTimes(2);
+    for (const [, init, passedSettings] of fetchConnection.mock.calls) {
+      expect(passedSettings).toBeUndefined();
+      expect(init).not.toHaveProperty('headers');
+    }
+  });
+
+  it('normalizes trailing slashes and dot segments but rejects encoded traversal', () => {
+    expect(isTrustedAttachmentUrl(settings, 'https://code.example.com/opencode/a/../b')).toBe(true);
+    expect(isTrustedAttachmentUrl(settings, 'https://code.example.com/opencode/%2e%2e/another')).toBe(false);
+    expect(isTrustedAttachmentUrl(settings, 'https://code.example.com/opencode%2f..%2fanother')).toBe(false);
+    expect(isTrustedAttachmentUrl(settings, 'https://code.example.com/opencode%252f..%252fanother')).toBe(false);
+    expect(isTrustedAttachmentUrl(settings, 'https://code.example.com/opencode%5canother')).toBe(false);
+    expect(isTrustedAttachmentUrl(settings, 'https://code.example.com/opencode/%E0%A4%A')).toBe(false);
+  });
+
+  it('rejects malformed and non-HTTP URLs before any fetch', async () => {
+    const transport = createTrustedAttachmentTransport(settings);
+
+    for (const uri of ['not a url', 'file:///etc/passwd', 'javascript:alert(1)', 'https://user:pass@code.example.com/opencode/a', 'https://code.example.com/opencode/%E0%A4%A']) {
+      await expect(transport(uri)).rejects.toThrow('invalid');
+    }
     expect(fetchConnection).not.toHaveBeenCalled();
+  });
+
+  it('treats a root-mounted server as origin-scoped', () => {
+    const root = { ...settings, serverUrl: 'https://code.example.com/' } as OpencodeConnectionSettings;
+    expect(isTrustedAttachmentUrl(root, 'https://code.example.com/api/file')).toBe(true);
+    expect(isTrustedAttachmentUrl(root, 'https://code.example.com.evil.test/api/file')).toBe(false);
   });
 });
 

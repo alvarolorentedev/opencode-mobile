@@ -408,7 +408,15 @@ export function seedLiveMessage(record: SessionMessageRecord): LiveTranscriptMes
       if (part.state.status === 'completed') {
         if (part.state.output) content.push({ type: 'text', text: part.state.output });
         for (const attachment of part.state.attachments ?? []) {
-          content.push({ type: 'file', uri: attachment.url, mime: attachment.mime, name: attachment.filename });
+          content.push({
+            type: 'file',
+            uri: attachment.url,
+            mime: attachment.mime,
+            name: attachment.filename,
+            ...(attachment.bytes !== undefined ? { bytes: attachment.bytes } : {}),
+            ...(attachment.width !== undefined ? { width: attachment.width } : {}),
+            ...(attachment.height !== undefined ? { height: attachment.height } : {}),
+          });
         }
       }
       message.tools.push({
@@ -452,7 +460,7 @@ export function userMessageRecord(input: {
   sessionID: string;
   text: string;
   createdAt: number;
-  attachments: { url: string; mime?: string; filename?: string }[];
+  attachments: { url: string; mime?: string; filename?: string; bytes?: number; width?: number; height?: number }[];
   quotes?: import('@/shared/protocol/opencode/prompt-inbox').PromptQuote[];
 }): SessionMessageRecord {
   const parts: Part[] = [];
@@ -468,6 +476,9 @@ export function userMessageRecord(input: {
       url: attachment.url,
       mime: attachment.mime || 'application/octet-stream',
       ...(attachment.filename ? { filename: attachment.filename } : {}),
+      ...(attachment.bytes !== undefined ? { bytes: attachment.bytes } : {}),
+      ...(attachment.width !== undefined ? { width: attachment.width } : {}),
+      ...(attachment.height !== undefined ? { height: attachment.height } : {}),
     });
   });
   return {

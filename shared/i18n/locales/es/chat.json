@@ -664,7 +664,9 @@
     "historyHint": "El historial anterior puede contener más multimedia.",
     "onlyLoaded": "Solo se muestra la multimedia de la conversación cargada.",
     "fromYou": "De ti",
-    "fromAgent": "De OpenCode"
+    "fromAgent": "De OpenCode",
+    "unknownDate": "Fecha desconocida",
+    "historyLimit": "Tres páginas adicionales no contenían medios nuevos. No se seguirán cargando medios antiguos automáticamente."
   },
   "sessionExport": {
     "action": "Exportar sesión",
@@ -677,7 +679,9 @@
     "warning": "Las exportaciones completas pueden contener código, rutas y contenido sensible. Compártelas solo con personas de confianza.",
     "export": "Exportar",
     "failed": "No se pudo exportar esta sesión.",
-    "unavailable": "Esta conexión ya no puede exportar la sesión."
+    "unavailable": "Esta conexión ya no puede exportar la sesión.",
+    "confirmFullTitle": "Confirmar exportación sin redactar",
+    "confirmFullAction": "Exportar sin redactar"
   },
   "sessionImport": {
     "action": "Importar sesión",
@@ -686,15 +690,11 @@
     "hint": "La conversación se añade como un chat nuevo en este proyecto. Nunca se reemplazan chats existentes y nada se ejecuta hasta que envíes un mensaje.",
     "import": "Importar",
     "errors": {
-      "tooLarge": "Este archivo es demasiado grande para importarlo en este dispositivo.",
-      "unreadable": "No se pudo leer este archivo.",
-      "invalid": "No es un archivo de sesión de OpenCode compatible.",
-      "subagent": "Los chats de subagente no se pueden importar. Exporta la conversación principal.",
-      "destination": "El proyecto seleccionado cambió. Vuelve a elegir el archivo.",
-      "exists": "Este servidor ya tiene un chat con la misma identidad.",
-      "missingParent": "Falta la conversación principal en este servidor.",
-      "failed": "No se pudo importar esta sesión."
-    }
+      "auth": "Esta conexión ya no está autorizada. Vuelve a iniciar sesión antes de importar.",
+      "unsupported": "Este servidor no admite la importación nativa de sesiones.",
+      "uncertain": "El servidor puede haber completado la importación, pero se perdió la respuesta. Revisa la lista de chats antes de volver a intentarlo."
+    },
+    "importedElsewhere": "La importación terminó en el servidor original. Vuelve a esa conexión para abrir el chat."
   },
   "annotation": {
     "action": "Anotar",
@@ -733,6 +733,10 @@
     "unsupported": "Este servidor no admite artefactos.",
     "auth": "Esta conexión ya no está autorizada. Vuelve a conectar para leer artefactos.",
     "missing": "Este artefacto ya no está disponible.",
-    "failed": "No se pudieron cargar los artefactos."
+    "failed": "No se pudieron cargar los artefactos.",
+    "forbidden": "El servidor denegó el acceso a los artefactos. Revisa los permisos de esta conexión.",
+    "openExternalWarningTitle": "¿Abrir enlace externo?",
+    "openExternalWarning": "Este enlace procede de un artefacto y no se ha verificado como de confianza. Se abrirá en el navegador sin credenciales de OpenCode.",
+    "openExternalConfirm": "Abrir en el navegador"
   }
 }

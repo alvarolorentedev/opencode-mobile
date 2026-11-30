@@ -63,6 +63,11 @@ export type FilePartInput = {
     mime: string;
     filename?: string;
     url: string;
+    // Optional stored-media facts supplied by V2. They describe the bytes and
+    // upright dimensions without resolving the attachment.
+    bytes?: number;
+    width?: number;
+    height?: number;
 };
 export type TextPartInput = {
     type: 'text';

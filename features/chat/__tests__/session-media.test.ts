@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { collectSessionMedia, sessionMediaImages } from '@/features/chat/model/session-media';
+import { collectSessionMedia, groupSessionMediaByMonth, chunkSessionMedia, sessionMediaImages } from '@/features/chat/model/session-media';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
 
 vi.mock('expo-localization', () => ({ getLocales: () => [] }));
@@ -62,5 +62,31 @@ describe('session media index', () => {
     ]);
 
     expect(sessionMediaImages(items).map((item) => item.kind)).toEqual(['image']);
+  });
+
+  it('preserves stored-media metadata in gallery attachments', () => {
+    const record = {
+      info: { id: 'm1', role: 'user', time: { created: 100 } },
+      parts: [{ type: 'file', url: `media:${hash}`, mime: 'image/png', filename: 'a.png', bytes: 1234, width: 640, height: 480 }],
+    } as never;
+
+    expect(collectSessionMedia([record])[0]?.attachment).toMatchObject({ bytes: 1234, width: 640, height: 480 });
+  });
+
+  it('groups newest-first media by localized calendar month', () => {
+    const items = collectSessionMedia([
+      userMessage('old', new Date(2025, 9, 15, 12).getTime(), 'data:image/png;base64,AA==', 'image/png', 'old.png'),
+      userMessage('nov', new Date(2026, 10, 20, 12).getTime(), 'data:image/png;base64,AQ==', 'image/png', 'nov.png'),
+      userMessage('oct', new Date(2026, 9, 20, 12).getTime(), 'data:image/png;base64,Ag==', 'image/png', 'oct.png'),
+    ]).sort((left, right) => right.createdAt - left.createdAt);
+    const groups = groupSessionMediaByMonth(items, new Date(2026, 10, 30), 'en-US');
+
+    expect(groups.map((group) => group.label)).toEqual(['November', 'October', 'October 2025']);
+    expect(groups.map((group) => group.items.map((item) => item.messageId))).toEqual([['nov'], ['oct'], ['old']]);
+  });
+
+  it('chunks gallery rows without dropping the final partial row', () => {
+    expect(chunkSessionMedia([1, 2, 3, 4, 5])).toEqual([[1, 2, 3], [4, 5]]);
+    expect(chunkSessionMedia([])).toEqual([]);
   });
 });

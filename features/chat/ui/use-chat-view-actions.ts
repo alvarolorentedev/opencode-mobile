@@ -12,18 +12,20 @@ import type { ComposerOrigin } from '@/features/chat/ui/use-chat-draft';
 import { ATTACHMENT_SOURCE_LABEL, attachmentSources, type AttachmentSource } from '@/features/chat/model/attachment-source';
 
 type Attachment = { uri: string; mime?: string; filename?: string };
-type PickerAsset = { uri: string; base64?: string; mimeType?: string; name: string; size?: number };
+type PickerAsset = { uri: string; base64?: string; mimeType?: string; name: string; size?: number; width?: number; height?: number };
 
 function attachmentSourceOptions() {
   return attachmentSources({ platform: Platform.OS, foss: Constants.expoConfig?.extra?.foss === true });
 }
 
-function pickerAssets(assets: { uri: string; fileName?: string | null; mimeType?: string | null; fileSize?: number }[]): PickerAsset[] {
+function pickerAssets(assets: { uri: string; fileName?: string | null; mimeType?: string | null; fileSize?: number; width?: number; height?: number }[]): PickerAsset[] {
   return assets.map((asset) => ({
     uri: asset.uri,
     name: asset.fileName ?? 'photo.jpg',
     mimeType: asset.mimeType ?? undefined,
     size: asset.fileSize ?? undefined,
+    width: asset.width,
+    height: asset.height,
   }));
 }
 

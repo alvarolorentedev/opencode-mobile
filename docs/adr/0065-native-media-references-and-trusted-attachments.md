@@ -35,15 +35,17 @@ external provider.
 3. **Prompt admission forwards refs unchanged.** The server re-admits a stored
    ref without the client resending the bytes. A ref the server no longer holds
    fails admission visibly; the client never inlines a substitute.
-4. **Attachment credentials are origin-bound.** `createTrustedAttachmentTransport`
-   attaches the connection's headers only when the URI's origin equals the
-   connected server's origin, and always sends `redirect: 'error'`. Every other
-   URL stays on the credential-free transport.
+4. **Attachment credentials are origin- and mount-path-bound.**
+   `createTrustedAttachmentTransport` attaches the connection's headers only
+   when the URI's origin and normalized path remain inside the configured
+   server mount, and always sends `redirect: 'error'`. Every other URL stays on
+   the credential-free transport.
 5. **Artifacts are read-only, and generated markup is never executed in the
    app.** List and inspect through the native SDK; render file contents as plain
-   text. Only explicit, well-formed HTTP(S) links on a provider's own origin can
-   be opened externally, without credentials. The connected server's own origin
-   is excluded because a browser hand-off would drop its credentials.
+   text. `ArtifactInfo.url` has no provider-ownership contract, so absolute
+   HTTP(S) links are untrusted external destinations: require explicit
+   confirmation and open without credentials. Relative local-provider URLs are
+   not opened externally.
 
 ## Consequences
 
@@ -52,8 +54,8 @@ external provider.
 - A media blob above the preview bound cannot be previewed on mobile. Streaming
   would need a native loader that bypasses the app's fetch stack, losing custom
   CA trust and OIDC refresh, so it is deliberately not used.
-- Server-hosted attachments behind a gateway now preview when same-origin, and
-  still fail safely for third-party hosts.
+- Server-hosted attachments behind a gateway now preview when their origin and
+  path are trusted; third-party hosts remain credential-free and usable.
 - Artifact HTML is not rendered. Embedded viewing waits for a demonstrated
   isolation and credential story; `view` already returns sandbox-CSP bytes for
   that future work.
@@ -71,9 +73,28 @@ external provider.
 - **Embed artifacts in a WebView now:** requires a new native dependency and a
   sandbox/authenticated-subresource design that has not been demonstrated.
 
+## Implementation correction (2026-11-30)
+
+The accepted boundary remains unchanged; implementation evidence sharpened it:
+
+- Attachment trust now checks the configured origin **and normalized mount
+  path**, including trailing slashes, dot segments, encoded separators and
+  prefix collisions. External HTTP(S) URLs use credential-free transport;
+  trusted authentication failures never downgrade.
+- Stored-media `bytes`, `width` and `height` metadata survives mapping. Known
+  media above 25 MB is rejected before `media.get`; the post-buffer check remains
+  because the SDK has no streaming/range read.
+- `ArtifactInfo.url` has no provider-origin ownership field. Absolute HTTP(S)
+  URLs are therefore untrusted external destinations, opened only after an
+  explicit confirmation and never with connection credentials. Only the
+  explicit upstream disabled-config message means artifacts are disabled;
+  generic `403` is a permission failure.
+- Artifact inspection limits (200 files, 200,000 characters) are post-retrieval
+  display bounds, not peak-memory bounds.
+
 ## Follow-up
 
 - [x] Update the API contract and network-resilience docs.
-- [x] Cover origin scoping, redirect handling, ref recovery and artifact error
-      mapping with Vitest.
+- [x] Cover origin/path scoping, redirect handling, ref recovery and artifact
+      error mapping with Vitest.
 - [ ] Physical-device check for a media-blob server and a protected attachment.

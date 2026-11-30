@@ -2,10 +2,10 @@ import type { ArtifactContent, ArtifactInfo } from '@opencode/client';
 
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 
-// Artifacts are an opt-in server surface. A 403 means the location config does
-// not enable them; a 404 means this one artifact is gone. Collapsing both into
-// "unsupported" would hide a real server capability and a real deleted item.
-export type ArtifactFailure = 'unavailable' | 'disabled' | 'unsupported' | 'auth' | 'missing' | 'failed';
+// Artifacts are an opt-in server surface. Upstream maps only its explicit
+// Artifact.DisabledError to a 403 with this message; a gateway or permission 403
+// is a different failure and must not be reported as "disabled".
+export type ArtifactFailure = 'unavailable' | 'disabled' | 'unsupported' | 'auth' | 'forbidden' | 'missing' | 'failed';
 
 export class ArtifactError extends Error {
   constructor(readonly reason: ArtifactFailure) {
@@ -14,25 +14,43 @@ export class ArtifactError extends Error {
   }
 }
 
-function statusOf(error: unknown) {
-  return error && typeof error === 'object' && 'status' in error ? Number((error as { status?: number }).status) : undefined;
+function errorFacts(error: unknown) {
+  let status: number | undefined;
+  const messages: string[] = [];
+  const tags = new Set<string>();
+  const seen = new Set<unknown>();
+  let current = error;
+  while (current && !seen.has(current)) {
+    seen.add(current);
+    if (typeof current === 'string') { messages.push(current); break; }
+    if (typeof current !== 'object') break;
+    const record = current as { message?: unknown; _tag?: unknown; status?: unknown; cause?: unknown };
+    if (status === undefined && typeof record.status === 'number') status = record.status;
+    if (typeof record.message === 'string') messages.push(record.message);
+    if (typeof record._tag === 'string') tags.add(record._tag);
+    current = record.cause;
+  }
+  return { status, message: messages.join(' '), tags };
 }
 
 function classify(error: unknown, options: { resourceNotFound: boolean }): ArtifactFailure {
-  const status = statusOf(error);
-  const message = error instanceof Error ? error.message : '';
-  if (status === 403 || /artifacts are disabled/i.test(message)) return 'disabled';
-  if (status === 405 || status === 501) return 'unsupported';
+  const { status, message, tags } = errorFacts(error);
+  if (/artifacts are disabled;\s*set experimental\.artifacts in config/i.test(message)) return 'disabled';
   if (status === 401) return 'auth';
-  // A missing artifact is a resource answer; a missing list route is the
-  // server not having the surface at all.
-  if (status === 404) return options.resourceNotFound ? 'missing' : 'unsupported';
+  if (status === 403) return 'forbidden';
+  if (status === 405 || status === 501) return 'unsupported';
+  if (status === 404) {
+    if (tags.has('SessionNotFoundError') || tags.has('ArtifactNotFoundError')) return 'missing';
+    // A missing artifact is a resource answer. A missing list route with no
+    // structured server error is how older servers expose an absent surface.
+    return options.resourceNotFound ? 'missing' : 'unsupported';
+  }
   return 'failed';
 }
 
 function artifacts(client: ScopedOpencodeClient) {
   const api = client.api?.experimental.artifacts;
-  if (!api) throw new ArtifactError('unsupported');
+  if (!api) throw new ArtifactError('unavailable');
   return api;
 }
 

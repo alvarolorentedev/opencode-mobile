@@ -122,6 +122,9 @@ export function toTranscriptEntry(record: SessionMessageRecord): TranscriptEntry
             uri: attachment.url,
             mime: attachment.mime,
             filename: attachment.filename,
+            ...(attachment.bytes !== undefined ? { bytes: attachment.bytes } : {}),
+            ...(attachment.width !== undefined ? { width: attachment.width } : {}),
+            ...(attachment.height !== undefined ? { height: attachment.height } : {}),
           });
         });
       }
@@ -147,6 +150,9 @@ export function toTranscriptEntry(record: SessionMessageRecord): TranscriptEntry
         uri: part.url,
         mime: part.mime,
         filename: part.filename,
+        ...(part.bytes !== undefined ? { bytes: part.bytes } : {}),
+        ...(part.width !== undefined ? { width: part.width } : {}),
+        ...(part.height !== undefined ? { height: part.height } : {}),
       });
       return;
     }

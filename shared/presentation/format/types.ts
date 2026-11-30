@@ -39,7 +39,7 @@ export type TranscriptDetail =
     }
   | { id: string; kind: 'subagent'; sessionID: string; agent?: string; description?: string; status: 'running' | 'completed' | 'failed' | 'cancelled'; notice?: boolean }
   | { id: string; kind: 'patch'; label: string; body: string }
-  | { id: string; kind: 'file'; label: string; body: string; uri?: string; mime?: string; filename?: string }
+  | { id: string; kind: 'file'; label: string; body: string; uri?: string; mime?: string; filename?: string; bytes?: number; width?: number; height?: number }
   | { id: string; kind: 'retry'; label: string; body: string }
   | { id: string; kind: 'compaction'; status: 'running' | 'completed' | 'failed'; inputTokens?: number; outputTokens?: number };
 

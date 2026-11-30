@@ -358,7 +358,9 @@ export function ChatView() {
         }}
       />
       <ChatSessionSheet
+        key={content.sessionIdentity}
         visible={overlay.sessionSheetVisible}
+        sessionIdentity={content.sessionIdentity}
         title={header.selectedSession?.title || t('chat:header.untitledChat')}
         sessionId={content.currentSessionId}
         canExport={composer.isV2}

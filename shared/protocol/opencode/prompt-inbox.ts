@@ -1,7 +1,16 @@
 import type { FilePartInput, TextPartInput } from '@/shared/protocol/opencode/message-types';
 import type { PromptQuote } from '@/shared/contracts/prompt-quotes';
 
-export type PromptAttachment = { uri: string; mime?: string; filename?: string };
+export type PromptAttachment = {
+  uri: string;
+  mime?: string;
+  filename?: string;
+  // Present when the server supplied stored-media metadata. Missing values stay
+  // missing; the client does not estimate them from a URI or MIME type.
+  bytes?: number;
+  width?: number;
+  height?: number;
+};
 export type PromptDelivery = 'steer' | 'queue';
 
 export type PromptMention = { start: number; end: number; text: string };

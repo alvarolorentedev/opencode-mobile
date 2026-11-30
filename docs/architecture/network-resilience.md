@@ -330,13 +330,16 @@ manipulator is unavailable. This avoids turning a 10 MB camera image into a
 and transient media, and keeps safe text from mixed prompts.
 
 `shared/platform/attachments.ts` reads remote attachment URLs through an optional
-same-origin transport (`shared/protocol/opencode/client/trusted-attachment.ts`):
+trusted transport (`shared/protocol/opencode/client/trusted-attachment.ts`):
 the connection's headers, OIDC refresh and custom CA trust apply only when the
-URI origin equals the connected server, and the request always rejects
-redirects. Third-party URLs stay credential-free. Stored `media:` refs resolve
-through `experimental.media.get` only when a preview, save, share or playback
-needs them; the SDK buffers the blob, so the read is bounded to 25 MB and is
-not a streaming path. Tiles never resolve refs.
+URL's origin and normalized path remain inside the configured server mount, and
+the request always rejects redirects. Encoded separators and traversal are
+rejected; same-host sibling paths and third-party URLs stay credential-free.
+A trusted failure is never downgraded to an unauthenticated retry. Stored
+`media:` refs resolve through `experimental.media.get` only when a preview,
+save, share or playback needs them. Known `bytes` metadata above 25 MB prevents
+the request; the SDK's buffered response is checked again afterward. Tiles
+never resolve refs.
 
 ## Terminal
 

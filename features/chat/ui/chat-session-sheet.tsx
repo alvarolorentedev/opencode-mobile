@@ -16,6 +16,7 @@ import type { SessionMessageRecord } from '@/shared/presentation/format';
 
 type Props = {
   visible: boolean;
+  sessionIdentity: string;
   title: string;
   sessionId?: string;
   canExport: boolean;
@@ -29,7 +30,7 @@ type Props = {
 
 // The open chat's own actions. Library-level actions (move, notifications) stay
 // in the session library; these need the transcript already in memory.
-export function ChatSessionSheet({ visible, title, sessionId, canExport, canUseArtifacts, messages, hasOlder, loadingOlder, onLoadOlder, onClose }: Props) {
+export function ChatSessionSheet({ visible, sessionIdentity, title, sessionId, canExport, canUseArtifacts, messages, hasOlder, loadingOlder, onLoadOlder, onClose }: Props) {
   const { t } = useTranslation();
   const [mediaVisible, setMediaVisible] = useState(false);
   const [exportVisible, setExportVisible] = useState(false);
@@ -73,6 +74,7 @@ export function ChatSessionSheet({ visible, title, sessionId, canExport, canUseA
       </OverlaySheet>
       {visible && mediaVisible ? (
         <SessionMediaSheet
+          key={`media:${sessionIdentity}`}
           visible
           title={t('chat:sessionMedia.title')}
           messages={messages}
@@ -84,6 +86,7 @@ export function ChatSessionSheet({ visible, title, sessionId, canExport, canUseA
       ) : null}
       {visible && exportVisible && sessionId ? (
         <ExportSessionSheet
+          key={`export:${sessionIdentity}`}
           title={title}
           sessionId={sessionId}
           onClose={() => setExportVisible(false)}
@@ -91,6 +94,7 @@ export function ChatSessionSheet({ visible, title, sessionId, canExport, canUseA
       ) : null}
       {visible && artifactsVisible && sessionId ? (
         <SessionArtifactsSheet
+          key={`artifacts:${sessionIdentity}`}
           visible
           sessionId={sessionId}
           onClose={() => setArtifactsVisible(false)}
@@ -103,11 +107,16 @@ export function ChatSessionSheet({ visible, title, sessionId, canExport, canUseA
 function ExportSessionSheet({ title, sessionId, onClose }: { title: string; sessionId: string; onClose: () => void }) {
   const { t } = useTranslation();
   const [sanitize, setSanitize] = useState(true);
+  const [confirmingFull, setConfirmingFull] = useState(false);
   const { error, exporting, exportSession } = useSessionExport();
   const message = error === 'unavailable'
     ? t('chat:sessionExport.unavailable')
     : error === 'failed' ? t('chat:sessionExport.failed') : undefined;
+  const run = (redacted: boolean) => {
+    void exportSession(sessionId, title, redacted).then((saved) => { if (saved) onClose(); });
+  };
   return (
+    <>
     <OverlaySheet visible title={t('chat:sessionExport.title')} testID="session-export-sheet" fitContent scrollable={false} onClose={onClose}>
       <View className={cn('gap-3')}>
         <Text className={cn('text-muted-foreground')} variant="description">{t('chat:sessionExport.hint')}</Text>
@@ -119,12 +128,27 @@ function ExportSessionSheet({ title, sessionId, onClose }: { title: string; sess
         {!sanitize ? <Text accessibilityRole="alert" className={cn('text-destructive')} variant="label">{t('chat:sessionExport.warning')}</Text> : null}
         {message ? <Text accessibilityRole="alert" className={cn('text-destructive')} variant="label">{message}</Text> : null}
         <Button disabled={exporting} testID="session-export-run" variant="default" onPress={() => {
-          void exportSession(sessionId, title, sanitize).then((saved) => { if (saved) onClose(); });
+          if (sanitize) run(true);
+          else setConfirmingFull(true);
         }}>
           {exporting ? <Spinner size="small" /> : null}
           <Text>{t('chat:sessionExport.export')}</Text>
         </Button>
       </View>
     </OverlaySheet>
+    <OverlaySheet visible={confirmingFull} title={t('chat:sessionExport.confirmFullTitle')} testID="session-export-unredacted-confirm" fitContent scrollable={false} onClose={() => setConfirmingFull(false)}>
+      <View className={cn('gap-3')}>
+        <Text accessibilityRole="alert" className={cn('text-destructive')} variant="description">{t('chat:sessionExport.warning')}</Text>
+        <Text className={cn('text-muted-foreground')} variant="label">{t('chat:sessionExport.redactedHint')}</Text>
+        <View className={cn('flex-row justify-end gap-2')}>
+          <Button disabled={exporting} onPress={() => setConfirmingFull(false)} variant="ghost"><Text>{t('common:actions.cancel')}</Text></Button>
+          <Button disabled={exporting} testID="session-export-confirm-full" variant="default" onPress={() => run(false)}>
+            {exporting ? <Spinner size="small" /> : null}
+            <Text>{t('chat:sessionExport.confirmFullAction')}</Text>
+          </Button>
+        </View>
+      </View>
+    </OverlaySheet>
+    </>
   );
 }

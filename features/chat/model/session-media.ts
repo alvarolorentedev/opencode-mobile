@@ -33,7 +33,14 @@ export function collectSessionMedia(records: readonly SessionMessageRecord[]): S
     const entry = toTranscriptEntry(record);
     for (const detail of entry.details) {
       if (detail.kind !== 'file' || !detail.uri) continue;
-      const attachment = { uri: detail.uri, mime: detail.mime, filename: detail.filename || detail.label };
+      const attachment = {
+        uri: detail.uri,
+        mime: detail.mime,
+        filename: detail.filename || detail.label,
+        ...(detail.bytes !== undefined ? { bytes: detail.bytes } : {}),
+        ...(detail.width !== undefined ? { width: detail.width } : {}),
+        ...(detail.height !== undefined ? { height: detail.height } : {}),
+      };
       const kind = attachmentKind(attachment);
       if (kind !== 'image' && kind !== 'audio' && kind !== 'video') continue;
       const id = mediaKey(attachment);
@@ -60,4 +67,47 @@ export function collectSessionMedia(records: readonly SessionMessageRecord[]): S
 
 export function sessionMediaImages(items: readonly SessionMediaItem[]) {
   return items.filter((item) => item.kind === 'image');
+}
+
+export type SessionMediaMonth = {
+  key: string;
+  label?: string;
+  items: SessionMediaItem[];
+};
+
+// Newest-first calendar groups. The current year is omitted from the label;
+// older years remain visible so a long conversation does not look undated.
+export function groupSessionMediaByMonth(items: readonly SessionMediaItem[], now = new Date(), locale = 'en'): SessionMediaMonth[] {
+  const groups: SessionMediaMonth[] = [];
+  const byKey = new Map<string, SessionMediaMonth>();
+  for (const item of items) {
+    const date = new Date(item.createdAt);
+    const valid = Number.isFinite(date.getTime());
+    const key = valid ? `${date.getFullYear()}-${date.getMonth()}` : 'unknown';
+    let group = byKey.get(key);
+    if (!group) {
+      let label: string | undefined;
+      if (valid) {
+        const options: Intl.DateTimeFormatOptions = date.getFullYear() === now.getFullYear()
+          ? { month: 'long' }
+          : { month: 'long', year: 'numeric' };
+        try {
+          label = new Intl.DateTimeFormat(locale, options).format(date);
+        } catch {
+          label = date.toLocaleDateString(locale, options);
+        }
+      }
+      group = { key, ...(label ? { label } : {}), items: [] };
+      byKey.set(key, group);
+      groups.push(group);
+    }
+    group.items.push(item);
+  }
+  return groups;
+}
+
+export function chunkSessionMedia<T>(items: readonly T[], size = 3): T[][] {
+  const rows: T[][] = [];
+  for (let index = 0; index < items.length; index += size) rows.push(items.slice(index, index + size));
+  return rows;
 }

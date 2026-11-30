@@ -38,19 +38,29 @@ tiles carry an expand affordance and dismiss the keyboard before opening.
 
 Composer images also expose Annotate (`features/sharing/ui/image-annotation-editor.tsx`).
 Strokes are normalized to the upright image, rendered over the fitted picture, and
-flattened by the SVG renderer into a bounded 2048 px JPEG copy through the existing
-compression path. The original file and attachment are untouched; the annotated
-copy replaces that attachment only after a successful save. The editor is lazily
+flattened by the SVG renderer into a bounded 2048 px JPEG copy. Before SVG
+rendering, `expo-image-manipulator` bakes EXIF orientation and caps decode size
+with `maxWidth`/`maxHeight`; the final JPEG reuses the existing compression path.
+The original file and attachment are untouched; the annotated copy replaces that
+attachment only after a successful save. Cancel, Back and backgrounding abort
+export, and a ten-second timeout releases temporary files. The editor is lazily
 loaded and hidden on web. Saved media references (`media:<hash>`) render a
 placeholder tile until someone opens them, then resolve through the connection.
+Optional `bytes`, `width` and `height` metadata stays with the attachment;
+known oversized blobs are rejected before retrieval.
 
 The chat header's actions menu (`chat-session-sheet.tsx`) holds Session Media,
-Artifacts and Export. Session Media
+Artifacts and Export. Its lifecycle key includes connection, credential revision,
+project and session; changing any of them closes the parent sheet and remounts
+open media, artifact and export surfaces so stale selections and reads cannot
+survive. Session Media
 (`features/chat/ui/session-media-sheet.tsx`) derives images, audio and video from
 the loaded transcript only, dedupes stored blobs by hash while keeping later
-mentions, pages images in the existing viewer, and offers the existing
-`loadOlder` read for older history. It creates no gallery store and downloads
-nothing to populate itself.
+mentions, groups them by localized calendar month, shows filename/origin/time on
+every tile, pages images in the existing viewer, and offers the existing
+`loadOlder` read for older history. After three consecutive pages with no new
+media it stops automatically loading older history. It creates no gallery store
+and downloads nothing to populate itself.
 
 `pending-prompts.tsx` renders provider-derived OpenCode 2 sending/waiting entries
 in a bounded, scrollable stack directly above the composer. It does not own
@@ -122,7 +132,7 @@ timestamp read receipt, extra fetch or persisted divider state.
 - filter transcript into display entries
 - coordinate copy-to-clipboard and TTS playback
 - coordinate draft speech recognition
-- attach files through the current platform picker; iOS offers Photo Library or Choose Files, while Android and web keep the document picker
+- attach files through the current platform picker; native offers Take Photo, Photo Library and Choose Files, while web keeps the file picker
 - route prompt send / abort actions
 - provide the complete filtered transcript to the virtualized chat list, ending at the server-provided revert boundary while a revert is staged
 - switch to the adjacent session on a two-finger horizontal swipe through `use-session-swipe.ts`; the gesture is mounted only on the chat screen so one-finger transcript, code/table scrolling and OS edge-back keep their native behavior ([ADR 0056](../../adr/0056-two-finger-session-switching.md))

@@ -18,7 +18,17 @@ function toPendingPrompt(item: SessionInboxUser): PendingPrompt {
     ...(quotes.length ? { quotes } : {}),
     delivery: item.delivery,
     state: 'waiting',
-    attachments: (item.payload.files ?? []).map((file) => { const detail = toFileDetail(file); return { uri: detail.url, mime: detail.mime, filename: detail.filename }; }),
+    attachments: (item.payload.files ?? []).map((file) => {
+      const detail = toFileDetail(file);
+      return {
+        uri: detail.url,
+        mime: detail.mime,
+        filename: detail.filename,
+        ...(detail.bytes !== undefined ? { bytes: detail.bytes } : {}),
+        ...(detail.width !== undefined ? { width: detail.width } : {}),
+        ...(detail.height !== undefined ? { height: detail.height } : {}),
+      };
+    }),
   };
 }
 

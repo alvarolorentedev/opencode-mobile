@@ -72,7 +72,14 @@ export function useChatComposerNotices({
         return;
       }
       const attachments = entry.details.flatMap((detail) => detail.kind === 'file' && detail.uri
-        ? [{ uri: detail.uri, mime: detail.mime, filename: detail.filename }]
+        ? [{
+            uri: detail.uri,
+            mime: detail.mime,
+            filename: detail.filename,
+            ...(detail.bytes !== undefined ? { bytes: detail.bytes } : {}),
+            ...(detail.width !== undefined ? { width: detail.width } : {}),
+            ...(detail.height !== undefined ? { height: detail.height } : {}),
+          }]
         : []);
       revertPrefillRef.current = { sessionId, text: entry.text, attachments, quotes: entry.quotes ?? [] };
       setDraft(entry.text);

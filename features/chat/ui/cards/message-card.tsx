@@ -59,7 +59,14 @@ function TranscriptMessageImpl({
   // User bubbles stay dark in both themes, so their token accent uses the dark
   // palette; flat and assistant bubbles follow the active theme.
   const tokenColor = flat ? palette.tint : isUser ? darkPalette.tint : palette.tint;
-  const attachments = entry.details.filter((detail) => detail.kind === 'file').map((detail) => ({ uri: detail.uri || '', mime: detail.mime, filename: detail.filename || detail.label }));
+  const attachments = entry.details.filter((detail) => detail.kind === 'file').map((detail) => ({
+    uri: detail.uri || '',
+    mime: detail.mime,
+    filename: detail.filename || detail.label,
+    ...(detail.bytes !== undefined ? { bytes: detail.bytes } : {}),
+    ...(detail.width !== undefined ? { width: detail.width } : {}),
+    ...(detail.height !== undefined ? { height: detail.height } : {}),
+  }));
   // Patches render as activity rows; the bubble keeps only file and retry chips.
   const summaryDetails = entry.details.filter((detail) => detail.kind === 'file' || detail.kind === 'retry');
   const detailSummary = summarizeTranscriptDetails(summaryDetails, { patches: (count) => t('chat:cards.updatedPatches', { count }), files: (count) => t('chat:cards.fileCount', { count }) });

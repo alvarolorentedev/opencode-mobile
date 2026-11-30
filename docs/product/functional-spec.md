@@ -468,30 +468,38 @@ Shell behavior:
 ## Session Actions, Media And Results
 
 The chat header's actions menu gathers the surfaces that need the open
-transcript:
+transcript. Connection, credential, project or session changes close the menu
+and reset open media/artifact/export state:
 
 - **Session media** lists images, audio and video from the loaded conversation,
-  newest first. Stored media references show a placeholder tile until opened;
-  images page in the existing full-screen viewer, and audio/video use the
-  existing players. A `Load earlier` action reuses the transcript's older-page
-  read. No gallery database or background sync exists, and project files and
+  grouped by localized month and newest first. Every tile shows filename,
+  origin and timestamp. Stored media references show a placeholder tile until
+  opened; images page in the existing full-screen viewer, and audio/video use
+  the existing players. A `Load earlier` action reuses the transcript's
+  older-page read and stops after three consecutive pages with no new media.
+  No gallery database or background sync exists, and project files and
   artifacts are not mixed in.
 - **Artifacts** (V2 and only when the server location enables
   `experimental.artifacts`) lists published results with title, provider, entry
   kind and update time. Opening one inspects files as plain text; generated HTML
-  and scripts never run in the app. A provider's own HTTP(S) link can be opened
-  externally without connection credentials. The app never publishes, edits or
-  deletes artifacts and never enables the server flag.
+  and scripts never run in the app. Artifact URLs have no upstream
+  provider-ownership guarantee, so absolute HTTP(S) links are treated as
+  untrusted, require confirmation, and open in a browser without OpenCode
+  credentials. The app never publishes, edits or deletes artifacts and never
+  enables the server flag.
 - **Export session** (V2) writes the server's native transfer JSON through the
   system save/share sheet. Redacted is the default and explains that it is the
   server's placeholder redaction, not anonymization; a full export carries a
-  warning. Sanitized exports use a neutral filename.
+  warning and requires a second explicit confirmation. Sanitized exports use a
+  neutral filename.
 
-The session library adds **Import session**: choose a JSON transfer, review the
-parsed title and destination, then import. Existing chats are never replaced,
-permission rules, session metadata and staged reverts are not restored, subagent
-chats are refused in this phase, and nothing runs until the user sends a
-message. The imported chat opens only after the server returns its identity.
+The session library adds **Import session** only on V2: choose a JSON transfer,
+review the parsed title and destination, then import. Existing chats are never
+replaced, permission rules, session metadata and staged reverts are not
+restored, subagent chats are refused in this phase, and nothing runs until the
+user sends a message. The imported chat opens only after the server returns its
+identity and the original destination is still active. An uncertain import is
+never retried automatically.
 
 Transcript Markdown renders LaTeX math natively and follows the theme. Mermaid
 diagrams remain fenced code with copy.

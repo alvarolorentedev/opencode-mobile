@@ -108,4 +108,12 @@ describe('chat markdown code blocks', () => {
     });
     expect(value.props.markdownStyle?.inlineMath).toEqual({ color: '#182320' });
   });
+
+  it('leaves malformed expressions intact for the renderer source fallback', () => {
+    const malformed = '$$\\notACommand{x$$ and $unclosed';
+    const { value } = mountMarkdown(malformed);
+
+    expect(value.props.markdown).toBe(malformed);
+    expect(value.props.md4cFlags).toMatchObject({ latexMath: true });
+  });
 });

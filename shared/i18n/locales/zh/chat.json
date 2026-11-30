@@ -664,7 +664,9 @@
     "historyHint": "更早的历史记录可能包含更多媒体。",
     "onlyLoaded": "仅显示已加载对话中的媒体。",
     "fromYou": "来自你",
-    "fromAgent": "来自 OpenCode"
+    "fromAgent": "来自 OpenCode",
+    "unknownDate": "日期未知",
+    "historyLimit": "额外三页没有发现新媒体。已停止继续自动加载更早的媒体。"
   },
   "sessionExport": {
     "action": "导出会话",
@@ -677,7 +679,9 @@
     "warning": "完整导出可能包含敏感代码、路径和对话内容。请只与你信任的人分享。",
     "export": "导出",
     "failed": "无法导出此会话。",
-    "unavailable": "此连接已无法导出该会话。"
+    "unavailable": "此连接已无法导出该会话。",
+    "confirmFullTitle": "确认未脱敏导出",
+    "confirmFullAction": "未脱敏导出"
   },
   "sessionImport": {
     "action": "导入会话",
@@ -686,15 +690,11 @@
     "hint": "对话将作为新聊天加入此项目。现有聊天绝不会被替换，在你发送消息前不会运行任何内容。",
     "import": "导入",
     "errors": {
-      "tooLarge": "此文件太大，无法在此设备上导入。",
-      "unreadable": "无法读取此文件。",
-      "invalid": "这不是受支持的 OpenCode 会话文件。",
-      "subagent": "无法导入子代理聊天。请改为导出父对话。",
-      "destination": "所选项目已更改。请重新选择文件。",
-      "exists": "此服务器上已存在相同标识的聊天。",
-      "missingParent": "此服务器上缺少父对话。",
-      "failed": "无法导入此会话。"
-    }
+      "auth": "此连接已不再获得授权。请重新登录后再尝试导入。",
+      "unsupported": "此服务器不支持原生会话导入。",
+      "uncertain": "服务器可能已完成导入，但响应丢失。请先检查聊天列表，再尝试导入。"
+    },
+    "importedElsewhere": "导入已在原服务器上完成。请切回该连接以打开聊天。"
   },
   "annotation": {
     "action": "标注",
@@ -733,6 +733,10 @@
     "unsupported": "此服务器不支持产物。",
     "auth": "此连接已不再获得授权。请重新连接以读取产物。",
     "missing": "此产物已不存在。",
-    "failed": "无法加载产物。"
+    "failed": "无法加载产物。",
+    "forbidden": "服务器拒绝访问产物。请检查此连接的权限。",
+    "openExternalWarningTitle": "打开外部链接？",
+    "openExternalWarning": "此链接来自产物，尚未验证为可信。它将在浏览器中打开，且不会携带 OpenCode 凭据。",
+    "openExternalConfirm": "在浏览器中打开"
   }
 }

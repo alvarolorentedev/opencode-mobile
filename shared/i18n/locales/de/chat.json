@@ -664,7 +664,9 @@
     "historyHint": "Älterer Verlauf kann weitere Medien enthalten.",
     "onlyLoaded": "Es werden nur Medien aus dem geladenen Verlauf angezeigt.",
     "fromYou": "Von dir",
-    "fromAgent": "Von OpenCode"
+    "fromAgent": "Von OpenCode",
+    "unknownDate": "Unbekanntes Datum",
+    "historyLimit": "Drei weitere Seiten hatten keine neuen Medien. Ältere Medien werden nicht automatisch weiter geladen."
   },
   "sessionExport": {
     "action": "Sitzung exportieren",
@@ -677,7 +679,9 @@
     "warning": "Vollständige Exporte können sensiblen Code, Pfade und Gesprächsinhalte enthalten. Teile sie nur mit Personen, denen du vertraust.",
     "export": "Exportieren",
     "failed": "Diese Sitzung konnte nicht exportiert werden.",
-    "unavailable": "Diese Verbindung kann die Sitzung nicht mehr exportieren."
+    "unavailable": "Diese Verbindung kann die Sitzung nicht mehr exportieren.",
+    "confirmFullTitle": "Unredacted export bestätigen",
+    "confirmFullAction": "Unredacted exportieren"
   },
   "sessionImport": {
     "action": "Sitzung importieren",
@@ -686,15 +690,11 @@
     "hint": "Das Gespräch wird als neuer Chat in diesem Projekt hinzugefügt. Bestehende Chats werden nie ersetzt, und nichts läuft, bis du eine Nachricht sendest.",
     "import": "Importieren",
     "errors": {
-      "tooLarge": "Diese Datei ist zu groß für den Import auf diesem Gerät.",
-      "unreadable": "Diese Datei konnte nicht gelesen werden.",
-      "invalid": "Das ist keine unterstützte OpenCode-Sitzungsdatei.",
-      "subagent": "Subagent-Chats können nicht importiert werden. Exportiere stattdessen das übergeordnete Gespräch.",
-      "destination": "Das ausgewählte Projekt hat sich geändert. Wähle die Datei erneut.",
-      "exists": "Dieser Server hat bereits einen Chat mit derselben Kennung.",
-      "missingParent": "Das übergeordnete Gespräch fehlt auf diesem Server.",
-      "failed": "Diese Sitzung konnte nicht importiert werden."
-    }
+      "auth": "Diese Verbindung ist nicht mehr autorisiert. Melde dich erneut an und versuche den Import erneut.",
+      "unsupported": "Dieser Server unterstützt den nativen Sitzungsimport nicht.",
+      "uncertain": "Der Server hat den Import möglicherweise abgeschlossen, aber die Antwort ging verloren. Prüfe die Chatliste, bevor du es erneut versuchst."
+    },
+    "importedElsewhere": "Der Import wurde auf dem ursprünglichen Server abgeschlossen. Wechsel zurück zu dieser Verbindung, um den Chat zu öffnen."
   },
   "annotation": {
     "action": "Markieren",
@@ -733,6 +733,10 @@
     "unsupported": "Dieser Server unterstützt keine Artefakte.",
     "auth": "Diese Verbindung ist nicht mehr autorisiert. Verbinde dich neu, um Artefakte zu lesen.",
     "missing": "Dieses Artefakt ist nicht mehr verfügbar.",
-    "failed": "Artefakte konnten nicht geladen werden."
+    "failed": "Artefakte konnten nicht geladen werden.",
+    "forbidden": "Der Server hat den Zugriff auf Artefakte verweigert. Prüfe die Berechtigungen dieser Verbindung.",
+    "openExternalWarningTitle": "Externen Link öffnen?",
+    "openExternalWarning": "Dieser Link stammt aus einem Artefakt und ist nicht als vertrauenswürdig bestätigt. Er wird ohne OpenCode-Zugangsdaten im Browser geöffnet.",
+    "openExternalConfirm": "Im Browser öffnen"
   }
 }

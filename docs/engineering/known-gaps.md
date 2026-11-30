@@ -125,14 +125,16 @@ requests and native terminal WebSocket upgrades, and values live in SecureStore.
 Two direct paths remain outside that guarantee by design:
 
 - **Attachment previews.** `shared/platform/attachments.ts` reads attachment
-  `uri` values directly. A URI whose origin equals the connected server now goes
-  through `createTrustedAttachmentTransport` (`createPrefixFetch`/`fetchConnection`
-  with `redirect: 'error'`), so gateway headers, OIDC refresh, custom CA trust and
-  Cloud Link credentials apply again. Any other host stays credential-free:
-  attaching connection headers there would leak service-token secrets.
-  Non-image tiles still render remote URLs through `expo-image`, which has no
-  credential path, so a protected image may show its failed state in a tile and
-  succeed once opened in the preview.
+  `uri` values directly. A URI whose origin **and normalized mount path** stay
+  inside the configured server goes through `createTrustedAttachmentTransport`
+  (`fetchConnection` with `redirect: 'error'`), so gateway headers, OIDC refresh,
+  custom CA trust and Cloud Link credentials apply again. Encoded separators,
+  dot-segment traversal and prefix collisions are rejected before credentials
+  are selected. Other HTTP(S) hosts and sibling paths use the credential-free
+  transport; a trusted authentication failure is never retried without
+  credentials. Non-image tiles still render remote URLs through `expo-image`,
+  which has no credential path, so a protected image may show its failed state
+  in a tile and succeed once opened in the preview.
 - **WebSocket upgrades on web.** Browser `WebSocket` has no API for custom
   headers. The terminal still authenticates its ticket request over HTTP with
   the connection's headers; only the upgrade is header-free. Native builds send
@@ -392,11 +394,15 @@ The client now opts into the server's experimental media mode on native
 When the location enables `experimental.media_blob`, `session.message.get`,
 `message.list` and `session.inbox.list` return `media:<hash>` refs. References
 stay in transcript, inbox, drafts and prompt admission; tiles show a placeholder,
-and bytes are resolved only for a preview, save, share or playback. The SDK
-buffers the whole blob, so resolution is bounded to 25 MB and is not streaming.
-That flag remains a server-side opt-in users control; the app must not enable it
-on their behalf, and browsers keep inline bytes because the capability header
-forces a CORS preflight.
+and bytes are resolved only for a preview, save, share or playback. Optional
+upstream `bytes`, `width` and `height` metadata survives mapping and preview
+preparation. A known `bytes` value above 25 MB is rejected before `media.get`;
+missing metadata triggers no estimate. The SDK still buffers the whole blob, so
+the post-read 25 MB check is a hard safeguard, not a transport-memory bound.
+Ordinary attachment admission and local/data-URL reads keep their separate
+10 MB limit. That flag remains a server-side opt-in users control; the app must
+not enable it on their behalf, and browsers keep inline bytes because the
+capability header forces a CORS preflight.
 
 Remaining limits:
 
@@ -406,7 +412,9 @@ Remaining limits:
 - Imported or forwarded `media:` refs that the destination server no longer
   stores fail prompt admission visibly instead of being inlined silently.
 
-## Deferred generated content- **Mermaid diagrams.** The installed Markdown renderer parses LaTeX math but has
+## Deferred generated content
+
+- **Mermaid diagrams.** The installed Markdown renderer parses LaTeX math but has
   no diagram renderer. Rendering Mermaid would require a bundled runtime executed
   per fenced block inside an isolated web view during streaming; fenced code with
   copy remains the fallback until that is justified.
@@ -426,14 +434,52 @@ never enables it. Discovery, inspection and transfer are read-only:
   entry kind and update time.
 - `experimental.artifacts.get` decodes every file as UTF-8, so inspection is
   plain text only. Binary assets are listed but not displayed, and content is
-  read only when someone opens an artifact.
-- Only HTTP(S) links on a provider's own origin can be opened externally, and
-  never with the connection's credentials. The connected server's origin is
-  excluded because a browser hand-off cannot authenticate.
-- Session import admits the current native transfer format only, root sessions
-  only, up to 25 MB and 5000 messages. Imported permission rules, session
-  metadata and a staged revert are stripped; no prompt is replayed and nothing
-  resumes. A duplicate ID reports as already existing rather than replacing.
+  read only when someone opens an artifact. The 200-file and 200,000-character
+  limits apply **after** the SDK has buffered and decoded the response; they do
+  not bound its peak memory.
+- `ArtifactInfo.url` is an opaque provider result with no upstream ownership or
+  provider-origin field. Absolute HTTP(S) links are treated as untrusted
+  external destinations, require an explicit browser-open confirmation, and are
+  opened without connection credentials. Relative local-provider URLs are not
+  opened externally.
+- Only the explicit upstream "Artifacts are disabled; set
+  experimental.artifacts in config" response means disabled. Generic `403`
+  responses are permission failures, `401` is authentication, a structured
+  missing session/artifact is distinct, and an unstructured missing list route
+  means unsupported.
+- Session import is V2-only and admits the current native transfer format only,
+  root sessions only, up to 25 MB and 5000 messages. Imported permission rules,
+  session metadata and a staged revert are stripped; no prompt is replayed and
+  nothing resumes. A duplicate ID reports as already existing rather than
+  replacing. An uncertain admission is never retried automatically.
+- If the active connection changes during import, a successful import is
+  reported as completed on the original server and never opens through the new
+  connection.
 - Export uses the server's `sanitize` option; it is placeholder redaction, not a
   guarantee of anonymization. A sanitized export uses a neutral filename.
+  Disabling sanitization requires a second explicit confirmation.
 - Embedded HTML viewing and Mermaid rendering remain deferred (see above).
+
+## Phase 3 external validation status
+
+Automated coverage verifies transport policy, metadata mapping, lifecycle
+resets, import/export safety and gallery rules. The following have **not** been
+run on physical devices or real servers in this environment:
+
+- Android and iOS camera capture, permission denial, cancellation and captured
+  photo orientation through prompt admission.
+- Annotation of a real camera photograph: SVG image/stroke composition, EXIF
+  orientations 1–8, portrait/landscape aspect ratios, stroke placement, JPEG
+  quality, cancel/timeout behavior, temporary-file cleanup and peak memory on a
+  large image. The export path now normalizes and downsamples during decode with
+  `ImageManipulator.manipulate(..., { maxWidth, maxHeight })` before SVG rendering,
+  but that native behavior still needs device confirmation.
+- A server with `experimental.media_blob` enabled, including metadata-based
+  oversize rejection, expired blobs and audio/video playback from resolved files.
+- Protected same-origin attachment previews with Basic auth, gateway headers,
+  OIDC and a custom CA, plus an external CDN attachment proving no credential
+  leakage.
+- Artifact discovery/inspection and session export/import round-trips against
+  real OpenCode 2.3.0 and 2.4.2 servers.
+
+These are release checks, not claims of completed device validation.
