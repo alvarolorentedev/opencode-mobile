@@ -404,11 +404,28 @@ Ordinary attachment admission and local/data-URL reads keep their separate
 not enable it on their behalf, and browsers keep inline bytes because the
 capability header forces a CORS preflight.
 
+Upstream releases a blob when its last reference disappears: cancelling an inbox
+item calls `SessionBlob.releaseMessage`, and a committed revert deletes the
+boundary message and calls `SessionBlob.releaseFrom`. Edit and explicit Restore
+therefore resolve only the recovered prompt's `media:` refs through
+`experimental.media.get` and inline them as data URLs before `inbox.cancel`.
+Revert does the same after staging but before prefilling the composer. A failed
+or oversized retrieval aborts the destructive step and leaves the prompt or
+revert intact. Ordinary cancellation performs no reads. The preserved data URLs
+keep text, filename, MIME type, quotes and context, and may be inspected or
+resubmitted after the server blob is gone.
+
+Third-party attachment URLs use the credential-free transport; on native that is
+`expo/fetch`, because React Native's ordinary fetch does not guarantee a
+readable response stream. Trusted same-origin attachments keep the connection
+transport, redirect rejection and authentication behaviour.
+
 Remaining limits:
 
 - Sessions on a server without the flag still transfer inline bytes as before.
 - A media blob above the preview bound cannot be previewed; the message still
-  renders and the rest of the attachment actions remain.
+  renders and the rest of the attachment actions remain. The same bound blocks a
+  recoverable cancellation rather than returning an unusable attachment.
 - Imported or forwarded `media:` refs that the destination server no longer
   stores fail prompt admission visibly instead of being inlined silently.
 
@@ -471,14 +488,17 @@ run on physical devices or real servers in this environment:
 - Annotation of a real camera photograph: SVG image/stroke composition, EXIF
   orientations 1–8, portrait/landscape aspect ratios, stroke placement, JPEG
   quality, cancel/timeout behavior, temporary-file cleanup and peak memory on a
-  large image. The export path now normalizes and downsamples during decode with
-  `ImageManipulator.manipulate(..., { maxWidth, maxHeight })` before SVG rendering,
-  but that native behavior still needs device confirmation.
+  large image. Initialization now uses attachment metadata or the Expo image
+  loader for upright dimensions before the canvas mounts, and both intermediate
+  PNG and generated JPEG files are released; those native behaviours still need
+  device confirmation.
 - A server with `experimental.media_blob` enabled, including metadata-based
-  oversize rejection, expired blobs and audio/video playback from resolved files.
+  oversize rejection, expired blobs, Edit/Restore after inbox cancellation, and
+  revert/resubmit after the boundary message is deleted, plus audio/video
+  playback from resolved files.
 - Protected same-origin attachment previews with Basic auth, gateway headers,
   OIDC and a custom CA, plus an external CDN attachment proving no credential
-  leakage.
+  leakage and native streaming through `expo/fetch`.
 - Artifact discovery/inspection and session export/import round-trips against
   real OpenCode 2.3.0 and 2.4.2 servers.
 

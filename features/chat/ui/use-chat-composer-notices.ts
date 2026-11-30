@@ -10,13 +10,15 @@ type RevertPrefill = { sessionId: string; text: string; attachments: PromptAttac
 export type EditPendingPromptResult = 'restored' | 'retained' | 'blocked' | 'empty';
 
 type ComposerNoticesInput = {
-  cancelPrompt: (sessionId: string, promptId: string) => Promise<PromptInput | undefined>;
+  cancelPrompt: (sessionId: string, promptId: string, options?: { preserveMedia?: boolean }) => Promise<PromptInput | undefined>;
   promotePrompt?: (sessionId: string, promptId: string) => Promise<void>;
   currentSessionId?: string;
   capture?: () => { belongsHere: (target?: string) => boolean };
   isCurrent?: () => boolean;
   retainRecovered?: (sessionId: string, input: RecoveredInput) => void;
   inputRef: { current: { draft: string; attachments: PromptAttachment[]; context: PromptContextItem[]; quotes?: PromptQuote[] } };
+  // Copies lifetime-bound media before a queued prompt or revert releases it.
+  preserveAttachments?: (attachments: PromptAttachment[]) => Promise<PromptAttachment[]>;
   revertSession: (sessionId: string, messageId: string) => Promise<void>;
   setAttachments: (value: PromptAttachment[]) => void;
   setContext: (value: PromptContextItem[]) => void;
@@ -37,6 +39,7 @@ export function useChatComposerNotices({
   isCurrent = () => true,
   retainRecovered = () => undefined,
   inputRef,
+  preserveAttachments = async (items) => items,
   revertSession,
   setAttachments,
   setContext,
@@ -52,6 +55,7 @@ export function useChatComposerNotices({
   const currentSessionIdRef = useRef(currentSessionId);
   const revertPrefillRef = useRef<RevertPrefill | undefined>(undefined);
   const revertingSessionIdsRef = useRef(new Set<string>());
+  const revertEpochRef = useRef(0);
 
   useLayoutEffect(() => {
     currentSessionIdRef.current = currentSessionId;
@@ -65,13 +69,15 @@ export function useChatComposerNotices({
     if (!entry || entry.role !== 'user') {
       return;
     }
+    const epoch = revertEpochRef.current + 1;
+    revertEpochRef.current = epoch;
     revertingSessionIdsRef.current.add(sessionId);
     try {
       await revertSession(sessionId, messageId);
-      if (currentSessionIdRef.current !== sessionId) {
+      if (revertEpochRef.current !== epoch || currentSessionIdRef.current !== sessionId) {
         return;
       }
-      const attachments = entry.details.flatMap((detail) => detail.kind === 'file' && detail.uri
+      const attachments = await preserveAttachments(entry.details.flatMap((detail) => detail.kind === 'file' && detail.uri
         ? [{
             uri: detail.uri,
             mime: detail.mime,
@@ -80,7 +86,10 @@ export function useChatComposerNotices({
             ...(detail.width !== undefined ? { width: detail.width } : {}),
             ...(detail.height !== undefined ? { height: detail.height } : {}),
           }]
-        : []);
+        : []));
+      if (revertEpochRef.current !== epoch || currentSessionIdRef.current !== sessionId) {
+        return;
+      }
       revertPrefillRef.current = { sessionId, text: entry.text, attachments, quotes: entry.quotes ?? [] };
       setDraft(entry.text);
       setAttachments(attachments);
@@ -88,12 +97,14 @@ export function useChatComposerNotices({
     } finally {
       revertingSessionIdsRef.current.delete(sessionId);
     }
-  }, [revertSession, setAttachments, setDraft, setQuotes, transcript]);
+  }, [preserveAttachments, revertSession, setAttachments, setDraft, setQuotes, transcript]);
 
   const handleCancelRevert = useCallback(async (sessionId: string) => {
     if (isCancelingRevert) {
       return;
     }
+    // Invalidates a revert prefill still waiting on media preservation.
+    revertEpochRef.current += 1;
     setIsCancelingRevert(true);
     try {
       const pending = revertPrefillRef.current;
@@ -120,7 +131,11 @@ export function useChatComposerNotices({
     const guard = capture();
     setCancelingPromptId(prompt.id);
     try {
-      const restored = await cancelPrompt(prompt.sessionId, prompt.id);
+      const restored = await cancelPrompt(prompt.sessionId, prompt.id, {
+        // Explicit Restore promises the input back; ordinary cancellation does
+        // not fetch media for a recovery the user did not ask to keep.
+        preserveMedia: prompt.state === 'rejected' || prompt.state === 'uncertain',
+      });
       if (!restored) return;
       const recovered = recoveredInput(restored);
       if (!hasRecoveredInput(recovered)) return;
@@ -151,7 +166,7 @@ export function useChatComposerNotices({
     if (!composerIsEmpty(inputRef.current)) return 'blocked';
     setEditingPromptId(prompt.id);
     try {
-      const restored = await cancelPrompt(prompt.sessionId, prompt.id);
+      const restored = await cancelPrompt(prompt.sessionId, prompt.id, { preserveMedia: true });
       if (!restored) return 'empty';
       const recovered = recoveredInput(restored);
       if (!hasRecoveredInput(recovered)) return 'empty';

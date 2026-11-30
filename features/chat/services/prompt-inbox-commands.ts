@@ -12,7 +12,8 @@ import type { QueryIdentity } from '@/shared/server-data/keys';
 import { getErrorMessage } from '@/shared/utilities/error-message';
 
 import { classifyAdmissionFailure, classifyPrepareFailure, keyOf, MAX_PREPARE_ATTEMPTS, mergePrompts, promptText, RETRY_DELAYS_MS, type PromptOutboxEntry } from './prompt-inbox-failure';
-import { attachmentPart, liveAttachment, promptAttachment } from '@/features/chat/model/prompt-attachment';
+import { liveAttachment, promptAttachment } from '@/features/chat/model/prompt-attachment';
+import { preserveInputMedia, serverPromptInput } from './prompt-media-recovery';
 import { createPromptPromotion } from './prompt-inbox-promotion';
 import { promptInboxKey } from './queries';
 const EMPTY_PROMPTS: Record<string, PendingPrompt[]> = {};
@@ -47,6 +48,9 @@ export type PromptInboxBinding = {
   // Final workspace-ownership guard for queued admission after a remote move.
   assertWritable?: (sessionId: string) => void;
   readMessages: ReadMessages;
+  // Resolves `media:` refs when a destructive inbox operation promises the
+  // input back. Ordinary cancellation leaves it unset and reads nothing.
+  readMedia?: (hash: string, signal?: AbortSignal) => Promise<Uint8Array>;
   appendUserMessage?: (sessionId: string, input: {
     id: string; createdAt: number; text: string;
     attachments: { url: string; mime?: string; filename?: string }[];
@@ -75,7 +79,7 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
   const failedCancels = new Set<string>();
 
   function actions(binding: PromptInboxBinding) {
-    const { client, identity, scope, isCurrentClient, assertWritable = () => undefined, readMessages, appendUserMessage } = binding;
+    const { client, identity, scope, isCurrentClient, assertWritable = () => undefined, readMessages, readMedia, appendUserMessage } = binding;
     const key = promptInboxKey(identity, client);
     const isCurrent = () => current?.client === client && current.scope === scope
       && current.identity.connectionId === identity.connectionId && current.identity.authRevision === identity.authRevision
@@ -168,18 +172,6 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
         prompts: { ...current.prompts, [sessionId]: (current.prompts[sessionId] ?? []).filter((prompt) => prompt.id !== id) },
       }));
     }
-    function restoredInput(sessionId: string, id: string, serverPrompt?: PendingPrompt): PromptInput | undefined {
-      const entry = findEntry(sessionId, id);
-      if (entry) return entry.input;
-      if (!serverPrompt) return undefined;
-      const parts: PromptInput['parts'] = [];
-      if (serverPrompt.text) parts.push({ type: 'text', text: serverPrompt.text });
-      for (const attachment of serverPrompt.attachments) {
-        parts.push(attachmentPart(attachment));
-      }
-      return parts.length ? { sessionID: sessionId, parts, ...(serverPrompt.quotes?.length ? { quotes: serverPrompt.quotes } : {}) } : undefined;
-    }
-
     async function recordAdmission(sessionId: string, localId: string, accepted: PendingPrompt) {
       const failedCancel = failedCancels.delete(keyOf(sessionId, localId)) || failedCancels.delete(keyOf(sessionId, accepted.id));
       if (failedCancel && !isCancelled(sessionId, localId) && !isCancelled(sessionId, accepted.id)) {
@@ -401,15 +393,23 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
       }
     }
 
-    async function cancelPrompt(sessionId: string, promptId: string): Promise<PromptInput | undefined> {
+    async function cancelPrompt(sessionId: string, promptId: string, options?: { preserveMedia?: boolean }): Promise<PromptInput | undefined> {
       if (!isCurrent()) return undefined;
       const entry = findEntry(sessionId, promptId);
       const serverPrompt = cache.getQueryData<PromptSnapshot>(key)?.prompts[sessionId]?.find((prompt) => prompt.id === promptId);
-      const restored = restoredInput(sessionId, promptId, serverPrompt);
+      const restored = entry ? entry.input : serverPromptInput(sessionId, serverPrompt);
+      let result = restored;
       const needsServer = Boolean(serverPrompt) || Boolean(entry && entry.prompt.state !== 'rejected'
         && (entry.attempted || entry.prompt.state === 'sending' || entry.prompt.state === 'uncertain'));
       if (needsServer) {
         if (!client.promptInbox) throw new Error('Prompt cancellation is unavailable.');
+        // Materialize before cancellation. If it fails, the inbox row and its
+        // blobs are untouched and the caller keeps the original prompt.
+        if (options?.preserveMedia && restored) {
+          if (!readMedia) throw new Error('Attachment content is unavailable.');
+          result = await preserveInputMedia(restored, readMedia);
+          if (!isCurrent()) return undefined;
+        }
         try {
           await client.promptInbox.cancel(sessionId, promptId);
         } catch (error) {
@@ -417,13 +417,13 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
           throw error;
         }
         failedCancels.delete(keyOf(sessionId, promptId));
-        if (!isCurrent()) return restored;
+        if (!isCurrent()) return result;
       }
       tombstone(sessionId, promptId);
       removeEntry(sessionId, promptId);
       removeFromPending(sessionId, promptId);
       void drainSession(sessionId);
-      return restored;
+      return result;
     }
 
     function cancelLocalPrompt(sessionId: string, promptId: string) {

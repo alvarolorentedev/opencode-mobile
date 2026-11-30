@@ -55,12 +55,12 @@ async function performFetch(
   return response;
 }
 
-export async function fetchConnection(input: RequestInfo | URL, init?: RequestInit, settings?: OpencodeConnectionSettings, lifetimeSignal?: AbortSignal, timeoutMs?: number) {
+export async function fetchConnection(input: RequestInfo | URL, init?: RequestInit, settings?: OpencodeConnectionSettings, lifetimeSignal?: AbortSignal, timeoutMs?: number, transportOverride?: typeof fetch) {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
   const method = init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET');
   const operation = classifyHttpOperation(url, method);
   try {
-    return await fetchConnectionInner(input, init, settings, lifetimeSignal, timeoutMs);
+    return await fetchConnectionInner(input, init, settings, lifetimeSignal, timeoutMs, transportOverride);
   } catch (error) {
     const cancelled = /cancel/i.test(error instanceof Error ? error.message : String(error));
     if (!cancelled) {
@@ -73,7 +73,7 @@ export async function fetchConnection(input: RequestInfo | URL, init?: RequestIn
   }
 }
 
-async function fetchConnectionInner(input: RequestInfo | URL, init?: RequestInit, settings?: OpencodeConnectionSettings, lifetimeSignal?: AbortSignal, timeoutOverride?: number) {
+async function fetchConnectionInner(input: RequestInfo | URL, init?: RequestInit, settings?: OpencodeConnectionSettings, lifetimeSignal?: AbortSignal, timeoutOverride?: number, transportOverride?: typeof fetch) {
   const retryUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
   if (settings?.connect) {
     const error = getConnectCredentialError(settings.connect, settings.password);
@@ -83,9 +83,11 @@ async function fetchConnectionInner(input: RequestInfo | URL, init?: RequestInit
   if (settings?.certificate || settings?.oidc) await ensureConnectionTrust(settings);
   // RN's XHR ignores redirect rejection. Expo enforces it for OIDC,
   // Cloud Link and one-use pairing; legacy manual transports stay unchanged.
-  const transport = settings?.connect || settings?.oidc || init?.redirect === 'error'
+  // Attachment reads pass expo/fetch explicitly because they need a streaming
+  // body even when no connection settings select it.
+  const transport = transportOverride ?? (settings?.connect || settings?.oidc || init?.redirect === 'error'
     ? (input: RequestInfo | URL, init?: RequestInit) => expoFetch(input, { ...init, redirect: 'error' })
-    : fetch;
+    : fetch);
   const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
   const method = init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET');
   const signal = init?.signal ?? (typeof input === 'object' && 'signal' in input ? input.signal : undefined);

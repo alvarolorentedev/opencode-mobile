@@ -1,3 +1,6 @@
+import { fetch as expoFetch } from 'expo/fetch';
+import { Platform } from 'react-native';
+
 import { getRequestHeaders } from '@/shared/protocol/opencode/client/authorization';
 import { fetchConnection } from '@/shared/protocol/opencode/client/fetch';
 import { normalizeServerUrl } from '@/shared/contracts/server-url';
@@ -59,12 +62,14 @@ export function isTrustedAttachmentUrl(settings: OpencodeConnectionSettings, uri
 
 // Authenticated reads never downgrade after a failure. External HTTP(S) URLs
 // use the same bounded fetch pipeline without settings or connection headers.
+// Native selected the streaming HTTP client so `response.body.getReader()`
+// exists; web keeps its existing browser fetch.
 export function createTrustedAttachmentTransport(settings: OpencodeConnectionSettings): AttachmentTransport {
   return async (uri, signal) => {
     const target = httpUrl(uri);
     if (!target) throw new Error('Attachment URL is invalid.');
     if (!isTrustedAttachmentUrl(settings, uri)) {
-      return fetchConnection(target.toString(), { signal }, undefined);
+      return fetchConnection(target.toString(), { signal }, undefined, undefined, undefined, Platform.OS === 'web' ? undefined : expoFetch);
     }
     return fetchConnection(target.toString(), { headers: getRequestHeaders(settings), redirect: 'error', signal }, settings);
   };

@@ -6,6 +6,7 @@ import type { OpencodeConnectionSettings, ScopedOpencodeClient } from '@/shared/
 
 const fetchConnection = vi.hoisted(() => vi.fn(async (_input: string, _init?: RequestInit, _settings?: unknown) => new Response('ok')));
 vi.mock('@/shared/protocol/opencode/client/fetch', () => ({ fetchConnection }));
+vi.mock('expo/fetch', () => ({ fetch: vi.fn() }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: {} } }));
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 

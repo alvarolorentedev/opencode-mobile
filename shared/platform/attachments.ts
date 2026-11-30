@@ -36,6 +36,17 @@ async function readMediaReference(attachment: PromptAttachment, options: Attachm
   return bytes;
 }
 
+// `media:` refs name blobs whose lifetime the server may end as soon as their
+// owning message or inbox row is removed. A recovery that promises the input
+// back must therefore copy those bytes into a self-contained data URL first.
+// Everything else already has an independent lifetime and is returned as-is.
+export async function preserveMediaAttachment(attachment: PromptAttachment, options: AttachmentReadOptions = {}): Promise<PromptAttachment> {
+  if (!isMediaReference(attachment)) return attachment;
+  const bytes = await readMediaReference(attachment, options);
+  if (!bytes) throw new Error('Attachment content is unavailable.');
+  return { ...attachment, uri: `data:${attachment.mime || 'application/octet-stream'};base64,${base64.encode(bytes)}` };
+}
+
 export function pickedAttachment(asset: { uri: string; base64?: string; mimeType?: string; name: string; size?: number; width?: number; height?: number }): PromptAttachment {
   const mime = asset.mimeType || 'application/octet-stream';
   const uri = asset.base64 ? asset.base64.startsWith('data:') ? asset.base64 : `data:${mime};base64,${asset.base64}` : asset.uri;

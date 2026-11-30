@@ -22,6 +22,13 @@ function cacheRelease(uri: string) {
   return () => {
     if (released) return;
     released = true;
+    // Web manipulator outputs are object URLs, not files; revoking is the only
+    // cleanup that applies there. Data URLs carry their own bytes.
+    if (uri.startsWith('blob:')) {
+      URL.revokeObjectURL(uri);
+      return;
+    }
+    if (uri.startsWith('data:')) return;
     const file = new File(uri);
     if (file.exists) file.delete();
   };
@@ -56,8 +63,12 @@ export async function encodeAnnotatedJpeg(encodedPng: string, filename: string |
   const bytes = base64.decode(encodedPng);
   assertActive(signal);
   const file = await prepareAttachmentBytes(bytes, 'image/png', 'annotation.png', signal);
+  let releaseJpeg: (() => void) | undefined;
   try {
     const jpeg = await manipulateAsync(file.uri, [], { compress: 0.8, format: SaveFormat.JPEG, base64: true });
+    // The encoded bytes are copied below, so the cache file is never needed
+    // after this point and must not outlive a cancellation or failure.
+    releaseJpeg = cacheRelease(jpeg.uri);
     assertActive(signal);
     if (!jpeg.base64) throw new Error('Annotation export produced no image.');
     return {
@@ -68,6 +79,7 @@ export async function encodeAnnotatedJpeg(encodedPng: string, filename: string |
       height: jpeg.height,
     };
   } finally {
+    releaseJpeg?.();
     file.release();
   }
 }

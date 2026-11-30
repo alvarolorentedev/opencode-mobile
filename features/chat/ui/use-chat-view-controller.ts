@@ -89,6 +89,7 @@ export function useChatViewController() {
     isCurrent: () => settingsRef.current === settings,
     retainRecovered,
     inputRef,
+    preserveAttachments: mediaSource.preserve,
     revertSession,
     setAttachments,
     setContext,

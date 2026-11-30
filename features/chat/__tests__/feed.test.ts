@@ -146,7 +146,7 @@ describe('feed attachments', () => {
 });
 
 describe('provider-owned prompt inbox', () => {
-  async function mount(client: any, readMessages = vi.fn(async () => [] as any[]), options: { online?: boolean; connected?: boolean } = {}) {
+  async function mount(client: any, readMessages = vi.fn(async () => [] as any[]), options: { online?: boolean; connected?: boolean; readMedia?: (hash: string, signal?: AbortSignal) => Promise<Uint8Array> } = {}) {
     client.__opencode = { contract: client.promptInbox ? 'v2' : 'v1', directory: '/test-workspace' };
     if (client.promptInbox) {
       client.promptInbox.prepare ??= vi.fn(async () => undefined);
@@ -154,7 +154,8 @@ describe('provider-owned prompt inbox', () => {
     }
     return createTestInbox().configure({
       identity, client, scope: 'test-workspace', isCurrentClient: (candidate) => candidate === client,
-      readMessages, connected: options.connected ?? true, online: options.online ?? true,
+      readMessages, ...(options.readMedia ? { readMedia: options.readMedia } : {}),
+      connected: options.connected ?? true, online: options.online ?? true,
     });
   }
 
@@ -214,6 +215,153 @@ describe('provider-owned prompt inbox', () => {
     staleInbox.resolve(undefined);
     await staleRefresh;
     expect(runtime.value.pendingPromptsBySession.s).toHaveLength(0);
+  });
+
+  it('copies stored media before a recoverable cancellation deletes its last blob reference', async () => {
+    const hash = 'a'.repeat(64);
+    const media = { uri: `media:${hash}`, mime: 'image/png', filename: 'chart.png', bytes: 5 };
+    const blobs = new Map([[hash, new Uint8Array([1, 2, 3, 4, 5])]]);
+    const serverPrompt = { ...pending('m1'), attachments: [media] };
+    const readMedia = vi.fn(async (value: string) => {
+      const bytes = blobs.get(value);
+      if (!bytes) throw new Error('missing blob');
+      return bytes;
+    });
+    const client = { promptInbox: {
+      list: vi.fn(async () => [serverPrompt]),
+      cancel: vi.fn(async () => { blobs.delete(hash); }),
+    } };
+    const runtime = await mount(client, undefined, { readMedia });
+    await runtime.value.refreshMessages('s');
+
+    const restored = await runtime.value.cancelPrompt('s', 'm1', { preserveMedia: true });
+
+    const file = restored?.parts.find((part) => part.type === 'file');
+    expect(readMedia).toHaveBeenCalledWith(hash, undefined);
+    expect(file).toMatchObject({ type: 'file', mime: 'image/png', filename: 'chart.png' });
+    expect(file?.type === 'file' && file.url).toMatch(/^data:image\/png;base64,/);
+    expect(blobs.size).toBe(0);
+    if (file?.type === 'file') expect(await readAttachmentText({ uri: file.url, mime: file.mime })).toBe('\x01\x02\x03\x04\x05');
+  });
+
+  it('does not cancel when stored media cannot be preserved', async () => {
+    const hash = 'b'.repeat(64);
+    const media = { uri: `media:${hash}`, mime: 'image/png', filename: 'chart.png' };
+    const client = { promptInbox: {
+      list: vi.fn(async () => [{ ...pending('m1'), attachments: [media] }]),
+      cancel: vi.fn(async () => undefined),
+    } };
+    const runtime = await mount(client, undefined, { readMedia: async () => { throw new Error('media unavailable'); } });
+    await runtime.value.refreshMessages('s');
+
+    await expect(runtime.value.cancelPrompt('s', 'm1', { preserveMedia: true })).rejects.toThrow('media unavailable');
+    expect(client.promptInbox.cancel).not.toHaveBeenCalled();
+    expect(runtime.value.pendingPromptsBySession.s).toHaveLength(1);
+  });
+
+  it('rejects oversized stored media before retrieval and keeps the prompt intact', async () => {
+    const hash = 'c'.repeat(64);
+    const media = { uri: `media:${hash}`, mime: 'image/png', filename: 'huge.png', bytes: MAX_MEDIA_REFERENCE_BYTES + 1 };
+    const readMedia = vi.fn(async () => new Uint8Array([1]));
+    const client = { promptInbox: {
+      list: vi.fn(async () => [{ ...pending('m1'), attachments: [media] }]),
+      cancel: vi.fn(async () => undefined),
+    } };
+    const runtime = await mount(client, undefined, { readMedia });
+    await runtime.value.refreshMessages('s');
+
+    await expect(runtime.value.cancelPrompt('s', 'm1', { preserveMedia: true })).rejects.toThrow('preview limit');
+    expect(readMedia).not.toHaveBeenCalled();
+    expect(client.promptInbox.cancel).not.toHaveBeenCalled();
+    expect(runtime.value.pendingPromptsBySession.s).toHaveLength(1);
+  });
+
+  it('does not read media for an ordinary destructive cancellation', async () => {
+    const hash = 'd'.repeat(64);
+    const media = { uri: `media:${hash}`, mime: 'image/png', filename: 'chart.png' };
+    const readMedia = vi.fn(async () => new Uint8Array([1]));
+    const client = { promptInbox: {
+      list: vi.fn(async () => [{ ...pending('m1'), attachments: [media] }]),
+      cancel: vi.fn(async () => undefined),
+    } };
+    const runtime = await mount(client, undefined, { readMedia });
+    await runtime.value.refreshMessages('s');
+
+    const restored = await runtime.value.cancelPrompt('s', 'm1');
+
+    expect(readMedia).not.toHaveBeenCalled();
+    expect(client.promptInbox.cancel).toHaveBeenCalledWith('s', 'm1');
+    expect(restored?.parts.find((part) => part.type === 'file')).toMatchObject({ url: media.uri });
+  });
+
+  it('preserves a locally retained prompt that still contains stored media refs', async () => {
+    const hash = 'e'.repeat(64);
+    const media = { uri: `media:${hash}`, mime: 'image/png', filename: 'chart.png' };
+    const readMedia = vi.fn(async () => new Uint8Array([9, 8, 7]));
+    const client = { promptInbox: {
+      list: vi.fn(async () => []),
+      submit: vi.fn(async () => { throw new Error('network down'); }),
+      cancel: vi.fn(async () => undefined),
+    } };
+    const runtime = await mount(client, undefined, { readMedia });
+    await runtime.value.submitPrompt({ id: 'local1', sessionID: 's', parts: [{ type: 'file', url: media.uri, mime: media.mime, filename: media.filename }] }, 'queue');
+    expect(runtime.value.pendingPromptsBySession.s[0]).toMatchObject({ state: 'uncertain' });
+
+    const restored = await runtime.value.cancelPrompt('s', 'local1', { preserveMedia: true });
+
+    expect(readMedia).toHaveBeenCalledWith(hash, undefined);
+    expect(restored?.parts.find((part) => part.type === 'file')).toMatchObject({ mime: 'image/png', filename: 'chart.png' });
+    expect(restored?.parts.find((part) => part.type === 'file')?.url).toMatch(/^data:image\/png;base64,/);
+  });
+
+  it('keeps locally retained inline attachments without reading the server', async () => {
+    const readMedia = vi.fn(async () => new Uint8Array([1]));
+    const client = { promptInbox: {
+      list: vi.fn(async () => []),
+      submit: vi.fn(async () => { throw new Error('network down'); }),
+      cancel: vi.fn(async () => undefined),
+    } };
+    const runtime = await mount(client, undefined, { readMedia });
+    await runtime.value.submitPrompt({ id: 'local2', sessionID: 's', parts: [{ type: 'file', url: textAttachment.uri, mime: 'text/plain', filename: 'notes.txt' }] }, 'queue');
+
+    const restored = await runtime.value.cancelPrompt('s', 'local2', { preserveMedia: true });
+
+    expect(readMedia).not.toHaveBeenCalled();
+    expect(restored?.parts.find((part) => part.type === 'file')).toMatchObject({ url: textAttachment.uri });
+  });
+
+  it('does not restore content when another client delivers the prompt first', async () => {
+    const hash = 'f'.repeat(64);
+    const media = { uri: `media:${hash}`, mime: 'image/png', filename: 'chart.png' };
+    const client = { promptInbox: {
+      list: vi.fn(async () => [{ ...pending('m1'), attachments: [media] }]),
+      cancel: vi.fn(async () => { throw Object.assign(new Error('already delivered'), { status: 409 }); }),
+    } };
+    const runtime = await mount(client, undefined, { readMedia: async () => new Uint8Array([1, 2]) });
+    await runtime.value.refreshMessages('s');
+
+    await expect(runtime.value.cancelPrompt('s', 'm1', { preserveMedia: true })).rejects.toThrow('already delivered');
+    expect(runtime.value.pendingPromptsBySession.s).toHaveLength(1);
+  });
+
+  it('leaves the prompt untouched when the connection changes during media preservation', async () => {
+    const hash = '1'.repeat(64);
+    const media = { uri: `media:${hash}`, mime: 'image/png', filename: 'chart.png' };
+    const preserving = Promise.withResolvers<Uint8Array>();
+    const client = { promptInbox: {
+      list: vi.fn(async () => [{ ...pending('m1'), attachments: [media] }]),
+      cancel: vi.fn(async () => undefined),
+    } };
+    const other = { __opencode: { contract: 'v2', directory: '/other-workspace' }, promptInbox: { list: async () => [] } };
+    const runtime = await mount(client, undefined, { readMedia: () => preserving.promise });
+    await runtime.value.refreshMessages('s');
+
+    const cancel = runtime.value.cancelPrompt('s', 'm1', { preserveMedia: true });
+    runtime.update({ client: other as never, scope: 'other-workspace', isCurrentClient: (candidate: any) => candidate === other });
+    preserving.resolve(new Uint8Array([1, 2]));
+
+    await expect(cancel).resolves.toBeUndefined();
+    expect(client.promptInbox.cancel).not.toHaveBeenCalled();
   });
 
   it('exposes pending synthetic notices and drops them once delivered', async () => {

@@ -80,10 +80,24 @@ The accepted boundary remains unchanged; implementation evidence sharpened it:
 - Attachment trust now checks the configured origin **and normalized mount
   path**, including trailing slashes, dot segments, encoded separators and
   prefix collisions. External HTTP(S) URLs use credential-free transport;
-  trusted authentication failures never downgrade.
+  trusted authentication failures never downgrade. On native, external
+  attachments still use `expo/fetch` because React Native's ordinary fetch does
+  not guarantee a streaming body; web keeps browser fetch.
 - Stored-media `bytes`, `width` and `height` metadata survives mapping. Known
   media above 25 MB is rejected before `media.get`; the post-buffer check remains
   because the SDK has no streaming/range read.
+- Upstream `SessionInbox.projectCancelled` deletes the inbox row and calls
+  `SessionBlob.releaseMessage`, and a committed revert deletes messages from the
+  boundary and calls `SessionBlob.releaseFrom`. A blob with no remaining ref is
+  deleted. Edit and explicit Restore therefore copy `media:` bytes into
+  self-contained data URLs **before** cancelling; revert copies them before
+  prefilling the composer. If retrieval, size validation or cancellation fails,
+  the operation aborts and leaves the prompt/revert untouched. Ordinary
+  cancellation reads nothing, because it does not promise recovery.
+- Annotation initialization resolves dimensions from attachment metadata or
+  `Image.loadAsync` before the fitted canvas mounts, so the drawn image's own
+  `onLoad` is no longer a circular dependency. Export attempts are generation-
+  guarded, and both intermediate PNG and generated JPEG cache files are released.
 - `ArtifactInfo.url` has no provider-origin ownership field. Absolute HTTP(S)
   URLs are therefore untrusted external destinations, opened only after an
   explicit confirmation and never with connection credentials. Only the

@@ -71,7 +71,7 @@ export function strokePath(points: AnnotationPoint[], width: number, height: num
 
 // Long edge of the flattened copy. The composer already normalizes oversized
 // images to this width; rendering larger would only add memory.
-const ANNOTATION_MAX_PIXEL = 2048;
+export const ANNOTATION_MAX_PIXEL = 2048;
 
 export function annotationRenderSize(width: number, height: number) {
   const longest = Math.max(width, height);

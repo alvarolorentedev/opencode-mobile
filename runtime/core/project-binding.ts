@@ -8,6 +8,7 @@ import { approvalsAccess, archivedSessionsKey, createSessionExecutionActions, se
 import { getConnectionScope } from '@/shared/contracts/connection-scope';
 import type { ConnectionRecord } from '@/shared/contracts/workspace';
 import type { SessionRefreshOptions } from '@/shared/protocol/opencode/event-dispatch';
+import { readSessionMedia } from '@/shared/protocol/opencode/media-service';
 import { commandsOptions, configurationOptions } from '@/shared/server-data/catalogs';
 import { mcpOptions } from '@/shared/server-data/diagnostics';
 
@@ -83,7 +84,8 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
     }
   };
   const inboxBinding = { client, identity, scope: queueScope, isCurrentClient, assertWritable: (id: string) => assertWritableSession(id),
-    readMessages: transcript.readMessages, appendUserMessage: transcript.appendUserMessage };
+    readMessages: transcript.readMessages, readMedia: (hash: string, signal?: AbortSignal) => readSessionMedia(client, hash, signal),
+    appendUserMessage: transcript.appendUserMessage };
   const { refreshMessages, submitPrompt, cancelPrompt, cancelLocalPrompt, promotePrompt } = inbox.actions(inboxBinding);
   const promptWorkspace = prompt.workspace(scopeKey);
   const refresh = session.refresh(target, scopeKey, revision);

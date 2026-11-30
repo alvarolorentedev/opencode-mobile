@@ -3,7 +3,7 @@
 import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useChatComposerNotices } from '@/features/chat/ui/use-chat-composer-notices';
-import type { PromptContextItem } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PromptAttachment, PromptContextItem } from '@/shared/protocol/opencode/prompt-inbox';
 import { renderHook } from '../../../tests/helpers/render-hook';
 
 const prompt = {
@@ -117,8 +117,54 @@ describe('composer notices', () => {
     const { runtime, inputRef, setDraft, cancelPrompt } = mount();
     inputRef.current.draft = '';
     await act(() => runtime.result.current.handleCancelPendingPrompt(prompt));
-    expect(cancelPrompt).toHaveBeenCalledWith('s', 'm1');
+    expect(cancelPrompt).toHaveBeenCalledWith('s', 'm1', { preserveMedia: false });
     expect(setDraft).toHaveBeenCalledWith('prompt text');
+  });
+
+  it('preserves lifetime-bound media before prefilling a revert', async () => {
+    const media = { ...attachment, uri: `media:${'a'.repeat(64)}`, mime: 'image/png', filename: 'chart.png' };
+    const preserved = { ...media, uri: 'data:image/png;base64,AQID' };
+    const preserveAttachments = vi.fn(async () => [preserved]);
+    const { runtime, inputRef, setAttachments, setDraft } = mount({
+      preserveAttachments,
+      transcript: [{ id: 'm1', role: 'user', text: 'original prompt', createdAt: 1, details: [{ ...attachmentDetail, ...media }] }],
+    });
+
+    await act(() => runtime.result.current.handleRevertMessage('s', 'm1'));
+
+    expect(preserveAttachments).toHaveBeenCalledWith([media]);
+    expect(setDraft).toHaveBeenCalledWith('original prompt');
+    expect(setAttachments).toHaveBeenCalledWith([preserved]);
+    expect(inputRef.current.attachments).toEqual([preserved]);
+  });
+
+  it('does not promise a reverted attachment when its media cannot be preserved', async () => {
+    const media = { ...attachment, uri: `media:${'b'.repeat(64)}`, mime: 'image/png', filename: 'chart.png' };
+    const { runtime, setAttachments, setDraft } = mount({
+      preserveAttachments: async () => { throw new Error('media unavailable'); },
+      transcript: [{ id: 'm1', role: 'user', text: 'original prompt', createdAt: 1, details: [{ ...attachmentDetail, ...media }] }],
+    });
+
+    await expect(act(() => runtime.result.current.handleRevertMessage('s', 'm1'))).rejects.toThrow('media unavailable');
+    expect(setDraft).not.toHaveBeenCalled();
+    expect(setAttachments).not.toHaveBeenCalled();
+  });
+
+  it('does not prefill a revert canceled while its media is being preserved', async () => {
+    const preserving = Promise.withResolvers<PromptAttachment[]>();
+    const { runtime, inputRef, setAttachments, setDraft } = mount({
+      preserveAttachments: () => preserving.promise,
+      transcript: [{ id: 'm1', role: 'user', text: 'original prompt', createdAt: 1, details: [attachmentDetail] }],
+    });
+
+    const reverting = act(() => runtime.result.current.handleRevertMessage('s', 'm1'));
+    await act(() => runtime.result.current.handleCancelRevert('s'));
+    preserving.resolve([attachment]);
+    await reverting;
+
+    expect(setDraft).not.toHaveBeenCalled();
+    expect(setAttachments).not.toHaveBeenCalled();
+    expect(inputRef.current.attachments).toEqual([]);
   });
 
   it('restores rejected attachments and context', async () => {
@@ -143,7 +189,7 @@ describe('composer notices', () => {
   it('does not overwrite a non-empty draft when a pending prompt is canceled', async () => {
     const { runtime, setDraft, cancelPrompt } = mount();
     await act(() => runtime.result.current.handleCancelPendingPrompt(prompt));
-    expect(cancelPrompt).toHaveBeenCalledWith('s', 'm1');
+    expect(cancelPrompt).toHaveBeenCalledWith('s', 'm1', { preserveMedia: false });
     expect(setDraft).not.toHaveBeenCalled();
   });
 });

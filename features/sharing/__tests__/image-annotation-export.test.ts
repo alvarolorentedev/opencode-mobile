@@ -73,13 +73,38 @@ describe('annotation source preparation', () => {
 });
 
 describe('annotation JPEG encoding', () => {
-  it('encodes the composed bitmap without resizing it again and preserves output dimensions', async () => {
+  it('encodes the composed bitmap without resizing it again and releases the generated JPEG', async () => {
+    const generated = { exists: true, delete: vi.fn() };
+    native.files.set('file:///cache/final.jpg', generated);
     native.manipulateAsync.mockResolvedValue({ uri: 'file:///cache/final.jpg', width: 2048, height: 1024, base64: 'anBlZw==' });
 
     const result = await encodeAnnotatedJpeg('cG5n', 'photo.png');
 
     expect(native.manipulateAsync).toHaveBeenCalledWith('file:///cache/annotation.png', [], { compress: 0.8, format: 'jpeg', base64: true });
     expect(result).toEqual({ uri: 'data:image/jpeg;base64,anBlZw==', mime: 'image/jpeg', filename: 'photo-annotated.jpg', width: 2048, height: 1024 });
+    expect(generated.delete).toHaveBeenCalledOnce();
+  });
+
+  it('releases the generated JPEG when the encoder returns no base64 content', async () => {
+    const generated = { exists: true, delete: vi.fn() };
+    native.files.set('file:///cache/final.jpg', generated);
+    native.manipulateAsync.mockResolvedValue({ uri: 'file:///cache/final.jpg', width: 2048, height: 1024 });
+
+    await expect(encodeAnnotatedJpeg('cG5n', 'photo.png')).rejects.toThrow('no image');
+    expect(generated.delete).toHaveBeenCalledOnce();
+  });
+
+  it('releases the generated JPEG when cancellation arrives after encoding', async () => {
+    const generated = { exists: true, delete: vi.fn() };
+    native.files.set('file:///cache/final.jpg', generated);
+    const controller = new AbortController();
+    native.manipulateAsync.mockImplementation(async () => {
+      controller.abort();
+      return { uri: 'file:///cache/final.jpg', width: 2048, height: 1024, base64: 'anBlZw==' };
+    });
+
+    await expect(encodeAnnotatedJpeg('cG5n', 'photo.png', controller.signal)).rejects.toThrow('canceled');
+    expect(generated.delete).toHaveBeenCalledOnce();
   });
 
   it('releases the intermediate PNG when encoding fails or is canceled', async () => {
@@ -93,5 +118,19 @@ describe('annotation JPEG encoding', () => {
     controller.abort();
     await expect(encodeAnnotatedJpeg('cG5n', 'photo.png', controller.signal)).rejects.toThrow('canceled');
     expect(native.prepare).toHaveBeenCalledOnce();
+  });
+
+  it('revokes web object URLs so repeated exports do not accumulate temporary files', async () => {
+    const revoke = vi.spyOn(URL, 'revokeObjectURL');
+    native.manipulateAsync
+      .mockResolvedValueOnce({ uri: 'blob:first', width: 2048, height: 1024, base64: 'Zmlyc3Q=' })
+      .mockResolvedValueOnce({ uri: 'blob:second', width: 2048, height: 1024, base64: 'c2Vjb25k' });
+
+    await encodeAnnotatedJpeg('cG5n', 'photo.png');
+    await encodeAnnotatedJpeg('cG5n', 'photo.png');
+
+    expect(revoke).toHaveBeenNthCalledWith(1, 'blob:first');
+    expect(revoke).toHaveBeenNthCalledWith(2, 'blob:second');
+    revoke.mockRestore();
   });
 });
