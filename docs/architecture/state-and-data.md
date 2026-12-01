@@ -1217,8 +1217,9 @@ are native mutations. Cancellation is one TanStack mutation keyed by the
 connection/auth partition and job ID, shared by chat and Mission Control;
 pending, unsupported and unconfirmed outcomes are read through the mutation
 cache. A confirmation read must succeed before absence or a terminal status is
-trusted; a read that overlapped an event is reconciled and its absence is not
-treated as authoritative. Pending cancellation survives until that evidence or a native event;
+trusted; ordinary inventory reads and cancellation confirmation share one
+revision-based reconciler, so reads overlapping an event preserve the updated
+cache rows. Pending cancellation survives until that evidence or a native event;
 timeouts and failed reads remain unconfirmed. Shell output is component state,
 bounded and paged, not a Query.
 

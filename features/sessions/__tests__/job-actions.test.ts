@@ -6,8 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { useJobActions } from '@/features/sessions/state/use-job-actions';
 import type { BackgroundJob } from '@/shared/protocol/opencode/background-work';
-import { backgroundJobsKey } from '@/shared/server-data/job-inventory';
-import { bumpJobInventoryRevision } from '@/shared/server-data/job-revision';
+import { backgroundJobsKey, bumpJobInventoryRevision } from '@/shared/server-data/job-inventory';
 import { renderHook } from '../../../tests/helpers/render-hook';
 
 const service = vi.hoisted(() => ({ cancelBackgroundJob: vi.fn(), listBackgroundJobs: vi.fn() }));
@@ -35,25 +34,7 @@ afterEach(() => {
 describe('shared background job cancellation', () => {
   const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
 
-  it('shares pending state and prevents a second request from another surface', async () => {
-    const pending = Promise.withResolvers<void>();
-    service.cancelBackgroundJob.mockReturnValue(pending.promise);
-    service.listBackgroundJobs.mockResolvedValue([job({ status: 'cancelled' })]);
-    const { Wrapper } = wrapper();
-    const props = { client, identity: identity(), isCurrent: () => true, jobs: [job()] };
-    const runtime = renderHook((value: typeof props) => ({ first: useJobActions(value), second: useJobActions(value) }), props, Wrapper);
-    act(() => { runtime.result.current.first.cancel(job()); });
-    await flush();
-    expect(runtime.result.current.first.cancelling.has('j1')).toBe(true);
-    expect(runtime.result.current.second.cancelling.has('j1')).toBe(true);
-    act(() => { runtime.result.current.second.cancel(job()); });
-    await act(async () => {});
-    expect(service.cancelBackgroundJob).toHaveBeenCalledOnce();
-    pending.resolve();
-    await flush();
-  });
-
-  it('blocks simultaneous taps in the same tick across surfaces', async () => {
+  it('shares pending state and prevents same-tick duplicate requests across surfaces', async () => {
     const pending = Promise.withResolvers<void>();
     service.cancelBackgroundJob.mockReturnValue(pending.promise);
     service.listBackgroundJobs.mockResolvedValue([job({ status: 'cancelled' })]);
@@ -65,6 +46,8 @@ describe('shared background job cancellation', () => {
       runtime.result.current.second.cancel(job());
     });
     await flush();
+    expect(runtime.result.current.first.cancelling.has('j1')).toBe(true);
+    expect(runtime.result.current.second.cancelling.has('j1')).toBe(true);
     expect(service.cancelBackgroundJob).toHaveBeenCalledOnce();
     pending.resolve();
     await flush();

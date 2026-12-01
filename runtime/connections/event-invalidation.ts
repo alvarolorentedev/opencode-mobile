@@ -4,7 +4,7 @@ import type { OpencodeEvent } from '@/shared/protocol/opencode/events';
 import { toBackgroundJob, type BackgroundJob } from '@/shared/protocol/opencode/background-work';
 import { isServerConnectedEvent, serverDataResources } from '@/shared/protocol/opencode/server-data-events';
 import type { QueryIdentity } from '@/shared/server-data/keys';
-import { bumpJobInventoryRevision } from '@/shared/server-data/job-revision';
+import { bumpJobInventoryRevision } from '@/shared/server-data/job-inventory';
 
 // The event carries the whole job. Update the connection's cached inventories
 // in place; a full list refetch is reserved for reconnect, foreground return

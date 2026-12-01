@@ -3,8 +3,7 @@ import { useCallback, useMemo } from 'react';
 
 import type { QueryIdentity } from '@/shared/server-data/keys';
 import { connectionQueryKey } from '@/shared/server-data/keys';
-import { backgroundJobsKey, mergeJobInventories } from '@/shared/server-data/job-inventory';
-import { jobInventoryRevision } from '@/shared/server-data/job-revision';
+import { backgroundJobsKey, beginJobInventoryRead } from '@/shared/server-data/job-inventory';
 import { requestStatus } from '@/shared/contracts/http-status';
 import type { BackgroundJob } from '@/shared/protocol/opencode/background-work';
 import { withReadSignal, type ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
@@ -43,12 +42,10 @@ export function useJobActions(input: {
       const confirm = async (): Promise<{ ok: boolean; jobs?: BackgroundJob[] }> => {
         if (!isCurrent()) return { ok: false };
         try {
-          const revision = jobInventoryRevision(identity);
+          const reconcile = beginJobInventoryRead(cache, identity, contract);
           const next = await listBackgroundJobs(withReadSignal(client, controller.signal), controller.signal);
           if (!isCurrent()) return { ok: false };
-          const jobs = jobInventoryRevision(identity) === revision
-            ? next
-            : mergeJobInventories(cache.getQueryData<BackgroundJob[]>(jobsKey) ?? [], next);
+          const jobs = reconcile(next);
           cache.setQueryData<BackgroundJob[]>(jobsKey, jobs);
           return { ok: true, jobs };
         } catch {
@@ -56,25 +53,20 @@ export function useJobActions(input: {
         }
       };
       try {
+        let runningMeansUnsupported = false;
         try {
           await cancelBackgroundJob(client, job.id, controller.signal);
         } catch (error) {
           const status = requestStatus(error);
           if (status === 401 || status === 403) return { outcome: 'auth' };
-          if (status === 404 || status === 405) {
-            const result = await confirm();
-            if (!result.ok) return { outcome: 'unconfirmed' };
-            const next = result.jobs?.find((item) => item.id === job.id);
-            if (next?.status === 'running') return { outcome: 'unsupported' };
-            return { outcome: 'settled', ...(next ? { status: next.status } : {}) };
-          }
-          return { outcome: 'unconfirmed' };
+          if (status !== 404 && status !== 405) return { outcome: 'unconfirmed' };
+          runningMeansUnsupported = true;
         }
         const result = await confirm();
         if (!result.ok) return { outcome: 'unconfirmed' };
         const next = result.jobs?.find((item) => item.id === job.id);
-        return next && next.status === 'running'
-          ? { outcome: 'unconfirmed' }
+        return next?.status === 'running'
+          ? { outcome: runningMeansUnsupported ? 'unsupported' : 'unconfirmed' }
           : { outcome: 'settled', ...(next ? { status: next.status } : {}) };
       } finally {
         clearTimeout(timer);

@@ -1,6 +1,17 @@
+import type { QueryClient } from '@tanstack/react-query';
 import type { BackgroundJob } from '@/shared/protocol/opencode/background-work';
 
 import { connectionQueryKey, type QueryIdentity } from './keys';
+
+// An inventory request can overlap a native job event. This revision is only a
+// race detector; the connection-owned Query cache remains the source of truth.
+const revisions = new Map<string, number>();
+const revisionKey = (identity: QueryIdentity) => `${identity.connectionId}\u0000${identity.connectionScope}\u0000${identity.authRevision}`;
+
+export function bumpJobInventoryRevision(identity: QueryIdentity) {
+  const key = revisionKey(identity);
+  revisions.set(key, (revisions.get(key) ?? 0) + 1);
+}
 
 // The inventory is server-wide, not project-scoped, so one connection cache
 // entry is shared by Mission Control and every open chat.
@@ -20,4 +31,13 @@ export function mergeJobInventories(current: readonly BackgroundJob[], incoming:
     jobs.set(job.id, job);
   }
   return [...jobs.values()];
+}
+
+/** Capture one event boundary and reconcile its read against the exact Query entry. */
+export function beginJobInventoryRead(cache: QueryClient, identity: QueryIdentity, contract: string) {
+  const revision = revisions.get(revisionKey(identity)) ?? 0;
+  const key = backgroundJobsKey(identity, contract);
+  return (snapshot: BackgroundJob[]) => revisions.get(revisionKey(identity)) === revision
+    ? snapshot
+    : mergeJobInventories(cache.getQueryData<BackgroundJob[]>(key) ?? [], snapshot);
 }
