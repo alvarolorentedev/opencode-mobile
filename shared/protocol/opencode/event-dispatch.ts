@@ -41,7 +41,6 @@ export type ProviderEventActions = {
   scheduleSessionsRefresh?: () => void;
   refreshConnectionCatalog?: () => void;
   invalidateArchivedSessions?: () => void;
-  sessionMoved?: (sessionId: string, directory: string) => void;
   refreshPendingInteractions: () => Promise<unknown>;
   refreshTerminals: () => Promise<unknown>;
   // Applies a live V2 stream event to the open transcript. Returning true means
@@ -139,11 +138,6 @@ export function handleProviderEvent(event: OpencodeEvent, actions: ProviderEvent
     }
     if (type === 'session.archived' || type === 'session.unarchived' || type === 'session.moved') {
       actions.invalidateArchivedSessions?.();
-    }
-    if (type === 'session.moved' && sessionID) {
-      const location = data.location as Record<string, unknown> | undefined;
-      const directory = stringField(location?.directory);
-      if (directory) actions.sessionMoved?.(sessionID, directory);
     }
     scheduleSessions();
     return;

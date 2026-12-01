@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import type { PendingPrompt } from '@/shared/protocol/opencode/prompt-inbox';
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
+import { requestStatus } from '@/shared/contracts/http-status';
 import { getSessionMessage } from '@/shared/protocol/services/session-service';
 import type { QueryIdentity } from '@/shared/server-data/keys';
 import type { TranscriptReadOptions } from '@/shared/contracts/transcript-read';
@@ -10,12 +11,6 @@ import { promptInboxKey } from './queries';
 import { isAmbiguousFailure, keyOf } from './prompt-inbox-failure';
 
 export type PromptPromotionOutcome = 'steered' | 'delivered' | 'cancelled' | 'queued' | 'unresolved' | 'ineligible';
-
-function statusOf(error: unknown) {
-  const failure = error as { status?: unknown; cause?: { status?: unknown } } | undefined;
-  const value = failure?.status ?? failure?.cause?.status;
-  return typeof value === 'number' ? value : undefined;
-}
 
 /**
  * The SDK returns 204 for a delivery change, but 409 only says the inbox moved
@@ -34,7 +29,7 @@ export async function promoteQueuedPrompt(input: {
   try {
     await client.promptInbox.promote(sessionId, promptId);
   } catch (error) {
-    failure = statusOf(error);
+    failure = requestStatus(error);
     // Conflict or missing item means the inbox moved underneath us; both are
     // reconciled from the authoritative item. Transport/gateway failures are
     // ambiguous. Other definite rejections surface unchanged.
@@ -58,7 +53,7 @@ export async function promoteQueuedPrompt(input: {
     // A definite conflict or missing item with the item gone means another
     // client delivered or cancelled it. The targeted read tells those apart; a
     // read failure stays unresolved rather than being guessed.
-    if (statusOf(error) === 404) return failure === 409 || failure === 404 ? 'cancelled' : 'unresolved';
+    if (requestStatus(error) === 404) return failure === 409 || failure === 404 ? 'cancelled' : 'unresolved';
     return 'unresolved';
   }
 }

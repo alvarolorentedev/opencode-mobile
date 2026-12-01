@@ -3,6 +3,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { QueryIdentity } from '@/shared/server-data/keys';
 import type { TranscriptReadOptions } from '@/shared/contracts/transcript-read';
+import { requestStatus } from '@/shared/contracts/http-status';
 import {
   deleteSession as deleteRemoteSession,
   getSessionInboxItems,
@@ -234,12 +235,6 @@ export function sessionEditCommands({
     await refreshAfterRevert(sessionId);
   }
 
-  function statusOf(error: unknown) {
-    const failure = error as { status?: unknown; cause?: { status?: unknown } } | undefined;
-    const value = failure?.status ?? failure?.cause?.status;
-    return typeof value === 'number' ? value : undefined;
-  }
-
   // Move conflicts, missing source rows and rate limits may follow a server-side
   // apply. Only a client-error status that cannot describe an applied move is
   // safe to clear the guard without a confirmation read.
@@ -284,7 +279,7 @@ export function sessionEditCommands({
       try {
         await moveRemoteSession(client, sessionId, destination);
       } catch (error) {
-        if (definiteMoveFailure(statusOf(error))) {
+        if (definiteMoveFailure(requestStatus(error))) {
           moveAttempts.delete(attemptKey);
           throw error;
         }

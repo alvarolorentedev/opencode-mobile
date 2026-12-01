@@ -9,20 +9,19 @@ export function createSessionExecutionActions({
   client, isCurrentClient, assertWritable = () => undefined, availableAgents, commands, currentConfig, refreshMessages, refreshSessions, chatPreferences, sessions,
 }: SessionExecutionInput) {
   const executeCommand = async (sessionId: string, command: string, args: string, input?: Pick<CommandOptions, 'attachments' | 'context'>): Promise<SideQuestionAnswer | void> => {
+    assertWritable(sessionId);
     if (!isCurrentClient(client)) throw new Error(i18n.t('chat:composer.noEligibleAgent'));
     // Client built-ins are not in the server catalog. Intercept them before
     // agent/model resolution so they never reach session.command.
     if (client.__opencode?.contract === 'v2' && isBuiltinSessionCommand(command) && !commands.some((item) => item.name === command)) {
       if (input?.attachments?.length) throw new Error(i18n.t('chat:composer.builtinAttachmentsUnsupported'));
       if (command === 'compact') {
-        assertWritable(sessionId);
         await svcCompactSession(client, sessionId);
         await Promise.all([refreshMessages(sessionId, true, { mode: 'replace' }), refreshSessions()]).catch(() => undefined);
         return;
       }
       const question = args.trim();
       if (!question) throw new Error(i18n.t('chat:composer.sideQuestionEmpty'));
-      assertWritable(sessionId);
       const answer = await svcGenerateSessionText(client, sessionId, buildSideQuestionPrompt(question));
       return { question, answer };
     }
@@ -30,7 +29,6 @@ export function createSessionExecutionActions({
     const agent = getInitialMode(availableAgents, currentConfig,
       (client.__opencode?.contract === 'v2' ? session?.agent : undefined) ?? chatPreferences.mode);
     if (!agent) throw new Error(i18n.t('chat:composer.noEligibleAgent'));
-    assertWritable(sessionId);
     await svcExecuteCommand(client, sessionId, command, args, {
       ...input,
       agent,

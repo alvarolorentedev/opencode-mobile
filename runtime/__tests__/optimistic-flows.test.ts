@@ -146,7 +146,7 @@ function deferredGate<T = void>() {
 
 function sessionExecutionFixture() {
   const session = {
-    compact: vi.fn(async () => {}), command: vi.fn(async () => {}),
+    compact: vi.fn(async () => {}), command: vi.fn(async () => {}), shell: vi.fn(async () => {}),
     generate: vi.fn(async () => ({ text: 'answer' })), switchAgent: vi.fn(async () => {}),
   };
   const input: Parameters<typeof createSessionExecutionActions>[0] = {
@@ -693,18 +693,22 @@ describe('non-blocking prompt reconciliation', () => {
     expect(store.getState().prompt[scopeKey]?.error?.message).toContain('new folder');
   });
 
-  it('rechecks the move guard at command and shell mutation time', async () => {
+  it('checks writability once at command and shell entry before any write', async () => {
     const { input, session } = sessionExecutionFixture();
     let writable = true;
-    const actions = createSessionExecutionActions({ ...input, assertWritable: () => {
+    const assertWritable = vi.fn(() => {
       if (!writable) throw new Error('Open this chat in its new folder before sending.');
-    } });
+    });
+    const actions = createSessionExecutionActions({ ...input, assertWritable });
 
     writable = false;
     await expect(actions.executeCommand('s', 'compact', '')).rejects.toThrow('new folder');
+    expect(assertWritable).toHaveBeenCalledOnce();
     await expect(actions.executeShell('s', 'ls')).rejects.toThrow('new folder');
+    expect(assertWritable).toHaveBeenCalledTimes(2);
     expect(session.compact).not.toHaveBeenCalled();
     expect(session.command).not.toHaveBeenCalled();
+    expect(session.shell).not.toHaveBeenCalled();
   });
 
   it('returns after admission without a transcript read', async () => {

@@ -83,7 +83,7 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
       throw new Error('Open this chat in its new folder before sending.');
     }
   };
-  const inboxBinding = { client, identity, scope: queueScope, isCurrentClient, assertWritable: (id: string) => assertWritableSession(id),
+  const inboxBinding = { client, identity, scope: queueScope, isCurrentClient, assertWritable: assertWritableSession,
     readMessages: transcript.readMessages, readMedia: (hash: string, signal?: AbortSignal) => readSessionMedia(client, hash, signal),
     appendUserMessage: transcript.appendUserMessage };
   const { refreshMessages, submitPrompt, cancelPrompt, cancelLocalPrompt, promotePrompt } = inbox.actions(inboxBinding);
@@ -170,8 +170,8 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
         const id = currentSessionIdRef.current;
         if (id) await refreshMessages(id, false).catch(() => undefined);
       },
-      executeCommand: (sessionId, ...args) => { assertWritableSession(sessionId); return execution().executeCommand(sessionId, ...args); },
-      executeShell: (sessionId, ...args) => { assertWritableSession(sessionId); return execution().executeShell(sessionId, ...args); },
+      executeCommand: (sessionId, ...args) => execution().executeCommand(sessionId, ...args),
+      executeShell: (sessionId, ...args) => execution().executeShell(sessionId, ...args),
       sendPrompt: (id, ...args) => promptActions(id).sendPrompt(id, ...args),
       abortSession: (id: string) => promptActions(id).abortSession(id),
       switchSessionModel: (id, model) => promptActions(id).switchSessionModel(id, model),

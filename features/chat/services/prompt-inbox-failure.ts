@@ -1,4 +1,5 @@
 import type { PromptOutbox } from '@/runtime/core';
+import { requestStatus } from '@/shared/contracts/http-status';
 import { PromptPreparationConflictError, type PendingPrompt, type PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
 
 export type PromptOutboxEntry = PromptOutbox['bySession'][string][number];
@@ -23,15 +24,9 @@ export function mergePrompts(server: PendingPrompt[], local: PromptOutboxEntry[]
   return [...byId.values()].sort((a, b) => a.createdAt - b.createdAt);
 }
 
-function statusOf(error: unknown) {
-  const record = error as { status?: unknown; cause?: { status?: unknown } } | undefined;
-  const status = record?.status ?? record?.cause?.status;
-  return typeof status === 'number' ? status : undefined;
-}
-
 /** Shared transport/gateway classification for requests that may have landed. */
 export function isAmbiguousFailure(error: unknown): boolean {
-  const status = statusOf(error);
+  const status = requestStatus(error);
   return status === undefined || AMBIGUOUS_STATUS.has(status);
 }
 
@@ -39,7 +34,7 @@ export function isAmbiguousFailure(error: unknown): boolean {
 // gateway failures are safe to retry because no prompt was admitted.
 export function classifyPrepareFailure(error: unknown): 'retry' | 'reject' {
   if (error instanceof PromptPreparationConflictError) return 'reject';
-  const status = statusOf(error);
+  const status = requestStatus(error);
   if (status === undefined || AMBIGUOUS_STATUS.has(status)) return 'retry';
   return 'reject';
 }
