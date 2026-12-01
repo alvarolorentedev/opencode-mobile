@@ -1,0 +1,5 @@
+- Supervise sessions by voice: list active chats, hear their status, delegate a prompt and read the latest reply.
+- Share screenshots, speech and local notifications with agents on supported servers from Settings.
+- Background job lists now match the server exactly.
+- Catch Up unread markers stay accurate after switching chats.
+- Annotation exports retry consistently without losing edits.
