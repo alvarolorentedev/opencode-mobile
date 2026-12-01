@@ -143,6 +143,16 @@ describe('catch up visit lifecycle', () => {
     expect(view.button('catch-up-skip-b')).toBeDefined();
   });
 
+  it('shows a new idle watermark on the same session after it was skipped', async () => {
+    const view = mount([row('a', { idle: 20 })]);
+    await view.open();
+    await view.skip('a');
+    expect(view.empty()).toBeDefined();
+    view.rerender([row('a', { idle: 21, updatedAt: 20 })]);
+    expect(view.rowsInSheet()).toHaveLength(1);
+    expect(view.button('catch-up-skip-a')).toBeDefined();
+  });
+
   it('shows a new interaction after an earlier interaction was skipped', async () => {
     const attention = (interactionKey: string) => row('a', {
       status: 'attention', permission: true, interactionKey, updatedAt: 10, unread: false,

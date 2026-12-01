@@ -2,7 +2,6 @@ import type { MissionRow } from './mission-control';
 
 type CatchUpReason = 'attention' | 'failed' | 'unread';
 export type CatchUpEntry = { row: MissionRow; reason: CatchUpReason };
-export type CatchUpVisit = { skipped: ReadonlySet<string> };
 
 const ORDER: Record<CatchUpReason, number> = { attention: 0, failed: 1, unread: 2 };
 
@@ -13,20 +12,6 @@ export function catchUpIdentity(row: MissionRow) {
   if (row.interactionKey) return `${row.key}:interaction:${row.interactionKey}`;
   if (row.idle !== undefined) return `${row.key}:idle:${row.idle}`;
   return `${row.key}:updated:${row.updatedAt}`;
-}
-
-export function startCatchUpVisit(): CatchUpVisit {
-  return { skipped: new Set() };
-}
-
-export function catchUpIsSkipped(visit: CatchUpVisit, entry: CatchUpEntry) {
-  return visit.skipped.has(catchUpIdentity(entry.row));
-}
-
-export function catchUpSkip(visit: CatchUpVisit, entry: CatchUpEntry): CatchUpVisit {
-  const skipped = new Set(visit.skipped);
-  skipped.add(catchUpIdentity(entry.row));
-  return { skipped };
 }
 
 // Manual supervision is independent of notification policies: muted and

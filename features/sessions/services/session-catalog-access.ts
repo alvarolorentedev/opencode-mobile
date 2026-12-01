@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
+import { viewSession } from '@/shared/protocol/services/session-service';
 import type { Session, SessionStatus } from '@/shared/protocol/opencode/types';
 import type { QueryIdentity } from '@/shared/server-data/keys';
 
@@ -44,9 +45,17 @@ export function sessionCatalogAccess(cache: QueryClient, identity: QueryIdentity
         return { ...current, sessions };
       });
     },
-    // A receipt we just wrote is authoritative for that run. The server ignores
-    // a stale or newer idle, so never advance viewed past the confirmed idle.
-    markSessionViewed(sessionId: string, idle: number) {
+    // One owner writes and projects the receipt. The caller's live binding is
+    // checked after the request so a stale project cannot patch its cache.
+    async reportSessionViewed(sessionId: string, idle: number, isCurrent: () => boolean): Promise<boolean> {
+      try {
+        await viewSession(client, sessionId, idle);
+        if (!isCurrent()) return false;
+      } catch {
+        return false;
+      }
+      // The server ignores a stale or newer idle, so never advance viewed past
+      // the confirmed idle.
       const apply = (session: Session) => {
         if (session.id !== sessionId) return session;
         const viewed = Math.max(session.time.viewed ?? 0, idle);
@@ -56,6 +65,7 @@ export function sessionCatalogAccess(cache: QueryClient, identity: QueryIdentity
       cache.setQueryData<SessionCatalogData>(catalogKey, (current) => current
         ? { ...current, sessions: current.sessions.map(apply) }
         : current);
+      return true;
     },
     setSessions(value: Update<Session[]>) {
       cache.setQueryData<Session[]>(projectKey, (current = EMPTY_SESSIONS) => typeof value === 'function' ? value(current) : value);

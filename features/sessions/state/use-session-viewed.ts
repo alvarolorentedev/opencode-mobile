@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { useProjectScope } from '@/runtime/core';
-import { viewSession } from '@/shared/protocol/services/session-service';
 
 import { useCurrentSession } from '../context';
 import { sessionUnreadAt } from '../model/session-utils';
@@ -24,9 +23,7 @@ export function useSessionViewed(focused: boolean) {
 
   useEffect(() => {
     if (!focused || !appActive || !currentSessionId || idle === undefined) return;
-    void viewSession(client, currentSessionId, idle).then(() => {
-      if (!isCurrentClient(client)) return;
-      sessionCatalogAccess(cache, identity, client).markSessionViewed(currentSessionId, idle);
-    }).catch(() => undefined);
+    void sessionCatalogAccess(cache, identity, client).reportSessionViewed(currentSessionId, idle,
+      () => isCurrentClient(client));
   }, [appActive, cache, client, currentSessionId, focused, identity, idle, isCurrentClient]);
 }

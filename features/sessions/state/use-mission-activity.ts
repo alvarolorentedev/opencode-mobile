@@ -12,7 +12,7 @@ import { getEventSessionStatus, type OpencodeEvent } from '@/shared/protocol/ope
 import { isServerConnectedEvent } from '@/shared/protocol/opencode/server-data-events';
 import type { Project, Session } from '@/shared/protocol/opencode/types';
 import { readShellOutput } from '@/shared/protocol/services/background-work-service';
-import { getV2SessionSummary, listV2RunningSessionIds, viewSession } from '@/shared/protocol/services/session-service';
+import { getV2SessionSummary, listV2RunningSessionIds } from '@/shared/protocol/services/session-service';
 import type { UsageLimits } from '@/shared/protocol/services/usage-limits-service';
 import { readUsageLimits } from '@/shared/protocol/services/usage-limits-service';
 import { listAutomations, setAutomationPaused, type AutomationSummary } from '@/shared/protocol/services/automation-service';
@@ -102,10 +102,8 @@ export function useMissionActivity(input: {
     readShellOutput(client, job.shellId ?? job.id, directory, options, signal), [client]);
   const markViewed = useCallback(async (sessionId: string, idle: number) => {
     try {
-      await viewSession(client, sessionId, idle);
-      if (latest.current.client !== client) return false;
-      sessionCatalogAccess(cache, identity, client).markSessionViewed(sessionId, idle);
-      return true;
+      return await sessionCatalogAccess(cache, identity, client).reportSessionViewed(sessionId, idle,
+        () => latest.current.client === client);
     } catch {
       return false;
     }
