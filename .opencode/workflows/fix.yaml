@@ -26,6 +26,6 @@ nodes:
   ship:
     agent: ship
     routes:
-      shipped: complete
+      submitted: complete
       failed: implementer
       blocked: pause
