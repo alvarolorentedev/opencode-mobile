@@ -252,6 +252,10 @@ describe('multi-server contracts', () => {
     const withRouting = { ...entry, preferences: { autoModel } };
     const routingRoundTrip = parseWorkspaces(serializeWorkspaces([withRouting], { connectionId: entry.id, projectPath: '/same' }));
     expect(routingRoundTrip.connections[0].preferences.autoModel).toEqual(autoModel);
+
+    const withClientMcp = { ...entry, clientMcp: { enabled: true, capabilities: { screenshot: true, speak: false, notify: true } } };
+    const clientMcpRoundTrip = parseWorkspaces(serializeWorkspaces([withClientMcp]));
+    expect(clientMcpRoundTrip.connections[0].clientMcp).toEqual(withClientMcp.clientMcp);
   });
 });
 

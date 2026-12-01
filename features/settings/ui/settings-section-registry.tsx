@@ -40,6 +40,9 @@ import { useMcp } from '@/features/extensions/context';
 import { useOnboarding } from '@/features/onboarding/context';
 import { useWorkspacePreferences } from '@/runtime/workspace';
 import { useUpdates } from '@/features/updates/context';
+import { ClientMcpSection } from '@/features/client-mcp/index';
+import type { ClientMcpSettings } from '@/shared/contracts/client-mcp';
+import type { ClientMcpStatus } from '@/features/client-mcp/index';
 
 export type SettingsSection = {
   id: string;
@@ -67,6 +70,9 @@ type RegistryInput = {
   configuredProviders: ReturnType<typeof useCapabilities>['configuredProviders'];
   currentConfig: ReturnType<typeof useCapabilities>['currentConfig'];
   mcp: ReturnType<typeof useMcp>;
+  clientMcpSettings: ClientMcpSettings;
+  onClientMcpChange: (settings: ClientMcpSettings) => void;
+  clientMcpStatus: ClientMcpStatus;
   chatPreferences: ReturnType<typeof useWorkspacePreferences>['chatPreferences'];
   updateChatPreferences: ReturnType<typeof useWorkspacePreferences>['updateChatPreferences'];
   serverCapabilities: ReturnType<typeof useConnection>['serverCapabilities'];
@@ -104,6 +110,9 @@ export function buildSettingsSections({
   isReconnecting,
   currentConfig,
   mcp,
+  clientMcpSettings,
+  onClientMcpChange,
+  clientMcpStatus,
   chatPreferences,
   updateChatPreferences,
   serverCapabilities,
@@ -157,6 +166,14 @@ export function buildSettingsSections({
       onPress: () => setOpenSection('connection'),
       render: () => <ConnectionSection workspace={workspace} onReconnect={onReconnect} isReconnecting={isReconnecting} connection={connection} palette={palette} onManageConnect={connectSetup.enabled ? () => { setOpenSection(undefined); router.push('/pair?mode=manage'); } : undefined} onPair={connectSetup.enabled ? () => { setOpenSection(undefined); router.push('/pair'); } : undefined} />,
     },
+    ...(Platform.OS !== 'web' && serverCapabilities.contract === 'v2' ? [{
+      id: 'client-mcp', group: 'connections' as const,
+      icon: 'cellphone-link' as const,
+      title: t('settings:screen.categories.clientMcp'),
+      summary: t('settings:screen.summaries.clientMcp'),
+      onPress: () => setOpenSection('client-mcp'),
+      render: () => <ClientMcpSection settings={clientMcpSettings} status={clientMcpStatus} onChange={onClientMcpChange} palette={palette} />,
+    }] : []),
     {
       id: 'ai', group: 'server' as const,
       icon: 'creation',
@@ -268,7 +285,7 @@ export function buildSettingsSections({
       </>,
     },
   ];
-  const order = ['appearance', 'responses', 'voice', 'notifications', 'language', 'support', 'connection', 'cloud-link', 'ai', 'extensions', 'permissions', 'advanced'];
+  const order = ['appearance', 'responses', 'voice', 'notifications', 'language', 'support', 'connection', 'client-mcp', 'cloud-link', 'ai', 'extensions', 'permissions', 'advanced'];
   return sections.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)).map((section) => ({
     ...section,
     keywords: t(`settings:screen.keywords.${section.id}`),

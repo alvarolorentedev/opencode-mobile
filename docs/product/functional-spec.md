@@ -557,7 +557,7 @@ If summarization fails, the session simply remains untitled.
 
 Settings follows the [design system](../design/design-system.md). Home shows App preferences
 (Appearance, Chat & responses, Voice & audio, Notifications, Language, About &
-support), Connections (Connection and eligible Cloud Link), then Selected server
+support), Connections (Connection, eligible native Client MCP, and eligible Cloud Link), then Selected server
 (AI & providers, Extensions, Approvals, Diagnostics). Every category opens
 in the existing content-sized sheet; longer content scrolls below its fixed
 Close header. Connection and provider forms retain their keyboard-safe surfaces.
@@ -607,6 +607,35 @@ Behavior:
 - a prompt attempted while offline stays visible as queued and is admitted once after reconnect. A timeout, transport failure or gateway 502/503/504 with an unknown server outcome is marked delivery-uncertain and is never replayed automatically; a definite rejection stays visible as rejected with its input retained
 - values are persisted locally; passwords and custom gateway headers stay in SecureStore while name, URL, and username live in AsyncStorage; OpenID Connect access and refresh tokens are AES-256-GCM encrypted with their key in SecureStore
 - Settings shows Connection in the Connections group; its content-sized overlay contains the server message, last checked timestamp, labeled Reconnect action, and saved connection rows
+
+### Client MCP Section
+
+Native V2 connections on OpenCode 2.1.4 or newer can expose selected mobile
+tools to agents on that server. The section appears in Connections for native
+builds and reports off, offline, unknown-version, unsupported, connecting,
+available, unavailable, or authentication-required status. Client MCP and all
+three capabilities start off for each connection. Changes are saved with the
+connection's workspace preferences. Editing a manual server identity or its
+credentials clears consent; renewal of the same Cloud Link machine credentials
+preserves it.
+
+- **Screenshots** asks for approval on every call, names the requesting
+  session when available, and shares only the current screen on regular app
+  routes. Settings, onboarding, pairing, sharing, and service routes cannot be
+  captured. The approval sheet is excluded from the image. Captures are JPEG,
+  at most 1280 pixels on the longest edge and 512 KiB.
+- **Speak text** reads up to 500 characters using the selected speech engine,
+  voice, and rate. It does not interrupt conversation or active readback and
+  does not switch engines if the selected one is unavailable. The tool reports
+  when speech starts.
+- **Local notifications** schedule a device notification only when the app
+  already has notification permission. It does not request permission and
+  respects the session's local attention-alert preference. Titles are limited
+  to 80 characters and messages to 240.
+
+The socket is opened only for an enabled, foreground, connected V2 workspace
+with a known supported server version. It closes when the connection or app
+leaves that state. Client MCP is not available on web.
 
 ### Cloud Link Section
 

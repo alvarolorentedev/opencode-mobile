@@ -30,6 +30,7 @@ import { useOnboarding } from '@/features/onboarding/context';
 import { useProjects } from '@/features/projects/context';
 import { useUpdates } from '@/features/updates/context';
 import { buildSettingsSections } from '@/features/settings/ui/settings-section-registry';
+import { useClientMcpSettings, useClientMcpStatus } from '@/features/client-mcp/index';
 
 export default function SettingsScreen() {
   const { inspectionTarget, focus } = useWorkspaces();
@@ -43,6 +44,8 @@ function SettingsContent({ target }: { target: WorkspaceTarget }) {
   const { t } = useTranslation();
   const { configuredProviders, currentConfig, availableModels, modelRouting } = useCapabilities(target);
   const mcp = useMcp(target);
+  const clientMcp = useClientMcpSettings(target);
+  const clientMcpStatus = useClientMcpStatus(target.connectionId);
   const { chatPreferences, updateChatPreferences } = useWorkspacePreferences(target);
   const { connect, connection, settings, serverCapabilities, connectSetup, services: serviceManagement } = useConnection(target);
   const { activeProjectPath } = useProjects(target);
@@ -149,6 +152,9 @@ function SettingsContent({ target }: { target: WorkspaceTarget }) {
     isReconnecting: isConnecting,
     currentConfig,
     mcp,
+    clientMcpSettings: clientMcp.settings,
+    onClientMcpChange: clientMcp.update,
+    clientMcpStatus,
     chatPreferences,
     updateChatPreferences,
     serverCapabilities,

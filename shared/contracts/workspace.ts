@@ -9,6 +9,7 @@ import type { Session, SessionStatus } from '@/shared/protocol/opencode/types';
 import type { ChatPreferences } from '@/shared/preferences/opencode-preferences';
 
 import type { MissionConnectionActivity } from '@/shared/contracts/mission-control';
+import type { ClientMcpSettings } from '@/shared/contracts/client-mcp';
 
 export type WorkspaceTarget = { connectionId: string; projectPath: string };
 
@@ -28,6 +29,7 @@ export type ConnectionRecord = {
   authRevision?: number;
   name: string;
   settings: OpencodeConnectionSettings;
+  clientMcp?: ClientMcpSettings;
   enabled: boolean;
   preferences: Partial<ChatPreferences>;
   projects: string[];

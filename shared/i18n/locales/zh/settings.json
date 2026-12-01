@@ -14,7 +14,8 @@
       "responses": "回复",
       "appearance": "外观",
       "chat": "聊天与回复",
-      "about": "关于与帮助"
+      "about": "关于与帮助",
+      "clientMcp": "客户端 MCP"
     },
     "summaries": {
       "configuredCount": "已配置 {{value}} 个",
@@ -29,7 +30,8 @@
       "responsesOn": "{{scope}} · 下一步开启",
       "responsesOff": "{{scope}} · 下一步关闭",
       "appearance": "主题、颜色和界面密度",
-      "diagnostics": "连接状态与故障排查"
+      "diagnostics": "连接状态与故障排查",
+      "clientMcp": "为代理选择的移动工具"
     },
     "groups": {
       "app": "应用偏好",
@@ -55,7 +57,8 @@
       "ai": "人工智能 提供商 账户 模型 身份验证 分类器 路由",
       "extensions": "扩展 MCP 插件 技能 命令",
       "permissions": "权限 审批 已保存规则 自动允许",
-      "advanced": "诊断 网络 连接 实时 轮询 错误 用量"
+      "advanced": "诊断 网络 连接 实时 轮询 错误 用量",
+      "client-mcp": "MCP 工具 客户端 移动 截图 语音 通知"
     }
   },
   "support": {
@@ -1199,6 +1202,57 @@
     "protect": {
       "title": "保护长对话",
       "description": "在提示词缓存节省可能更大的长对话中，避免降低模型等级。"
+    }
+  },
+  "clientMcp": {
+    "description": "允许此服务器上的代理使用你在此设备启用的功能。",
+    "enabled": {
+      "title": "启用客户端 MCP",
+      "description": "仅向此服务器上的代理开放你选择的工具。"
+    },
+    "screenshot": {
+      "title": "屏幕截图",
+      "description": "每次都需要你的批准。仅可分享应用的常规页面。"
+    },
+    "speak": {
+      "title": "朗读文本",
+      "description": "使用所选语音朗读最多 500 个字符。"
+    },
+    "notify": {
+      "title": "本地通知",
+      "description": "在此设备安排通知；系统权限和会话提醒偏好仍然生效。"
+    },
+    "status": {
+      "off": "关闭",
+      "offline": "离线",
+      "unknown": "版本未知",
+      "unsupported": "不支持的服务器",
+      "connecting": "正在连接…",
+      "available": "可用",
+      "unavailable": "不可用",
+      "auth-required": "需要身份验证"
+    },
+    "approval": {
+      "title": "分享屏幕截图",
+      "description": "允许 {{title}} 查看当前应用屏幕吗？",
+      "unknownSession": "未知会话",
+      "approve": "分享屏幕",
+      "reject": "取消"
+    },
+    "errors": {
+      "unavailable": "客户端 MCP 不可用。",
+      "screenUnavailable": "此页面无法截图。",
+      "rejected": "屏幕截图分享已被拒绝。",
+      "imageTooLarge": "屏幕截图过大，无法分享。",
+      "audioBusy": "音频正在使用。请在对话播放结束后重试。",
+      "cancelled": "请求已取消。",
+      "speechTimeout": "语音未能及时开始。",
+      "speechUnavailable": "语音播放不可用。"
+    },
+    "results": {
+      "screenshot": "当前屏幕图像",
+      "speechStarted": "语音已开始。",
+      "notificationScheduled": "通知已安排。"
     }
   }
 }

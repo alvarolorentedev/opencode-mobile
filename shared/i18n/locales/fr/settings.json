@@ -14,7 +14,8 @@
       "responses": "Réponses",
       "appearance": "Apparence",
       "chat": "Chat et réponses",
-      "about": "À propos et aide"
+      "about": "À propos et aide",
+      "clientMcp": "MCP client"
     },
     "summaries": {
       "configuredCount": "{{value}} configurés",
@@ -29,7 +30,8 @@
       "responsesOn": "{{scope}} · prochaines étapes activées",
       "responsesOff": "{{scope}} · prochaines étapes désactivées",
       "appearance": "Thème, couleur et densité de l’interface",
-      "diagnostics": "État de la connexion et dépannage"
+      "diagnostics": "État de la connexion et dépannage",
+      "clientMcp": "Outils mobiles sélectionnés pour les agents"
     },
     "groups": {
       "app": "Préférences de l’app",
@@ -55,7 +57,8 @@
       "ai": "IA fournisseurs comptes modèles authentification classificateur routage",
       "extensions": "extensions MCP plugins compétences commandes",
       "permissions": "permissions approbations règles enregistrées autoriser automatique",
-      "advanced": "diagnostic réseau connexion temps réel interrogation erreurs utilisation"
+      "advanced": "diagnostic réseau connexion temps réel interrogation erreurs utilisation",
+      "client-mcp": "MCP outils client mobile capture voix notification"
     }
   },
   "support": {
@@ -1199,6 +1202,57 @@
     "protect": {
       "title": "Protéger les longs chats",
       "description": "Évitez de rétrograder les modèles dans les longues conversations où les économies de cache de requêtes peuvent être plus importantes."
+    }
+  },
+  "clientMcp": {
+    "description": "Autorisez les agents de ce serveur à utiliser les capacités activées sur cet appareil.",
+    "enabled": {
+      "title": "Activer le MCP client",
+      "description": "Partagez uniquement les outils choisis avec les agents de ce serveur."
+    },
+    "screenshot": {
+      "title": "Captures d’écran",
+      "description": "Votre accord est demandé à chaque fois. Seuls les écrans classiques de l’application peuvent être partagés."
+    },
+    "speak": {
+      "title": "Lire le texte",
+      "description": "Lisez jusqu’à 500 caractères avec la voix sélectionnée."
+    },
+    "notify": {
+      "title": "Notifications locales",
+      "description": "Planifiez une notification sur cet appareil ; les autorisations et préférences d’alerte s’appliquent."
+    },
+    "status": {
+      "off": "Désactivé",
+      "offline": "Hors ligne",
+      "unknown": "Version inconnue",
+      "unsupported": "Serveur non compatible",
+      "connecting": "Connexion…",
+      "available": "Disponible",
+      "unavailable": "Indisponible",
+      "auth-required": "Authentification requise"
+    },
+    "approval": {
+      "title": "Partager une capture d’écran",
+      "description": "Autorisez-vous {{title}} à voir l’écran actuel de l’application ?",
+      "unknownSession": "Session inconnue",
+      "approve": "Partager l’écran",
+      "reject": "Annuler"
+    },
+    "errors": {
+      "unavailable": "Le MCP client est indisponible.",
+      "screenUnavailable": "Les captures d’écran ne sont pas disponibles sur cet écran.",
+      "rejected": "Le partage de la capture a été refusé.",
+      "imageTooLarge": "La capture est trop volumineuse pour être partagée.",
+      "audioBusy": "Audio occupé. Réessayez après la lecture de la conversation.",
+      "cancelled": "La demande a été annulée.",
+      "speechTimeout": "La lecture vocale n’a pas démarré à temps.",
+      "speechUnavailable": "La lecture vocale est indisponible."
+    },
+    "results": {
+      "screenshot": "Image de l’écran actuel",
+      "speechStarted": "Lecture vocale démarrée.",
+      "notificationScheduled": "Notification planifiée."
     }
   }
 }

@@ -14,7 +14,8 @@
       "responses": "Respuestas",
       "appearance": "Apariencia",
       "chat": "Chat y respuestas",
-      "about": "Acerca de y ayuda"
+      "about": "Acerca de y ayuda",
+      "clientMcp": "MCP del cliente"
     },
     "summaries": {
       "configuredCount": "{{value}} configurados",
@@ -29,7 +30,8 @@
       "responsesOn": "{{scope}} · próximos pasos activados",
       "responsesOff": "{{scope}} · próximos pasos desactivados",
       "appearance": "Tema, color y densidad de la interfaz",
-      "diagnostics": "Estado de la conexión y solución de problemas"
+      "diagnostics": "Estado de la conexión y solución de problemas",
+      "clientMcp": "Herramientas móviles seleccionadas para agentes"
     },
     "groups": {
       "app": "Preferencias de la app",
@@ -55,7 +57,8 @@
       "ai": "IA proveedores cuentas modelos autenticación clasificador enrutamiento",
       "extensions": "extensiones MCP plugins habilidades comandos",
       "permissions": "permisos aprobaciones reglas guardadas permitir automático",
-      "advanced": "diagnóstico red conexión tiempo real sondeo errores uso"
+      "advanced": "diagnóstico red conexión tiempo real sondeo errores uso",
+      "client-mcp": "MCP herramientas cliente móvil captura voz notificación"
     }
   },
   "support": {
@@ -1199,6 +1202,57 @@
     "protect": {
       "title": "Proteger chats largos",
       "description": "Evita bajar de modelo en conversaciones largas donde el ahorro de la caché de mensajes puede ser mayor."
+    }
+  },
+  "clientMcp": {
+    "description": "Permite que los agentes de este servidor usen las capacidades que actives en este dispositivo.",
+    "enabled": {
+      "title": "Activar MCP del cliente",
+      "description": "Comparte solo las herramientas que selecciones con los agentes de este servidor."
+    },
+    "screenshot": {
+      "title": "Capturas de pantalla",
+      "description": "Pide tu aprobación cada vez. Solo se comparten pantallas normales de la app."
+    },
+    "speak": {
+      "title": "Leer texto en voz alta",
+      "description": "Lee hasta 500 caracteres con la voz seleccionada."
+    },
+    "notify": {
+      "title": "Notificaciones locales",
+      "description": "Programa una notificación en este dispositivo; se respetan los permisos y las preferencias de alertas."
+    },
+    "status": {
+      "off": "Desactivado",
+      "offline": "Sin conexión",
+      "unknown": "Versión desconocida",
+      "unsupported": "Servidor no compatible",
+      "connecting": "Conectando…",
+      "available": "Disponible",
+      "unavailable": "No disponible",
+      "auth-required": "Se requiere autenticación"
+    },
+    "approval": {
+      "title": "Compartir captura de pantalla",
+      "description": "¿Permites que {{title}} vea la pantalla actual de la app?",
+      "unknownSession": "Sesión desconocida",
+      "approve": "Compartir pantalla",
+      "reject": "Cancelar"
+    },
+    "errors": {
+      "unavailable": "MCP del cliente no está disponible.",
+      "screenUnavailable": "Las capturas no están disponibles en esta pantalla.",
+      "rejected": "Se rechazó compartir la captura.",
+      "imageTooLarge": "La captura es demasiado grande para compartirla.",
+      "audioBusy": "El audio está ocupado. Inténtalo cuando termine la reproducción.",
+      "cancelled": "Se canceló la solicitud.",
+      "speechTimeout": "La voz no empezó a tiempo.",
+      "speechUnavailable": "La reproducción de voz no está disponible."
+    },
+    "results": {
+      "screenshot": "Imagen de la pantalla actual",
+      "speechStarted": "La voz ha empezado.",
+      "notificationScheduled": "Notificación programada."
     }
   }
 }

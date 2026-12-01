@@ -24,5 +24,8 @@
   },
   "attention": {
     "channel": "Aufgabe erfordert Aufmerksamkeit"
+  },
+  "mobileAgent": {
+    "channel": "Agent-Mitteilungen"
   }
 }

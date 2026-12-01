@@ -14,7 +14,8 @@
       "responses": "応答",
       "appearance": "外観",
       "chat": "チャットと応答",
-      "about": "アプリ情報とヘルプ"
+      "about": "アプリ情報とヘルプ",
+      "clientMcp": "クライアント MCP"
     },
     "summaries": {
       "configuredCount": "{{value}} 件設定済み",
@@ -29,7 +30,8 @@
       "responsesOn": "{{scope}} · 次のアクション オン",
       "responsesOff": "{{scope}} · 次のアクション オフ",
       "appearance": "テーマ、色、インターフェースの密度",
-      "diagnostics": "接続状態とトラブルシューティング"
+      "diagnostics": "接続状態とトラブルシューティング",
+      "clientMcp": "エージェントに公開するモバイルツール"
     },
     "groups": {
       "app": "アプリの設定",
@@ -55,7 +57,8 @@
       "ai": "AI プロバイダー アカウント モデル 認証 分類器 ルーティング",
       "extensions": "拡張機能 MCP プラグイン スキル コマンド",
       "permissions": "権限 承認 保存済みルール 自動許可",
-      "advanced": "診断 ネットワーク 接続 リアルタイム ポーリング エラー 使用量"
+      "advanced": "診断 ネットワーク 接続 リアルタイム ポーリング エラー 使用量",
+      "client-mcp": "MCP ツール クライアント モバイル スクリーンショット 音声 通知"
     }
   },
   "support": {
@@ -1199,6 +1202,57 @@
     "protect": {
       "title": "長いチャットを保護",
       "description": "プロンプトキャッシュの節約が大きくなる可能性がある長い会話では、モデルのダウングレードを避けます。"
+    }
+  },
+  "clientMcp": {
+    "description": "このサーバーのエージェントが、この端末で有効にした機能を使えるようにします。",
+    "enabled": {
+      "title": "クライアント MCP を有効にする",
+      "description": "選択したツールだけをこのサーバーのエージェントに公開します。"
+    },
+    "screenshot": {
+      "title": "スクリーンショット",
+      "description": "毎回許可を求めます。共有できるのは通常のアプリ画面のみです。"
+    },
+    "speak": {
+      "title": "テキストを読み上げる",
+      "description": "選択した音声で最大 500 文字を読み上げます。"
+    },
+    "notify": {
+      "title": "ローカル通知",
+      "description": "この端末に通知を予約します。通知権限とセッション設定が適用されます。"
+    },
+    "status": {
+      "off": "オフ",
+      "offline": "オフライン",
+      "unknown": "バージョン不明",
+      "unsupported": "未対応のサーバー",
+      "connecting": "接続中…",
+      "available": "利用可能",
+      "unavailable": "利用不可",
+      "auth-required": "認証が必要です"
+    },
+    "approval": {
+      "title": "スクリーンショットを共有",
+      "description": "{{title}} に現在のアプリ画面を表示しますか？",
+      "unknownSession": "不明なセッション",
+      "approve": "画面を共有",
+      "reject": "キャンセル"
+    },
+    "errors": {
+      "unavailable": "クライアント MCP を利用できません。",
+      "screenUnavailable": "この画面ではスクリーンショットを利用できません。",
+      "rejected": "スクリーンショットの共有は拒否されました。",
+      "imageTooLarge": "スクリーンショットが大きすぎて共有できません。",
+      "audioBusy": "音声を使用中です。会話の再生後にもう一度お試しください。",
+      "cancelled": "リクエストをキャンセルしました。",
+      "speechTimeout": "音声を時間内に開始できませんでした。",
+      "speechUnavailable": "音声再生を利用できません。"
+    },
+    "results": {
+      "screenshot": "現在の画面画像",
+      "speechStarted": "読み上げを開始しました。",
+      "notificationScheduled": "通知を予約しました。"
     }
   }
 }

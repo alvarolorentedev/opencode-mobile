@@ -24,5 +24,8 @@
   },
   "attention": {
     "channel": "कार्य पर ध्यान दें"
+  },
+  "mobileAgent": {
+    "channel": "एजेंट सूचनाएँ"
   }
 }

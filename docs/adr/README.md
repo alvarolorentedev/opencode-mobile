@@ -99,6 +99,7 @@ All current decisions are `Accepted`.
 | [0064](0064-native-push-and-live-activities-deferred.md) | Native push and additional live activities stay deferred |
 | [0065](0065-native-media-references-and-trusted-attachments.md) | Native media references, trusted attachment transport and read-only artifacts |
 | [0066](0066-native-session-transfer-safety.md) | Native session transfer with a safety boundary |
+| [0067](0067-native-client-mcp-tools.md) | Opt-in native Client MCP tools with per-capability consent |
 
 ## Superseded history
 

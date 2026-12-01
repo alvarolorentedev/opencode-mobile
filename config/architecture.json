@@ -36,6 +36,9 @@
     "notifications": [
       "sessions"
     ],
+    "client-mcp": [
+      "notifications"
+    ],
     "widgets": [
       "sessions"
     ],
@@ -76,6 +79,7 @@
     "settings": [
       "ai",
       "chat",
+      "client-mcp",
       "cloud-link",
       "connections",
       "extensions",
@@ -219,6 +223,7 @@
       "vcsInfoOptions"
     ],
     "features/notifications/runtime.ts": [
+      "notifyMobileAgent",
       "clearPendingTaskFinishedNotification",
       "listPendingTaskFinishedNotifications",
       "notifyTaskFinished",
@@ -395,6 +400,15 @@
     "features/cloud-link/runtime.ts": [
       "useConnectState",
       "useServicesState"
+    ],
+    "features/client-mcp/index.ts": [
+      "ClientMcpSection",
+      "ClientMcpStatus",
+      "useClientMcpSettings",
+      "useClientMcpStatus"
+    ],
+    "features/client-mcp/runtime.ts": [
+      "ClientMcpRuntime"
     ]
   },
   "native": {
@@ -404,6 +418,9 @@
       ],
       "@siteed/sherpa-onnx.rn": [
         "shared/platform/voice/local-wake-word/sherpa.native.ts"
+      ],
+      "react-native-view-shot": [
+        "features/client-mcp/services/screenshot.native.ts"
       ],
       "expo-in-app-updates": [
         "shared/platform/android-app-updates.ts"

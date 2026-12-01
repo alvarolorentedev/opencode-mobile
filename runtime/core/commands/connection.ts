@@ -22,6 +22,7 @@ import { createPersistenceWriter } from '@/shared/storage/persistence-hydration'
 import { connectedWorkspaceTarget } from '@/runtime/workspace/workspace-focus';
 import { parseWorkspaces, serializeWorkspaces, WORKSPACES_STORAGE_KEY } from '@/shared/storage/workspace-storage';
 import type { ConnectionRecord, WorkspaceTarget } from '@/shared/contracts/workspace';
+import { DEFAULT_CLIENT_MCP_SETTINGS, shouldResetClientMcp } from '@/shared/contracts/client-mcp';
 
 import type { CommandContext } from './context';
 import type { createWorkspaceCommands } from './workspace';
@@ -191,6 +192,7 @@ export function createConnectionCommands(
     // Switching boots the placeholder runtime; its catalog read derives the
     // project from the server (most recently active first).
     change((current) => found ? current.map((entry) => entry.id === id ? { ...entry, settings: full, enabled: true,
+      ...(shouldResetClientMcp(entry.settings, full) ? { clientMcp: DEFAULT_CLIENT_MCP_SETTINGS } : {}),
       // A retained workspace already holds the live server choices. A profile
       // write can lag behind it, so only fill fields the entry is missing.
       preferences: { ...serverPreferences(preferences ?? {}), ...entry.preferences } } : entry)
@@ -231,7 +233,9 @@ export function createConnectionCommands(
     if (manualChange) commands.setPersistenceAllowed(true);
     connections.get(id)?.realtime.suspendProjects(origin);
     const nextId = getConnectionUiScope(value);
-    change((current) => current.map((entry) => entry.id === id ? { ...entry, id: nextId, settings: value, ...(manualChange ? { enabled: false } : {}),
+    const resetClientMcp = shouldResetClientMcp(previous.settings, value);
+    change((current) => current.map((entry) => entry.id === id ? { ...entry, id: nextId, settings: value,
+      ...(resetClientMcp ? { clientMcp: DEFAULT_CLIENT_MCP_SETTINGS } : {}), ...(manualChange ? { enabled: false } : {}),
       ...(nextId === id ? {} : { enabled: false, projects: [''], preferences: { autoApprove: false } }) } : entry));
     if (previous.settings.certificate && !value.certificate) {
       const origin = connectionOrigin(previous.settings.serverUrl);

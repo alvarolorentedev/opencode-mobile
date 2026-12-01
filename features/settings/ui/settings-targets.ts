@@ -27,6 +27,8 @@ export function settingsTargets(t: TFunction, section: string, options: {
     case 'support': return [field('support.feedback'), field('support.openSupport'), field('general.resetOnboarding'),
       ...(options.updates ? [field('autoUpdate.enable.title', undefined, 'autoUpdate.enable.description'), field('autoUpdate.checkPeriod.label')] : [])];
     case 'connection': return [field('connection.addConnection'), { label: t('common:actions.reconnect') }];
+    case 'client-mcp': return [field('clientMcp.enabled.title', undefined, 'clientMcp.enabled.description'),
+      ...(['screenshot', 'speak', 'notify'] as const).map((capability) => field(`clientMcp.${capability}.title`, undefined, `clientMcp.${capability}.description`))];
     case 'notifications': return [field('notifications.enable'), field('notifications.settings'), field('notifications.appSettings'),
       ...(options.android ? [field('notifications.batteryOptimization'), field('notifications.batterySaver'), { label: t('share:widgets.previewsTitle'), description: t('share:widgets.previewsDescription') }] : [])];
     case 'voice': return [

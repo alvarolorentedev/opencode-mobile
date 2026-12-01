@@ -295,6 +295,42 @@ OAuth resolves each MCP server's exposed `integrationID`, then reads that integr
 
 The provider exposes grouped `mcpOAuth.methods/start/complete/wait/cancel` actions carrying the authorization mode. Settings reuses the provider authentication form dialog, supports automatic completion/code entry, cancels on dismissal or connection changes, and guards late results. Native OAuth controls appear only when the server exposes an integration ID. V1 retains remote MCP authorization URLs and code callbacks, plus its browser-open-failure alert.
 
+## Native Client MCP Tools
+
+Mobile exposes its opt-in `screenshot`, `speak`, and `notify` tools through
+`connectClientMcp` from the installed `@opencode/client/mcp` SDK. The SDK owns
+the MCP handshake, message encoding, tool listing, and reconnect backoff. It
+connects to `/api/experimental/client-mcp` under the configured proxy prefix,
+keeps URL query parameters, and receives `location[directory]` from the active
+workspace. The app supplies native upgrade headers through the shared
+`openOpenCodeWebSocket` helper and rejects redirects. OIDC refresh updates the
+socket headers through the existing auth-session subscription.
+
+This is V2-only and is enabled only for servers at version 2.1.4 or newer. An
+unknown server version does not open the socket. Readiness is reported after
+the server sends `notifications/initialized`; an uninitialized connection is
+closed after 35 seconds. The provider runs only while the app is foregrounded
+and the focused connection is online. Web does not expose Client MCP.
+
+The feature adds no REST request and no server-state query. Screenshot session
+titles use the existing connection catalog; mute rules use the existing app
+store preference. Tool schemas are app-defined and bounded: screenshots need
+per-call approval and are limited to eligible app routes, a 1280-pixel edge,
+and 512 KiB; speech is limited to 500 characters and cannot interrupt active
+conversation audio or fall back from the selected engine; local notifications
+use the existing permission and per-session attention policy. The native
+view-shot package is loaded only when capture is approved. These client-side
+actions are not server push, and no server capability endpoint is added.
+The SDK's tool context exposes the session ID but has no per-call abort signal;
+the app cancels pending work when the connection runtime closes and bounds
+approval and speech-start waits.
+
+Client MCP consent and capability switches are connection-scoped workspace
+preferences and default off. A manual server or credential change clears them;
+a same-machine Cloud Link device-credential renewal preserves them. See
+[ADR 0067](../adr/0067-native-client-mcp-tools.md) and the
+[Client MCP settings behavior](../product/functional-spec.md#client-mcp-section).
+
 ## Terminals And Diagnostics
 
 Native PTY list/create/update/remove and `pty.connect.token` use the project location. WebSocket URLs default to `/api/pty/:id/connect`, preserving ticket, cursor and `location[directory]`; v1 uses its legacy route and directory query. Browser/native socket handling, reconnection cursor resume, output buffering and input state remain shared.

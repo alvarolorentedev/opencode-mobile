@@ -24,5 +24,8 @@
   },
   "attention": {
     "channel": "任务需要处理"
+  },
+  "mobileAgent": {
+    "channel": "代理通知"
   }
 }

@@ -34,23 +34,48 @@ export async function speakText({
   onStart,
   playback = { engine: 'system' },
   rate,
+  maxChars,
+  interrupt = true,
+  fallbackToSystem = true,
+  signal,
   text,
 }: SpeakTextOptions): Promise<boolean> {
   const prepared = prepareSpeechText(text, {
     cues,
     language,
-    maxChars: playback.engine === 'local' ? 220 : 450,
+    maxChars: maxChars ?? (playback.engine === 'local' ? 220 : 450),
   });
-  if (prepared.chunks.length === 0) {
+  if (prepared.chunks.length === 0 || signal?.aborted) {
     return false;
   }
 
-  await initializeVoiceAudioAsync().catch(() => undefined);
-  await stopSpeaking();
-  await activateVoiceDuckingAsync().catch(() => undefined);
-
-  const runId = ++runSequence;
+  if (!interrupt && activeRun) return false;
+  let runId: number;
   const controller = new AbortController();
+  if (interrupt) {
+    await initializeVoiceAudioAsync().catch(() => undefined);
+    if (signal?.aborted) return false;
+    await stopSpeaking();
+    if (signal?.aborted) return false;
+    await activateVoiceDuckingAsync().catch(() => undefined);
+    if (signal?.aborted) return false;
+    runId = ++runSequence;
+  } else {
+    runId = ++runSequence;
+    activeRun = { id: runId, controller };
+    await initializeVoiceAudioAsync().catch(() => undefined);
+    if (runId !== runSequence || signal?.aborted) {
+      if (activeRun?.id === runId) activeRun = undefined;
+      controller.abort();
+      return false;
+    }
+    await activateVoiceDuckingAsync().catch(() => undefined);
+    if (runId !== runSequence || signal?.aborted) {
+      if (activeRun?.id === runId) activeRun = undefined;
+      controller.abort();
+      return false;
+    }
+  }
   let settled = false;
   let started = false;
 
@@ -59,6 +84,7 @@ export async function speakText({
       return;
     }
     settled = true;
+    signal?.removeEventListener('abort', onExternalAbort);
     if (activeRun?.id === runId) {
       activeRun = undefined;
     }
@@ -86,6 +112,12 @@ export async function speakText({
 
   const run: ActiveRun = { id: runId, controller };
   activeRun = run;
+  const onExternalAbort = () => {
+    signal?.removeEventListener('abort', onExternalAbort);
+    if (activeRun?.id === runId) void stopSpeaking();
+    else controller.abort();
+  };
+  signal?.addEventListener('abort', onExternalAbort, { once: true });
 
   if (playback.engine === 'local') {
     try {
@@ -130,6 +162,10 @@ export async function speakText({
           // Feedback must never prevent the system fallback.
         }
       }
+      if (!fallbackToSystem) {
+        finish(error instanceof Error ? error : new Error('Local speech playback failed.'));
+        return false;
+      }
     }
   }
 
@@ -154,6 +190,8 @@ export async function speakText({
     }
     finish(error instanceof Error ? error : new Error('Speech playback failed.'));
     return false;
+  } finally {
+    signal?.removeEventListener('abort', onExternalAbort);
   }
 }
 

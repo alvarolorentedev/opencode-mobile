@@ -24,5 +24,8 @@
   },
   "attention": {
     "channel": "المهمة تحتاج إلى الاهتمام"
+  },
+  "mobileAgent": {
+    "channel": "إشعارات الوكلاء"
   }
 }

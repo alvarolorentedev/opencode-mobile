@@ -17,6 +17,7 @@ Related: [ADR 0052](../adr/0052-explicit-overlay-dependencies.md) · [State and 
 | --- | --- |
 | `features/ai/` | Provider authentication/accounts, capabilities, models and routing |
 | `features/chat/` | Composer, prompt lifecycle, transcript, diffs, usage and todo ledgers |
+| `features/client-mcp/` | Native client MCP lifecycle, tool consent and mobile capability actions |
 | `features/cloud-link/` | Subscription, pairing, machine access and connector services |
 | `features/connections/` | Connection setup/profiles, retry and diagnostics presentation |
 | `features/extensions/` | MCP, plugin, agent, skill and command management |

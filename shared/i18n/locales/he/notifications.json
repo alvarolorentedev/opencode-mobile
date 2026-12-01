@@ -24,5 +24,8 @@
   },
   "attention": {
     "channel": "משימה דורשת תשומת לב"
+  },
+  "mobileAgent": {
+    "channel": "התראות סוכנים"
   }
 }
