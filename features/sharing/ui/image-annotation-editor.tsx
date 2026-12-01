@@ -35,8 +35,15 @@ import { usePalette } from '@/shared/ui/theme/use-palette';
 
 const SAVE_TIMEOUT_MS = 10_000;
 
-type ExportSurface = { uri: string; width: number; height: number; attempt: number };
-type ExportResolver = { attempt: number; resolve: (encoded: string) => void; reject: (error: Error) => void };
+type SvgSettlement = { resolve: (encoded: string) => void; reject: (error: Error) => void };
+type ExportAttempt = {
+  identity: object;
+  controller: AbortController;
+  timer?: ReturnType<typeof setTimeout>;
+  release?: () => void;
+  svg?: SvgSettlement;
+};
+type ExportSurface = { uri: string; width: number; height: number; identity: object };
 type ImageDimensions = { width: number; height: number };
 
 function imageDimensions(width: number | undefined, height: number | undefined): ImageDimensions | undefined {
@@ -68,29 +75,34 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
   const [saving, setSaving] = useState(false);
   const surface = useRef<Svg>(null);
   const [exportSurface, setExportSurface] = useState<ExportSurface>();
-  const exportAttempt = useRef(0);
-  const exportController = useRef<AbortController | undefined>(undefined);
-  const exportTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const exportResolver = useRef<ExportResolver | undefined>(undefined);
-  const normalizedRelease = useRef<(() => void) | undefined>(undefined);
+  const activeExport = useRef<ExportAttempt | undefined>(undefined);
   // Latest callbacks, so the export effect only depends on the render state it
   // owns and a parent re-render cannot cancel an in-flight save.
   const latest = useRef({ onSaved, filename: attachment.filename });
   useEffect(() => { latest.current = { onSaved, filename: attachment.filename }; });
 
-  const cancelExport = useCallback(() => {
-    exportAttempt.current += 1;
-    exportController.current?.abort();
-    exportController.current = undefined;
-    if (exportTimer.current) clearTimeout(exportTimer.current);
-    exportTimer.current = undefined;
-    exportResolver.current?.reject(new Error('Annotation export canceled.'));
-    exportResolver.current = undefined;
-    normalizedRelease.current?.();
-    normalizedRelease.current = undefined;
-    setExportSurface(undefined);
-    setSaving(false);
+  const cleanupExport = useCallback((attempt: ExportAttempt, failed = false) => {
+    const isActive = activeExport.current === attempt;
+    if (isActive) activeExport.current = undefined;
+    if (attempt.timer) clearTimeout(attempt.timer);
+    attempt.timer = undefined;
+    attempt.controller.abort();
+    const svg = attempt.svg;
+    attempt.svg = undefined;
+    svg?.reject(new Error(failed ? 'Annotation export failed.' : 'Annotation export canceled.'));
+    const release = attempt.release;
+    attempt.release = undefined;
+    release?.();
+    if (isActive) {
+      setExportSurface(undefined);
+      setSaving(false);
+      if (failed) setFailure(true);
+    }
   }, []);
+  const cancelExport = useCallback(() => {
+    const attempt = activeExport.current;
+    if (attempt) cleanupExport(attempt);
+  }, [cleanupExport]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => { if (state !== 'active') cancelExport(); });
     return () => {
@@ -169,75 +181,47 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
   }, [fitted]);
 
   const save = useCallback(() => {
-    if (saving || !intrinsic || !imageUri || !drawing.strokes.length) return;
-    const attempt = exportAttempt.current + 1;
-    exportAttempt.current = attempt;
-    const controller = new AbortController();
-    exportController.current = controller;
-    normalizedRelease.current?.();
-    normalizedRelease.current = undefined;
+    if (activeExport.current || saving || !intrinsic || !imageUri || !drawing.strokes.length) return;
+    const attempt: ExportAttempt = { identity: {}, controller: new AbortController() };
+    activeExport.current = attempt;
     setFailure(false);
     setExportSurface(undefined);
     setSaving(true);
-    exportTimer.current = setTimeout(() => {
-      if (exportAttempt.current !== attempt) return;
-      exportAttempt.current += 1;
-      controller.abort();
-      exportResolver.current?.reject(new Error('Annotation export timed out.'));
-      exportResolver.current = undefined;
-      exportController.current = undefined;
-      setFailure(true);
-      setSaving(false);
-      setExportSurface(undefined);
-      exportTimer.current = undefined;
-    }, SAVE_TIMEOUT_MS);
+    attempt.timer = setTimeout(() => cleanupExport(attempt, true), SAVE_TIMEOUT_MS);
     void (async () => {
-      let saved = false;
-      let releaseNormalized: (() => void) | undefined;
       try {
         const target = annotationRenderSize(intrinsic.width, intrinsic.height);
-        const normalized = await prepareAnnotationSource(imageUri, target.width, target.height, controller.signal);
-        releaseNormalized = normalized.release;
-        if (exportAttempt.current !== attempt || controller.signal.aborted) return;
-        normalizedRelease.current = releaseNormalized;
+        const normalized = await prepareAnnotationSource(imageUri, target.width, target.height, attempt.controller.signal);
+        if (activeExport.current !== attempt || attempt.controller.signal.aborted) {
+          normalized.release();
+          return;
+        }
+        attempt.release = normalized.release;
         const encoded = await new Promise<string>((resolve, reject) => {
-          if (exportAttempt.current !== attempt || controller.signal.aborted) {
+          if (activeExport.current !== attempt || attempt.controller.signal.aborted) {
             reject(new Error('Annotation export canceled.'));
             return;
           }
-          exportResolver.current = { attempt, resolve, reject };
-          setExportSurface({ uri: normalized.uri, width: normalized.width, height: normalized.height, attempt });
+          attempt.svg = { resolve, reject };
+          setExportSurface({ uri: normalized.uri, width: normalized.width, height: normalized.height, identity: attempt.identity });
         });
-        if (exportAttempt.current !== attempt || controller.signal.aborted) return;
-        const annotation = await encodeAnnotatedJpeg(encoded, latest.current.filename, controller.signal);
-        if (exportAttempt.current === attempt && !controller.signal.aborted) {
-          saved = true;
-          latest.current.onSaved(annotation);
-        }
+        if (activeExport.current !== attempt || attempt.controller.signal.aborted) return;
+        const annotation = await encodeAnnotatedJpeg(encoded, latest.current.filename, attempt.controller.signal);
+        if (activeExport.current !== attempt || attempt.controller.signal.aborted) return;
+        latest.current.onSaved(annotation);
+        cleanupExport(attempt);
       } catch {
-        if (exportAttempt.current === attempt && !controller.signal.aborted) {
-          setFailure(true);
-          setSaving(false);
-        }
-      } finally {
-        // Releasing is per attempt, so an aborted one can never clear the
-        // timers, resolver or temp file owned by a newer save.
-        releaseNormalized?.();
-        if (normalizedRelease.current === releaseNormalized) normalizedRelease.current = undefined;
-        if (exportAttempt.current === attempt) {
-          if (exportTimer.current) clearTimeout(exportTimer.current);
-          exportTimer.current = undefined;
-          exportResolver.current = undefined;
-          if (!saved) setSaving(false);
-        }
+        if (activeExport.current === attempt) cleanupExport(attempt, true);
       }
     })();
-  }, [drawing.strokes.length, imageUri, intrinsic, saving]);
+  }, [cleanupExport, drawing.strokes.length, imageUri, intrinsic, saving]);
 
-  const finishSurface = useCallback((attempt: number, encoded: string) => {
-    const pending = exportResolver.current;
-    if (!pending || pending.attempt !== attempt) return;
-    exportResolver.current = undefined;
+  const finishSurface = useCallback((identity: object, encoded: string) => {
+    const attempt = activeExport.current;
+    if (attempt?.identity !== identity) return;
+    const pending = attempt.svg;
+    if (!pending) return;
+    attempt.svg = undefined;
     pending.resolve(encoded);
   }, []);
 
@@ -312,13 +296,17 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
           <View pointerEvents="none" style={styles.offscreen}>
             <Svg ref={surface} height={exportSurface.height} width={exportSurface.width}>
               <SvgImage height={exportSurface.height} href={{ uri: exportSurface.uri }} onLoad={() => {
-                const pending = exportResolver.current;
-                if (!pending || pending.attempt !== exportSurface.attempt) return;
+                const identity = exportSurface.identity;
+                const attempt = activeExport.current;
+                if (attempt?.identity !== identity || !attempt.svg) return;
                 try {
-                  surface.current?.toDataURL((encoded) => finishSurface(exportSurface.attempt, encoded), { width: exportSurface.width, height: exportSurface.height });
+                  surface.current?.toDataURL((encoded) => finishSurface(identity, encoded), { width: exportSurface.width, height: exportSurface.height });
                 } catch (error) {
-                  if (exportResolver.current === pending) exportResolver.current = undefined;
-                  pending.reject(error instanceof Error ? error : new Error('Annotation export failed.'));
+                  const active = activeExport.current;
+                  if (active !== attempt) return;
+                  const pending = active.svg;
+                  active.svg = undefined;
+                  pending?.reject(error instanceof Error ? error : new Error('Annotation export failed.'));
                 }
               }} preserveAspectRatio="none" width={exportSurface.width} x={0} y={0} />
               {drawing.strokes.map((stroke, index) => (

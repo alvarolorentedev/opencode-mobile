@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
   begin: undefined as ((event: { x: number; y: number }) => void) | undefined,
   update: undefined as ((event: { x: number; y: number }) => void) | undefined,
   finalize: undefined as (() => void) | undefined,
+  appStateListeners: [] as ((state: string) => void)[],
   toDataURL: vi.fn((callback: (encoded: string) => void) => callback('encoded-png')),
 }));
 
@@ -33,7 +34,10 @@ vi.mock('expo-image', async () => {
 vi.mock('react-native', async () => {
   const React = await import('react');
   return {
-    AppState: { addEventListener: () => ({ remove: () => undefined }) },
+    AppState: { addEventListener: (_event: string, listener: (state: string) => void) => {
+      state.appStateListeners.push(listener);
+      return { remove: () => undefined };
+    } },
     Pressable: ({ testID, disabled, onPress, children }: any) => React.createElement('button', { 'data-testid': testID, disabled, onClick: onPress }, children),
     StyleSheet: { absoluteFill: {}, create: (value: unknown) => value },
     View: ({ testID, onLayout, children, style }: any) => {
@@ -114,10 +118,10 @@ const MEDIA = {};
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
-function render(attachment: PromptAttachment, onSaved = () => undefined) {
+function render(attachment: PromptAttachment, onSaved = () => undefined, onCancel = () => undefined) {
   act(() => root.render(createElement(ImageAnnotationEditor, {
     attachment,
-    onCancel: () => undefined,
+    onCancel,
     onSaved,
   })));
 }
@@ -161,6 +165,7 @@ beforeEach(() => {
   state.begin = undefined;
   state.update = undefined;
   state.finalize = undefined;
+  state.appStateListeners = [];
   state.prepare.mockResolvedValue({ uri: 'file:///cache/preview.jpg', release: state.release });
   state.prepareSource.mockResolvedValue({ uri: 'file:///cache/normalized.png', width: 2048, height: 1024, release: state.normalizedRelease });
   state.encode.mockResolvedValue({ uri: 'data:image/jpeg;base64,AA==', mime: 'image/jpeg', filename: 'photo-annotated.jpg', width: 2048, height: 1024 });
@@ -296,5 +301,75 @@ describe('annotation editor initialization', () => {
     await act(async () => { first.resolve({ uri: 'file:///cache/first.png', width: 2048, height: 1024, release: firstRelease }); });
     expect(firstRelease).toHaveBeenCalledOnce();
     expect(onSaved).toHaveBeenCalledOnce();
+  });
+
+  it('ignores a late SVG callback after a retry has started', async () => {
+    vi.useFakeTimers();
+    const callbacks: ((encoded: string) => void)[] = [];
+    state.toDataURL.mockImplementation((callback) => { callbacks.push(callback); });
+    const firstRelease = vi.fn();
+    const secondRelease = vi.fn();
+    const onSaved = vi.fn();
+    state.prepareSource
+      .mockResolvedValueOnce({ uri: 'file:///cache/first.png', width: 2048, height: 1024, release: firstRelease })
+      .mockResolvedValueOnce({ uri: 'file:///cache/second.png', width: 2048, height: 1024, release: secondRelease });
+    render({ uri: 'file:///photo.jpg', mime: 'image/jpeg', filename: 'photo.jpg', width: 2048, height: 1024 }, onSaved);
+    layout(500, 500);
+    await flush();
+    stroke();
+
+    click('annotation-save');
+    await flush();
+    expect(callbacks).toHaveLength(1);
+
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(firstRelease).toHaveBeenCalledOnce();
+    expect(host.textContent).toContain('chat:annotation.failed');
+
+    click('annotation-save');
+    await flush();
+    expect(callbacks).toHaveLength(2);
+    expect(state.encode).not.toHaveBeenCalled();
+
+    act(() => callbacks[0]('stale-png'));
+    await flush();
+    expect(state.encode).not.toHaveBeenCalled();
+    expect(secondRelease).not.toHaveBeenCalled();
+    expect((host.querySelector('[data-testid="annotation-save"]') as HTMLButtonElement).disabled).toBe(true);
+
+    act(() => callbacks[1]('current-png'));
+    await flush();
+    expect(state.encode).toHaveBeenCalledOnce();
+    expect(state.encode).toHaveBeenCalledWith('current-png', 'photo.jpg', expect.any(AbortSignal));
+    expect(onSaved).toHaveBeenCalledOnce();
+    expect(secondRelease).toHaveBeenCalledOnce();
+  });
+
+  it.each(['cancel', 'background'] as const)('releases the active export once on %s and ignores its late callback', async (exit) => {
+    const callbacks: ((encoded: string) => void)[] = [];
+    state.toDataURL.mockImplementation((callback) => { callbacks.push(callback); });
+    const release = vi.fn();
+    const onSaved = vi.fn();
+    const onCancel = vi.fn();
+    state.prepareSource.mockResolvedValueOnce({ uri: 'file:///cache/normalized.png', width: 2048, height: 1024, release });
+    render({ uri: 'file:///photo.jpg', mime: 'image/jpeg', filename: 'photo.jpg', width: 2048, height: 1024 }, onSaved, onCancel);
+    layout(500, 500);
+    await flush();
+    stroke();
+    click('annotation-save');
+    await flush();
+    expect(callbacks).toHaveLength(1);
+
+    if (exit === 'cancel') click('annotation-cancel');
+    else act(() => state.appStateListeners.forEach((listener) => listener('background')));
+    await flush();
+    expect(release).toHaveBeenCalledOnce();
+    expect(onCancel).toHaveBeenCalledTimes(exit === 'cancel' ? 1 : 0);
+
+    act(() => callbacks[0]('late-png'));
+    await flush();
+    expect(state.encode).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(release).toHaveBeenCalledOnce();
   });
 });
