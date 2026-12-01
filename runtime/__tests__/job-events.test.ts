@@ -52,6 +52,18 @@ describe('background job events', () => {
 });
 
 describe('inventory reconciliation', () => {
+  it('replaces stale cached rows when no event overlaps a read', async () => {
+    const target = { ...identity, connectionId: 'empty-inventory' };
+    const targetKey = ['opencode', target.connectionId, target.connectionScope, target.authRevision, 'v2', 'server', 'jobs'];
+    const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    cache.setQueryData(targetKey, [appJob('stale', 'running')]);
+    await cache.invalidateQueries({ queryKey: targetKey, exact: true });
+    service.listBackgroundJobs.mockResolvedValueOnce([]);
+
+    await expect(cache.fetchQuery(backgroundJobsOptions(target, client, cache))).resolves.toEqual([]);
+    expect(cache.getQueryData(targetKey)).toEqual([]);
+  });
+
   it('completes initial discovery and keeps an event that arrived during the read', async () => {
     const { cache, receive, options } = mount();
     const pending = Promise.withResolvers<BackgroundJob[]>();

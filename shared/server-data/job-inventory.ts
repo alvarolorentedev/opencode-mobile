@@ -35,9 +35,10 @@ export function mergeJobInventories(current: readonly BackgroundJob[], incoming:
 
 /** Capture one event boundary and reconcile its read against the exact Query entry. */
 export function beginJobInventoryRead(cache: QueryClient, identity: QueryIdentity, contract: string) {
-  const revision = revisions.get(revisionKey(identity)) ?? 0;
+  const identityKey = revisionKey(identity);
+  const revision = revisions.get(identityKey) ?? 0;
   const key = backgroundJobsKey(identity, contract);
-  return (snapshot: BackgroundJob[]) => revisions.get(revisionKey(identity)) === revision
+  return (snapshot: BackgroundJob[]) => (revisions.get(identityKey) ?? 0) === revision
     ? snapshot
     : mergeJobInventories(cache.getQueryData<BackgroundJob[]>(key) ?? [], snapshot);
 }
