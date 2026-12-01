@@ -48,5 +48,6 @@ nodes:
     agent: ship
     routes:
       submitted: complete
+      pending_validation: pause
       failed: implementer
       blocked: pause

@@ -32,13 +32,16 @@ Submit:
 7. Push the task branch without force: `git push -u origin HEAD`.
 8. Find the PR for the current branch. Create one against `main` with
    `gh pr create --base main --fill` if none exists. If it is a draft, mark it
-   ready after validation with `gh pr ready`.
+   ready with `gh pr ready` only when the validation report confirms every
+   required human and device check is complete. Otherwise leave it draft.
 9. Find the CI run for the new commit and watch it to completion:
    `gh run list --commit HEAD`, then `gh run watch <id> --exit-status`.
 
 Report `submitted` with the commit SHA, PR URL, CI conclusion, and run URL when
-green. State when GitHub still requires a human approval; do not wait for or
-provide that approval. If there is nothing to commit, verify the existing PR
-and latest CI before reporting `submitted`. Report `failed` with the failing
+green and all required validations are complete. If documented human or device
+checks remain, report `pending_validation` with the draft PR URL and exact
+checks still needed. State when GitHub requires a human review; do not wait for
+or provide that approval. If there is nothing to commit, verify the existing
+PR and latest CI before reporting `submitted`. Report `failed` with the failing
 job and a short log excerpt when CI is red; the run returns to the implementer
 to fix forward. Never retry with a force-push, and never move or delete a tag.

@@ -134,8 +134,9 @@ repository commands directly.
 The graphs use native permissions, never approve a request for you, and cannot
 edit `.opencode`, `opencode.json(c)`, `AGENTS.md`, `.git`, or `.github`. `ship`
 commits on the task branch, opens or updates a ready-for-review PR, and watches
-CI. It never pushes to `main`, merges, bypasses review, tags, bumps versions or
-amends history. It stops on unrelated changes and on edits under `tests/e2e/`,
+CI. It marks a draft PR ready only after all required human and device checks
+are recorded. It never pushes to `main`, merges, bypasses review, tags, bumps
+versions or amends history. It stops on unrelated changes and on edits under `tests/e2e/`,
 `tests/fake-opencode/`, or native and platform directories without recorded
 human validation. GitHub's required approval remains an external gate, so these
 workflows finish at a green PR and do not claim that it was merged. Repository
