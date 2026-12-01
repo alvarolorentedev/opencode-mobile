@@ -744,5 +744,51 @@
     "openExternalWarningTitle": "לפתוח קישור חיצוני?",
     "openExternalWarning": "הקישור מגיע מפריט מפורסם ואימות כמהימן לא בוצע. הוא ייפתח בדפדפן ללא פרטי התחברות של OpenCode.",
     "openExternalConfirm": "פתיחה בדפדפן"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "הצג את הסשנים הפעילים",
+      "whichWorking": "אילו סשנים עובדים",
+      "switchSession": "העבר את סשן הקול אל {{session}}",
+      "delegate": "בקש מ־{{session}} {{instruction}}",
+      "readLatest": "קרא את התשובה האחרונה של {{session}}",
+      "status": "מה המצב של {{session}}",
+      "returnToTarget": "חזור ליעד הקולי שלי",
+      "delegateSession": "בקש מהסשן {{session}} {{instruction}}"
+    },
+    "targetLabel": "יעד קולי",
+    "unknownTarget": "הפעלה לא ידועה",
+    "help": "אפשר לומר: „הצג את הסשנים הפעילים”, „העבר את סשן הקול אל [שם]”, „בקש מ־[שם] [הוראה]”, „מה המצב של [שם]”, „קרא את התשובה האחרונה של [שם]” או „חזור ליעד הקולי שלי”.",
+    "confirmTarget": "ההוראה תישלח אל {{session}}",
+    "confirmReadback": "לשלוח אל {{session}}: {{command}}",
+    "catalogUnavailable": "רשימת הפעילויות עדיין לא מוכנה. נסה שוב בעוד רגע.",
+    "sessionMissing": "לא נמצאה פעילות פעילה בשם „{{name}}”.",
+    "sessionAmbiguous": "„{{name}}” תואם לכמה פעילויות: {{matches}}. אמור שם מדויק יותר.",
+    "currentProject": "הפרויקט הנוכחי",
+    "activeItem": "{{session}}: {{status}}",
+    "activeSessions": "פעילויות שעובדות כרגע: {{sessions}}",
+    "noActiveSessions": "כרגע לא מופיעה פעילות שעובדת.",
+    "noVoiceTarget": "אין כרגע יעד קולי.",
+    "targetUnavailable": "הפעילות הזו אינה זמינה בשרת ובסביבת העבודה הפעילים.",
+    "returned": "חזרת אל הפעילות {{session}}.",
+    "switchProjectOnly": "מעבר קולי מוגבל לפרויקט הנוכחי. {{session}} נמצא בפרויקט אחר.",
+    "switched": "הוראות קוליות יישלחו כעת אל {{session}}.",
+    "sessionIdle": "הפעילות {{session}} במצב המתנה. אין בכך אישור שהעבודה הסתיימה.",
+    "sessionNeedsAttention": "הפעילות {{session}} זקוקה לתשומת לבך.",
+    "sessionStatus": "המצב של {{session}} הוא {{status}}.",
+    "statusLabels": {
+      "working": "עובדת",
+      "retrying": "מנסה שוב",
+      "needs-attention": "ממתינה לתשובתך",
+      "unknown": "לא ידוע"
+    },
+    "readFailed": "לא ניתן לטעון את התשובה האחרונה של {{session}}.",
+    "noResponse": "עדיין אין ל־{{session}} תשובה שניתן להקריא.",
+    "readLatest": "הפעילות {{session}} אומרת: {{response}}",
+    "admissionAccepted": "הפעילות {{session}} קיבלה את ההוראה.",
+    "admissionQueued": "ההוראה הוכנסה לתור של {{session}}.",
+    "admissionUncertain": "ייתכן שהשרת קיבל את ההוראה עבור {{session}}, אך התשובה אבדה. בדוק את הפעילות לפני ניסיון חוזר.",
+    "admissionFailed": "ההוראה לא נשלחה אל {{session}}.",
+    "commandFailed": "לא ניתן להשלים את הפקודה הקולית."
   }
 }

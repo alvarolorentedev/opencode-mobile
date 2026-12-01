@@ -12,14 +12,15 @@ import type { SessionMessageRecord } from '@/shared/presentation/format';
 import { prepareAttachment } from '@/shared/protocol/opencode/attachment';
 import type { OpencodeConnectionSettings, ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { SessionRefreshOptions } from '@/shared/protocol/opencode/event-dispatch';
-import type { PendingPrompt, PromptAttachment, PromptContextItem, PromptDelivery, PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PromptAdmissionOutcome } from '@/shared/contracts/prompt-actions';
+import type { PromptAttachment, PromptContextItem, PromptDelivery, PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
 import type { Config, FilePartInput, Session, SessionStatus, TextPartInput } from '@/shared/protocol/opencode/types';
 import { interruptSession, switchSessionAgent as switchSessionAgentService, switchSessionModel as switchSessionModelService } from '@/shared/protocol/services/session-service';
 
 export type PromptSubmission = { active: true; sessionId: string; requestedAt: number; owner: string };
 
 export type PromptCommandInput = {
-  submitPrompt: (input: PromptInput, delivery: PromptDelivery) => Promise<PendingPrompt | undefined>;
+  submitPrompt: (input: PromptInput, delivery: PromptDelivery) => Promise<PromptAdmissionOutcome>;
   client: ScopedOpencodeClient;
   isCurrentClient: (candidate: object) => boolean;
   activeProjectPath?: string;
@@ -59,39 +60,40 @@ export function createPromptSubmissionActions({
   currentConfig, availableModels, availableProviders, chatPreferences, readSettings, sessionStatuses, messagesBySession,
   refreshSessions, setSessions, refreshSessionDiff, refreshSessionTodos, scheduleSessionRefresh,
 }: PromptCommandInput, operations: PromptOperations) {
-  async function sendPrompt(
+  async function sendPromptWithOutcome(
     sessionId: string,
     prompt: string,
     attachments?: PromptAttachment[],
     context?: PromptContextItem[],
     quotes?: import('@/shared/protocol/opencode/prompt-inbox').PromptQuote[],
-  ) {
+  ): Promise<PromptAdmissionOutcome> {
     const trimmedPrompt = prompt.trim();
     if (!trimmedPrompt && (!attachments || attachments.length === 0)) {
-      return false;
+      return 'not-submitted';
     }
 
     if (!isCurrentClient(client)) {
-      return false;
+      return 'not-submitted';
     }
     operations.assertWritable(sessionId);
 
     const submission = operations.begin(sessionId, getConnectionUiScope(readSettings()));
-    if (!submission) return false;
+    if (!submission) return 'not-submitted';
     const { requestedAt } = submission;
     const ownsSubmission = () => operations.owns(submission) && isCurrentClient(client);
 
     const currentSession = sessions.find((session) => session.id === sessionId);
     const isV2 = client.__opencode?.contract === 'v2';
     let promptAccepted = false;
+    let admission: PromptAdmissionOutcome = 'not-submitted';
     const trackingKey = pendingNotificationKey(connectionScope, sessionId);
-    const canceled = async () => {
+    const canceled = async (): Promise<PromptAdmissionOutcome> => {
       await clearPendingTaskFinishedNotification(connectionScope, sessionId, requestedAt).catch(() => undefined);
       if (submission.owner === getConnectionUiScope(readSettings())) {
         const currentScope = getConnectionScope(readSettings());
         if (currentScope !== connectionScope) await clearPendingTaskFinishedNotification(currentScope, sessionId, requestedAt).catch(() => undefined);
       }
-      return false;
+      return 'not-submitted';
     };
 
     try {
@@ -194,7 +196,7 @@ export function createPromptSubmissionActions({
       // again at the final admission boundary.
       operations.assertWritable(sessionId);
       operations.markLocalSend(sessionId);
-      await submitPrompt({
+      admission = await submitPrompt({
         sessionID: sessionId,
         agent,
         model: routed && !routed.sameAsCurrent ? getSelectedModelParts(routed.model.id) : undefined,
@@ -204,11 +206,12 @@ export function createPromptSubmissionActions({
         ...(resolvedContext?.length ? { context: resolvedContext } : {}),
         ...(quotes?.length ? { quotes } : {}),
       }, chatPreferences.promptDelivery ?? 'steer');
-      promptAccepted = true;
+      promptAccepted = admission !== 'not-submitted';
+      if (!promptAccepted) return canceled();
       const owned = ownsSubmission();
       if (owned) operations.release(submission);
       if (!isCurrentClient(client)) {
-        return true;
+        return admission;
       }
       // Delayed safety refresh for title/diff/todos. The transcript paints from
       // live V2 events and reconciles its assistant message at idle, so this
@@ -217,13 +220,13 @@ export function createPromptSubmissionActions({
 
       // A new user turn supersedes any earlier turn the diff surface was pinned to.
       if (owned) operations.clearDiffPin(sessionId);
-      return true;
+      return admission;
     } catch (error) {
       const owned = ownsSubmission();
       if (owned) operations.release(submission);
       if (promptAccepted) {
         if (isCurrentClient(client)) scheduleSessionRefresh(sessionId, { sessions: true, diff: true, todos: true, delayMs: 1000 });
-        return true;
+        return admission;
       }
       if (owned) operations.setError({
         message: error instanceof Error ? error.message : 'OpenCode could not send that message.',
@@ -239,6 +242,16 @@ export function createPromptSubmissionActions({
       operations.release(submission);
       operations.finish(submission);
     }
+  }
+
+  async function sendPrompt(
+    sessionId: string,
+    prompt: string,
+    attachments?: PromptAttachment[],
+    context?: PromptContextItem[],
+    quotes?: import('@/shared/protocol/opencode/prompt-inbox').PromptQuote[],
+  ) {
+    return (await sendPromptWithOutcome(sessionId, prompt, attachments, context, quotes)) !== 'not-submitted';
   }
 
   async function abortSession(sessionId: string) {
@@ -290,5 +303,5 @@ export function createPromptSubmissionActions({
     await refreshSessions().catch(() => undefined);
   }
 
-  return { sendPrompt, abortSession, switchSessionModel, switchSessionAgent };
+  return { sendPrompt, sendPromptWithOutcome, abortSession, switchSessionModel, switchSessionAgent };
 }

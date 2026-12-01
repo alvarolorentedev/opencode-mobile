@@ -1,4 +1,4 @@
-import type { SendPrompt, SendingState } from '@/shared/contracts/prompt-actions';
+import type { PromptAdmissionOutcome, SendPrompt, SendingState } from '@/shared/contracts/prompt-actions';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type Dispatch, type SetStateAction } from 'react';
 import type { PendingPermissionRequest, PendingQuestionRequest } from '@/shared/protocol/opencode/client';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
@@ -10,10 +10,9 @@ import { LOCAL_WAKE_PHRASES, normalizeLocalCommandModel, normalizeLocalWakePhras
 import { createWakePhraseSession, normalizeWakePhrase } from '@/shared/platform/voice/wake-phrase';
 import { recordWakeDiagnostic } from '@/shared/platform/voice/voice-diagnostics';
 import { playWakePhraseCue } from '@/shared/platform/voice/wake-feedback';
-import { CONVERSATION_KEEP_AWAKE_TAG } from '@/features/voice/model/types';
 import type { ChatPreferences } from '@/shared/preferences/opencode-preferences';
 import type { ConnectionState } from '@/features/connections/index';
-import { useConversationKeepAwake } from '@/features/voice/state/use-conversation-keep-awake';
+import type { VoiceSupervisionCommand, VoiceSupervisionResult, VoiceSupervisionTranslate } from '@/features/voice/model/supervision-command';
 import { applyConversationFeedback } from '@/features/voice/state/conversation/feedback';
 import { useConversationArming } from '@/features/voice/state/conversation/use-conversation-arming';
 import { useConversationAssistantEntries } from '@/features/voice/state/conversation/use-conversation-assistant-entries';
@@ -29,10 +28,12 @@ import { useConversationSnapshot } from '@/features/voice/state/conversation/use
 import { useConversationTimers, useConversationCleanup } from '@/features/voice/state/conversation/use-conversation-timers';
 import { useLocalWakeController } from '@/features/voice/state/conversation/use-local-wake-controller';
 import { useConversationRuntimeState } from '@/features/voice/state/conversation/use-conversation-runtime-state';
+import { useVoiceSupervisionCommand } from '@/features/voice/state/conversation/use-voice-supervision-command';
 
 export function useConversationState({ scopeKey, connection, chatPreferences, currentSessionId, setCurrentSessionId,
   sessionStatuses, messagesBySession, readMessages, pendingPermissionsBySession, pendingQuestionsBySession,
-  sendingState, ensureActiveSession, sendPrompt: sendPromptAction,
+  sendingState, ensureActiveSession, sendPrompt: sendPromptAction, sendPromptWithOutcome: sendPromptWithOutcomeAction,
+  runVoiceSupervision,
 }: {
   scopeKey: string;
   connection: ConnectionState;
@@ -47,15 +48,15 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
   sendingState: SendingState;
   ensureActiveSession: () => Promise<string | undefined>;
   sendPrompt: SendPrompt;
+  sendPromptWithOutcome: (sessionId: string, prompt: string) => Promise<PromptAdmissionOutcome>;
+  runVoiceSupervision: (command: VoiceSupervisionCommand, voiceTargetSessionId: string | undefined, translate: VoiceSupervisionTranslate) => Promise<VoiceSupervisionResult>;
 }) {
-  const sendPromptRef = useRef(sendPromptAction);
-  useLayoutEffect(() => { sendPromptRef.current = sendPromptAction; }, [sendPromptAction]);
-  const sendPrompt = useCallback<SendPrompt>((...args) => sendPromptRef.current(...args), []);
   const {
     conversationPhase, setConversationPhase, getConversationPhase,
     conversationReadbackPhase, setReadbackPhase, getReadbackPhase,
     conversationTurnSequence, setConversationTurnSequence,
     conversationSessionId, setConversationSessionId, queuedConversationPrompt, setQueuedConversationPrompt,
+    queuedConversationTarget, setQueuedConversationTarget,
     pendingConversationTurn, setPendingConversationTurn, conversationFeedback, setConversationFeedback,
     conversationFeedbackAction, setConversationFeedbackAction, conversationLatestHeardText, setConversationLatestHeardText,
     conversationWakeSensor, setConversationWakeSensor,
@@ -87,6 +88,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
   const wakePhraseSessionRef = useRef(createWakePhraseSession(conversationWakePhrase));
   const speechContextualStrings = useMemo(() => [conversationWakePhrase], [conversationWakePhrase]);
   const flushPendingConversationResultRef = useRef<() => void>(() => undefined);
+  const enqueueReadbackRef = useRef<(text: string) => void>(() => undefined);
   const {
     clearCommandTimeout,
     clearPending: clearPendingConversationResult,
@@ -206,7 +208,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
   useLayoutEffect(() => {
     abortSpeechInputRef.current = abortSpeechInput;
   }, [abortSpeechInput]);
-  const submitCommand = useCallback((text: string) => {
+  const submitCommand = useCallback((text: string, target?: { sessionId: string; title: string }) => {
     const trimmed = text.trim();
     if (!trimmed || conversationSubmittingRef.current || getConversationPhase() === 'off') {
       return;
@@ -215,8 +217,9 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     conversationSubmittingRef.current = true;
     setConversationTurnSequence((value) => value + 1);
     setPendingConversationTurn(trimmed);
+    setQueuedConversationTarget(target);
     setConversationPhase('submitting');
-  }, [clearPendingConversationResult, getConversationPhase, setConversationPhase, setConversationTurnSequence, setPendingConversationTurn]);
+  }, [clearPendingConversationResult, getConversationPhase, setConversationPhase, setConversationTurnSequence, setPendingConversationTurn, setQueuedConversationTarget]);
   const flushPendingConversationResult = useCallback(() => {
     const transcript = wakePhraseSessionRef.current.command().trim();
     clearPendingConversationResult();
@@ -290,21 +293,25 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     submitCommand,
   });
   useLayoutEffect(() => { confirmationRef.current = confirmation; }, [confirmation]);
-  const handleCapturedCommand = useCallback((text: string, source: 'system' | 'local') => {
-    const trimmed = text.trim();
-    if (!trimmed || getConversationPhase() !== 'listening') {
-      return;
-    }
-    if (chatPreferences.confirmVoiceCommands && confirmation.begin(trimmed, source)) {
-      return;
-    }
-    if (chatPreferences.confirmVoiceCommands) {
-      // begin() reports its own connection/empty failure; never silently send.
-      return;
-    }
-    submitCommand(trimmed);
-  }, [chatPreferences.confirmVoiceCommands, confirmation, getConversationPhase, submitCommand]);
-  useLayoutEffect(() => { handleCapturedCommandRef.current = handleCapturedCommand; }, [handleCapturedCommand]);
+  const handleVoiceSupervisionCommand = useVoiceSupervisionCommand({
+    conversationCancelRequestedRef,
+    conversationSubmittingRef,
+    conversationSessionId,
+    speechLocale: chatPreferences.speechLocale,
+    confirmVoiceCommands: chatPreferences.confirmVoiceCommands,
+    getConversationPhase,
+    confirmation,
+    runVoiceSupervision,
+    setConversationFeedback,
+    setConversationFeedbackAction,
+    setConversationPhase,
+    setConversationSessionId,
+    setCurrentSessionId,
+    startConversationListening,
+    submitCommand,
+    enqueueReadback: (text) => enqueueReadbackRef.current(text),
+  });
+  useLayoutEffect(() => { handleCapturedCommandRef.current = handleVoiceSupervisionCommand; }, [handleVoiceSupervisionCommand]);
   useLocalWakeController({
     commandModel: localCommandModel,
     commandLanguage: localCommandLanguage,
@@ -330,9 +337,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     wakePhraseRequired: chatPreferences.wakePhraseRequired,
   });
   const {
-    getConversationAssistantEntries,
-    getLatestConversationAssistantEntry,
-    latestAssistantRef,
+    getConversationAssistantEntries, getLatestConversationAssistantEntry, latestAssistantRef,
   } = useConversationAssistantEntries(messagesBySession, readMessages);
   const clearConversationFeedback = useCallback(() => {
     applyConversationFeedback(setConversationFeedback, setConversationFeedbackAction, undefined);
@@ -365,6 +370,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     setCurrentSessionId,
     setPendingConversationTurn,
     setQueuedConversationPrompt,
+    setQueuedConversationTarget,
     setReadbackPhase,
     startConversationListening,
     stopLocalWakeRef,
@@ -388,7 +394,6 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     }
   }, [conversationPhase]);
 
-  useConversationKeepAwake(conversationPhase, CONVERSATION_KEEP_AWAKE_TAG);
   useConversationListeningEffects({
     conversationPhase,
     isConversationListening,
@@ -411,35 +416,32 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     setConversationFeedbackAction,
   });
 
-  useEffect(() => {
-    if (conversationPhase !== 'submitting' || !pendingConversationTurn || !conversationSessionId) {
-      return;
-    }
-
-    setQueuedConversationPrompt(pendingConversationTurn);
-    setPendingConversationTurn(undefined);
-  }, [conversationPhase, conversationSessionId, pendingConversationTurn, setPendingConversationTurn, setQueuedConversationPrompt]);
-
   useConversationSubmit({
     assistantReplyBaselineIdRef,
     conversationCancelRequestedRef,
     conversationInputPhase: conversationPhase,
     conversationSessionId,
+    pendingConversationTurn,
+    speechLocale: chatPreferences.speechLocale,
     conversationTurnSequence,
     latestAssistantRef,
     queuedConversationPrompt,
-    sendPrompt,
+    queuedConversationTarget,
+    sendPrompt: sendPromptAction,
+    sendPromptWithOutcome: sendPromptWithOutcomeAction,
+    enqueueReadback: (text) => enqueueReadbackRef.current(text),
     setConversationFeedback,
     setConversationFeedbackAction,
     setConversationPhase,
     setPendingConversationTurn,
     setQueuedConversationPrompt,
+    setQueuedConversationTarget,
     setReadbackPhase,
     startConversationListening,
     stopConversationMode,
   });
 
-  useConversationPlayback({
+  const { enqueueReadback } = useConversationPlayback({
     scopeKey,
     active: conversationPhase !== 'off',
     chatPreferences,
@@ -463,6 +465,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     setConversationFeedbackAction,
     stopConversationMode,
   });
+  useLayoutEffect(() => { enqueueReadbackRef.current = enqueueReadback; }, [enqueueReadback]);
 
   useConversationConnectionFeedback({
     connection,

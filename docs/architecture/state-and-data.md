@@ -463,6 +463,8 @@ Primary fields:
 - `conversationReadbackPhase` (`idle`, `waiting`, `speaking`)
 - `conversationSessionId`
 - `queuedConversationPrompt`
+- `queuedConversationTarget` (the resolved session ID and title for one confirmed
+  delegated turn)
 - `pendingConversationTurn`
 - `conversationFeedback`
 - `conversationFeedbackAction`
@@ -473,6 +475,11 @@ each workspace. Native recognition and playback callbacks read the current
 input and readback phases directly from the store. The device session is cleared
 when its workspace runtime unmounts. The same scope holds the pending
 confirmation and scheduled readback utterances.
+
+Session-supervision commands use this same process-local conversation state.
+Only the selected target is held while confirmation or prompt admission is in
+flight; session messages remain in the existing OpenCode transcript cache and
+no additional voice history is persisted.
 
 Input and readback are independent. Submitting a turn immediately returns input
 to `armed`, so a steer or queued command can arrive while the assistant is

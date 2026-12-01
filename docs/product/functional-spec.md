@@ -945,6 +945,46 @@ Loop behavior:
 9. Resume listening when readback finishes. Conversation mode stays active until
    the user stops it.
 
+While conversation mode is active, the user can supervise sessions on the
+active OpenCode server using a small set of exact, localized command forms:
+This behavior follows [ADR 0068](../adr/0068-local-voice-session-supervision.md).
+
+- “List active sessions” or “Which sessions are working” reads sessions whose
+  server status is working or retrying.
+- “Switch voice session to [session]” navigates to a uniquely named session in
+  the current project and makes it the voice target.
+- “Tell [session] to [instruction]” (also “Tell the [session] session to
+  [instruction]”) sends the instruction to that session through the existing
+  prompt admission path.
+- “Read the latest response from [session]” reads the latest assistant reply
+  and names its session first.
+- “What is the status of [session]” reports the server-provided working,
+  retrying or idle state and any pending permission or question. Idle is not
+  reported as proof that work is complete.
+- “Return to my voice target” returns the displayed chat to the session already
+  receiving voice instructions.
+
+Only a complete command form is treated as an application command. Other
+utterances retain the existing confirmation and submission path as coding
+prompts. Session names match an active session ID or exact normalized title;
+the current project disambiguates duplicate titles. Archived or missing names
+are reported as unavailable. Ambiguous names are listed for clarification and
+never receive a prompt. Voice switching is limited to the current project;
+status and readback can reference another project on the active server when its
+existing project data is available. Voice supervision does not select another
+server or create a session.
+
+Delegated instructions use the same confirmation preference and prompt
+admission safeguards as ordinary voice input. The app reports whether the
+instruction was accepted, queued, uncertain or not submitted. An uncertain
+admission tells the user to check the target session before retrying. Existing
+steering or queue delivery preference applies unchanged. Conversation mode
+remains attached to its voice target while delegated work runs, so the user can
+continue issuing commands. External replies are not announced automatically;
+the user asks for them explicitly. Session transcripts remain the only durable
+chat history, while application command feedback uses the existing readback
+queue.
+
 Submitting a new command drops queued progress readback and starts a fresh
 baseline for the new reply. A wake that times out without a command keeps the
 pending readback queue so a false start does not swallow the reply. The

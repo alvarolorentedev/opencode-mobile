@@ -45,7 +45,7 @@ describe('prompt inbox refresh', () => {
     };
     controller.configure(input);
     const actions = controller.actions(input);
-    await actions.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'queued' }] }, 'queue');
+    await expect(actions.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'queued' }] }, 'queue')).resolves.toBe('queued');
     expect(submit).not.toHaveBeenCalled();
 
     controller.configure({ ...input, online: true });

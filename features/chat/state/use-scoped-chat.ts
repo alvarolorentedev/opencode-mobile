@@ -46,6 +46,7 @@ export function useChatCommands({ client, directory, isCurrentClient, manager, r
       switchSessionModel: async (...args) => requireCommands().switchSessionModel(...args),
       switchSessionAgent: async (...args) => requireCommands().switchSessionAgent(...args),
       sendPrompt: async (...args) => requireCommands().sendPrompt(...args),
+      sendPromptWithOutcome: async (...args) => requireCommands().sendPromptWithOutcome(...args),
       abortSession: async (...args) => requireCommands().abortSession(...args),
       clearPromptError: () => read()?.clearPromptError(),
       loadOlderMessages: async (...args) => { await read()?.loadOlderMessages(...args); },

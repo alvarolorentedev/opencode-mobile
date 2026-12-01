@@ -738,5 +738,51 @@
     "openExternalWarningTitle": "बाहरी लिंक खोलें?",
     "openExternalWarning": "यह लिंक आर्टिफ़ैक्ट से आया है और विश्वसनीय साबित नहीं है। इसे OpenCode क्रेडेंशियल के बिना ब्राउज़र में खोला जाएगा।",
     "openExternalConfirm": "ब्राउज़र में खोलें"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "सक्रिय सत्रों की सूची बताओ",
+      "whichWorking": "कौन से सत्र काम कर रहे हैं",
+      "switchSession": "वॉइस सत्र को {{session}} पर स्विच करो",
+      "delegate": "{{session}} से कहो कि {{instruction}}",
+      "readLatest": "{{session}} का नवीनतम जवाब पढ़ो",
+      "status": "{{session}} की स्थिति क्या है",
+      "returnToTarget": "मेरे वॉइस लक्ष्य पर लौटो",
+      "delegateSession": "{{session}} सत्र से कहो कि {{instruction}}"
+    },
+    "targetLabel": "वॉइस लक्ष्य",
+    "unknownTarget": "अज्ञात सत्र",
+    "help": "कहें: “सक्रिय सत्रों की सूची बताओ”, “वॉइस सत्र को [नाम] पर स्विच करो”, “[नाम] से कहो कि [निर्देश]”, “[नाम] की स्थिति क्या है”, “[नाम] का नवीनतम जवाब पढ़ो” या “मेरे वॉइस लक्ष्य पर लौटो।”",
+    "confirmTarget": "निर्देश {{session}} को भेजा जाएगा",
+    "confirmReadback": "{{session}} को भेजें: {{command}}",
+    "catalogUnavailable": "सत्र सूची अभी तैयार नहीं है। थोड़ी देर बाद फिर कोशिश करें।",
+    "sessionMissing": "“{{name}}” से मेल खाने वाला कोई सक्रिय सत्र नहीं है।",
+    "sessionAmbiguous": "“{{name}}” कई सत्रों से मेल खाता है: {{matches}}। कृपया अधिक विशिष्ट नाम बोलें।",
+    "currentProject": "वर्तमान प्रोजेक्ट",
+    "activeItem": "{{session}}: {{status}}",
+    "activeSessions": "अभी काम कर रहे सत्र: {{sessions}}",
+    "noActiveSessions": "अभी कोई सत्र काम करता हुआ नहीं दिख रहा।",
+    "noVoiceTarget": "वर्तमान वॉइस लक्ष्य नहीं है।",
+    "targetUnavailable": "यह सत्र सक्रिय सर्वर और कार्यक्षेत्र में उपलब्ध नहीं है।",
+    "returned": "{{session}} पर वापस आ गए।",
+    "switchProjectOnly": "वॉइस स्विच केवल वर्तमान प्रोजेक्ट तक सीमित है। {{session}} दूसरे प्रोजेक्ट में है।",
+    "switched": "वॉइस निर्देश अब {{session}} को भेजे जाएंगे।",
+    "sessionIdle": "{{session}} निष्क्रिय है। इससे यह पुष्टि नहीं होती कि उसका काम पूरा हो गया है।",
+    "sessionNeedsAttention": "{{session}} को आपका ध्यान चाहिए।",
+    "sessionStatus": "{{session}} की स्थिति {{status}} है।",
+    "statusLabels": {
+      "working": "काम कर रहा है",
+      "retrying": "फिर कोशिश कर रहा है",
+      "needs-attention": "आपके जवाब की प्रतीक्षा में",
+      "unknown": "अज्ञात"
+    },
+    "readFailed": "{{session}} का नवीनतम जवाब लोड नहीं हो सका।",
+    "noResponse": "{{session}} में अभी पढ़ने योग्य जवाब नहीं है।",
+    "readLatest": "{{session}} कहता है: {{response}}",
+    "admissionAccepted": "{{session}} ने निर्देश स्वीकार कर लिया।",
+    "admissionQueued": "निर्देश {{session}} की कतार में जोड़ दिया गया।",
+    "admissionUncertain": "संभव है सर्वर ने {{session}} के लिए निर्देश स्वीकार किया हो, लेकिन जवाब खो गया। दोबारा भेजने से पहले उस सत्र को जांचें।",
+    "admissionFailed": "{{session}} को निर्देश नहीं भेजा गया।",
+    "commandFailed": "वॉइस कमांड पूरा नहीं हो सका।"
   }
 }

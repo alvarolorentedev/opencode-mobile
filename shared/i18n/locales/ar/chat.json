@@ -750,5 +750,51 @@
     "openExternalWarningTitle": "فتح رابط خارجي؟",
     "openExternalWarning": "هذا الرابط من عنصر منشور ولم يُتحقق من أنه موثوق. سيُفتح في المتصفح دون بيانات اعتماد OpenCode.",
     "openExternalConfirm": "فتح في المتصفح"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "اعرض الجلسات النشطة",
+      "whichWorking": "ما الجلسات التي تعمل",
+      "switchSession": "حوّل الجلسة الصوتية إلى {{session}}",
+      "delegate": "اطلب من {{session}} أن {{instruction}}",
+      "readLatest": "اقرأ أحدث رد من {{session}}",
+      "status": "ما حالة {{session}}",
+      "returnToTarget": "عُد إلى هدف الصوت الحالي",
+      "delegateSession": "اطلب من جلسة {{session}} أن {{instruction}}"
+    },
+    "targetLabel": "هدف الصوت",
+    "unknownTarget": "جلسة غير معروفة",
+    "help": "جرّب «اعرض الجلسات النشطة» أو «حوّل الجلسة الصوتية إلى [الاسم]» أو «اطلب من [الاسم] أن [التعليمات]» أو «ما حالة [الاسم]» أو «اقرأ أحدث رد من [الاسم]» أو «عُد إلى هدف الصوت الحالي».",
+    "confirmTarget": "سيتم إرسال التعليمات إلى {{session}}",
+    "confirmReadback": "أرسل إلى {{session}}: {{command}}",
+    "catalogUnavailable": "قائمة الجلسات غير جاهزة بعد. حاول مجددًا بعد قليل.",
+    "sessionMissing": "لا توجد جلسة نشطة تطابق «{{name}}».",
+    "sessionAmbiguous": "«{{name}}» يطابق عدة جلسات: {{matches}}. اذكر اسمًا أكثر تحديدًا.",
+    "currentProject": "المشروع الحالي",
+    "activeItem": "{{session}}: {{status}}",
+    "activeSessions": "الجلسات التي تعمل الآن: {{sessions}}",
+    "noActiveSessions": "لا توجد جلسات تظهر على أنها تعمل الآن.",
+    "noVoiceTarget": "لا يوجد هدف صوتي حالي.",
+    "targetUnavailable": "هذه الجلسة غير متاحة على الخادم ومساحة العمل النشطين.",
+    "returned": "عدت إلى جلسة {{session}}.",
+    "switchProjectOnly": "يقتصر التبديل الصوتي على المشروع الحالي. جلسة {{session}} في مشروع آخر.",
+    "switched": "ستُرسل التعليمات الصوتية الآن إلى {{session}}.",
+    "sessionIdle": "جلسة {{session}} خاملة. هذا لا يؤكد اكتمال عملها.",
+    "sessionNeedsAttention": "جلسة {{session}} تحتاج إلى انتباهك.",
+    "sessionStatus": "حالة جلسة {{session}} هي {{status}}.",
+    "statusLabels": {
+      "working": "تعمل",
+      "retrying": "تعيد المحاولة",
+      "needs-attention": "تنتظر ردك",
+      "unknown": "غير معروفة"
+    },
+    "readFailed": "تعذر تحميل أحدث رد من {{session}}.",
+    "noResponse": "لا يوجد رد قابل للقراءة في {{session}} بعد.",
+    "readLatest": "تقول جلسة {{session}}: {{response}}",
+    "admissionAccepted": "قبلت جلسة {{session}} التعليمات.",
+    "admissionQueued": "أُضيفت التعليمات إلى قائمة انتظار {{session}}.",
+    "admissionUncertain": "ربما قبل الخادم التعليمات الموجهة إلى {{session}}، لكن الرد فُقد. تحقق من الجلسة قبل إعادة المحاولة.",
+    "admissionFailed": "لم تُرسل التعليمات إلى جلسة {{session}}.",
+    "commandFailed": "تعذر إكمال الأمر الصوتي."
   }
 }

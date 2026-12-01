@@ -10,7 +10,7 @@ import type { SessionUsage } from '@/shared/presentation/usage';
 
 import type { DiffScope } from '@/features/projects/index';
 
-import type { SendPrompt , SendingState } from '@/shared/contracts/prompt-actions';
+import type { PromptAdmissionOutcome, SendPrompt, SendingState } from '@/shared/contracts/prompt-actions';
 import type { SideQuestionAnswer } from '@/shared/contracts/session-commands';
 
 // A selectable user turn that has a recorded snapshot diff.
@@ -75,6 +75,7 @@ export type ChatCommands = Pick<ChatContextValue,
   'replyToPermission' | 'replyToQuestion' | 'rejectQuestion' | 'switchSessionModel' | 'switchSessionAgent' | 'sendPrompt' |
   'abortSession' | 'clearPromptError'
 > & {
+  sendPromptWithOutcome: (sessionId: string, prompt: string) => Promise<PromptAdmissionOutcome>;
   promotePrompt: (sessionId: string, promptId: string) => Promise<void>;
   executeCommand: ChatContextValue['commands']['execute'];
   executeShell: ChatContextValue['commands']['executeShell'];

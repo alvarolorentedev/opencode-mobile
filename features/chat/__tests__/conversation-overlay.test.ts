@@ -158,6 +158,9 @@ describe('conversation overlay', () => {
     expect(root.props.accessibilityViewIsModal).toBe(true);
     expect(nodes.find((node) => node.type === ConversationWave)?.props).toMatchObject({ phase: 'listening', level: 7 });
     expect(nodes.some((node) => node.props.children === 'Make the header simpler')).toBe(true);
+    expect(nodes.some((node) => node.props.children === 'chat:voiceSupervision.targetLabel')).toBe(true);
+    expect(nodes.some((node) => node.props.children === 'Refine the home screen')).toBe(true);
+    expect(nodes.some((node) => node.props.children === 'chat:voiceSupervision.help')).toBe(true);
     const end = nodes.find((node) => node.props.testID === 'conversation-end')!;
     expect(textContent(end)).toBe('chat:overlay.endConversation');
     end.props.onPress();

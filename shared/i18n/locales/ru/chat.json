@@ -738,5 +738,51 @@
     "openExternalWarningTitle": "Открыть внешнюю ссылку?",
     "openExternalWarning": "Ссылка взята из артефакта и не проверена как доверенная. Она откроется в браузере без учётных данных OpenCode.",
     "openExternalConfirm": "Открыть в браузере"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "Перечисли активные сессии",
+      "whichWorking": "Какие сессии сейчас работают",
+      "switchSession": "Переключи голосовую сессию на {{session}}",
+      "delegate": "Попроси сессию {{session}} {{instruction}}",
+      "readLatest": "Прочитай последний ответ сессии {{session}}",
+      "status": "Каково состояние сессии {{session}}",
+      "returnToTarget": "Вернись к моей голосовой сессии",
+      "delegateSession": "Попроси сессию {{session}} {{instruction}}"
+    },
+    "targetLabel": "Голосовая сессия",
+    "unknownTarget": "Неизвестная сессия",
+    "help": "Попробуй: «Перечисли активные сессии», «Переключи голосовую сессию на [имя]», «Попроси сессию [имя] [инструкция]», «Каково состояние сессии [имя]», «Прочитай последний ответ сессии [имя]» или «Вернись к моей голосовой сессии».",
+    "confirmTarget": "Инструкция будет отправлена в {{session}}",
+    "confirmReadback": "Отправить в {{session}}: {{command}}",
+    "catalogUnavailable": "Список сессий ещё не готов. Попробуй чуть позже.",
+    "sessionMissing": "Активная сессия «{{name}}» не найдена.",
+    "sessionAmbiguous": "«{{name}}» подходит нескольким сессиям: {{matches}}. Назови сессию точнее.",
+    "currentProject": "текущий проект",
+    "activeItem": "{{session}}: {{status}}",
+    "activeSessions": "Сейчас работают сессии: {{sessions}}",
+    "noActiveSessions": "Сейчас нет сессий со статусом работы.",
+    "noVoiceTarget": "Текущая голосовая сессия не выбрана.",
+    "targetUnavailable": "Эта сессия недоступна на активном сервере и в рабочей области.",
+    "returned": "Возвращаюсь к сессии {{session}}.",
+    "switchProjectOnly": "Голосовое переключение доступно только в текущем проекте. {{session}} находится в другом проекте.",
+    "switched": "Голосовые инструкции теперь отправляются в {{session}}.",
+    "sessionIdle": "Сессия {{session}} неактивна. Это не подтверждает завершение работы.",
+    "sessionNeedsAttention": "Сессии {{session}} нужно ваше внимание.",
+    "sessionStatus": "Сессия {{session}}: {{status}}.",
+    "statusLabels": {
+      "working": "работает",
+      "retrying": "повторяет попытку",
+      "needs-attention": "ожидает вашего ответа",
+      "unknown": "неизвестное состояние"
+    },
+    "readFailed": "Не удалось загрузить последний ответ сессии {{session}}.",
+    "noResponse": "В сессии {{session}} пока нет ответа для чтения.",
+    "readLatest": "Сессия {{session}} сообщает: {{response}}",
+    "admissionAccepted": "Сессия {{session}} приняла инструкцию.",
+    "admissionQueued": "Инструкция добавлена в очередь сессии {{session}}.",
+    "admissionUncertain": "Сервер мог принять инструкцию для {{session}}, но ответ потерян. Проверьте сессию, прежде чем отправлять повторно.",
+    "admissionFailed": "Инструкция не отправлена в сессию {{session}}.",
+    "commandFailed": "Не удалось выполнить голосовую команду."
   }
 }

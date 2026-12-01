@@ -576,6 +576,8 @@ let voiceInput: VoiceInput = {
   sessionStatuses: { s: { type: 'busy' } }, messagesBySession: {}, pendingPermissionsBySession: {}, pendingQuestionsBySession: {},
   sendingState: { active: false }, ensureActiveSession: async () => 's',
   sendPrompt: async (_sessionId, prompt) => { sends++; lastPrompt = prompt; await sendGate.promise; return true; },
+  sendPromptWithOutcome: async (_sessionId, prompt) => { sends++; lastPrompt = prompt; await sendGate.promise; return 'accepted'; },
+  runVoiceSupervision: async () => ({ kind: 'unavailable', text: 'Not available.' }),
 };
 const voice = renderHook(useConversationState, voiceInput, Providers);
 const voiceRuntime = {

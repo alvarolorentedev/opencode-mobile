@@ -738,5 +738,51 @@
     "openExternalWarningTitle": "打开外部链接？",
     "openExternalWarning": "此链接来自产物，尚未验证为可信。它将在浏览器中打开，且不会携带 OpenCode 凭据。",
     "openExternalConfirm": "在浏览器中打开"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "列出活动会话",
+      "whichWorking": "哪些会话正在工作",
+      "switchSession": "将语音会话切换到{{session}}",
+      "delegate": "告诉{{session}}去{{instruction}}",
+      "readLatest": "朗读{{session}}的最新回复",
+      "status": "{{session}}的状态是什么",
+      "returnToTarget": "返回当前语音目标",
+      "delegateSession": "告诉{{session}}会话去{{instruction}}"
+    },
+    "targetLabel": "语音目标",
+    "unknownTarget": "未知会话",
+    "help": "可以说“列出活动会话”、“将语音会话切换到[名称]”、“告诉[名称]去[指令]”、“[名称]的状态是什么”、“朗读[名称]的最新回复”或“返回当前语音目标”。",
+    "confirmTarget": "指令将发送给{{session}}",
+    "confirmReadback": "发送给{{session}}：{{command}}",
+    "catalogUnavailable": "会话列表尚未就绪，请稍后重试。",
+    "sessionMissing": "找不到与“{{name}}”匹配的活动会话。",
+    "sessionAmbiguous": "“{{name}}”匹配多个会话：{{matches}}。请说出更具体的名称。",
+    "currentProject": "当前项目",
+    "activeItem": "{{session}}：{{status}}",
+    "activeSessions": "当前正在工作的会话：{{sessions}}",
+    "noActiveSessions": "当前没有会话显示为正在工作。",
+    "noVoiceTarget": "当前没有语音目标。",
+    "targetUnavailable": "该会话在当前服务器和工作区中不可用。",
+    "returned": "已返回到{{session}}。",
+    "switchProjectOnly": "语音切换仅限当前项目。{{session}}位于其他项目。",
+    "switched": "语音指令现在发送给{{session}}。",
+    "sessionIdle": "{{session}}当前处于空闲状态。这并不能确认其工作已完成。",
+    "sessionNeedsAttention": "{{session}}需要你的关注。",
+    "sessionStatus": "{{session}}的状态为{{status}}。",
+    "statusLabels": {
+      "working": "正在工作",
+      "retrying": "正在重试",
+      "needs-attention": "等待你的输入",
+      "unknown": "未知"
+    },
+    "readFailed": "无法加载{{session}}的最新回复。",
+    "noResponse": "{{session}}暂时没有可朗读的回复。",
+    "readLatest": "{{session}}回复：{{response}}",
+    "admissionAccepted": "{{session}}已接受该指令。",
+    "admissionQueued": "已将指令加入{{session}}的队列。",
+    "admissionUncertain": "服务器可能已接受发送给{{session}}的指令，但响应丢失了。请先检查该会话，再决定是否重试。",
+    "admissionFailed": "未能向{{session}}提交该指令。",
+    "commandFailed": "无法完成语音命令。"
   }
 }

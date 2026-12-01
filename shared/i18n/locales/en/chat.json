@@ -738,5 +738,51 @@
       "white": "White",
       "black": "Black"
     }
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "List active sessions",
+      "whichWorking": "Which sessions are working",
+      "switchSession": "Switch voice session to {{session}}",
+      "delegate": "Tell {{session}} to {{instruction}}",
+      "readLatest": "Read the latest response from {{session}}",
+      "status": "What is the status of {{session}}",
+      "returnToTarget": "Return to my voice target",
+      "delegateSession": "Tell the {{session}} session to {{instruction}}"
+    },
+    "targetLabel": "Voice target",
+    "unknownTarget": "Unknown session",
+    "help": "Try “List active sessions,” “Switch voice session to [name],” “Tell [name] to [instruction],” “What is the status of [name],” “Read the latest response from [name],” or “Return to my voice target.”",
+    "confirmTarget": "Instruction will go to {{session}}",
+    "confirmReadback": "Send to {{session}}: {{command}}",
+    "catalogUnavailable": "The session list is not ready. Try again shortly.",
+    "sessionMissing": "No active session matches “{{name}}.”",
+    "sessionAmbiguous": "“{{name}}” matches several sessions: {{matches}}. Say a more specific name.",
+    "currentProject": "current project",
+    "activeItem": "{{session}}: {{status}}",
+    "activeSessions": "Sessions currently working: {{sessions}}",
+    "noActiveSessions": "No sessions currently show as working.",
+    "noVoiceTarget": "There is no current voice target.",
+    "targetUnavailable": "That session is not available in the active server and workspace.",
+    "returned": "Returned to the {{session}} session.",
+    "switchProjectOnly": "Voice switching is limited to the current project. {{session}} is in another project.",
+    "switched": "Voice instructions now go to {{session}}.",
+    "sessionIdle": "The {{session}} session is idle. This does not confirm that its work is complete.",
+    "sessionNeedsAttention": "The {{session}} session needs your attention.",
+    "sessionStatus": "The {{session}} session is {{status}}.",
+    "statusLabels": {
+      "working": "working",
+      "retrying": "retrying",
+      "needs-attention": "waiting for your input",
+      "unknown": "unknown"
+    },
+    "readFailed": "Could not load the latest response from {{session}}.",
+    "noResponse": "The {{session}} session has no readable response yet.",
+    "readLatest": "The {{session}} session says: {{response}}",
+    "admissionAccepted": "The {{session}} session accepted the instruction.",
+    "admissionQueued": "The instruction was queued for the {{session}} session.",
+    "admissionUncertain": "The server may have accepted the instruction for {{session}}, but its response was lost. Check that session before retrying.",
+    "admissionFailed": "The instruction was not submitted to the {{session}} session.",
+    "commandFailed": "The voice command could not be completed."
   }
 }

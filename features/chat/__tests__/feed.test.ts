@@ -166,7 +166,8 @@ describe('provider-owned prompt inbox', () => {
     const runtime = await mount(client, read);
     const sending = runtime.value.submitPrompt({ sessionID: 's', parts: [{ type: 'text', text: 'change this' }] }, 'queue');
     expect(runtime.value.pendingPromptsBySession.s[0]).toMatchObject({ state: 'sending', delivery: 'queue' });
-    admission.resolve(pending()); await sending;
+    admission.resolve(pending());
+    await expect(sending).resolves.toBe('accepted');
     expect(runtime.value.pendingPromptsBySession.s[0].id).toBe('m1');
     client.promptInbox.list.mockRejectedValueOnce(new Error('offline'));
     await runtime.value.refreshMessages('s');
@@ -304,7 +305,7 @@ describe('provider-owned prompt inbox', () => {
       cancel: vi.fn(async () => undefined),
     } };
     const runtime = await mount(client, undefined, { readMedia });
-    await runtime.value.submitPrompt({ id: 'local1', sessionID: 's', parts: [{ type: 'file', url: media.uri, mime: media.mime, filename: media.filename }] }, 'queue');
+    await expect(runtime.value.submitPrompt({ id: 'local1', sessionID: 's', parts: [{ type: 'file', url: media.uri, mime: media.mime, filename: media.filename }] }, 'queue')).resolves.toBe('uncertain');
     expect(runtime.value.pendingPromptsBySession.s[0]).toMatchObject({ state: 'uncertain' });
 
     const restored = await runtime.value.cancelPrompt('s', 'local1', { preserveMedia: true });
@@ -455,7 +456,7 @@ describe('provider-owned prompt inbox', () => {
   it('keeps an ambiguous send visible across reconnects without replaying it', async () => {
     const client = { promptInbox: { submit: vi.fn().mockRejectedValue(new Error('Failed to fetch')), list: async () => [] } };
     const runtime = await mount(client);
-    await runtime.value.submitPrompt({ sessionID: 's', parts: [] }, 'steer');
+    await expect(runtime.value.submitPrompt({ sessionID: 's', parts: [] }, 'steer')).resolves.toBe('uncertain');
     runtime.update({ online: false });
     runtime.update({ online: true });
     await runtime.value.refreshMessages('s');

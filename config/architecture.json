@@ -381,8 +381,19 @@
       "serializeOnboardingVersion"
     ],
     "features/voice/runtime.ts": [
+      "describeVoiceSessionStatus",
+      "getConversationAssistantEntries",
       "getConversationPhase",
+      "normalizeVoiceSessionName",
+      "parseVoiceSupervisionCommand",
       "PendingConfirmation",
+      "resolveVoiceSession",
+      "VoiceSupervisionCommand",
+      "VoiceSupervisionResult",
+      "VoiceSupervisionTemplates",
+      "VoiceSupervisionTranslate"
+    ],
+    "features/voice/context.ts": [
       "useConversationState",
       "useVoiceSetupTest",
       "VoiceSetupTestContext"

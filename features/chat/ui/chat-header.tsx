@@ -39,6 +39,7 @@ type ChatHeaderProps = {
     readbackPhase: ConversationReadbackPhase;
     wakePhrase: string;
   };
+  voiceTargetTitle: string;
   insetsTop: number;
   onStopConversation: () => void;
   onCreateSession: () => void;
@@ -56,6 +57,7 @@ type ChatHeaderProps = {
 export function ChatHeader({
   connectionStatus,
   conversation,
+  voiceTargetTitle,
   contextLimit,
   contextTokens,
   insetsTop,
@@ -130,7 +132,7 @@ export function ChatHeader({
             onStop={onStopConversation}
             phase={conversation.phase}
             readbackPhase={conversation.readbackPhase}
-            sessionTitle={selectedSession?.title || t('chat:header.untitledChat')}
+            sessionTitle={voiceTargetTitle}
             wakePhrase={conversation.wakePhrase}
           />
         ) : null}</Portal>

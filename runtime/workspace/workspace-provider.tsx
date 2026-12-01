@@ -16,7 +16,7 @@ import { useAppHydration } from '@/runtime/persistence/use-app-hydration';
 import { useAppCore, useAppStore } from '@/runtime/core/context';
 import { workspaceReadTarget } from '@/runtime/core/project-scope';
 import { useShareState } from '@/features/sharing/runtime';
-import { useVoiceSetupTest, VoiceSetupTestContext } from '@/features/voice/runtime';
+import { useVoiceSetupTest, VoiceSetupTestContext } from '@/features/voice/context';
 import { useWorkspaceConnections } from '@/runtime/workspace/use-workspace-connections';
 import { serverPreferences, workspaceChatPreferences } from '@/runtime/core/commands/connection';
 import { useWorkspaceShellState } from '@/runtime/workspace/use-workspace-shell-state';

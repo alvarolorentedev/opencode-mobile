@@ -92,9 +92,9 @@ async function confirmationHarness(overrides: Partial<ChatPreferences> = {}) {
   return {
     unmount: runtime.unmount,
     get value() { return runtime.result.current; },
-    begin(command: string, source: 'system' | 'local') {
+    begin(command: string, source: 'system' | 'local', target?: { sessionId: string; title: string }) {
       let began = false;
-      act(() => { began = runtime.result.current.begin(command, source); });
+      act(() => { began = runtime.result.current.begin(command, source, target); });
       return began;
     },
     beginToListening,
@@ -130,6 +130,16 @@ describe('voice command confirmation', () => {
     act(() => { view.value.handleResult('yes', true); });
     await settleReact();
     expect(view.submitCommand).toHaveBeenCalledWith('Refactor the login component');
+  });
+
+  it('keeps the delegated session identity through confirmation', async () => {
+    const view = await confirmationHarness();
+    expect(view.begin('Investigate the auth failures', 'system', { sessionId: 'session-2', title: 'Backend' })).toBe(true);
+    await settleReact();
+    expect(view.value.confirmation?.targetTitle).toBe('Backend');
+    act(() => { view.value.confirmation?.actions.confirm(); });
+    expect(view.submitCommand).toHaveBeenCalledOnce();
+    expect(view.submitCommand).toHaveBeenCalledWith('Investigate the auth failures', { sessionId: 'session-2', title: 'Backend' });
   });
 
   it('does not act on recognition while the prompt is still speaking', async () => {

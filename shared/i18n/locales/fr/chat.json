@@ -738,5 +738,51 @@
     "openExternalWarningTitle": "Ouvrir le lien externe ?",
     "openExternalWarning": "Ce lien provient d’un artefact et n’est pas vérifié comme fiable. Il s’ouvrira dans le navigateur sans identifiants OpenCode.",
     "openExternalConfirm": "Ouvrir dans le navigateur"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "Liste les sessions actives",
+      "whichWorking": "Quelles sessions travaillent",
+      "switchSession": "Change de session vocale pour {{session}}",
+      "delegate": "Dis à {{session}} de {{instruction}}",
+      "readLatest": "Lis la dernière réponse de {{session}}",
+      "status": "Quel est le statut de {{session}}",
+      "returnToTarget": "Reviens à ma session vocale",
+      "delegateSession": "Dis à la session {{session}} de {{instruction}}"
+    },
+    "targetLabel": "Cible vocale",
+    "unknownTarget": "Session inconnue",
+    "help": "Essaie « Liste les sessions actives », « Change de session vocale pour [nom] », « Dis à [nom] de [instruction] », « Quel est le statut de [nom] », « Lis la dernière réponse de [nom] » ou « Reviens à ma session vocale ».",
+    "confirmTarget": "L’instruction sera envoyée à {{session}}",
+    "confirmReadback": "Envoyer à {{session}} : {{command}}",
+    "catalogUnavailable": "La liste des sessions n’est pas prête. Réessaie bientôt.",
+    "sessionMissing": "Aucune session active ne correspond à « {{name}} ».",
+    "sessionAmbiguous": "« {{name}} » correspond à plusieurs sessions : {{matches}}. Donne un nom plus précis.",
+    "currentProject": "projet actuel",
+    "activeItem": "{{session}} : {{status}}",
+    "activeSessions": "Sessions actuellement au travail : {{sessions}}",
+    "noActiveSessions": "Aucune session n’indique qu’elle travaille actuellement.",
+    "noVoiceTarget": "Il n’y a pas de cible vocale actuelle.",
+    "targetUnavailable": "Cette session n’est pas disponible sur le serveur et l’espace de travail actifs.",
+    "returned": "Retour à la session {{session}}.",
+    "switchProjectOnly": "Le changement vocal est limité au projet actuel. {{session}} se trouve dans un autre projet.",
+    "switched": "Les instructions vocales sont maintenant envoyées à {{session}}.",
+    "sessionIdle": "La session {{session}} est inactive. Cela ne confirme pas que son travail est terminé.",
+    "sessionNeedsAttention": "La session {{session}} nécessite votre attention.",
+    "sessionStatus": "La session {{session}} est {{status}}.",
+    "statusLabels": {
+      "working": "en cours",
+      "retrying": "en nouvelle tentative",
+      "needs-attention": "en attente de votre réponse",
+      "unknown": "dans un état inconnu"
+    },
+    "readFailed": "Impossible de charger la dernière réponse de {{session}}.",
+    "noResponse": "La session {{session}} n’a pas encore de réponse lisible.",
+    "readLatest": "La session {{session}} dit : {{response}}",
+    "admissionAccepted": "La session {{session}} a accepté l’instruction.",
+    "admissionQueued": "L’instruction a été mise en attente pour la session {{session}}.",
+    "admissionUncertain": "Le serveur a peut-être accepté l’instruction pour {{session}}, mais sa réponse a été perdue. Vérifie cette session avant de réessayer.",
+    "admissionFailed": "L’instruction n’a pas été envoyée à la session {{session}}.",
+    "commandFailed": "La commande vocale n’a pas pu aboutir."
   }
 }

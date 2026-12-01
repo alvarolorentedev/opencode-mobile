@@ -440,6 +440,7 @@ export function useChatViewController() {
     sharedDraft: { connectionScope, projectPath: activeProject?.path, sessionId: currentSessionId, apply: applySharedDraft },
     header: {
       activeProject, connection, contextModel, contextTokens, conversation,
+      voiceTargetTitle: sessions.find(({ id }) => id === conversation.sessionId)?.title || t('chat:voiceSupervision.unknownTarget'),
       currentUsage, latestAssistantTurnUsage, selectedSession,
     },
     content: {

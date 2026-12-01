@@ -26,7 +26,7 @@ export function promptFixture(overrides: Partial<PromptCommandInput>, scopeKey =
     sessions: [{ id: 's', title: 'chat' }] as PromptCommandInput['sessions'],
     availableAgents: [{ id: 'build', label: 'Build', mode: 'primary' }], availableModels: [], availableProviders: [],
     sessionStatuses: {}, messagesBySession: {}, chatPreferences: defaultChatPreferences,
-    submitPrompt: async () => undefined, refreshSessions: async () => {}, setSessions: () => {},
+    submitPrompt: async () => 'accepted', refreshSessions: async () => {}, setSessions: () => {},
     refreshSessionDiff: async () => {}, refreshSessionTodos: async () => {}, scheduleSessionRefresh: () => {},
     ...overrides,
   };

@@ -713,7 +713,7 @@ describe('non-blocking prompt reconciliation', () => {
 
   it('returns after admission without a transcript read', async () => {
     const submitPrompt = vi.fn<PromptCommandInput['submitPrompt']>(async () =>
-      ({ id: 'u1', sessionId: 's', createdAt: 1, text: 'Hello', attachments: [], delivery: 'steer', state: 'waiting' }));
+      'accepted');
     const refreshSessionDiff = vi.fn(async () => []);
     const refreshSessionTodos = vi.fn(async () => []);
     const scheduleSessionRefresh = vi.fn();

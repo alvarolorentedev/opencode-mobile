@@ -44,6 +44,8 @@ export function ConversationConfirmation({
         {confirmation.speaking ? <ActivityIndicator size="small" color={palette.tint} /> : null}
       </View>
 
+      {confirmation.targetTitle ? <Text className={cn("text-muted-foreground")} variant="label">{t('chat:voiceSupervision.confirmTarget', { session: confirmation.targetTitle })}</Text> : null}
+
       {editing ? (
         <TextField autoFocus accessibilityLabel={t('chat:confirmation.editLabel')} multiline testID="conversation-confirm-edit" value={draft} onChangeText={setDraft}></TextField>
       ) : (

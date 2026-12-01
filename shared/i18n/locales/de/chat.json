@@ -738,5 +738,51 @@
     "openExternalWarningTitle": "Externen Link öffnen?",
     "openExternalWarning": "Dieser Link stammt aus einem Artefakt und ist nicht als vertrauenswürdig bestätigt. Er wird ohne OpenCode-Zugangsdaten im Browser geöffnet.",
     "openExternalConfirm": "Im Browser öffnen"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "Liste aktive Sitzungen auf",
+      "whichWorking": "Welche Sitzungen arbeiten",
+      "switchSession": "Wechsle die Sprachsitzung zu {{session}}",
+      "delegate": "Sag {{session}}, dass es {{instruction}} soll",
+      "readLatest": "Lies die letzte Antwort von {{session}} vor",
+      "status": "Wie ist der Status von {{session}}",
+      "returnToTarget": "Kehre zu meinem Sprachziel zurück",
+      "delegateSession": "Sag der Sitzung {{session}} dass sie {{instruction}} soll"
+    },
+    "targetLabel": "Sprachziel",
+    "unknownTarget": "Unbekannte Sitzung",
+    "help": "Zum Beispiel: „Liste aktive Sitzungen auf“, „Wechsle die Sprachsitzung zu [Name]“, „Sag [Name], dass es [Anweisung] soll“, „Wie ist der Status von [Name]“, „Lies die letzte Antwort von [Name] vor“ oder „Kehre zu meinem Sprachziel zurück“.",
+    "confirmTarget": "Die Anweisung geht an {{session}}",
+    "confirmReadback": "An {{session}} senden: {{command}}",
+    "catalogUnavailable": "Die Sitzungsliste ist noch nicht bereit. Versuche es gleich noch einmal.",
+    "sessionMissing": "Keine aktive Sitzung passt zu „{{name}}“.",
+    "sessionAmbiguous": "„{{name}}“ passt zu mehreren Sitzungen: {{matches}}. Nenne einen genaueren Namen.",
+    "currentProject": "aktuelles Projekt",
+    "activeItem": "{{session}}: {{status}}",
+    "activeSessions": "Diese Sitzungen arbeiten gerade: {{sessions}}",
+    "noActiveSessions": "Keine Sitzung wird gerade als arbeitend angezeigt.",
+    "noVoiceTarget": "Es gibt kein aktuelles Sprachziel.",
+    "targetUnavailable": "Diese Sitzung ist auf dem aktiven Server und im aktiven Arbeitsbereich nicht verfügbar.",
+    "returned": "Zur Sitzung {{session}} zurückgekehrt.",
+    "switchProjectOnly": "Sprachwechsel sind auf das aktuelle Projekt beschränkt. {{session}} liegt in einem anderen Projekt.",
+    "switched": "Sprachanweisungen gehen jetzt an {{session}}.",
+    "sessionIdle": "Die Sitzung {{session}} ist inaktiv. Das bestätigt nicht, dass die Arbeit abgeschlossen ist.",
+    "sessionNeedsAttention": "Die Sitzung {{session}} benötigt deine Aufmerksamkeit.",
+    "sessionStatus": "Die Sitzung {{session}} ist {{status}}.",
+    "statusLabels": {
+      "working": "bei der Arbeit",
+      "retrying": "erneut am Versuchen",
+      "needs-attention": "wartet auf deine Eingabe",
+      "unknown": "unbekannt"
+    },
+    "readFailed": "Die letzte Antwort von {{session}} konnte nicht geladen werden.",
+    "noResponse": "Die Sitzung {{session}} hat noch keine vorlesbare Antwort.",
+    "readLatest": "Die Sitzung {{session}} sagt: {{response}}",
+    "admissionAccepted": "Die Sitzung {{session}} hat die Anweisung angenommen.",
+    "admissionQueued": "Die Anweisung wurde für {{session}} vorgemerkt.",
+    "admissionUncertain": "Der Server hat die Anweisung für {{session}} möglicherweise angenommen, aber die Antwort ging verloren. Prüfe die Sitzung, bevor du es erneut versuchst.",
+    "admissionFailed": "Die Anweisung wurde nicht an {{session}} gesendet.",
+    "commandFailed": "Der Sprachbefehl konnte nicht ausgeführt werden."
   }
 }

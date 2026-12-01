@@ -173,6 +173,7 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
       executeCommand: (sessionId, ...args) => execution().executeCommand(sessionId, ...args),
       executeShell: (sessionId, ...args) => execution().executeShell(sessionId, ...args),
       sendPrompt: (id, ...args) => promptActions(id).sendPrompt(id, ...args),
+      sendPromptWithOutcome: (id, text) => promptActions(id).sendPromptWithOutcome(id, text),
       abortSession: (id: string) => promptActions(id).abortSession(id),
       switchSessionModel: (id, model) => promptActions(id).switchSessionModel(id, model),
       switchSessionAgent: (id, agent) => promptActions(id).switchSessionAgent(id, agent),

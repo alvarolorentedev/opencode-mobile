@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import type { PromptOutbox } from '@/runtime/core';
+import type { PromptAdmissionOutcome } from '@/shared/contracts/prompt-actions';
 import type { TranscriptReadOptions } from '@/shared/contracts/transcript-read';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
 import { telemetry } from '@/shared/observability/client';
@@ -335,11 +336,11 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
       return records;
     }
 
-    async function submitPrompt(input: PromptInput, delivery: PromptDelivery): Promise<PendingPrompt | undefined> {
-      if (!isCurrent()) return undefined;
+    async function submitPrompt(input: PromptInput, delivery: PromptDelivery): Promise<PromptAdmissionOutcome> {
+      if (!isCurrent()) return 'not-submitted';
       if (!client.promptInbox) {
         await submitLegacyPrompt(client, input);
-        return undefined;
+        return 'accepted';
       }
       const sessionId = input.sessionID;
       const id = input.id ?? newMessageId();
@@ -357,20 +358,22 @@ export function createPromptInboxCommands({ cache, clock, readOutbox: read, writ
         sequence,
         bySession: { ...outbox.bySession, [sessionId]: [...(outbox.bySession[sessionId] ?? []), entry] },
       }));
-      if (!current?.online) return undefined;
+      if (!current?.online) return 'queued';
       waiting.add(id);
       try {
         await drainSession(sessionId);
         if (findEntry(sessionId, id)?.prompt.state === 'queued') await drainSession(sessionId);
         const result = admitted.get(id);
-        if (result) return result;
+        if (result) return 'accepted';
         const settled = findEntry(sessionId, id);
         if (settled?.prompt.state === 'rejected') {
           // The direct-send caller restores the composer from this error.
           removeEntry(sessionId, id);
           throw new Error(settled.prompt.error ?? 'OpenCode rejected that message.');
         }
-        return undefined;
+        if (settled?.prompt.state === 'uncertain') return 'uncertain';
+        if (settled?.prompt.state === 'queued' || settled?.prompt.state === 'sending') return 'queued';
+        return 'not-submitted';
       } finally {
         waiting.delete(id);
         admitted.delete(id);

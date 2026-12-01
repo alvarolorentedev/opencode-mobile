@@ -14,6 +14,7 @@ export type ConversationConfirmationState = {
   active: boolean;
   phase: ConversationConfirmationPhase;
   text: string;
+  targetTitle?: string;
   heard?: string;
   error?: string;
   speaking: boolean;

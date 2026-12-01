@@ -93,6 +93,7 @@ type ConversationRuntimeState = {
   turnSequence: number;
   sessionId?: string;
   queuedPrompt?: string;
+  queuedPromptTarget?: { sessionId: string; title: string };
   pendingTurn?: string;
   feedback?: string;
   feedbackAction: VoiceRecoveryAction;

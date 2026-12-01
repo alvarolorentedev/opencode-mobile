@@ -113,6 +113,7 @@ export function ChatView() {
           onSwitchSession={actions.switchSession}
           palette={palette}
           selectedSession={header.selectedSession}
+          voiceTargetTitle={header.voiceTargetTitle}
           latestAssistantTurnUsage={header.latestAssistantTurnUsage}
           usage={header.currentUsage}
         />

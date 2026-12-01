@@ -20,6 +20,7 @@ import { deferred, settleReact } from '../../tests/helpers/controlled-clock';
 import { renderHook } from '../../tests/helpers/render-hook';
 import type { PromptContextItem, PromptQuote } from '@/shared/protocol/opencode/prompt-inbox';
 import { promptFixture } from './real-prompt-fixture';
+import type { PromptCommandInput } from '@/features/chat/services/prompt-submission';
 
 vi.mock('expo-router', () => ({ usePathname: () => '/' }));
 vi.mock('expo-clipboard', () => ({}));
@@ -244,12 +245,12 @@ describe('partial interaction reads', () => {
 
 describe('prompt submission ownership', () => {
   function mount() {
-    const a = deferred<undefined>(), b = deferred<undefined>();
+    const a = deferred<'accepted'>(), b = deferred<'accepted'>();
     const notifications = {
       clear: vi.spyOn(notificationRuntime, 'clearPendingTaskFinishedNotification'),
       track: vi.spyOn(notificationRuntime, 'trackPendingTaskFinishedNotification'),
     };
-    const submitPrompt = vi.fn().mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
+    const submitPrompt = vi.fn<PromptCommandInput['submitPrompt']>().mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
     const fixture = promptFixture({ submitPrompt, activeProjectPath: '/repo' });
     return { ...fixture, a, b, notifications, settle: settleReact };
   }
@@ -259,14 +260,14 @@ describe('prompt submission ownership', () => {
     await runtime.settle(); await runtime.value.abortSession('s'); await runtime.settle();
     const second = runtime.value.sendPrompt('s', 'B'); await runtime.settle();
     const newer = submission.current;
-    if (outcome === 'resolve') a.resolve(undefined); else a.reject(new Error('A rejected'));
+    if (outcome === 'resolve') a.resolve('accepted'); else a.reject(new Error('A rejected'));
     await handled; await runtime.settle();
     expect(submission.current).toBe(newer); expect(submission.current.active).toBe(true);
     expect(runtime.value.sendingState.active).toBe(true); expect(runtime.value.promptError).toBeUndefined();
     const stamps = notifications.track.mock.calls.map(([record]: any) => record.requestedAt);
     expect(stamps[1]).toBeGreaterThan(stamps[0]);
     if (outcome === 'reject') expect(notifications.clear).toHaveBeenLastCalledWith(input.connectionScope, 's', stamps[0]);
-    b.resolve(undefined); expect(await second).toBe(true); await runtime.settle();
+    b.resolve('accepted'); expect(await second).toBe(true); await runtime.settle();
     expect(input.submitPrompt).toHaveBeenCalledTimes(2); expect(runtime.value.sendingState.active).toBe(false); runtime.unmount();
   });
   it('does not show a late failure on a switched connection', async () => {
@@ -283,7 +284,7 @@ describe('prompt submission ownership', () => {
   });
   it('does not clear B when an abort of admitted A finishes late', async () => {
     const { runtime, a, b, notifications, submission, input } = mount();
-    const first = runtime.value.sendPrompt('s', 'A'); await runtime.settle(); a.resolve(undefined); await first; await runtime.settle();
+    const first = runtime.value.sendPrompt('s', 'A'); await runtime.settle(); a.resolve('accepted'); await first; await runtime.settle();
     const gate = deferred<void>();
     cloudLinkPlatform.beforePreferenceRead = async (key) => {
       if (key !== PENDING_NOTIFICATION_SESSIONS_STORAGE_KEY) return;
@@ -296,7 +297,7 @@ describe('prompt submission ownership', () => {
     expect(notifications.clear).toHaveBeenCalledWith(input.connectionScope, 's', stamps[0]);
     const newer = submission.current; gate.resolve(); await stop; await runtime.settle();
     expect(submission.current).toBe(newer); expect(runtime.value.sendingState.active).toBe(true);
-    b.resolve(undefined); await second; runtime.unmount();
+    b.resolve('accepted'); await second; runtime.unmount();
   });
   it('cleans a canceled submission after its notification record moves to a renewed Cloud Link scope', async () => {
     const { runtime, notifications, submission, input, currentClient, settingsRef } = mount();

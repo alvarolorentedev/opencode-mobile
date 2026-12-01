@@ -320,6 +320,13 @@ The completion version, preference schema and first-run migration are unchanged.
   `use-conversation-submit.ts` owns submit-then-rearm; `use-conversation-playback.ts`
   owns the separate settled-reply readback watcher, and
   `use-conversation-readback-input.ts` owns the microphone/TTS handoff.
+  `use-voice-supervision-command.ts` parses localized exact command forms and
+  routes them through existing conversation controls.
+- `runtime/core/commands/voice-supervision.ts`
+  Resolves names from the connection-owned session catalog, navigates through
+  existing session commands, reads cached V2 transcripts and delegates through
+  the target project's existing chat prompt command. It adds no session store,
+  event stream or polling loop. See [ADR 0068](../adr/0068-local-voice-session-supervision.md).
 - `runtime/persistence/device-preferences.ts` and `runtime/persistence/connection-settings.ts`
   Zustand persist owns device preferences. The connection settings adapter
   retains ordered metadata and secure credential writes. The storage schemas
