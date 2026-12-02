@@ -1,0 +1,1 @@
+- Move Plugin GUIs into the chat actions menu for a cleaner chat header.

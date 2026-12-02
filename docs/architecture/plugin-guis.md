@@ -81,15 +81,15 @@ in the app page on web, where the native WebView boundary is absent.
 
 ## UI
 
-- A puzzle button appears in the chat header, between New chat and Usage,
-  whenever the connection has at least one active plugin advertising a GUI
-  (`features.gui`). It is not gated on the selected session, so it shows on
-  every chat — including a brand-new empty one — on that connection. Pressing it
+- A `Plugin GUIs` row appears in the chat header's actions menu (the three-dot
+  button), whenever the connection has at least one active plugin advertising a
+  GUI (`features.gui`). It is not gated on the selected session, so it shows on
+  every chat — including a brand-new empty one — on that connection. Selecting it
   opens the active plugin GUI directly; there is no separate chooser sheet. The
-  button is absent while the list is loading or empty. The list stays observed
-  for the active workspace and is refetched on plugin/config/command updates, so
-  a location that is still booting cannot leave an empty list cached and hide
-  the button.
+  row is absent while the list is loading or empty. The list stays observed for
+  the active workspace and is refetched on plugin/config/command updates, so a
+  location that is still booting cannot leave an empty list cached and hide the
+  row.
 - When several plugins contribute GUIs, a dropdown at the top of the overlay
   selects the active plugin. The selection is remembered in the workspace
   runtime for the app session, so navigating between chats keeps it; it resets
@@ -101,7 +101,7 @@ in the app page on web, where the native WebView boundary is absent.
 - When a plugin contributes more than one panel, a dropdown at the top of the
   overlay selects the visualization; the first panel is the default.
 - Settings → Extensions still owns plugin installation and removal. GUI launch
-  is intentionally in the chat header, not Settings. The standalone
+  is intentionally in the chat actions menu, not Settings. The standalone
   `/plugin?id=<id>&session=<id>` route remains a deep-link fallback.
 - `ctx.tabs.open` and the panel session button use in-app workspace navigation
   (`openSessionInProject`) with the current session directory, not the external

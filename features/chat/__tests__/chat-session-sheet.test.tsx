@@ -37,6 +37,10 @@ vi.mock('@/shared/ui/spinner', () => ({ Spinner: () => null }));
 vi.mock('@/shared/ui/cn', () => ({ cn: (...values: unknown[]) => values.filter(Boolean).join(' ') }));
 vi.mock('react-native', () => ({ View: 'div' }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('@/features/extensions/index', async () => {
+  const React = await import('react');
+  return { PluginGuiLauncher: () => React.createElement('div', { 'data-testid': 'plugin-gui-child' }) };
+});
 vi.mock('@/features/chat/ui/session-media-sheet', async () => {
   const React = await import('react');
   return { SessionMediaSheet: () => { state.mediaMounts += 1; return React.createElement('div', { 'data-testid': 'media-child' }); } };
