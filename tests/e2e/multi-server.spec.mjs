@@ -205,7 +205,7 @@ test('V2 replies to colliding approvals only on the Settings server', async ({ p
   const mission = page.getByTestId('mission-control');
   const status = page.getByTestId('mission-status-overlay');
   await expect(mission.getByTestId('mission-session-row')).toHaveCount(0);
-  await mission.getByRole('button', { name: '2 Needs attention' }).click();
+  await mission.getByRole('button', { name: '2 Attention' }).click();
   await expect(status.getByTestId('mission-session-row').filter({ hasText: 'Permission needed' })).toHaveCount(2);
   await status.getByRole('button', { name: 'Close', exact: true }).click();
   await choose(page, 'mission-server-filter', 'Build server');
@@ -217,9 +217,9 @@ test('V2 replies to colliding approvals only on the Settings server', async ({ p
   await choose(page, 'mission-project-filter', /^demo-project/);
   await projectStats;
   await expect(mission.getByTestId('mission-activity-total')).toBeVisible();
-  await expect(mission.getByRole('button', { name: '1 Needs attention' })).toBeVisible();
+  await expect(mission.getByRole('button', { name: '1 Attention' })).toBeVisible();
   await expect(missionTab).toHaveAccessibleName('Mission. Conversations needing attention: 2');
-  await mission.getByRole('button', { name: '1 Needs attention' }).click();
+  await mission.getByRole('button', { name: '1 Attention' }).click();
   await expect(status.getByTestId('mission-session-row')).toHaveCount(1);
   await status.getByRole('button', { name: /^Chat on Build server, Needs attention/ }).click();
   await expect(page.getByRole('button', { name: /^Open chats/ })).toContainText('Chat on Build server');
