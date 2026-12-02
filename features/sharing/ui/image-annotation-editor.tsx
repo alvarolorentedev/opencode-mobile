@@ -150,7 +150,9 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
     return () => { cancelled = true; controller.abort(); subscription.remove(); release?.(); };
   }, [attachment, media]);
 
-  const fitted = fitImage(intrinsic, viewport);
+  // Stable identity per layout: a new object here rebuilds the gesture (and its
+  // stroke buffer) on every pointer update, so fast strokes keep only the last point.
+  const fitted = useMemo(() => fitImage(intrinsic, viewport), [intrinsic, viewport]);
   const loading = !failure && !(imageUri && intrinsic && viewport && viewport.width > 0 && viewport.height > 0);
 
   // One mutable buffer per fitted layout, owned by the gesture object instead of

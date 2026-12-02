@@ -80,7 +80,7 @@ vi.mock('react-native-svg', async () => {
     return React.createElement('div', { 'data-testid': props.testID }, props.children);
   });
   Svg.displayName = 'MockSvg';
-  const Path = () => null;
+  const Path = (props: { d?: string }) => React.createElement('span', { 'data-d': props.d });
   const SvgImage = ({ onLoad }: { onLoad?: () => void }) => {
     React.useEffect(() => { onLoad?.(); }, [onLoad]);
     return null;
@@ -380,5 +380,24 @@ describe('annotation editor initialization', () => {
     expect(state.encode).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
     expect(release).toHaveBeenCalledOnce();
+  });
+});
+
+describe('annotation drawing', () => {
+  it('keeps every point when renders happen between pointer moves', async () => {
+    render({ uri: 'file:///photo.jpg', mime: 'image/jpeg', filename: 'photo.jpg', width: 1000, height: 1000 });
+    layout(500, 500);
+    await flush();
+
+    // Each act() commits a render, like separate native pointer events do; the
+    // gesture and its buffer must survive them.
+    act(() => state.begin?.({ x: 10, y: 10 }));
+    act(() => state.update?.({ x: 60, y: 60 }));
+    act(() => state.update?.({ x: 110, y: 110 }));
+    act(() => state.finalize?.());
+
+    expect((host.querySelector('[data-testid="annotation-save"]') as HTMLButtonElement).disabled).toBe(false);
+    const committed = [...host.querySelectorAll('[data-d]')].map((node) => node.getAttribute('data-d'));
+    expect(committed.at(-1)).toContain('Q');
   });
 });
