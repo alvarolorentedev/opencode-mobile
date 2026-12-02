@@ -239,7 +239,6 @@
   "library": {
     "title": "Chats",
     "searchPlaceholder": "Buscar chats",
-    "swipeHint": " · Deslize para a esquerda para ver ações",
     "hideSubagents": "Ocultar subagentes",
     "hideSubagentChats": "Ocultar chats de subagentes",
     "couldNotUpdate": "Não foi possível atualizar o chat.",

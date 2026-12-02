@@ -195,7 +195,7 @@ selection action. Terminal follows that directory.
 
 ## Multi-server V2 surfaces
 
-- `chat-library.tsx`: existing row and swipe treatment in one mixed list; server chips that stay visible below long titles, an in-flight row indicator while a chat opens or is managed, search, server/project dropdowns and the sole Hide subagents toggle. Its New chat action closes the library and opens the New chat sheet. The previous compatibility view is retained in `chat-library-v1.tsx`.
+- `chat-library.tsx`: existing row and swipe treatment in one mixed list; server chips that stay visible below long titles, an in-flight row indicator while a chat opens or is managed, search, server/project dropdowns and the sole Hide subagents toggle. Its header 3-dot menu opens New chat or V2 Import session. The previous compatibility view is retained in `chat-library-v1.tsx`.
 - `new-chat-sheet.tsx`: confirms server, project, and checkout, and is the only worktree creation entry point. It can create a worktree and start the chat, with partial-success recovery.
 - `project-picker.tsx`: connected server groups, search, project-only rows with a device-local archive action, and one Show archived projects switch below the filters that reveals "Archived on this device" and the server-archived "Archived on OpenCode" rows with Restore. Re-adding a project's path also clears its device-local marker. The list scrolls internally and Add project stays pinned. Worktree selection is a separate second-level control.
 - `new-terminal-sheet.tsx`: confirms server, project and resolved cwd before PTY creation. `retained-terminals.tsx` holds the renderer hosts; the terminal picker lists all retained owners with New terminal pinned below the scrolling list.

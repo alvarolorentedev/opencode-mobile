@@ -239,7 +239,6 @@
   "library": {
     "title": "Чаты",
     "searchPlaceholder": "Поиск чатов",
-    "swipeHint": " · Свайп влево — действия",
     "hideSubagents": "Скрыть субагентов",
     "hideSubagentChats": "Скрыть чаты субагентов",
     "couldNotUpdate": "Не удалось обновить чат.",

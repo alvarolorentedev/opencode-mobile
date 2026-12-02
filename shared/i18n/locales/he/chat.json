@@ -243,7 +243,6 @@
   "library": {
     "title": "צ'אטים",
     "searchPlaceholder": "חפש בצ'אטים",
-    "swipeHint": " · החלק שמאלה לפעולות",
     "hideSubagents": "הסתר סוכני משנה",
     "hideSubagentChats": "הסתר צ'אטים של סוכן משנה",
     "couldNotUpdate": "לא ניתן היה לעדכן את הצ'אט.",

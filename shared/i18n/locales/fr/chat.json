@@ -239,7 +239,6 @@
   "library": {
     "title": "Chats",
     "searchPlaceholder": "Rechercher des chats",
-    "swipeHint": " · Glisse vers la gauche pour les actions",
     "hideSubagents": "Masquer les sous-agents",
     "hideSubagentChats": "Masquer les chats des sous-agents",
     "couldNotUpdate": "Impossible de mettre à jour le chat.",

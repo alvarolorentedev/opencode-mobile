@@ -239,7 +239,6 @@
   "library": {
     "title": "Chats",
     "searchPlaceholder": "Chats durchsuchen",
-    "swipeHint": " · Nach links wischen für Aktionen",
     "hideSubagents": "Subagenten ausblenden",
     "hideSubagentChats": "Subagenten-Chats ausblenden",
     "couldNotUpdate": "Chat konnte nicht aktualisiert werden.",

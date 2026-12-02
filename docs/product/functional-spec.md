@@ -216,10 +216,9 @@ Behavior:
 
 ### 8. Manage Sessions in the Chat Library
 
-The Chats overlay opened from the Chat title provides lifecycle operations through swipe-left row actions:
+The Chats overlay opened from the Chat title provides session operations. Its header menu creates a new chat or imports a V2 session; swipe-left row actions provide:
 
 - open a session
-- create a new session
 - rename a session
 - permanently delete a session immediately; the row disappears on the tap and returns if the server rejects the delete
 - archive an idle root session on OpenCode 2; the row leaves the active list and can be restored from the `Show archived` view. Archiving follows the server family links for both active and archived descendants and verifies their authoritative active status, raw inbox, pending interactions and local outbox; missing information blocks it, and another client can still win a race. This archives the chat, not the project
@@ -492,6 +491,9 @@ and reset open media/artifact/export state:
   server's placeholder redaction, not anonymization; a full export carries a
   warning and requires a second explicit confirmation. Sanitized exports use a
   neutral filename.
+- **Plugin GUIs** opens the active plugin panel whenever the connection has at
+  least one installed plugin advertising a GUI. It is not gated on the open
+  session, is hidden on web, and opens above the actions menu.
 
 The session library adds **Import session** only on V2: choose a JSON transfer,
 review the parsed title and destination, then import. Existing chats are never

@@ -247,7 +247,6 @@
   "library": {
     "title": "الدردشات",
     "searchPlaceholder": "بحث في الدردشات",
-    "swipeHint": " · اسحب لليسار لاتخاذ الإجراءات",
     "hideSubagents": "إخفاء الوكلاء الفرعيين",
     "hideSubagentChats": "إخفاء محادثات الوكيل الفرعي",
     "couldNotUpdate": "لا يمكن تحديث الدردشة.",

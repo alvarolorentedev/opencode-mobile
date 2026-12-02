@@ -239,7 +239,6 @@
   "library": {
     "title": "聊天",
     "searchPlaceholder": "搜索聊天",
-    "swipeHint": " · 左滑查看操作",
     "hideSubagents": "隐藏子代理",
     "hideSubagentChats": "隐藏子代理聊天",
     "couldNotUpdate": "无法更新聊天。",

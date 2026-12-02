@@ -239,7 +239,6 @@
   "library": {
     "title": "チャット",
     "searchPlaceholder": "チャットを検索",
-    "swipeHint": " · 左にスワイプで操作",
     "hideSubagents": "サブエージェントを非表示",
     "hideSubagentChats": "サブエージェントのチャットを非表示",
     "couldNotUpdate": "チャットを更新できませんでした。",

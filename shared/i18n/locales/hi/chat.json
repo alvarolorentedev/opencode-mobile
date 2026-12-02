@@ -239,7 +239,6 @@
   "library": {
     "title": "चैट",
     "searchPlaceholder": "चैट खोजें",
-    "swipeHint": " · कार्रवाइयों के लिए बाएँ स्वाइप करें",
     "hideSubagents": "सबएजेंट छिपाएँ",
     "hideSubagentChats": "सबएजेंट चैट छिपाएँ",
     "couldNotUpdate": "चैट अपडेट नहीं की जा सकी।",
