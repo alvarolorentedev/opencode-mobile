@@ -216,7 +216,9 @@ test('V2 replies to colliding approvals only on the Settings server', async ({ p
   });
   await choose(page, 'mission-project-filter', /^demo-project/);
   await projectStats;
-  await expect(mission.getByTestId('mission-activity-total')).toBeVisible();
+  await page.getByTestId('mission-activity-open').click();
+  await expect(page.getByTestId('mission-activity-sheet').getByTestId('mission-activity-total')).toBeVisible();
+  await page.getByTestId('mission-activity-sheet').getByRole('button', { name: 'Close', exact: true }).click();
   await expect(mission.getByRole('button', { name: '1 Attention' })).toBeVisible();
   await expect(missionTab).toHaveAccessibleName('Mission. Conversations needing attention: 2');
   await mission.getByRole('button', { name: '1 Attention' }).click();
