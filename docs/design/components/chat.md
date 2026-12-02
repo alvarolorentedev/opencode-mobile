@@ -42,15 +42,18 @@ flattened by the SVG renderer into a bounded 2048 px JPEG copy. Before SVG
 rendering, `expo-image-manipulator` bakes EXIF orientation and caps decode size
 with `maxWidth`/`maxHeight`; the final JPEG reuses the existing compression path.
 The original file and attachment are untouched; the annotated copy replaces that
-attachment only after a successful save. Cancel, Back and backgrounding abort
-export, and a ten-second timeout releases temporary files. The editor is lazily
-loaded and hidden on web. Saved media references (`media:<hash>`) render a
+attachment only after a successful save. The header and toolbar respect the
+device safe-area insets, and the toolbar labels the ink-color and stroke-size
+rows, previewing each width at its rendered on-image thickness. Cancel, Back and
+backgrounding abort export, and a ten-second timeout releases temporary files.
+The editor is lazily loaded and hidden on web. Saved media references
+(`media:<hash>`) render a
 placeholder tile until someone opens them, then resolve through the connection.
 Optional `bytes`, `width` and `height` metadata stays with the attachment;
 known oversized blobs are rejected before retrieval.
 
 The chat header's actions menu (`chat-session-sheet.tsx`) holds Session Media,
-Artifacts and Export. Its lifecycle key includes connection, credential revision,
+Artifacts, Export and Plugin GUIs. Its lifecycle key includes connection, credential revision,
 project and session; changing any of them closes the parent sheet and remounts
 open media, artifact and export surfaces so stale selections and reads cannot
 survive. Session Media

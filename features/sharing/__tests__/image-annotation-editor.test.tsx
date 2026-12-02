@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
   begin: undefined as ((event: { x: number; y: number }) => void) | undefined,
   update: undefined as ((event: { x: number; y: number }) => void) | undefined,
   finalize: undefined as (() => void) | undefined,
+  runOnJS: undefined as boolean | undefined,
   appStateListeners: [] as ((state: string) => void)[],
   toDataURL: vi.fn((callback: (encoded: string) => void) => callback('encoded-png')),
 }));
@@ -53,10 +54,12 @@ vi.mock('react-native', async () => {
     },
   };
 });
+vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 vi.mock('react-native-gesture-handler', async () => {
   const React = await import('react');
   const gesture = () => {
     const api: any = {};
+    api.runOnJS = (value: boolean) => { state.runOnJS = value; return api; };
     api.maxPointers = () => api;
     api.minDistance = () => api;
     api.onBegin = (callback: typeof state.begin) => { state.begin = callback; return api; };
@@ -165,6 +168,7 @@ beforeEach(() => {
   state.begin = undefined;
   state.update = undefined;
   state.finalize = undefined;
+  state.runOnJS = undefined;
   state.appStateListeners = [];
   state.prepare.mockResolvedValue({ uri: 'file:///cache/preview.jpg', release: state.release });
   state.prepareSource.mockResolvedValue({ uri: 'file:///cache/normalized.png', width: 2048, height: 1024, release: state.normalizedRelease });
@@ -194,6 +198,11 @@ describe('annotation editor initialization', () => {
     expect(dimension('left')).toBe(0);
     expect(dimension('top')).toBe(125);
     expect(host.querySelector('[data-testid="annotation-spinner"]')).toBeNull();
+    // Drawing updates React state and builds path strings, so the gestures must
+    // stay on the JS thread instead of the Reanimated worklet runtime.
+    expect(state.runOnJS).toBe(true);
+    expect(host.textContent).toContain('chat:annotation.color');
+    expect(host.textContent).toContain('chat:annotation.size');
   });
 
   it('loads portrait dimensions independently before the fitted canvas exists', async () => {

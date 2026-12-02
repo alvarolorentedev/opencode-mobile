@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Image as SvgImage, Path } from 'react-native-svg';
 
 import { useMediaSource } from '@/features/sharing/context';
@@ -64,6 +65,7 @@ type Props = {
 // user saves.
 export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const palette = usePalette();
   const media = useMediaSource();
   const [imageUri, setImageUri] = useState<string>();
@@ -156,6 +158,9 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
   const pan = useMemo(() => {
     const buffer = { points: [] as AnnotationPoint[] };
     return Gesture.Pan()
+      // React state and path building are JS-only; the worklet runtime would
+      // throw on the first point.
+      .runOnJS(true)
       .maxPointers(1)
       .minDistance(0)
       .onBegin((event) => {
@@ -231,7 +236,7 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
     <ModalSurface accessibilityLabel={t('chat:annotation.title')} animationType="fade" onRequestClose={cancel} presentationStyle="fullScreen" statusBarTranslucent visible>
       <GestureHandlerRootView style={styles.root}>
       <View style={styles.root} className={cn('bg-background')}>
-        <View style={[styles.header, { borderBottomColor: palette.border, backgroundColor: palette.surface }]}>
+        <View style={[styles.header, { borderBottomColor: palette.border, backgroundColor: palette.surface, paddingTop: insets.top }]}>
           <Button accessibilityLabel={t('common:actions.cancel')} onPress={cancel} size="icon" testID="annotation-cancel" variant="ghost"><Icon color={palette.text} name="close" size={24} /></Button>
           <Text className={cn('text-foreground flex-1 px-2')} numberOfLines={1} variant="title">{t('chat:annotation.title')}</Text>
           <Button accessibilityLabel={t('chat:annotation.undo')} disabled={saving || !drawing.strokes.length} onPress={() => setDrawing(undoStroke)} size="icon" testID="annotation-undo" variant="ghost"><Icon color={palette.text} name="undo-variant" size={22} /></Button>
@@ -255,8 +260,9 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
           ) : null}
         </View>
         {failure ? <Text accessibilityRole="alert" className={cn('text-destructive px-4 pb-2')} variant="label">{t('chat:annotation.failed')}</Text> : null}
-        <View style={[styles.toolbar, { borderTopColor: palette.border, backgroundColor: palette.surface }]}>
+        <View style={[styles.toolbar, { borderTopColor: palette.border, backgroundColor: palette.surface, paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View className={cn('flex-row items-center gap-2 px-3')}>
+            <Text className={cn('text-muted-foreground w-16')} variant="label">{t('chat:annotation.color')}</Text>
             {ANNOTATION_INKS.map((entry) => (
               <Pressable
                 key={entry.ink}
@@ -271,6 +277,7 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
             ))}
           </View>
           <View className={cn('flex-row items-center gap-2 px-3')}>
+            <Text className={cn('text-muted-foreground w-16')} variant="label">{t('chat:annotation.size')}</Text>
             {ANNOTATION_WIDTHS.map((candidate) => (
               <Pressable
                 key={candidate}
@@ -282,15 +289,14 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
                 style={[styles.width, { borderColor: width === candidate ? palette.tint : palette.border }]}
                 testID={`annotation-width-${candidate}`}
               >
-                <View style={{ backgroundColor: palette.text, borderRadius: 8, height: Math.max(2, candidate * 120), width: Math.max(2, candidate * 120) }} />
+                <View style={{ backgroundColor: palette.text, borderRadius: 8, height: Math.max(2, Math.round(annotationStrokeWidthPx(candidate, fitted?.width ?? 320, fitted?.height ?? 320))), width: 24 }} />
               </Pressable>
             ))}
-            <View className={cn('flex-1')} />
-            <Button disabled={saving || !drawing.strokes.length} testID="annotation-save" variant="default" onPress={save}>
-              {saving ? <Spinner size="small" /> : null}
-              <Text>{t('chat:annotation.save')}</Text>
-            </Button>
           </View>
+          <Button className={cn('mx-3')} disabled={saving || !drawing.strokes.length} testID="annotation-save" variant="default" onPress={save}>
+            {saving ? <Spinner size="small" /> : null}
+            <Text>{t('chat:annotation.save')}</Text>
+          </Button>
         </View>
         {saving && exportSurface ? (
           <View pointerEvents="none" style={styles.offscreen}>
@@ -337,7 +343,7 @@ const styles = StyleSheet.create({
   ink: { height: 28, width: 28, borderRadius: 14 },
   offscreen: { position: 'absolute', left: -100000, top: 0, opacity: 0 },
   root: { flex: 1 },
-  toolbar: { borderTopWidth: 1, gap: 10, paddingBottom: 16, paddingTop: 10 },
+  toolbar: { borderTopWidth: 1, gap: 10, paddingTop: 10 },
   viewport: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   width: { alignItems: 'center', borderWidth: 1, borderRadius: 10, height: 40, justifyContent: 'center', width: 40 },
 });

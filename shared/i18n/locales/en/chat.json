@@ -729,6 +729,8 @@
     "clear": "Clear drawing",
     "save": "Add to prompt",
     "failed": "The annotated copy could not be created. The original is unchanged.",
+    "color": "Color",
+    "size": "Size",
     "width": "Stroke width {{percent}} percent",
     "inks": {
       "red": "Red",

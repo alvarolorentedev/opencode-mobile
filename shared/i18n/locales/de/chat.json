@@ -703,6 +703,8 @@
     "clear": "Zeichnung löschen",
     "save": "Zum Prompt hinzufügen",
     "failed": "Die markierte Kopie konnte nicht erstellt werden. Das Original ist unverändert.",
+    "color": "Farbe",
+    "size": "Stärke",
     "width": "Strichbreite {{percent}} Prozent",
     "inks": {
       "red": "Rot",

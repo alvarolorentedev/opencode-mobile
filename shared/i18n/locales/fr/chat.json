@@ -703,6 +703,8 @@
     "clear": "Effacer le dessin",
     "save": "Ajouter au prompt",
     "failed": "La copie annotée n’a pas pu être créée. L’original est inchangé.",
+    "color": "Couleur",
+    "size": "Épaisseur",
     "width": "Épaisseur du trait {{percent}} pour cent",
     "inks": {
       "red": "Rouge",

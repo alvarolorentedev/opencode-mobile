@@ -703,6 +703,8 @@
     "clear": "Borrar dibujo",
     "save": "Añadir al prompt",
     "failed": "No se pudo crear la copia anotada. El original no ha cambiado.",
+    "color": "Color",
+    "size": "Grosor",
     "width": "Grosor del trazo {{percent}} por ciento",
     "inks": {
       "red": "Rojo",

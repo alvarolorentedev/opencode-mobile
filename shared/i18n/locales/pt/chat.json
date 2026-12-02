@@ -703,6 +703,8 @@
     "clear": "Limpar desenho",
     "save": "Adicionar ao prompt",
     "failed": "Não foi possível criar a cópia anotada. O original não foi alterado.",
+    "color": "Cor",
+    "size": "Espessura",
     "width": "Espessura do traço {{percent}} por cento",
     "inks": {
       "red": "Vermelho",
