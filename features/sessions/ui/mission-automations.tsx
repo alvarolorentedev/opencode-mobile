@@ -1,22 +1,17 @@
 import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import type { MissionOverview } from '../model/mission-control';
 import { automationCanToggle, describeAutomationTrigger } from '../model/automations';
+import type { useMissionAutomations } from '../state/use-mission-automations';
 import { formatTimestamp } from '@/shared/presentation/format';
-import { requestStatus as getRequestStatus } from '@/shared/contracts/http-status';
 import type { AutomationSummary } from '@/shared/protocol/services/automation-service';
+import type { SessionTarget } from '@/shared/contracts/workspace';
 import { Button } from '@/shared/ui/button';
-import { cn } from '@/shared/ui/cn';
 import { Icon } from '@/shared/ui/icon';
-import { ListRow } from '@/shared/ui/list-row';
 import { Text } from '@/shared/ui/text';
-import { usePalette } from '@/shared/ui/theme/use-palette';
-import { useWorkspaces } from '@/runtime/workspace';
 
 function summary(automation: AutomationSummary, t: TFunction<'chat'>) {
   return [
@@ -29,77 +24,66 @@ function summary(automation: AutomationSummary, t: TFunction<'chat'>) {
   ].filter(Boolean).join(' · ');
 }
 
-export function MissionAutomations({ server, open, onOpenChange, showTrigger = true }: {
-  server: MissionOverview['servers'][number] | undefined; open?: boolean; onOpenChange?: (open: boolean) => void; showTrigger?: boolean;
+export function MissionAutomations({ inventory, onOpen, onClose }: {
+  inventory: ReturnType<typeof useMissionAutomations>;
+  onOpen: (target: SessionTarget) => Promise<boolean>;
+  onClose: () => void;
 }) {
   const { t } = useTranslation('chat');
-  const palette = usePalette();
-  const { navigate } = useWorkspaces();
-  const cache = useQueryClient();
-  const [localVisible, setLocalVisible] = useState(false);
-  const visible = open ?? localVisible;
-  const setVisible = (value: boolean) => { setLocalVisible(value); onOpenChange?.(value); };
-  const [pendingId, setPendingId] = useState<string>();
+  const { groups, count, refresh, canRefresh, toggle } = inventory;
+  const [pendingKey, setPendingKey] = useState<string>();
   const [actionError, setActionError] = useState<string>();
-  const [openFailed, setOpenFailed] = useState(false);
-  const automations = server?.automations;
-  const query = useQuery({
-    queryKey: automations?.key ?? ['disabled', 'automations'],
-    queryFn: ({ signal }) => automations ? automations.read(signal) : Promise.resolve([]),
-    enabled: visible && Boolean(automations) && (server?.phase === 'ready' || server?.phase === 'partial'),
-    staleTime: 30_000,
-    gcTime: 5 * 60_000,
-  });
-  if (!server || !automations || (server.phase !== 'ready' && server.phase !== 'partial')) return null;
-  const status = query.isError ? getRequestStatus(query.error) : undefined;
-  const errorKey = status === 404 || status === 405 ? 'unsupported'
-    : status === 403 ? 'disabled'
-      : status === 401 ? 'auth'
-        : status === 503 ? 'unavailable' : 'failed';
-  const list = query.data ?? [];
+  const [expanded, setExpanded] = useState(false);
+  const multiple = groups.length > 1;
 
-  const toggle = async (automation: AutomationSummary) => {
-    if (pendingId) return;
-    setPendingId(automation.id);
-    setActionError(undefined);
-    try {
-      const updated = await automations.setPaused(automation.id, automation.status === 'active');
-      cache.setQueryData<AutomationSummary[]>(automations.key, (current = []) =>
-        current.map((item) => item.id === updated.id ? updated : item));
-    } catch {
-      setActionError(t('automations.pauseFailed'));
-    } finally {
-      setPendingId(undefined);
-    }
-  };
-
-  return <>
-    {showTrigger ? <ListRow testID="mission-automations" title={t('automations.title')} description={t('automations.description')}
-      left={({ color }) => <Icon name="calendar-clock" size={18} color={color} />}
-      right={({ color }) => <Icon name="chevron-right" size={18} color={color} />}
-      onPress={() => setVisible(true)} /> : null}
-    <OverlaySheet visible={visible} title={t('automations.title')} testID="mission-automations-sheet" onClose={() => setVisible(false)}
-      headerAction={<Button accessibilityLabel={t('common:actions.refresh')} onPress={() => void query.refetch()} size="icon" variant="ghost"><Icon name="refresh" size={18} color={palette.muted} /></Button>}>
-      <View className={cn("gap-2")}>
-        {query.isFetching && !query.data ? <ActivityIndicator size="small" /> : null}
-        {query.isError ? <Text className={cn("text-muted-foreground")} variant="description">{t(`automations.${errorKey}`)}</Text> : null}
-        {actionError ? <Text className={cn("text-destructive")} variant="label">{actionError}</Text> : null}
-        {openFailed ? <Text className={cn("text-destructive")} variant="label">{t('automations.openFailed')}</Text> : null}
-        {!query.isError && !query.isFetching && !list.length ? <Text className={cn("text-muted-foreground")} variant="description">{t('automations.empty')}</Text> : null}
-        {list.map((automation) => <View key={automation.id} className={cn("gap-1 border-border border-b pb-2")} testID="automation-row">
-          <Text className={cn("text-foreground")} numberOfLines={2} variant="title">{automation.name}</Text>
-          <Text className={cn("text-muted-foreground")} variant="description">{summary(automation, t)}</Text>
-          <View className={cn("flex-row flex-wrap justify-end gap-1")}>
-            {automation.sessionId ? <Button onPress={() => {
-              setOpenFailed(false);
-              void navigate({ connectionId: server.id, projectPath: automation.directory, sessionId: automation.sessionId! }).catch(() => setOpenFailed(true));
-            }} size="sm" variant="ghost"><Text>{t('automations.openSession')}</Text></Button> : null}
-            {automationCanToggle(automation) ? (pendingId === automation.id
-              ? <ActivityIndicator size="small" color={palette.muted} />
-              : <Button disabled={Boolean(pendingId)} onPress={() => void toggle(automation)} size="sm" variant="ghost"><Text>{t(automation.status === 'active' ? 'automations.pause' : 'automations.resume')}</Text></Button>) : null}
+  const renderGroups = (active: boolean) => groups.map(({ server, state, rows }) => {
+    const items = rows.filter(({ status }) => (status === 'active') === active);
+    if (!items.length && (state === 'ready' || !active)) return null;
+    return <View key={server.id} className="gap-1">
+      {multiple ? <Text variant="title">{server.name}</Text> : null}
+      {state === 'checking' ? <Text variant="description" className="text-muted-foreground">{t('mission.checking')}</Text>
+        : state !== 'ready' ? <Text variant="description" className="text-muted-foreground">{t(`automations.${state}`)}</Text> : null}
+      {items.map((automation) => {
+        const key = JSON.stringify([server.id, automation.id]);
+        return <View key={key} className="gap-1 border-border border-b pb-2" testID="automation-row">
+          <Text variant="title">{automation.name}</Text>
+          <Text variant="description" className="text-muted-foreground">{summary(automation, t)}</Text>
+          <View className="flex-row flex-wrap justify-end gap-1">
+            {automation.sessionId ? <Button size="sm" variant="ghost" onPress={() => {
+              setActionError(undefined);
+              void onOpen({ connectionId: server.id, projectPath: automation.directory, sessionId: automation.sessionId! })
+                .then((opened) => { if (!opened) setActionError(t('automations.openFailed')); });
+            }}><Text>{t('automations.openSession')}</Text></Button> : null}
+            {automationCanToggle(automation) ? (pendingKey === key ? <ActivityIndicator size="small" />
+              : <Button disabled={Boolean(pendingKey)} size="sm" variant="ghost" onPress={() => {
+                if (pendingKey) return;
+                setPendingKey(key);
+                setActionError(undefined);
+                void toggle(server, automation).catch(() => setActionError(t('automations.pauseFailed')))
+                  .finally(() => setPendingKey(undefined));
+              }}><Text>{t(automation.status === 'active' ? 'automations.pause' : 'automations.resume')}</Text></Button>) : null}
           </View>
-        </View>)}
-      </View>
-    </OverlaySheet>
-  </>;
+        </View>;
+      })}
+    </View>;
+  });
+
+  return <OverlaySheet visible fitContent title={t('automations.title')} testID="mission-automations-sheet" onClose={onClose}
+    headerAction={<Button disabled={!canRefresh} accessibilityLabel={t('common:actions.refresh')} onPress={refresh} size="icon" variant="ghost"><Icon name="refresh" size={18} /></Button>}>
+    <View className="gap-2">
+      {actionError ? <Text variant="label" accessibilityLiveRegion="polite" className="text-destructive">{actionError}</Text> : null}
+      {!groups.length ? <Text variant="description" className="text-muted-foreground">{t('mission.noServers')}</Text> : null}
+      {count === 0
+        ? <Text variant="description" className="text-muted-foreground">{t('automations.noActive')}</Text> : null}
+      {renderGroups(true)}
+      {groups.some(({ rows }) => rows.some(({ status }) => status !== 'active')) ? <>
+        <Pressable className="min-h-target flex-row items-center justify-between gap-2" accessibilityRole="button"
+          accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}>
+          <Text variant="title" className="flex-1">{t('automations.inactive')}</Text>
+          <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} />
+        </Pressable>
+        {expanded ? renderGroups(false) : null}
+      </> : null}
+    </View>
+  </OverlaySheet>;
 }

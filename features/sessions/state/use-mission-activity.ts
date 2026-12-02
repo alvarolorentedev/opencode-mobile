@@ -116,8 +116,10 @@ export function useMissionActivity(input: {
   const readAutomations = useCallback((signal: AbortSignal): Promise<AutomationSummary[]> =>
     listAutomations(withReadSignal(client, signal), signal), [client]);
   const pauseAutomation = useCallback((id: string, paused: boolean) => setAutomationPaused(client, id, paused), [client]);
-  const automations = useMemo(() => ({ key: automationKey, read: readAutomations, setPaused: pauseAutomation }),
-    [automationKey, pauseAutomation, readAutomations]);
+  const automationSupported = serverVersionSupport(input.version, '2.4.0') !== 'no';
+  const automations = useMemo(() => automationSupported
+    ? { key: automationKey, read: readAutomations, setPaused: pauseAutomation } : undefined,
+    [automationKey, automationSupported, pauseAutomation, readAutomations]);
 
   const refresh = useCallback(() => {
     const state = latest.current;

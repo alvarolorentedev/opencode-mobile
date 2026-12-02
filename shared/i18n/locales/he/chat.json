@@ -453,6 +453,8 @@
   "mission": {
     "currentJobs": "משימות נוכחיות",
     "activity": "פעילות",
+    "metricTitle": "מדד",
+    "rangeTitle": "טווח",
     "metric": {
       "tokens": "טוקנים",
       "cost": "עלות"
@@ -612,7 +614,8 @@
   "usage": {
     "title": "מגבלות שימוש",
     "description": "OpenCode Go ותקציבי Console",
-    "rolling": "מתגלגל",
+    "selectServer": "בחרו שרת למעלה כדי לראות את מגבלות השימוש.",
+    "rolling": "5 שעות",
     "weekly": "שבועי",
     "monthly": "חודשי",
     "used": "{{percent}}% נוצלו",
@@ -638,6 +641,9 @@
   "automations": {
     "title": "אוטומציות",
     "description": "הנחיות, סקריפטים ופקודות מתוזמנים",
+    "activeCount": "אוטומציות פעילות: {{value}}",
+    "noActive": "אין אוטומציות פעילות בטווח זה.",
+    "inactive": "מושהות והושלמו",
     "empty": "אין אוטומציות בשרת הזה.",
     "status": {
       "active": "פעילה",

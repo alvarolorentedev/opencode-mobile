@@ -18,6 +18,9 @@ vi.mock('uniwind', () => ({ Uniwind: {} }));
 vi.mock('react-native-chart-kit/v2', () => ({ BarChart: 'BarChart' }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en', resolvedLanguage: 'en' } }) }));
 vi.mock('@/shared/i18n/index', () => ({ getFormatLocale: () => 'en' }));
+vi.mock('@/features/updates/index', () => ({ UpdateBlockingSheet: 'Sheet' }));
+vi.mock('@/shared/ui/button', () => ({ Button: 'Button' }));
+vi.mock('@/shared/ui/icon', () => ({ Icon: 'Icon' }));
 
 type Element = { type: unknown; props: any };
 
@@ -46,7 +49,15 @@ describe('Mission activity chart', () => {
     expect(find(runtime.result.current, (entry) => entry.type === Skeleton)).toHaveLength(1 + buckets.length);
     expect(find(runtime.result.current, (entry) => entry.props?.testID === 'mission-activity-loading')).toHaveLength(1);
     expect(find(runtime.result.current, (entry) => entry.props?.testID === 'mission-activity-total')).toHaveLength(0);
-    expect(find(runtime.result.current, (entry) => entry.type === Text && textContent(entry) === '24h')).toHaveLength(1);
+    const selector = () => find(runtime.result.current, (entry) => entry.props?.testID === 'mission-activity-select')[0];
+    const sheet = () => find(runtime.result.current, (entry) => entry.type === 'Sheet')[0];
+    expect(textContent(selector())).toContain('mission.metric.tokens · 24h');
+    expect(sheet().props.visible).toBe(false);
+    act(() => selector().props.onPress());
+    const costChoice = find(sheet(), (entry) => entry.type === 'Pressable' && textContent(entry) === 'mission.metric.cost')[0];
+    act(() => costChoice.props.onPress());
+    expect(textContent(selector())).toContain('mission.metric.cost · 24h');
+    expect(sheet().props.visible).toBe(true);
 
     runtime.rerender({ ...props, loading: false, checked: 1, series: {
       total: { conversations: 2, tokens: 123, cost: 0.1 },

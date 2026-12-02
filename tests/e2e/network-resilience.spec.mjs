@@ -53,20 +53,30 @@ test('offline prompt is queued and delivered once after connectivity returns', a
     await expect(page.getByText(/Finished: Queued while offline/).first()).toBeVisible({ timeout: 45_000 });
     await page.getByTestId('mission-tab').click();
     const overview = page.getByTestId('mission-control');
-    for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
-      await page.setViewportSize(viewport);
-      const size = await overview.evaluate((element) => ({ height: element.clientHeight, content: element.scrollHeight }));
-      expect(size.content).toBeLessThanOrEqual(size.height + 1);
-    }
-    await page.getByTestId('mission-activity-open').click();
-    const chart = page.getByTestId('mission-activity-chart');
+    const strip = overview.getByTestId('mission-summary');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(strip.getByRole('button')).toHaveCount(5);
+    await expect(strip.locator('[data-testid^="mission-tile-label-"]')).toHaveCount(0);
+    const buttons = await strip.getByRole('button').evaluateAll((elements) =>
+      elements.map((element) => { const { top, width, height } = element.getBoundingClientRect(); return { top, width, height }; }));
+    expect(new Set(buttons.map(({ top }) => top)).size).toBe(1);
+    expect(buttons.every(({ width, height }) => width >= 48 && height >= 48)).toBe(true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(strip.getByTestId('mission-tile-label-automations')).toBeVisible();
+    const chart = overview.getByTestId('mission-activity-chart');
     await expect(chart.getByTestId('mission-activity-total')).toHaveText(/[1-9]/);
-    await expect(chart.getByTestId('mission-activity-bar-chart')).toBeVisible();
-    await expect(page.getByTestId('mission-activity-sheet-sheet').getByTestId('mission-contributions-chart')).toBeVisible();
-    await chart.getByRole('button', { name: 'Cost' }).click();
+    await expect(chart.getByTestId('mission-activity-bar-chart')).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => chart.getByTestId('mission-activity-bar-chart')
+      .evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(150);
+    await expect(overview.getByTestId('mission-contributions-chart')).toBeInViewport({ ratio: 1 });
+    await chart.getByTestId('mission-activity-select').click();
+    const selector = page.getByTestId('mission-activity-selector');
+    await selector.getByRole('button', { name: 'Cost', exact: true }).click();
+    await selector.getByRole('button', { name: '1h', exact: true }).click();
+    await expect(selector.getByRole('button', { name: '1h', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await selector.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(chart.getByText('recorded cost', { exact: true })).toBeVisible();
-    await chart.getByRole('button', { name: '1h', exact: true }).click();
-    await expect(chart.getByRole('button', { name: '1h', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(chart.getByTestId('mission-activity-select')).toHaveAccessibleName('Cost · 1h');
     await page.context().setOffline(true);
     await expect(chart.getByText('Activity data is unavailable.')).toBeVisible();
     await page.context().setOffline(false);

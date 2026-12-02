@@ -16,3 +16,15 @@ export function describeAutomationTrigger(trigger: AutomationTrigger, t: Automat
 export function automationCanToggle(automation: Pick<AutomationSummary, 'status'>) {
   return automation.status !== 'done';
 }
+
+export function scopeAutomations(rows: AutomationSummary[], project?: { projectId?: string; directory: string }) {
+  return project ? rows.filter((row) => project.projectId
+    ? row.projectId === project.projectId : row.directory === project.directory) : rows;
+}
+
+export function missionAutomationCount(groups: readonly { state: string; rows: readonly AutomationSummary[] }[]) {
+  const count = groups.reduce((total, { rows }) => total + rows.filter(({ status }) => status === 'active').length, 0);
+  const known = groups.some(({ state }) => state === 'ready')
+    && groups.every(({ state }) => state === 'ready' || state === 'unsupported' || state === 'disabled');
+  return count || known ? count : '—';
+}

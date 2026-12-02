@@ -210,16 +210,36 @@ test('Mission surfaces background work, usage limits and automations', async ({ 
     await expect(page.getByTestId('background-job')).toHaveCount(0, { timeout: 15_000 });
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: '0 Running' })).toBeVisible();
-    await page.getByTestId('mission-menu-open').click();
-    await page.getByTestId('mission-usage').click();
-    await expect(page.getByText('OpenCode Go', { exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('Rolling', { exact: true })).toBeVisible();
+    const usage = page.getByTestId('mission-usage');
+    await expect(usage.getByTestId('mission-go-meter-rolling')).toContainText('12.5%');
+    await usage.click();
+    const usageSheet = page.getByTestId('mission-usage-sheet');
+    await expect(usageSheet.getByText('OpenCode Go', { exact: true })).toBeVisible();
+    await expect(usageSheet.getByText('5 hours', { exact: true })).toBeVisible();
+    const { usageLimits } = await (await request.get(`${origin}/__control/state`)).json();
+    usageLimits.go.weekly = { ...usageLimits.go.weekly, percent: 100, limited: true };
+    const changed = await request.post(`${origin}/__control/background`, { data: { usageLimits } });
+    expect(changed.ok()).toBe(true);
+    await usageSheet.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(usageSheet.getByText('100% used', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByText('OpenCode Go', { exact: true })).toHaveCount(0);
-    await page.getByTestId('mission-menu-open').click();
-    await page.getByTestId('mission-automations').click();
-    await expect(page.getByText('Nightly audit', { exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/Every 1 day/)).toBeVisible();
+    await expect(usageSheet).toHaveCount(0);
+    await expect(usage.getByTestId('mission-go-meter-weekly')).toContainText('Limit reached');
+    const tile = page.getByTestId('mission-automations');
+    await expect(tile).toHaveAccessibleName('Active automations: 1');
+    await tile.click();
+    const automations = page.getByTestId('mission-automations-sheet');
+    await expect(automations.getByText('Nightly audit', { exact: true })).toBeVisible();
+    await expect(automations.getByText(/Every 1 day/)).toBeVisible();
+    await automations.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(automations.getByText('No active automations in this scope.')).toBeVisible();
+    await expect(tile).toHaveAttribute('aria-label', 'Active automations: 0');
+    await automations.getByRole('button', { name: 'Paused and completed' }).click();
+    await automations.getByRole('button', { name: 'Resume', exact: true }).click();
+    await expect(automations.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    await automations.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(tile).toHaveAccessibleName('Active automations: 1');
+
   } finally {
     server.kill('SIGTERM');
   }

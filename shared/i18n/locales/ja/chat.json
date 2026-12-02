@@ -447,6 +447,8 @@
   "mission": {
     "currentJobs": "現在のジョブ",
     "activity": "アクティビティ",
+    "metricTitle": "指標",
+    "rangeTitle": "期間",
     "metric": {
       "tokens": "トークン",
       "cost": "費用"
@@ -606,7 +608,8 @@
   "usage": {
     "title": "使用上限",
     "description": "OpenCode Go と Console の予算",
-    "rolling": "ローリング",
+    "selectServer": "使用量の上限を表示するには、上でサーバーを選択してください。",
+    "rolling": "5時間",
     "weekly": "週間",
     "monthly": "月間",
     "used": "{{percent}}% 使用",
@@ -632,6 +635,9 @@
   "automations": {
     "title": "自動化",
     "description": "スケジュールされたプロンプト、スクリプト、コマンド",
+    "activeCount": "有効な自動化: {{value}}",
+    "noActive": "この範囲に有効な自動化はありません。",
+    "inactive": "一時停止中・完了",
     "empty": "このサーバーに自動化はありません。",
     "status": {
       "active": "有効",

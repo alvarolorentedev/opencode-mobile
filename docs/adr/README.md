@@ -95,12 +95,12 @@ All current decisions are `Accepted`.
 | [0060](0060-local-per-session-notification-policies.md) | Local per-session notification policies |
 | [0061](0061-background-work-ownership.md) | Connection-owned background work and per-job cancellation |
 | [0062](0062-catch-up-over-viewed-receipts.md) | Catch Up as a view over native viewed receipts |
-| [0063](0063-on-demand-usage-limits.md) | On-demand Go and Console usage limits |
 | [0064](0064-native-push-and-live-activities-deferred.md) | Native push and additional live activities stay deferred |
 | [0065](0065-native-media-references-and-trusted-attachments.md) | Native media references, trusted attachment transport and read-only artifacts |
 | [0066](0066-native-session-transfer-safety.md) | Native session transfer with a safety boundary |
 | [0067](0067-native-client-mcp-tools.md) | Opt-in native Client MCP tools with per-capability consent |
 | [0068](0068-local-voice-session-supervision.md) | Local voice session supervision through existing runtime commands |
+| [0069](0069-foreground-mission-usage-and-automations.md) | Foreground Mission usage limits and automation inventory |
 
 ## Superseded history
 
@@ -119,4 +119,5 @@ past decision: [0002](0002-provider-centric-orchestration.md),
 [0034](0034-device-local-project-archive.md),
 [0037](0037-per-agent-model-memory.md),
 [0046](0046-session-owned-model-selection.md),
-[0047](0047-new-session-last-used-model.md).
+[0047](0047-new-session-last-used-model.md),
+[0063](0063-on-demand-usage-limits.md).

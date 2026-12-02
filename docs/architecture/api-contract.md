@@ -192,20 +192,21 @@ raw HTTP or duplicate schemas were added.
 - Usage: `experimental.usage.limits({ location? })` → `{ location, data:
   UsageLimitsInfo | null }` in 2.3.0. `null` means not signed in; the response's
   Go meters are used percent/limited/reset and its budgets are USD limits with
-  scope, per, coverage and reset. One on-demand Query per connection,
-  authentication revision and location is shared by Go and Console; no startup
-  read and no inference from token history. Credential, integration, config and
-  reconnect events invalidate it. See [ADR 0063](../adr/0063-on-demand-usage-limits.md).
+  scope, per, coverage and reset. The card and details share one Query per
+  connection, authentication revision and location. Reads are gated on focused,
+  foreground Mission with one eligible server. Credential, integration, config
+  and reconnect events invalidate it. See [ADR 0069](../adr/0069-foreground-mission-usage-and-automations.md).
 - Plugins: `plugin.check({ target? })` → `{ location, data: PluginInfo[] }` and
   `plugin.update({ targets })` → `void` in 2.3.0. The check response replaces the
   existing plugins Query; updates run through the extension mutex and refresh
   through `plugin.updated`. Package targets only; local plugins are never
   updated through this route.
 - Automations: `experimental.automation.list/get/pause/resume` in 2.4.0+.
-  Monitoring fetches on open and allows pause/resume only; there is no create,
-  delete, scheduler or local automation store. Automation events do not exist;
-  the sheet refreshes on open and on explicit request. A `403` means the server
-  disabled automations; `404/405` means the release does not provide them.
+  Mission reads one inventory per eligible scoped server, reuses it for the
+  count and sheet, and refreshes it at 30-second intervals while focused and in
+  the foreground. The server provides no automation events. Pause and resume
+  reconcile via the returned SDK record. A `403` means disabled automations,
+  and `404/405` means the release does not provide them.
 - Native push and additional live activities are deferred; see
   [ADR 0064](../adr/0064-native-push-and-live-activities-deferred.md).
 

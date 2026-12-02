@@ -447,6 +447,8 @@
   "mission": {
     "currentJobs": "当前任务",
     "activity": "活动",
+    "metricTitle": "指标",
+    "rangeTitle": "时间范围",
     "metric": {
       "tokens": "令牌",
       "cost": "费用"
@@ -606,7 +608,8 @@
   "usage": {
     "title": "使用限制",
     "description": "OpenCode Go 与 Console 预算",
-    "rolling": "滚动",
+    "selectServer": "请在上方选择服务器以查看用量限制。",
+    "rolling": "5 小时",
     "weekly": "每周",
     "monthly": "每月",
     "used": "已使用 {{percent}}%",
@@ -632,6 +635,9 @@
   "automations": {
     "title": "自动化",
     "description": "定时提示、脚本和命令",
+    "activeCount": "运行中的自动化：{{value}}",
+    "noActive": "当前范围内没有启用的自动化。",
+    "inactive": "已暂停和已完成",
     "empty": "此服务器上没有自动化。",
     "status": {
       "active": "运行中",

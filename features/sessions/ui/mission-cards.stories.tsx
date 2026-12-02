@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { View } from 'react-native';
 import { MissionSessionRow, MissionSummary } from '@/features/sessions/ui/mission-cards';
 import { MissionActivityChart } from '@/features/sessions/ui/mission-activity-chart';
-import { MissionActivityPreview } from '@/features/sessions/ui/mission-activity-preview';
+import { MissionUsageCard } from '@/features/sessions/ui/mission-usage';
 import { MissionContributionChart } from '@/features/sessions/ui/mission-contribution-chart';
 import type { MissionRow } from '@/features/sessions/model/mission-control';
 import { MissionReviewSheet } from '@/features/sessions/ui/mission-review-sheet';
@@ -22,12 +22,11 @@ type Story = StoryObj<typeof meta>;
 
 export const NeedsAttention: Story = {};
 export const LastKnown: Story = { args: { row: { ...row, status: 'unknown', stale: true, permission: false, question: false }, error: true } };
-export const Counts: Story = { render: () => <MissionSummary counts={{ attention: 2, running: 3, failed: 1, completed: 4 }}
-  onOpen={() => undefined} /> };
-export const AtAGlanceCounts: Story = { render: () => <MissionSummary counts={{ attention: 1, running: 1, failed: 1, completed: 0 }}
-  onOpen={() => undefined} /> };
-export const CompactCounts: Story = { render: () => <MissionSummary counts={{ attention: 1, running: '—', failed: 0, completed: 2 }}
-  compact onOpen={() => undefined} /> };
+const counts = { attention: 2, running: 3, failed: 1, completed: 4, automations: 2 };
+const summaryActions = { onOpen: () => undefined, onOpenAutomations: () => undefined };
+export const Counts: Story = { render: () => <View style={{ width: 360 }}><MissionSummary counts={counts} {...summaryActions} /></View> };
+export const CompactCounts: Story = { render: () => <View style={{ width: 250 }}><MissionSummary
+  counts={{ ...counts, running: '—', automations: 0 }} {...summaryActions} /></View> };
 const chart = { hours: 24 as const, buckets: missionStatsBuckets(24, Date.now()), total: 4, loading: false, onRangeChange: () => undefined };
 export const Activity: Story = { render: () => <MissionActivityChart {...chart} checked={4} series={{
   total: { conversations: 12, tokens: 128_400, cost: 0.12 },
@@ -47,12 +46,10 @@ const contributions = Array.from({ length: 30 }, (_, index) => ({
 }));
 const contributionProps = { days: contributions, endDate: end, loading: false, unavailable: false, partial: false };
 export const Contributions: Story = { render: () => <MissionContributionChart {...contributionProps} /> };
-export const ActivityPreview: Story = { render: () => <MissionActivityPreview hours={24} loading={false} showCharts series={{
-  total: { conversations: 12, tokens: 128_400, cost: 0.12 },
-  buckets: [8_400, 18_000, 12_000, 24_000, 36_000, 30_000].map((tokens) => ({ conversations: 4, tokens, cost: 0.02 })),
-}} onOpen={() => undefined} contributions={contributionProps} /> };
-export const ActivitySummary: Story = { render: () => <MissionActivityPreview hours={24} loading={false} showCharts={false} series={{
-  total: { conversations: 12, tokens: 128_400, cost: 0.12 }, buckets: [],
-}} onOpen={() => undefined} contributions={contributionProps} /> };
+export const UsageLimits: Story = { render: () => <MissionUsageCard onOpen={() => undefined} go={{
+  rolling: { percent: 42, limited: false, resetsAt: end },
+  weekly: { percent: 100, limited: true, resetsAt: end },
+  monthly: { percent: 44, limited: false, resetsAt: end },
+}} /> };
 export const ContributionsLoading: Story = { render: () => <MissionContributionChart {...contributionProps} loading /> };
 export const ContributionsUnavailable: Story = { render: () => <MissionContributionChart {...contributionProps} unavailable /> };

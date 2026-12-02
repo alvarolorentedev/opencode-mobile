@@ -459,6 +459,8 @@
   "mission": {
     "currentJobs": "المهام الحالية",
     "activity": "النشاط",
+    "metricTitle": "المقياس",
+    "rangeTitle": "النطاق",
     "metric": {
       "tokens": "الرموز",
       "cost": "التكلفة"
@@ -618,7 +620,8 @@
   "usage": {
     "title": "حدود الاستخدام",
     "description": "OpenCode Go وميزانيات Console",
-    "rolling": "متداول",
+    "selectServer": "اختر خادمًا أعلاه لعرض حدود الاستخدام.",
+    "rolling": "٥ ساعات",
     "weekly": "أسبوعي",
     "monthly": "شهري",
     "used": "تم استخدام {{percent}}%",
@@ -644,6 +647,9 @@
   "automations": {
     "title": "الأتمتة",
     "description": "مطالبات وسكربتات وأوامر مجدولة",
+    "activeCount": "عمليات الأتمتة النشطة: {{value}}",
+    "noActive": "لا توجد عمليات أتمتة نشطة ضمن هذا النطاق.",
+    "inactive": "متوقفة مؤقتًا ومكتملة",
     "empty": "لا توجد أتمتة على هذا الخادم.",
     "status": {
       "active": "نشطة",

@@ -447,6 +447,8 @@
   "mission": {
     "currentJobs": "Current jobs",
     "activity": "Activity",
+    "metricTitle": "Metric",
+    "rangeTitle": "Range",
     "metric": {
       "tokens": "Tokens",
       "cost": "Cost"
@@ -606,7 +608,8 @@
   "usage": {
     "title": "Usage limits",
     "description": "OpenCode Go and Console budgets",
-    "rolling": "Rolling",
+    "selectServer": "Select a server above to see usage limits.",
+    "rolling": "5 hours",
     "weekly": "Weekly",
     "monthly": "Monthly",
     "used": "{{percent}}% used",
@@ -632,6 +635,9 @@
   "automations": {
     "title": "Automations",
     "description": "Scheduled prompts, scripts and commands",
+    "activeCount": "Active automations: {{value}}",
+    "noActive": "No active automations in this scope.",
+    "inactive": "Paused and completed",
     "empty": "No automations on this server.",
     "status": {
       "active": "Active",

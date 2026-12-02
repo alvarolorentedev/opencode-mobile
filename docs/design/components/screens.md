@@ -94,22 +94,25 @@ Discard cancels and clears staged content. Components never fetch or persist.
 ## Mission Control
 
 The Mission tab uses the native tab-bar badge and exposes its full localized
-count as part of the tab's accessible name. `MissionSummary` renders four
-labeled status controls for Attention, Running, Failed and Done. The overview
-does not scroll; its selectors and compact Activity card remain on screen while
-the status lists and full charts open in independent sheets.
+count as part of the tab's accessible name. The dashboard starts with its
+filter row and one grouped strip with Attention, Running, Failed, Done and
+Automations. When localized labels no longer fit, the strip keeps all five
+icons and counts on one row with their full accessible names.
 `MissionSessionRow` shows action reasons, connection and project context, and
-last activity inside the sheets. Running combines active chat rows and native
+last activity inside status sheets. Running combines active chats and native
 jobs, deduplicating subagent chats represented by an active job. Failed and Done
-use a shared receipt-based review sheet with a pinned bulk action. Activity
-previews tokens and daily contributions when the viewport allows. Its full
-`MissionActivityChart` uses ChartKit's `BarChart` for tokens and recorded cost
-with independent range controls. `MissionContributionChart` renders the last 30
-days of daily activity steps as a full-width grid. Charts reserve their layout,
-render a skeleton while loading and show a warning when some server activity is
-missing. Usage Limits and Automations open from the header menu. The components
-have colocated Storybook states.
-See [ADR 0043](../../adr/0043-react-native-chart-kit.md).
+share a receipt-based review sheet with a pinned bulk action. Automations shows
+the scoped active schedule count and opens its management sheet.
+
+The Usage Limits card shows three Go meters for a signed-in subscription in a
+single-server scope, with reset times and budgets in its detail sheet. The
+standalone 30-day Contributions grid precedes the Activity card. Activity fills
+the spare height and uses ChartKit's `BarChart` with axes and tap details. A
+single header selector shows the current metric and range. The dashboard can
+scroll on short screens or with larger text. Charts reserve their layout,
+render skeletons while loading and show a warning for partial coverage. See
+[ADR 0043](../../adr/0043-react-native-chart-kit.md) and
+[ADR 0069](../../adr/0069-foreground-mission-usage-and-automations.md).
 
 ## Android widget presentation
 

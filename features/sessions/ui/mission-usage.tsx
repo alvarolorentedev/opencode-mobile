@@ -1,23 +1,18 @@
 import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
-import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { getFormatLocale } from '@/shared/i18n/index';
-import type { MissionOverview } from '../model/mission-control';
+import type { useMissionUsage } from '../state/use-mission-usage';
 import { formatTimestamp } from '@/shared/presentation/format';
 import { formatEstimatedCost } from '@/shared/presentation/usage';
-import { requestStatus as getRequestStatus } from '@/shared/contracts/http-status';
-import type { UsageBudget, UsageMeter } from '@/shared/protocol/services/usage-limits-service';
+import type { UsageBudget, UsageLimits, UsageMeter } from '@/shared/protocol/services/usage-limits-service';
 import { clampUsagePercent } from '@/shared/presentation/usage-limits';
 import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/cn';
 import { Icon } from '@/shared/ui/icon';
-import { ListRow } from '@/shared/ui/list-row';
 import { Progress } from '@/shared/ui/progress';
 import { Text } from '@/shared/ui/text';
-import { usePalette } from '@/shared/ui/theme/use-palette';
 
 function MeterRow({ label, meter }: { label: string; meter: UsageMeter }) {
   const { t } = useTranslation('chat');
@@ -54,53 +49,76 @@ function BudgetCard({ budget }: { budget: UsageBudget }) {
   </View>;
 }
 
-export function MissionUsage({ server, open, onOpenChange, showTrigger = true }: {
-  server: MissionOverview['servers'][number] | undefined; open?: boolean; onOpenChange?: (open: boolean) => void; showTrigger?: boolean;
+const GO_WINDOWS = ['rolling', 'weekly', 'monthly'] as const;
+
+export function MissionUsageCard({ go, description, onOpen }: {
+  go?: UsageLimits['go'];
+  description?: string;
+  onOpen?: () => void;
 }) {
   const { t } = useTranslation('chat');
-  const palette = usePalette();
-  const [localVisible, setLocalVisible] = useState(false);
-  const visible = open ?? localVisible;
-  const setVisible = (value: boolean) => { setLocalVisible(value); onOpenChange?.(value); };
-  const usage = server?.usage;
-  const query = useQuery({
-    queryKey: usage?.key ?? ['disabled', 'usage-limits'],
-    queryFn: ({ signal }) => usage ? usage.read(signal) : Promise.resolve(null),
-    enabled: visible && Boolean(usage) && (server?.phase === 'ready' || server?.phase === 'partial'),
-    staleTime: 60_000,
-    gcTime: 5 * 60_000,
-  });
-  if (!server || !usage || (server.phase !== 'ready' && server.phase !== 'partial')) return null;
-  const status = query.isError ? getRequestStatus(query.error) : undefined;
-  const errorKey = status === 404 || status === 405 ? 'unsupported'
-    : status === 401 || status === 403 ? 'auth'
-      : status === 503 ? 'unavailable' : 'failed';
-  const data = query.data;
+  const { fontScale } = useWindowDimensions();
+  const accessibleSummary = go ? [t('usage.go'), ...GO_WINDOWS.map((key) => [
+    t(`usage.${key}`), t('usage.used', { percent: go[key].percent }), go[key].limited && t('usage.limited'),
+  ].filter(Boolean).join(', '))].join('; ') : description;
+  const content = <>
+    <View className="flex-row flex-wrap items-center justify-between gap-2">
+      <Text variant="title">{t('usage.title')}</Text>
+      {onOpen ? <View className="flex-row items-center gap-1">
+        {go ? <Text variant="label" className="text-muted-foreground">{t('usage.go')}</Text> : null}
+        <Icon name="chevron-right" size={16} />
+      </View> : null}
+    </View>
+    {go ? <View className={cn('gap-2', fontScale < 1.5 && 'flex-row flex-wrap')}>
+      {GO_WINDOWS.map((key) => {
+        const { limited, percent } = go[key];
+        return <View key={key} className={cn('gap-0.5', fontScale < 1.5 && 'grow basis-20')} testID={`mission-go-meter-${key}`}>
+          <Text variant="label" className="text-muted-foreground">{t(`usage.${key}`)}</Text>
+          <Text variant="title" className={limited ? 'text-warning' : 'text-primary'}>
+            {new Intl.NumberFormat(getFormatLocale(), { style: 'percent', maximumFractionDigits: 2 }).format(percent / 100)}
+          </Text>
+          <Progress value={clampUsagePercent(percent)} className="h-1" indicatorClassName={limited ? 'bg-warning' : 'bg-primary'} />
+          {limited ? <Text variant="label" className="text-warning">{t('usage.limited')}</Text> : null}
+        </View>;
+      })}
+    </View> : description ? <Text variant="description" className="text-muted-foreground">{description}</Text> : null}
+  </>;
+  const style = 'min-h-target gap-2 rounded-control border border-border bg-card p-3';
+  return onOpen ? <Pressable className={cn(style, 'active:bg-muted')} testID="mission-usage"
+    accessibilityRole="button" accessibilityLabel={[t('usage.title'), accessibleSummary].filter(Boolean).join(', ')}
+    onPress={onOpen}>{content}</Pressable>
+    : <View className={style} testID="mission-usage">{content}</View>;
+}
+
+export function MissionUsage({ usage, open, onOpen, onClose }: {
+  usage: ReturnType<typeof useMissionUsage>;
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation('chat');
+  const { state, data, canOpen, canRefresh, refresh } = usage;
+  const go = data?.go;
+  const description = state === 'checking' || state === 'noServers' ? t(`mission.${state}`)
+    : state !== 'ready' ? t(`usage.${state}`)
+      : go ? undefined : t(data?.budgets.length ? 'usage.budgets' : 'usage.noLimits');
   return <>
-    {showTrigger ? <ListRow testID="mission-usage" title={t('usage.title')} description={t('usage.description')}
-      left={({ color }) => <Icon name="chart-donut" size={18} color={color} />}
-      right={({ color }) => <Icon name="chevron-right" size={18} color={color} />}
-      onPress={() => setVisible(true)} /> : null}
-    <OverlaySheet visible={visible} title={t('usage.title')} testID="mission-usage-sheet" onClose={() => setVisible(false)}
-      headerAction={<Button accessibilityLabel={t('common:actions.refresh')} onPress={() => void query.refetch()} size="icon" variant="ghost"><Icon name="refresh" size={18} color={palette.muted} /></Button>}>
-      <View className={cn("gap-3")}>
-        {query.isFetching && !data ? <ActivityIndicator size="small" /> : null}
-        {query.isError ? <Text className={cn("text-muted-foreground")} variant="description">{t(`usage.${errorKey}`)}</Text> : null}
-        {data === null ? <Text className={cn("text-muted-foreground")} variant="description">{t('usage.signedOut')}</Text> : null}
-        {data ? <>
-          {data.workspace.name ? <Text className={cn("text-muted-foreground")} variant="label">{t('usage.account', { name: data.workspace.name })}</Text> : null}
-          {data.go ? <View className={cn("gap-3")}>
-            <Text className={cn("text-foreground")} variant="title">{t('usage.go')}</Text>
-            <MeterRow label={t('usage.rolling')} meter={data.go.rolling} />
-            <MeterRow label={t('usage.weekly')} meter={data.go.weekly} />
-            <MeterRow label={t('usage.monthly')} meter={data.go.monthly} />
-          </View> : null}
-          {data.budgets.length ? <View className={cn("gap-2")}>
-            <Text className={cn("text-foreground")} variant="title">{t('usage.budgets')}</Text>
-            {data.budgets.map((budget) => <BudgetCard key={budget.id} budget={budget} />)}
-          </View> : null}
-          {!data.go && !data.budgets.length ? <Text className={cn("text-muted-foreground")} variant="description">{t('usage.noLimits')}</Text> : null}
-        </> : null}
+    <MissionUsageCard go={go} description={description} onOpen={canOpen ? onOpen : undefined} />
+    <OverlaySheet visible={open} fitContent title={t('usage.title')} testID="mission-usage-sheet" onClose={onClose}
+      headerAction={<Button disabled={!canRefresh} accessibilityLabel={t('common:actions.refresh')} onPress={refresh} size="icon" variant="ghost"><Icon name="refresh" size={18} /></Button>}>
+      <View className="gap-3">
+        {state === 'checking' ? <ActivityIndicator size="small" accessibilityLabel={t('mission.checking')} /> : null}
+        {state !== 'checking' && (!data || !data.go && !data.budgets.length) && description
+          ? <Text variant="description" className="text-muted-foreground">{description}</Text> : null}
+        {data?.workspace.name ? <Text variant="label" className="text-muted-foreground">{t('usage.account', { name: data.workspace.name })}</Text> : null}
+        {go ? <View className="gap-3">
+          <Text variant="title">{t('usage.go')}</Text>
+          {GO_WINDOWS.map((key) => <MeterRow key={key} label={t(`usage.${key}`)} meter={go[key]} />)}
+        </View> : null}
+        {data?.budgets.length ? <View className="gap-2">
+          <Text variant="title">{t('usage.budgets')}</Text>
+          {data.budgets.map((budget) => <BudgetCard key={budget.id} budget={budget} />)}
+        </View> : null}
       </View>
     </OverlaySheet>
   </>;

@@ -447,6 +447,8 @@
   "mission": {
     "currentJobs": "Tâches en cours",
     "activity": "Activité",
+    "metricTitle": "Mesure",
+    "rangeTitle": "Période",
     "metric": {
       "tokens": "Jetons",
       "cost": "Coût"
@@ -606,7 +608,8 @@
   "usage": {
     "title": "Limites d’utilisation",
     "description": "OpenCode Go et budgets Console",
-    "rolling": "Glissant",
+    "selectServer": "Sélectionnez un serveur ci-dessus pour voir les limites d’utilisation.",
+    "rolling": "5 heures",
     "weekly": "Hebdomadaire",
     "monthly": "Mensuel",
     "used": "{{percent}} % utilisé",
@@ -632,6 +635,9 @@
   "automations": {
     "title": "Automatisations",
     "description": "Invites, scripts et commandes planifiés",
+    "activeCount": "Automatisations actives : {{value}}",
+    "noActive": "Aucune automatisation active dans ce périmètre.",
+    "inactive": "En pause et terminées",
     "empty": "Aucune automatisation sur ce serveur.",
     "status": {
       "active": "Active",

@@ -447,6 +447,8 @@
   "mission": {
     "currentJobs": "मौजूदा काम",
     "activity": "गतिविधि",
+    "metricTitle": "मेट्रिक",
+    "rangeTitle": "समय सीमा",
     "metric": {
       "tokens": "टोकन",
       "cost": "लागत"
@@ -606,7 +608,8 @@
   "usage": {
     "title": "उपयोग सीमाएँ",
     "description": "OpenCode Go और Console बजट",
-    "rolling": "रोलिंग",
+    "selectServer": "उपयोग की सीमाएँ देखने के लिए ऊपर एक सर्वर चुनें।",
+    "rolling": "5 घंटे",
     "weekly": "साप्ताहिक",
     "monthly": "मासिक",
     "used": "{{percent}}% उपयोग",
@@ -632,6 +635,9 @@
   "automations": {
     "title": "स्वचालन",
     "description": "निर्धारित प्रॉम्प्ट, स्क्रिप्ट और कमांड",
+    "activeCount": "सक्रिय ऑटोमेशन: {{value}}",
+    "noActive": "इस दायरे में कोई सक्रिय ऑटोमेशन नहीं है।",
+    "inactive": "रोके गए और पूरे हुए",
     "empty": "इस सर्वर पर कोई स्वचालन नहीं।",
     "status": {
       "active": "सक्रिय",

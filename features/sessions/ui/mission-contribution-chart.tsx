@@ -14,13 +14,12 @@ const COLUMNS = 10;
 const GAP = 4;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function MissionContributionChart({ days, endDate, loading, unavailable, partial, compact = false }: {
+export function MissionContributionChart({ days, endDate, loading, unavailable, partial }: {
   days: SessionStatsActivityDay[];
   endDate: number;
   loading: boolean;
   unavailable: boolean;
   partial: boolean;
-  compact?: boolean;
 }) {
   const { t, i18n } = useTranslation('chat');
   const locale = i18n.resolvedLanguage || i18n.language;
@@ -39,8 +38,7 @@ export function MissionContributionChart({ days, endDate, loading, unavailable, 
   const activeDays = cells.filter(({ steps }) => steps > 0).length;
   const steps = cells.reduce((total, day) => total + day.steps, 0);
   const peak = Math.max(1, ...cells.map((day) => day.steps));
-  const columns = compact ? 15 : COLUMNS;
-  const size = width > 0 ? Math.max(1, Math.floor((width - GAP * (columns - 1)) / columns)) : 0;
+  const size = width > 0 ? Math.max(1, Math.floor((width - GAP * (COLUMNS - 1)) / COLUMNS)) : 0;
   const total = (value: number) => {
     try {
       return new Intl.NumberFormat(locale).format(value);
@@ -57,7 +55,7 @@ export function MissionContributionChart({ days, endDate, loading, unavailable, 
   };
   const ready = !loading && !unavailable && size > 0;
 
-  return <View className={compact ? 'gap-1' : 'gap-2 rounded-control border border-border bg-card p-3'} testID="mission-contributions">
+  return <View className="gap-2 rounded-control border border-border bg-card p-3" testID="mission-contributions">
     <View className="flex-row items-center justify-between gap-2">
       <Text variant="label" className="font-semibold text-foreground">{t('mission.contributions')}</Text>
       <Text variant="label" className="text-muted-foreground">{t('mission.contributionsCaption')}</Text>
@@ -74,8 +72,8 @@ export function MissionContributionChart({ days, endDate, loading, unavailable, 
           accessible={false}
           style={{ width: size, height: size, backgroundColor: fill(value) }}
           testID={`mission-contribution-day-${key}`} />)}
-      </View> : loading || size === 0 ? <Skeleton testID="mission-contributions-loading" className={compact ? 'h-8 w-full' : 'h-[100px] w-full'} />
-        : <View className={compact ? 'h-8 items-center justify-center px-2' : 'h-[100px] items-center justify-center px-2'} accessibilityLiveRegion="polite">
+      </View> : loading || size === 0 ? <Skeleton testID="mission-contributions-loading" className="h-[100px] w-full" />
+        : <View className="h-[100px] items-center justify-center px-2" accessibilityLiveRegion="polite">
           <Text variant="description" className="text-muted-foreground">{t('mission.activityUnavailable')}</Text>
         </View>}
     </View>

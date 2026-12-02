@@ -1,6 +1,6 @@
 # ADR 0063: On-demand Go and Console usage limits
 
-- Status: Accepted
+- Status: Superseded by ADR 0069
 - Date: 2026-11-29
 - Deciders: maintainers
 - Supersedes: —

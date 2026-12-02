@@ -306,11 +306,12 @@ and clears as requests resolve. Sessionless server requests appear separately.
 Choose Chat or Mission Control as the opening screen in Settings → Appearance or
 in onboarding. Chat is the default. Direct links open their own destinations.
 
-Mission Control is a fixed, non-scrolling overview with a four-part status bar,
-server and project selectors, and one Activity card. Below 360 points or at
-150% text scale, the labeled status controls use two columns. Each status opens
-a sheet with the rows represented by its count. A count that is zero but not
-yet verifiable is shown as a dash; sheets explain incomplete server coverage.
+Mission Control puts server and project selectors first, followed by Attention,
+Running, Failed, Done and Automations in one joined row. The row shows icons and
+counts when labels would wrap. All five controls keep their full accessible
+names. Each opens a sheet with the rows represented by its count. A count that
+is zero but not yet verifiable is shown as a dash. Sheets explain incomplete
+server coverage.
 
 Attention counts each chat with a pending permission or question once, plus
 sessionless server requests when the project scope allows them. Running counts
@@ -327,15 +328,15 @@ Mark reviewed writes the native `session.view` receipt. Mark all reviewed
 sequentially writes the exact idle watermarks captured from the current scoped
 list. Failed writes remain available to retry; later activity remains unread.
 
-The Activity card shows the selected token total and range with compact chart
-previews when space permits. It opens the full usage and contribution charts.
-The usage chart shows tokens or recorded USD cost, with ranges 1h, 12h, 24h
-(default), 5d, 7d, 15d and 30d. Contributions show the last 30 days of daily
-activity. Existing successful all-projects default chart data is cached on the
-device for 24 hours and reconciled in the background. Project-filtered,
-non-default ranges and pending approvals are not cached. Usage Limits and
-Automations are available from the header menu when one eligible server is in
-scope; both retain fetch-on-open behavior.
+Usage Limits sits below the status strip. The standalone Contributions card
+shows the last 30 days of daily activity in a 3 × 10 grid. The Activity card
+shows a bar chart with axes and tap details. Its header selector changes the
+metric (tokens or recorded USD cost) and range (1h, 12h, 24h by default, 5d, 7d,
+15d or 30d). Choices apply immediately and the selector remains open until
+dismissed. Activity grows to fill spare space, and the dashboard scrolls when
+the content needs more room. Existing successful all-projects default chart
+data is cached on the device for 24 hours and reconciled in the background.
+Project-filtered and non-default chart ranges and pending approvals are not cached.
 
 The Android Mission Control widget shows dated counts and server coverage.
 Tapping its heading opens the dashboard. Tapping Needs attention opens that
@@ -361,14 +362,19 @@ archived-session path when the folder is known.
 
 ### Usage Limits
 
-Usage limits are quiet rows below the charts when one server is in scope. Usage limits fetch on open and show the OpenCode Go rolling, weekly and
-monthly meters and the Console budgets exactly as reported, including shared and
-per-model scopes and reset times.
+The Usage Limits card loads for one eligible server while Mission is in the
+foreground. It shows the OpenCode Go 5-hour, weekly and monthly allowance, or a
+status explaining missing data. With multiple servers in scope it asks the user
+to select a server. Tap the card for reset times, any Console budgets and
+refresh. See [ADR 0069](../adr/0069-foreground-mission-usage-and-automations.md).
 
 ### Automations
 
-Automations fetch on open and allow pause and resume only. Both are OpenCode 2 experimental surfaces; unavailable, not signed
-in and disabled are distinct states.
+The Automations tile counts active schedules across the selected servers and
+project. Its sheet groups active schedules by server when more than one server
+is in scope. Paused and completed schedules are under a collapsed disclosure.
+The sheet supports Pause, Resume, refresh and opening a linked session.
+The automation inventory refreshes while Mission is in the foreground.
 
 ## Chat Screen Detailed Behavior
 
