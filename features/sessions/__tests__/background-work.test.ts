@@ -40,7 +40,7 @@ describe('background work model', () => {
     expect(findForegroundShell([record('m1', [shellPart({ metadata: { shellRecord: true } })])])).toBeUndefined();
     expect(findForegroundShell([record('m1', [shellPart({ state: { status: 'completed', input: {}, output: '' } })])])).toBeUndefined();
     expect(findForegroundShell([record('m1', [shellPart({ metadata: { shellID: 'sh_1' } })])])).toEqual({
-      key: 'm1:p1', shellId: 'sh_1', command: 'bun run build', startedAt: 50,
+      key: 'm1:p1', detailId: 'm1-0', shellId: 'sh_1', command: 'bun run build', startedAt: 50,
     });
   });
 });

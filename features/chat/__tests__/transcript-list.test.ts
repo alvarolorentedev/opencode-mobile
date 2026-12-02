@@ -22,6 +22,7 @@ vi.mock('expo-crypto', () => ({}));
 vi.mock('expo-file-system', () => ({}));
 vi.mock('expo-secure-store', () => ({}));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
+vi.mock('@/features/sessions/index', () => ({ useChatBackgroundActions: () => ({ running: 0, open: () => undefined }) }));
 vi.mock('react-i18next', async (original) => ({
   ...await original<typeof import('react-i18next')>(),
   useTranslation: () => ({ t: (key: string) => key === 'chat:reasoning.high' ? 'High' : key, i18n: { language: 'en' } }),

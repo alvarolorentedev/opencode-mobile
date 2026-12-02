@@ -62,6 +62,43 @@ export function countMissionRows(rows: MissionRow[]): MissionCounts {
   return counts;
 }
 
+export type MissionDashboardCounts = {
+  attention: number;
+  running: number;
+  failed: number;
+  done: number;
+  runningSessions: MissionRow[];
+  failedRows: MissionRow[];
+  doneRows: MissionRow[];
+  incomplete: boolean;
+};
+
+export function missionDashboardCounts(rows: MissionRow[], servers: MissionOverview['servers'], projectKey?: string): MissionDashboardCounts {
+  const jobs = servers.flatMap(({ id, background }) => (background?.jobs ?? [])
+    .filter((job) => !projectKey || rows.some((row) => row.target.connectionId === id && row.target.sessionId === job.sessionId && row.projectKey === projectKey))
+    .map((job) => ({ connectionId: id, job })));
+  const childJobs = new Set(jobs
+    .filter(({ job }) => job.status === 'running' && job.childSessionId)
+    .map(({ connectionId, job }) => `${connectionId}\u0000${job.childSessionId}`));
+  const runningSessions = rows.filter((row) => row.status === 'running'
+    && !childJobs.has(`${row.target.connectionId}\u0000${row.target.sessionId}`));
+  const failedRows = rows.filter((row) => row.status === 'failed' && (row.unread || row.idle === undefined));
+  const doneRows = rows.filter((row) => (row.status === 'completed' || row.status === 'idle') && row.unread
+    && row.idle !== undefined && !row.archived && !row.stale && !row.parentID);
+  const runningJobs = jobs.filter(({ job }) => job.status === 'running').length;
+  return {
+    attention: rows.filter((row) => row.status === 'attention').length
+      + (projectKey ? 0 : servers.reduce((total, server) => total + server.requests, 0)),
+    running: runningSessions.length + runningJobs,
+    failed: failedRows.length,
+    done: doneRows.length,
+    runningSessions,
+    failedRows,
+    doneRows,
+    incomplete: servers.some((server) => server.phase !== 'ready'),
+  };
+}
+
 export function missionBadge(count: number) {
   return count > 99 ? '99+' : count || undefined;
 }
@@ -128,7 +165,7 @@ export function selectMission(connections: readonly Pick<ConnectionRecord, 'id' 
       }
       if (live && activity.checkedAt) checkedAt = Math.min(checkedAt ?? Infinity, activity.checkedAt);
     }
-    servers.push({ id: connection.id, name: connection.name, phase, authorized: activity?.authorized, stats: activity?.stats,
+    servers.push({ id: connection.id, name: connection.name, revision: connection.revision, phase, authorized: activity?.authorized, stats: activity?.stats,
       requests: global.permissions.size + global.questions.size, globalTarget, background: activity?.background, markViewed: activity?.markViewed, usage: activity?.usage, automations: activity?.automations });
   }
   rows.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || b.updatedAt - a.updatedAt || a.key.localeCompare(b.key));

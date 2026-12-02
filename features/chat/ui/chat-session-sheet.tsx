@@ -11,16 +11,26 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { SessionMediaSheet } from '@/features/chat/ui/session-media-sheet';
-import { SessionArtifactsSheet, useSessionExport } from '@/features/sessions/index';
+import { SessionArtifactsSheet, SessionImportAction, useChatBackgroundActions, useSessionExport } from '@/features/sessions/index';
+import { PluginGuiLauncher } from '@/features/extensions/index';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
+import type { FileDiff, Session } from '@/shared/protocol/opencode/types';
 
 type Props = {
   visible: boolean;
   sessionIdentity: string;
   title: string;
+  session?: Session;
   sessionId?: string;
   canExport: boolean;
   canUseArtifacts: boolean;
+  canImport: boolean;
+  canReviewChanges: boolean;
+  diffCount: number;
+  diffs: FileDiff[];
+  diffAdditions: number;
+  diffDeletions: number;
+  onOpenChanges: () => void;
   messages: readonly SessionMessageRecord[];
   hasOlder: boolean;
   loadingOlder: boolean;
@@ -28,13 +38,20 @@ type Props = {
   onClose: () => void;
 };
 
-// The open chat's own actions. Library-level actions (move, notifications) stay
-// in the session library; these need the transcript already in memory.
-export function ChatSessionSheet({ visible, sessionIdentity, title, sessionId, canExport, canUseArtifacts, messages, hasOlder, loadingOlder, onLoadOlder, onClose }: Props) {
+// Actions for the open chat; library management stays in the chat picker.
+export function ChatSessionSheet({ visible, sessionIdentity, title, session, sessionId, canExport, canUseArtifacts, canImport, canReviewChanges, diffCount, diffs, diffAdditions, diffDeletions, onOpenChanges, messages, hasOlder, loadingOlder, onLoadOlder, onClose }: Props) {
   const { t } = useTranslation();
+  const background = useChatBackgroundActions();
+  const [hasPluginGuis, setHasPluginGuis] = useState(false);
+  const [pluginGuiVisible, setPluginGuiVisible] = useState(false);
   const [mediaVisible, setMediaVisible] = useState(false);
   const [exportVisible, setExportVisible] = useState(false);
   const [artifactsVisible, setArtifactsVisible] = useState(false);
+  const changesSummary = diffCount > 0
+    ? diffs.length > 0
+      ? t('chat:diff.filesChangedCompact', { files: diffCount, count: diffCount, additions: diffAdditions, deletions: diffDeletions })
+      : t('chat:diff.filesChangedSimple', { files: diffCount, count: diffCount })
+    : t('chat:diff.noChanges');
   function close() {
     setMediaVisible(false);
     setExportVisible(false);
@@ -43,8 +60,43 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, sessionId, c
   }
   return (
     <>
-      <OverlaySheet visible={visible} title={title} testID="chat-session-sheet" fitContent scrollable={false} onClose={close}>
+      <OverlaySheet visible={visible} title={t('chat:header.sessionActions')} testID="chat-session-sheet" fitContent scrollable onClose={close}>
         <View className={cn('gap-2')}>
+          {sessionId && canReviewChanges ? (
+            <ListRow
+              testID="chat-session-files-changed"
+              title={t('chat:diff.filesChanged')}
+              description={<>
+                <Text>{changesSummary}</Text>
+                {diffs.length > 0 ? <>
+                  <Text> · </Text><Text className={cn('text-success')}>+{diffAdditions}</Text><Text> </Text><Text className={cn('text-destructive')}>−{diffDeletions}</Text>
+                </> : null}
+              </>}
+              left={(props) => <Icon {...props} name="file-document-outline" />}
+              right={(props) => <Icon {...props} name="chevron-right" />}
+              accessibilityLabel={`${t('chat:cards.reviewChanges')}. ${changesSummary}`}
+              onPress={() => { close(); onOpenChanges(); }}
+            />
+          ) : null}
+          {hasPluginGuis ? (
+            <ListRow
+              testID="chat-plugin-guis"
+              title={t('settings:extensions.gui.title')}
+              left={(props) => <Icon {...props} name="puzzle-outline" />}
+              right={(props) => <Icon {...props} name="chevron-right" />}
+              onPress={() => setPluginGuiVisible(true)}
+            />
+          ) : null}
+          {background.running > 0 ? (
+            <ListRow
+              testID="chat-background-work-menu"
+              title={t('chat:background.title')}
+              description={t('chat:background.runningCount', { count: background.running })}
+              left={(props) => <Icon {...props} name="progress-clock" />}
+              right={(props) => <Icon {...props} name="chevron-right" />}
+              onPress={() => { close(); background.open(); }}
+            />
+          ) : null}
           <ListRow
             testID="chat-session-media"
             title={t('chat:sessionMedia.action')}
@@ -70,6 +122,7 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, sessionId, c
               onPress={() => setExportVisible(true)}
             />
           ) : null}
+          {visible && canImport ? <SessionImportAction visible onCloseMenu={close} /> : null}
         </View>
       </OverlaySheet>
       {visible && mediaVisible ? (
@@ -100,6 +153,7 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, sessionId, c
           onClose={() => setArtifactsVisible(false)}
         />
       ) : null}
+      <PluginGuiLauncher session={session} visible={pluginGuiVisible} onVisibleChange={setPluginGuiVisible} onAvailabilityChange={setHasPluginGuis} />
     </>
   );
 }

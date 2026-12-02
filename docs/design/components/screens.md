@@ -94,17 +94,21 @@ Discard cancels and clears staged content. Components never fetch or persist.
 ## Mission Control
 
 The Mission tab uses the native tab-bar badge and exposes its full localized
-count as part of the tab's accessible name. `MissionSummary` renders the three
-current job counts and opens the selected status in an `OverlaySheet`.
+count as part of the tab's accessible name. `MissionSummary` renders four
+labeled status controls for Attention, Running, Failed and Done. The overview
+does not scroll; its selectors and compact Activity card remain on screen while
+the status lists and full charts open in independent sheets.
 `MissionSessionRow` shows action reasons, connection and project context, and
-last activity inside the sheet. The overview uses a compact one-line jobs strip,
-then the contribution grid, then the usage chart filling the remaining height;
-section headings are omitted. `MissionActivityChart` uses ChartKit's `BarChart`
-for tokens and recorded cost with independent range controls.
-`MissionContributionChart` renders the last 30 days of daily activity steps as a
-compact full-width 10-by-3 palette-colored grid. Both reserve their layout, render
-a skeleton while loading, and show a warning only when some server activity is
-missing. The components have colocated Storybook states.
+last activity inside the sheets. Running combines active chat rows and native
+jobs, deduplicating subagent chats represented by an active job. Failed and Done
+use a shared receipt-based review sheet with a pinned bulk action. Activity
+previews tokens and daily contributions when the viewport allows. Its full
+`MissionActivityChart` uses ChartKit's `BarChart` for tokens and recorded cost
+with independent range controls. `MissionContributionChart` renders the last 30
+days of daily activity steps as a full-width grid. Charts reserve their layout,
+render a skeleton while loading and show a warning when some server activity is
+missing. Usage Limits and Automations open from the header menu. The components
+have colocated Storybook states.
 See [ADR 0043](../../adr/0043-react-native-chart-kit.md).
 
 ## Android widget presentation

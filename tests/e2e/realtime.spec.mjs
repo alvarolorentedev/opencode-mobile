@@ -1,6 +1,6 @@
 import { expect, test } from './helpers/fixtures.mjs';
 
-import { connectToServer, getFreePort, openChatLibrary, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV1Server, spawnV2Server, waitForServer } from './helpers/flows.mjs';
+import { connectToServer, getFreePort, openChatLibrary, openFilesChanged, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV1Server, spawnV2Server, waitForServer } from './helpers/flows.mjs';
 
 test.beforeEach(async ({ page }, info) => {
   await seedOnboarding(page, info);
@@ -13,7 +13,7 @@ test('polling fallback still finishes the flow when SSE is unavailable @smoke', 
   await sendPrompt(page, 'Finish through polling fallback');
 
   await expect(page.getByText(/Finished: Finish through polling fallback/).first()).toBeVisible({ timeout: 40_000 });
-  await page.getByTestId('chat-changes-chip').click();
+  await openFilesChanged(page);
   await expect(page.getByText('app/(tabs)/index.tsx', { exact: true })).toBeVisible({ timeout: 40_000 });
 });
 
@@ -92,7 +92,7 @@ for (const protocol of ['v1', 'v2']) {
         const mission = page.getByTestId('mission-tab');
         await expect(mission).toHaveAccessibleName('Mission. Conversations needing attention: 1');
         await mission.click();
-        await page.getByRole('button', { name: '1 Needs attention' }).click();
+        await page.getByRole('button', { name: '1 Attention' }).click();
         await page.getByRole('button', { name: /^Missed question, Needs attention/ }).click();
       } else {
         await openChatLibrary(page);
@@ -104,7 +104,7 @@ for (const protocol of ['v1', 'v2']) {
       await expect(page.getByText(/question resolved|selected Minimal/).first()).toBeVisible({ timeout: 20_000 });
       if (protocol === 'v2') {
         await page.getByTestId('mission-tab').click();
-        await expect(page.getByRole('button', { name: '0 Needs attention' })).toBeVisible();
+        await expect(page.getByRole('button', { name: '0 Attention' })).toBeVisible();
         await expect(page.getByRole('button', { name: '0 Running' })).toBeVisible();
       }
     } finally {
@@ -199,16 +199,24 @@ test('Mission surfaces background work, usage limits and automations', async ({ 
       },
     });
     await page.getByTestId('mission-tab').click();
+    await expect(page.getByRole('button', { name: '0 Attention' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '1 Running' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '0 Failed' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '0 Done' })).toBeVisible();
     await expect(page.getByTestId('mission-background')).toBeVisible({ timeout: 15_000 });
     await page.getByTestId('mission-background').click();
     await expect(page.getByTestId('background-job')).toContainText('bun run dev');
     await page.getByTestId('mission-background-sheet').getByRole('button', { name: 'Stop', exact: true }).click();
     await expect(page.getByTestId('background-job')).toHaveCount(0, { timeout: 15_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: '0 Running' })).toBeVisible();
+    await page.getByTestId('mission-menu-open').click();
     await page.getByTestId('mission-usage').click();
     await expect(page.getByText('OpenCode Go', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Rolling', { exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByText('OpenCode Go', { exact: true })).toHaveCount(0);
+    await page.getByTestId('mission-menu-open').click();
     await page.getByTestId('mission-automations').click();
     await expect(page.getByText('Nightly audit', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/Every 1 day/)).toBeVisible();

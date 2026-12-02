@@ -4,6 +4,10 @@ import type { ToolPart } from '@/shared/protocol/opencode/types';
 
 const transcriptEntryCache = new WeakMap<SessionMessageRecord, TranscriptEntry>();
 
+export function getTranscriptPartDetailId(messageId: string, partIndex: number) {
+  return `${messageId}-${partIndex}`;
+}
+
 function partMetadata(part: ToolPart) {
   return {
     ...(part.metadata ?? {}),
@@ -60,7 +64,7 @@ export function toTranscriptEntry(record: SessionMessageRecord): TranscriptEntry
   const details: TranscriptDetail[] = [];
 
   record.parts.forEach((part, index) => {
-    const id = `${record.info.id}-${index}`;
+    const id = getTranscriptPartDetailId(record.info.id, index);
 
     if (part.type === 'text') {
       const text = part.text.trim();

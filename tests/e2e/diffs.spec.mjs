@@ -1,6 +1,6 @@
 import { expect, test } from './helpers/fixtures.mjs';
 
-import { chooseDiffSource, connectToServer, getFreePort, goToTab, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV2Server, waitForServer } from './helpers/flows.mjs';
+import { chooseDiffSource, connectToServer, getFreePort, goToTab, openFilesChanged, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV2Server, waitForServer } from './helpers/flows.mjs';
 
 test.beforeEach(async ({ page }, info) => {
   await seedOnboarding(page, info);
@@ -13,7 +13,7 @@ test('files changed follows the latest user turn', async ({ page, request }) => 
 
   await sendPrompt(page, 'Create the first file diff');
   await expect(page.getByText(/Finished:/).first()).toBeVisible({ timeout: 20_000 });
-  await page.getByTestId('chat-changes-chip').click();
+  await openFilesChanged(page);
   await expect(page.getByText('app/(tabs)/index.tsx', { exact: true })).toBeVisible();
 
   await page.getByTestId('changes-overlay').getByRole('button', { name: 'Close', exact: true }).click();
@@ -32,7 +32,7 @@ test('files changed follows the latest user turn', async ({ page, request }) => 
   });
   await sendPrompt(page, 'Create the second file diff');
   await expect(page.getByText(/Finished: Create the second file diff/).first()).toBeVisible({ timeout: 20_000 });
-  await page.getByTestId('chat-changes-chip').click();
+  await openFilesChanged(page);
   // Diff reconciliation may follow completion text on the five-second fallback.
   await expect(page.getByText('src/feature.ts', { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('app/(tabs)/index.tsx', { exact: true })).not.toBeVisible();
@@ -78,7 +78,7 @@ test('files changed follows the latest user turn', async ({ page, request }) => 
 
   await expand.click();
   await overlay.getByRole('button', { name: 'Close', exact: true }).click();
-  await page.getByTestId('chat-changes-chip').click();
+  await openFilesChanged(page);
   await expect(expand).toBeVisible();
 });
 
@@ -88,7 +88,7 @@ test('files changed switches between turn, uncommitted, and branch diffs', async
 
   await sendPrompt(page, 'Create a turn diff for scope switching');
   await expect(page.getByText(/Finished:/).first()).toBeVisible({ timeout: 20_000 });
-  await page.getByTestId('chat-changes-chip').click();
+  await openFilesChanged(page);
   await expect(page.getByRole('button', { name: /Change files changed source.*Latest turn diff/ })).toBeVisible();
   await expect(page.getByText('app/(tabs)/index.tsx', { exact: true })).toBeVisible();
 
@@ -112,7 +112,7 @@ test('v1 compatibility renders diff lines from before/after contents', async ({ 
   await sendPrompt(page, 'Create a v1 compatibility diff');
   await expect(page.getByText(/Finished:/).first()).toBeVisible({ timeout: 40_000 });
 
-  await page.getByTestId('chat-changes-chip').click();
+  await openFilesChanged(page);
   const overlay = page.getByTestId('changes-overlay');
   await expect(overlay.getByText('app/(tabs)/index.tsx', { exact: true })).toBeVisible();
 
@@ -137,7 +137,7 @@ test('OpenCode 2 files changed reads location-scoped VCS diffs', async ({ page, 
     await sendPrompt(page, 'Check the OpenCode 2 file changes');
     await expect(page.getByText(/Finished:/).first()).toBeVisible({ timeout: 30_000 });
 
-    await page.getByTestId('chat-changes-chip').click();
+    await openFilesChanged(page);
     await expect(page.getByRole('button', { name: /Change files changed source.*Latest turn diff/ })).toBeVisible();
 
     // V2 answers unscoped VCS calls for the server's own directory, so the

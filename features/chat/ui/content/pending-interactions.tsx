@@ -21,7 +21,6 @@ type PendingInteractionsProps = {
   currentPendingPermissions: PendingPermission[];
   currentPendingQuestions: PendingQuestion[];
   currentTodos: Todo[];
-  diffCount: number;
   onCloseProgress: () => void;
   onRejectQuestion: (requestId: string) => Promise<void>;
   onReplyToPermission: (requestId: string, reply: 'once' | 'always' | 'reject') => Promise<void>;
@@ -36,7 +35,6 @@ export function PendingInteractions({
   currentPendingPermissions,
   currentPendingQuestions,
   currentTodos,
-  diffCount,
   onCloseProgress,
   onRejectQuestion,
   onReplyToPermission,
@@ -88,7 +86,7 @@ export function PendingInteractions({
               <Text className={cn("text-muted-foreground")} variant="label">{currentQuestion.title || t('chat:content.waitingForAnswer')}</Text>
             </View><Button onPress={() => setDismissedQuestionId(undefined)} variant="ghost"><Text>{t('common:actions.open')}</Text></Button></CardContent></Card>
       ) : null}
-      {diffCount === 0 ? progressAction : null}
+      {progressAction}
       <OverlaySheet visible={!changesVisible && !currentQuestion && currentPendingPermissions.length === 0 && progressVisible} testID="progress-overlay" title={t('chat:content.progress')} fitContent onClose={onCloseProgress}>
         {currentTodos.map((todo, index) => <View key={`${todo.content}-${index}`} className={cn(stylesClasses.todoItemRow)}>
           <Button disabled variant="ghost" size="icon" className={cn(stylesClasses.todoStatusIcon)} ><Icon name={todo.status === 'completed' ? 'check-circle' : todo.status === 'in_progress' ? 'progress-clock' : 'circle-outline'} size={20} /></Button>

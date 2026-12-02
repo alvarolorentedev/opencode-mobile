@@ -54,10 +54,14 @@ function BudgetCard({ budget }: { budget: UsageBudget }) {
   </View>;
 }
 
-export function MissionUsage({ server }: { server: MissionOverview['servers'][number] | undefined }) {
+export function MissionUsage({ server, open, onOpenChange, showTrigger = true }: {
+  server: MissionOverview['servers'][number] | undefined; open?: boolean; onOpenChange?: (open: boolean) => void; showTrigger?: boolean;
+}) {
   const { t } = useTranslation('chat');
   const palette = usePalette();
-  const [visible, setVisible] = useState(false);
+  const [localVisible, setLocalVisible] = useState(false);
+  const visible = open ?? localVisible;
+  const setVisible = (value: boolean) => { setLocalVisible(value); onOpenChange?.(value); };
   const usage = server?.usage;
   const query = useQuery({
     queryKey: usage?.key ?? ['disabled', 'usage-limits'],
@@ -73,10 +77,10 @@ export function MissionUsage({ server }: { server: MissionOverview['servers'][nu
       : status === 503 ? 'unavailable' : 'failed';
   const data = query.data;
   return <>
-    <ListRow testID="mission-usage" title={t('usage.title')} description={t('usage.description')}
+    {showTrigger ? <ListRow testID="mission-usage" title={t('usage.title')} description={t('usage.description')}
       left={({ color }) => <Icon name="chart-donut" size={18} color={color} />}
       right={({ color }) => <Icon name="chevron-right" size={18} color={color} />}
-      onPress={() => setVisible(true)} />
+      onPress={() => setVisible(true)} /> : null}
     <OverlaySheet visible={visible} title={t('usage.title')} testID="mission-usage-sheet" onClose={() => setVisible(false)}
       headerAction={<Button accessibilityLabel={t('common:actions.refresh')} onPress={() => void query.refetch()} size="icon" variant="ghost"><Icon name="refresh" size={18} color={palette.muted} /></Button>}>
       <View className={cn("gap-3")}>

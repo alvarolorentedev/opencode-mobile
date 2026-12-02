@@ -234,7 +234,7 @@
     "nextChat": "Chat siguiente",
     "previousChat": "Chat anterior",
     "switchFailed": "No se pudo abrir ese chat.",
-    "sessionActions": "Acciones del chat"
+    "sessionActions": "Acciones de la sesión"
   },
   "library": {
     "title": "Chats",
@@ -489,7 +489,16 @@
     "contributions": "Contribuciones",
     "contributionsCaption": "30 días",
     "contributionsSummary": "Últimos 30 días: {{steps}} pasos en {{days}} días activos",
-    "attentionShort": "Atención"
+    "attentionShort": "Atención",
+    "done": "Listo",
+    "more": "Más",
+    "activeChats": "Chats activos",
+    "reviewAll": "Marcar todo como revisado",
+    "reviewing": "Marcando como revisado",
+    "reviewFailed": "No se pudo marcar este chat como revisado.",
+    "reviewUnavailable": "El recibo de revisión aún no está disponible.",
+    "allReviewed": "Todo revisado",
+    "openChat": "Abrir chat"
   },
   "archivedNotice": {
     "title": "This chat is archived",
@@ -550,6 +559,7 @@
     "missionSummary": "{{count}} en curso · {{sessions}} chats",
     "blockingShell": "Una shell está bloqueando esta sesión",
     "move": "Mover al fondo",
+    "moveShort": "Fondo",
     "openLabel": "Abrir trabajo en segundo plano. {{count}} en curso",
     "output": "Ver salida",
     "outputTitle": "Salida de la shell",
@@ -581,7 +591,8 @@
       "unsupported": "Este servidor no admite esta operación.",
       "auth": "Inicia sesión o revisa los permisos de este servidor.",
       "unconfirmed": "El servidor no ha confirmado el cambio."
-    }
+    },
+    "recentJobs": "Trabajos recientes"
   },
   "catchUp": {
     "title": "Ponerse al día",

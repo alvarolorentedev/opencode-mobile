@@ -234,7 +234,7 @@
     "nextChat": "次のチャット",
     "previousChat": "前のチャット",
     "switchFailed": "そのチャットを開けませんでした。",
-    "sessionActions": "チャットの操作"
+    "sessionActions": "セッションの操作"
   },
   "library": {
     "title": "チャット",
@@ -489,7 +489,16 @@
     "contributions": "コントリビューション",
     "contributionsCaption": "30日",
     "contributionsSummary": "過去30日間: {{days}}日間で{{steps}}ステップ",
-    "attentionShort": "要注意"
+    "attentionShort": "要注意",
+    "done": "完了",
+    "more": "その他",
+    "activeChats": "実行中のチャット",
+    "reviewAll": "すべて確認済みにする",
+    "reviewing": "確認済みにしています",
+    "reviewFailed": "このチャットを確認済みにできませんでした。",
+    "reviewUnavailable": "確認レシートはまだ利用できません。",
+    "allReviewed": "すべて確認済み",
+    "openChat": "チャットを開く"
   },
   "archivedNotice": {
     "title": "This chat is archived",
@@ -550,6 +559,7 @@
     "missionSummary": "{{count}} 件実行中 · {{sessions}} チャット",
     "blockingShell": "シェルがこのセッションをブロックしています",
     "move": "バックグラウンドへ",
+    "moveShort": "バックグラウンド",
     "openLabel": "バックグラウンド作業を開く。{{count}} 件実行中",
     "output": "出力を表示",
     "outputTitle": "シェル出力",
@@ -581,7 +591,8 @@
       "unsupported": "このサーバーはこの操作に対応していません。",
       "auth": "サインインするか、このサーバーの権限を確認してください。",
       "unconfirmed": "サーバーは変更を確認していません。"
-    }
+    },
+    "recentJobs": "最近のジョブ"
   },
   "catchUp": {
     "title": "キャッチアップ",

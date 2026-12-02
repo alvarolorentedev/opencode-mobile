@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getChatActivityState, getCurrentTurnActivityKey, getEntryModelLabel, getPinnedActivityKey } from '@/features/chat/ui/chat-view-utils';
+import { getBackgroundActionForGroup, getBackgroundActionGroupKey, getChatActivityState, getCurrentTurnActivityKey, getEntryModelLabel, getPinnedActivityKey } from '@/features/chat/ui/chat-view-utils';
 import { getModelVariantLabel } from '@/features/ai/model/model-variant-label';
 import type { TranscriptRow } from '@/shared/presentation/transcript';
 
@@ -39,10 +39,10 @@ describe('model variant labels', () => {
 });
 
 describe('current turn activity anchor', () => {
-  const activity = (key: string): TranscriptRow => ({
+  const activity = (key: string, detailIds: string[] = []): TranscriptRow => ({
     key: `activity:${key}`,
     type: 'activity',
-    group: { key, kind: 'activity', items: [], tools: [], callCount: 0, status: 'running' },
+    group: { key, kind: 'activity', items: detailIds.map((id) => ({ id, kind: 'tool' as const, tool: 'bash', label: 'Shell', body: '', status: 'running' })), tools: [], callCount: 0, status: 'running' },
   });
   const message = (id: string, role: 'user' | 'assistant'): TranscriptRow => ({
     key: `message:${id}`,
@@ -60,6 +60,28 @@ describe('current turn activity anchor', () => {
 
   it('keeps the anchor after assistant text until a new user turn starts', () => {
     expect(getCurrentTurnActivityKey([message('u1', 'user'), activity('a1'), message('a1', 'assistant')])).toBe('activity:a1');
+  });
+});
+
+describe('background action anchor', () => {
+  const user: TranscriptRow = { key: 'message:user', type: 'message', entry: { id: 'user', role: 'user', text: '', createdAt: 0, details: [] } };
+  const shell: TranscriptRow = {
+    key: 'activity:current', type: 'activity',
+    group: { key: 'current', kind: 'activity', items: [{ id: 'shell-detail', kind: 'tool', tool: 'bash', label: 'Shell', body: '', status: 'running' }], tools: [], callCount: 1, status: 'running' },
+  };
+
+  it('targets the current shell detail and falls back to the current run when filtered', () => {
+    const rows = [user, shell];
+    expect(getBackgroundActionGroupKey(rows, 'shell-detail')).toBe('current');
+    expect(getBackgroundActionGroupKey(rows, 'filtered-shell-detail')).toBe('current');
+    expect(getBackgroundActionGroupKey([user], 'shell-detail', true)).toBe('session-status');
+    expect(getBackgroundActionGroupKey([user], 'shell-detail')).toBeUndefined();
+  });
+
+  it('only supplies the action to the selected activity header', () => {
+    const move = { detailId: 'shell-detail', moving: false, onPress: () => undefined };
+    expect(getBackgroundActionForGroup(move, 'current', 'current')).toEqual({ busy: false, error: undefined, onPress: move.onPress });
+    expect(getBackgroundActionForGroup(move, 'current', 'previous')).toBeUndefined();
   });
 });
 

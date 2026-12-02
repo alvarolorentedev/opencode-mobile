@@ -489,7 +489,16 @@
     "contributions": "贡献",
     "contributionsCaption": "30 天",
     "contributionsSummary": "最近 30 天：{{days}} 个活跃日共 {{steps}} 步",
-    "attentionShort": "需注意"
+    "attentionShort": "需注意",
+    "done": "已完成",
+    "more": "更多",
+    "activeChats": "正在运行的聊天",
+    "reviewAll": "全部标记为已查看",
+    "reviewing": "正在标记为已查看",
+    "reviewFailed": "无法将此聊天标记为已查看。",
+    "reviewUnavailable": "查看回执暂不可用。",
+    "allReviewed": "全部已查看",
+    "openChat": "打开聊天"
   },
   "archivedNotice": {
     "title": "This chat is archived",
@@ -550,6 +559,7 @@
     "missionSummary": "{{count}} 个运行中 · {{sessions}} 个对话",
     "blockingShell": "一个 shell 正在阻塞此会话",
     "move": "移到后台",
+    "moveShort": "后台运行",
     "openLabel": "打开后台工作。{{count}} 个运行中",
     "output": "查看输出",
     "outputTitle": "Shell 输出",
@@ -581,7 +591,8 @@
       "unsupported": "此服务器不支持该操作。",
       "auth": "请登录或检查此服务器的权限。",
       "unconfirmed": "服务器未确认该更改。"
-    }
+    },
+    "recentJobs": "最近的任务"
   },
   "catchUp": {
     "title": "补看",

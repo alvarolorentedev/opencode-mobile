@@ -41,10 +41,13 @@ vi.mock('@/features/chat/ui/session-media-sheet', async () => {
   const React = await import('react');
   return { SessionMediaSheet: () => { state.mediaMounts += 1; return React.createElement('div', { 'data-testid': 'media-child' }); } };
 });
+vi.mock('@/features/extensions/index', () => ({ PluginGuiLauncher: () => null }));
 vi.mock('@/features/sessions/index', async () => {
   const React = await import('react');
   return {
     useSessionExport: () => ({ error: undefined, exporting: false, exportSession: state.exportSession }),
+    useChatBackgroundActions: () => ({ running: 0, open: () => undefined }),
+    SessionImportAction: () => null,
     SessionArtifactsSheet: () => { state.artifactMounts += 1; return React.createElement('div', { 'data-testid': 'artifact-child' }); },
   };
 });
@@ -57,9 +60,17 @@ function props(identity = 'connection-a:project-a:session-a') {
     visible: true,
     sessionIdentity: identity,
     title: 'Chat',
+    session: undefined,
     sessionId: 'session-a',
     canExport: true,
     canUseArtifacts: true,
+    canImport: false,
+    canReviewChanges: true,
+    diffCount: 0,
+    diffs: [],
+    diffAdditions: 0,
+    diffDeletions: 0,
+    onOpenChanges: () => undefined,
     messages: [],
     hasOlder: false,
     loadingOlder: false,

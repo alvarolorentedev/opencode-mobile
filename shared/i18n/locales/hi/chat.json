@@ -234,7 +234,7 @@
     "nextChat": "अगला चैट",
     "previousChat": "पिछला चैट",
     "switchFailed": "वह चैट नहीं खोला जा सका।",
-    "sessionActions": "चैट क्रियाएँ"
+    "sessionActions": "सत्र की कार्रवाइयाँ"
   },
   "library": {
     "title": "चैट",
@@ -489,7 +489,16 @@
     "contributions": "योगदान",
     "contributionsCaption": "30 दिन",
     "contributionsSummary": "पिछले 30 दिन: {{days}} सक्रिय दिनों में {{steps}} चरण",
-    "attentionShort": "ध्यान"
+    "attentionShort": "ध्यान",
+    "done": "पूरा",
+    "more": "अधिक",
+    "activeChats": "सक्रिय चैट",
+    "reviewAll": "सभी की समीक्षा पूरी करें",
+    "reviewing": "समीक्षा की जा रही है",
+    "reviewFailed": "इस चैट को समीक्षा किया हुआ नहीं चिह्नित कर सके।",
+    "reviewUnavailable": "समीक्षा रसीद अभी उपलब्ध नहीं है।",
+    "allReviewed": "सभी की समीक्षा हो गई",
+    "openChat": "चैट खोलें"
   },
   "archivedNotice": {
     "title": "This chat is archived",
@@ -550,6 +559,7 @@
     "missionSummary": "{{count}} चल रहे · {{sessions}} चैट",
     "blockingShell": "एक शेल इस सत्र को रोक रहा है",
     "move": "पृष्ठभूमि में ले जाएँ",
+    "moveShort": "बैकग्राउंड",
     "openLabel": "पृष्ठभूमि कार्य खोलें। {{count}} चल रहे",
     "output": "आउटपुट देखें",
     "outputTitle": "शेल आउटपुट",
@@ -581,7 +591,8 @@
       "unsupported": "यह सर्वर इस क्रिया का समर्थन नहीं करता।",
       "auth": "साइन इन करें या इस सर्वर की अनुमतियाँ जाँचें।",
       "unconfirmed": "सर्वर ने परिवर्तन की पुष्टि नहीं की।"
-    }
+    },
+    "recentJobs": "हाल के जॉब"
   },
   "catchUp": {
     "title": "पकड़ें",

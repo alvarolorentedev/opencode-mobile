@@ -1,11 +1,13 @@
 import type { BackgroundJob } from '@/shared/protocol/opencode/background-work';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
+import { getTranscriptPartDetailId } from '@/shared/presentation/format/transcript';
 import { isShellToolName } from '@/shared/presentation/format/tool';
 
 import { collectDescendantSessionIds } from './session-utils';
 
 export type ForegroundShell = {
   key: string;
+  detailId: string;
   shellId?: string;
   command?: string;
   startedAt?: number;
@@ -57,6 +59,7 @@ export function findForegroundShell(messages: readonly SessionMessageRecord[]): 
       const command = typeof part.state.input?.command === 'string' ? part.state.input.command.trim() : undefined;
       return {
         key: `${record.info.id}:${part.id}`,
+        detailId: getTranscriptPartDetailId(record.info.id, partIndex),
         ...(shellId ? { shellId } : {}),
         ...(command ? { command } : {}),
         ...(part.state.time?.start === undefined ? {} : { startedAt: part.state.time.start }),

@@ -234,7 +234,7 @@
     "nextChat": "Chat suivant",
     "previousChat": "Chat précédent",
     "switchFailed": "Impossible d’ouvrir ce chat.",
-    "sessionActions": "Actions de la conversation"
+    "sessionActions": "Actions de la session"
   },
   "library": {
     "title": "Chats",
@@ -489,7 +489,16 @@
     "contributions": "Contributions",
     "contributionsCaption": "30 jours",
     "contributionsSummary": "30 derniers jours : {{steps}} étapes sur {{days}} jours actifs",
-    "attentionShort": "Attention"
+    "attentionShort": "Attention",
+    "done": "Terminé",
+    "more": "Plus",
+    "activeChats": "Discussions actives",
+    "reviewAll": "Tout marquer comme lu",
+    "reviewing": "Marquage comme lu",
+    "reviewFailed": "Impossible de marquer cette discussion comme lue.",
+    "reviewUnavailable": "Le reçu de lecture n’est pas encore disponible.",
+    "allReviewed": "Tout est lu",
+    "openChat": "Ouvrir la discussion"
   },
   "archivedNotice": {
     "title": "This chat is archived",
@@ -550,6 +559,7 @@
     "missionSummary": "{{count}} en cours · {{sessions}} discussions",
     "blockingShell": "Un shell bloque cette session",
     "move": "Mettre en arrière-plan",
+    "moveShort": "Arrière-plan",
     "openLabel": "Ouvrir le travail en arrière-plan. {{count}} en cours",
     "output": "Voir la sortie",
     "outputTitle": "Sortie du shell",
@@ -581,7 +591,8 @@
       "unsupported": "Ce serveur ne prend pas en charge cette opération.",
       "auth": "Connectez-vous ou vérifiez les autorisations du serveur.",
       "unconfirmed": "Le serveur n’a pas confirmé la modification."
-    }
+    },
+    "recentJobs": "Tâches récentes"
   },
   "catchUp": {
     "title": "Faire le point",

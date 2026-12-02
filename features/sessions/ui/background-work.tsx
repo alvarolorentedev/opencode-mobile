@@ -1,7 +1,7 @@
 import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { BackgroundJob, ShellOutput } from '@/shared/protocol/opencode/background-work';
 import { requestStatus } from '@/shared/contracts/http-status';
@@ -24,41 +24,11 @@ function useCopy() {
   return { t, jobKind, jobTitle, status, error };
 }
 
-export function BackgroundWorkBar({ running, canMove, moving, error, onOpen, onMove }: {
-  running: number;
-  canMove: boolean;
-  moving: boolean;
-  error?: BackgroundActionError;
-  onOpen: () => void;
-  onMove: () => void;
-}) {
-  const { t } = useCopy();
-  if (!running && !canMove) return null;
-  const label = running ? t('chat:background.runningCount', { count: running }) : t('chat:background.blockingShell');
-  return <View testID="chat-background-work" className={cn("gap-1 border-border border-t bg-surface-alt px-3 py-2")}>
-    <View className={cn("flex-row items-center gap-2")}>
-      {running ? <Pressable accessibilityRole="button" accessibilityLabel={t('chat:background.openLabel', { count: running })}
-        className={cn("min-h-target flex-1 min-w-0 flex-row items-center gap-2")} onPress={onOpen}>
-        <Icon name="progress-clock" size={18} />
-        <Text className={cn("shrink text-foreground")} numberOfLines={1} variant="description">{label}</Text>
-        <Icon name="chevron-right" size={18} />
-      </Pressable> : <View className={cn("flex-1 min-w-0 flex-row items-center gap-2")}>
-        <Icon name="progress-clock" size={18} />
-        <Text className={cn("shrink text-foreground")} numberOfLines={1} variant="description">{label}</Text>
-      </View>}
-      {canMove ? (moving
-        ? <ActivityIndicator size="small" />
-        : <Button accessibilityLabel={t('chat:background.move')} disabled={moving} onPress={onMove} size="sm" variant="outline" testID="chat-background-move">
-          <Text>{t('chat:background.move')}</Text>
-        </Button>) : null}
-    </View>
-    {error ? <Text className={cn("text-destructive")} variant="label">{t(`chat:background.errors.${error}`)}</Text> : null}
-  </View>;
-}
-
-export function BackgroundWorkSheet<T extends BackgroundJob>({ visible, jobs, loading, error, openFailed, jobKey = (job: T) => job.id, jobIdentity = (job: T) => job.id, ownerLabel, cancelling, unconfirmed, cancelSupported, cancelError, moveError, onCancel, onOpenSession, onViewOutput, canViewOutput = () => true, onRefresh, onClose, testID = 'background-work-sheet' }: {
+export function BackgroundWorkSheet<T extends BackgroundJob>({ visible, jobs, beforeJobs, statusNote, loading, error, openFailed, jobKey = (job: T) => job.id, jobIdentity = (job: T) => job.id, ownerLabel, cancelling, unconfirmed, cancelSupported, cancelError, moveError, onCancel, onOpenSession, onViewOutput, canViewOutput = () => true, onRefresh, onClose, testID = 'background-work-sheet' }: {
   visible: boolean;
   jobs: T[];
+  beforeJobs?: ReactNode;
+  statusNote?: string;
   loading?: boolean;
   error?: boolean;
   openFailed?: boolean;
@@ -80,6 +50,28 @@ export function BackgroundWorkSheet<T extends BackgroundJob>({ visible, jobs, lo
 }) {
   const { t, jobKind, jobTitle, status, error: errorLabel } = useCopy();
   const palette = usePalette();
+  const [recentVisible, setRecentVisible] = useState(false);
+  const runningJobs = jobs.filter((job) => job.status === 'running');
+  const recentJobs = jobs.filter((job) => job.status !== 'running');
+  const renderJob = (job: T) => {
+    const owner = ownerLabel(job) ?? t('chat:background.unknownSession');
+    const identity = jobIdentity(job);
+    const when = job.completedAt === undefined ? formatRelativeTime(job.startedAt) : formatDuration(job.completedAt - job.startedAt);
+    const pending = cancelling.has(identity);
+    const uncertain = unconfirmed.has(identity);
+    return <View key={jobKey(job)} className={cn("gap-1 border-border border-b pb-2")} testID="background-job">
+      <Text className={cn("text-foreground")} numberOfLines={2} variant="title">{jobTitle(job)}</Text>
+      <Text className={cn("text-muted-foreground")} variant="description">{[owner, jobKind(job), status(job), when].join(' · ')}</Text>
+      {uncertain ? <Text className={cn("text-muted-foreground")} variant="label">{t('chat:background.unconfirmed')}</Text> : null}
+      <View className={cn("flex-row flex-wrap justify-end gap-1")}>
+        {job.kind === 'subagent' ? <Button accessibilityLabel={t('common:actions.open')} onPress={() => onOpenSession(job)} size="sm" variant="ghost"><Text>{t('common:actions.open')}</Text></Button> : null}
+        {job.kind === 'shell' && job.shellId && canViewOutput(job) ? <Button accessibilityLabel={t('chat:background.output')} onPress={() => onViewOutput(job)} size="sm" variant="ghost"><Text>{t('chat:background.output')}</Text></Button> : null}
+        {job.status === 'running' ? (pending ? <ActivityIndicator size="small" />
+          : cancelSupported(job) ? <Button accessibilityLabel={t('common:actions.stop')} onPress={() => onCancel(job)} size="sm" variant="ghost" testID={`background-job-stop-${identity}`}><Text className={cn("text-destructive")}>{t('common:actions.stop')}</Text></Button>
+            : <Text className={cn("text-muted-foreground")} variant="label">{t('chat:background.cancelUnsupported')}</Text>) : null}
+      </View>
+    </View>;
+  };
   return <OverlaySheet visible={visible} title={t('chat:background.title')} testID={testID} onClose={onClose}
     headerAction={<Button accessibilityLabel={t('common:actions.refresh')} onPress={onRefresh} size="icon" variant="ghost"><Icon name="refresh" size={18} color={palette.muted} /></Button>}>
     <View className={cn("gap-2")}>
@@ -87,27 +79,19 @@ export function BackgroundWorkSheet<T extends BackgroundJob>({ visible, jobs, lo
       {openFailed ? <Text className={cn("text-destructive")} variant="label">{t('chat:background.openFailed')}</Text> : null}
       {errorLabel(cancelError) ? <Text className={cn("text-muted-foreground")} variant="label">{errorLabel(cancelError)}</Text> : null}
       {errorLabel(moveError) ? <Text className={cn("text-destructive")} variant="label">{errorLabel(moveError)}</Text> : null}
+      {statusNote ? <Text className={cn("text-warning")} variant="description">{statusNote}</Text> : null}
       {loading && !jobs.length ? <ActivityIndicator size="small" /> : null}
-      {!loading && !jobs.length ? <Text className={cn("text-muted-foreground")} variant="description">{t('chat:background.empty')}</Text> : null}
-      {jobs.map((job) => {
-        const owner = ownerLabel(job) ?? t('chat:background.unknownSession');
-        const identity = jobIdentity(job);
-        const when = job.completedAt === undefined ? formatRelativeTime(job.startedAt) : formatDuration(job.completedAt - job.startedAt);
-        const pending = cancelling.has(identity);
-        const uncertain = unconfirmed.has(identity);
-        return <View key={jobKey(job)} className={cn("gap-1 border-border border-b pb-2")} testID="background-job">
-          <Text className={cn("text-foreground")} numberOfLines={2} variant="title">{jobTitle(job)}</Text>
-          <Text className={cn("text-muted-foreground")} variant="description">{[owner, jobKind(job), status(job), when].join(' · ')}</Text>
-          {uncertain ? <Text className={cn("text-muted-foreground")} variant="label">{t('chat:background.unconfirmed')}</Text> : null}
-          <View className={cn("flex-row flex-wrap justify-end gap-1")}>
-            {job.kind === 'subagent' ? <Button accessibilityLabel={t('common:actions.open')} onPress={() => onOpenSession(job)} size="sm" variant="ghost"><Text>{t('common:actions.open')}</Text></Button> : null}
-            {job.kind === 'shell' && job.shellId && canViewOutput(job) ? <Button accessibilityLabel={t('chat:background.output')} onPress={() => onViewOutput(job)} size="sm" variant="ghost"><Text>{t('chat:background.output')}</Text></Button> : null}
-            {job.status === 'running' ? (pending ? <ActivityIndicator size="small" />
-              : cancelSupported(job) ? <Button accessibilityLabel={t('common:actions.stop')} onPress={() => onCancel(job)} size="sm" variant="ghost" testID={`background-job-stop-${identity}`}><Text className={cn("text-destructive")}>{t('common:actions.stop')}</Text></Button>
-                : <Text className={cn("text-muted-foreground")} variant="label">{t('chat:background.cancelUnsupported')}</Text>) : null}
-          </View>
-        </View>;
-      })}
+      {beforeJobs}
+      {runningJobs.map(renderJob)}
+      {recentJobs.length ? <>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: recentVisible }} onPress={() => setRecentVisible((value) => !value)}
+          className={cn("min-h-target flex-row items-center justify-between border-border border-t py-2")}>
+          <Text className={cn("text-muted-foreground")} variant="description">{t('chat:background.recentJobs')} · {recentJobs.length}</Text>
+          <Icon name={recentVisible ? 'chevron-up' : 'chevron-down'} size={18} color={palette.muted} />
+        </Pressable>
+        {recentVisible ? recentJobs.map(renderJob) : null}
+      </> : null}
+      {!loading && !jobs.length && !beforeJobs ? <Text className={cn("text-muted-foreground")} variant="description">{t('chat:background.empty')}</Text> : null}
     </View>
   </OverlaySheet>;
 }

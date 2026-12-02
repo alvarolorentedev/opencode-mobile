@@ -29,12 +29,16 @@ function summary(automation: AutomationSummary, t: TFunction<'chat'>) {
   ].filter(Boolean).join(' · ');
 }
 
-export function MissionAutomations({ server }: { server: MissionOverview['servers'][number] | undefined }) {
+export function MissionAutomations({ server, open, onOpenChange, showTrigger = true }: {
+  server: MissionOverview['servers'][number] | undefined; open?: boolean; onOpenChange?: (open: boolean) => void; showTrigger?: boolean;
+}) {
   const { t } = useTranslation('chat');
   const palette = usePalette();
   const { navigate } = useWorkspaces();
   const cache = useQueryClient();
-  const [visible, setVisible] = useState(false);
+  const [localVisible, setLocalVisible] = useState(false);
+  const visible = open ?? localVisible;
+  const setVisible = (value: boolean) => { setLocalVisible(value); onOpenChange?.(value); };
   const [pendingId, setPendingId] = useState<string>();
   const [actionError, setActionError] = useState<string>();
   const [openFailed, setOpenFailed] = useState(false);
@@ -70,10 +74,10 @@ export function MissionAutomations({ server }: { server: MissionOverview['server
   };
 
   return <>
-    <ListRow testID="mission-automations" title={t('automations.title')} description={t('automations.description')}
+    {showTrigger ? <ListRow testID="mission-automations" title={t('automations.title')} description={t('automations.description')}
       left={({ color }) => <Icon name="calendar-clock" size={18} color={color} />}
       right={({ color }) => <Icon name="chevron-right" size={18} color={color} />}
-      onPress={() => setVisible(true)} />
+      onPress={() => setVisible(true)} /> : null}
     <OverlaySheet visible={visible} title={t('automations.title')} testID="mission-automations-sheet" onClose={() => setVisible(false)}
       headerAction={<Button accessibilityLabel={t('common:actions.refresh')} onPress={() => void query.refetch()} size="icon" variant="ghost"><Icon name="refresh" size={18} color={palette.muted} /></Button>}>
       <View className={cn("gap-2")}>

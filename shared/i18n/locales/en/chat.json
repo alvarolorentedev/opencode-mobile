@@ -234,7 +234,7 @@
     "nextChat": "Next chat",
     "previousChat": "Previous chat",
     "switchFailed": "Could not open that chat.",
-    "sessionActions": "Chat actions"
+    "sessionActions": "Session actions"
   },
   "library": {
     "title": "Chats",
@@ -489,7 +489,16 @@
     "contributions": "Contributions",
     "contributionsCaption": "30 days",
     "contributionsSummary": "Last 30 days: {{steps}} steps across {{days}} active days",
-    "attentionShort": "Attention"
+    "attentionShort": "Attention",
+    "done": "Done",
+    "more": "More",
+    "activeChats": "Active chats",
+    "reviewAll": "Mark all reviewed",
+    "reviewing": "Marking reviewed",
+    "reviewFailed": "Could not mark this chat reviewed.",
+    "reviewUnavailable": "Review receipt is not available yet.",
+    "allReviewed": "All reviewed",
+    "openChat": "Open chat"
   },
   "archivedNotice": {
     "title": "This chat is archived",
@@ -550,6 +559,7 @@
     "missionSummary": "{{count}} running · {{sessions}} chats",
     "blockingShell": "A shell is blocking this session",
     "move": "Move to background",
+    "moveShort": "Background",
     "openLabel": "Open background work. {{count}} running",
     "output": "View output",
     "outputTitle": "Shell output",
@@ -581,7 +591,8 @@
       "unsupported": "This server does not support this operation.",
       "auth": "Sign in or check this server's permissions.",
       "unconfirmed": "The server has not confirmed the change."
-    }
+    },
+    "recentJobs": "Recent jobs"
   },
   "catchUp": {
     "title": "Catch up",

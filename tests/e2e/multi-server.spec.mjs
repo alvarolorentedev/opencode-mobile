@@ -96,8 +96,11 @@ test('V2 creates a chat on the selected server and project from the New chat she
   const history = await (await request.get(`${servers[1].serverUrl}/api/session/${created.id}/message`)).json();
   expect(history.data.some((entry) => (entry.content ?? []).some((part) => part.type === 'text' && part.text.startsWith('Finished: Created on Build server from New chat')))).toBe(true);
   await openChatLibrary(page);
-  await page.getByTestId('chat-library-menu-button').click();
-  await page.getByTestId('chat-library-new-chat').click();
+  const library = page.getByTestId('chat-library');
+  await expect(library.getByRole('button', { name: 'New chat', exact: true })).toHaveCount(0);
+  await expect(library.getByTestId('chat-library-import')).toHaveCount(0);
+  await library.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('#root').getByRole('button', { name: 'New chat', exact: true }).click();
   await expect(page.getByTestId('new-chat-sheet')).toBeVisible();
   await expect(page.getByTestId('chat-library')).not.toBeVisible();
   await page.getByTestId('new-chat-sheet').getByRole('button', { name: 'Cancel', exact: true }).click();

@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { MISSION_JOB_STATUSES, type MissionCounts, type MissionJobStatus } from '@/shared/contracts/mission-control';
+import { MISSION_FILTERS, type MissionFilter } from '@/shared/contracts/mission-control';
 import { formatRelativeTime } from '@/shared/presentation/format';
 import { Badge } from '@/shared/ui/badge';
 import { cn } from '@/shared/ui/cn';
@@ -10,20 +10,26 @@ import { Text } from '@/shared/ui/text';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 import type { MissionRow } from '@/features/sessions/model/mission-control';
 
-export function MissionSummary({ counts, onOpen }: {
-  counts: MissionCounts; onOpen: (status: MissionJobStatus) => void;
+export function MissionSummary({ counts, onOpen, compact = false }: {
+  counts: Record<MissionFilter, string | number>; onOpen: (status: MissionFilter) => void; compact?: boolean;
 }) {
   const { t } = useTranslation('chat');
   const palette = usePalette();
-  const icons = { attention: 'alert-outline', running: 'play-outline', failed: 'close-circle-outline' } as const;
-  const colors = { attention: palette.warning, running: palette.tint, failed: palette.danger };
-  return <View className="flex-row rounded-control border border-border bg-secondary">
-    {MISSION_JOB_STATUSES.map((key, index) => <Pressable key={key}
-      className={cn('min-h-target flex-1 min-w-0 flex-row items-center justify-center gap-1 px-1 py-2 active:bg-muted', index > 0 && 'border-s border-border')}
-      accessibilityRole="button" accessibilityLabel={`${counts[key]} ${t(`mission.${key}`)}`} onPress={() => onOpen(key)}>
-      <Icon name={icons[key]} size={16} color={colors[key]} />
-      <Text variant="label" style={{ color: colors[key] }}>{counts[key]}</Text>
-      <Text variant="label" numberOfLines={1} className="shrink text-muted-foreground">{t(key === 'attention' ? 'mission.attentionShort' : `mission.${key}`)}</Text>
+  const icons = { attention: 'alert-outline', running: 'play-outline', failed: 'close-circle-outline', completed: 'check-circle-outline' } as const;
+  const colors = { attention: palette.warning, running: palette.tint, failed: palette.danger, completed: palette.success };
+  const label = (key: MissionFilter) => key === 'completed' ? t('mission.done')
+    : key === 'attention' ? t('mission.attentionShort') : t(`mission.${key}`);
+  return <View testID="mission-summary" className={cn('overflow-hidden rounded-control border border-border bg-secondary', compact ? 'flex-row flex-wrap' : 'flex-row')}>
+    {MISSION_FILTERS.map((key, index) => <Pressable key={key} testID={key === 'running' ? 'mission-background' : `mission-status-${key}`}
+      className={cn('min-h-target min-w-0 items-center justify-center gap-0.5 px-1 py-1.5 active:bg-muted',
+        compact ? 'w-1/2' : 'flex-1', index > 0 && (compact ? index % 2 === 1 && 'border-s border-border' : 'border-s border-border'),
+        compact && index > 1 && 'border-t border-border')}
+      accessibilityRole="button" accessibilityLabel={`${counts[key]} ${label(key)}`} onPress={() => onOpen(key)}>
+      <View className="flex-row items-center justify-center gap-1">
+        <Icon name={icons[key]} size={16} color={colors[key]} />
+        <Text variant="label" style={{ color: colors[key] }}>{counts[key]}</Text>
+      </View>
+      <Text variant="label" className="text-center text-muted-foreground">{label(key)}</Text>
     </Pressable>)}
   </View>;
 }

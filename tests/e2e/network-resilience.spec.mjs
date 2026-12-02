@@ -52,10 +52,17 @@ test('offline prompt is queued and delivered once after connectivity returns', a
     await page.context().setOffline(false);
     await expect(page.getByText(/Finished: Queued while offline/).first()).toBeVisible({ timeout: 45_000 });
     await page.getByTestId('mission-tab').click();
+    const overview = page.getByTestId('mission-control');
+    for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      const size = await overview.evaluate((element) => ({ height: element.clientHeight, content: element.scrollHeight }));
+      expect(size.content).toBeLessThanOrEqual(size.height + 1);
+    }
+    await page.getByTestId('mission-activity-open').click();
     const chart = page.getByTestId('mission-activity-chart');
     await expect(chart.getByTestId('mission-activity-total')).toHaveText(/[1-9]/);
     await expect(chart.getByTestId('mission-activity-bar-chart')).toBeVisible();
-    await expect(page.getByTestId('mission-contributions-chart')).toBeVisible();
+    await expect(page.getByTestId('mission-activity-sheet-sheet').getByTestId('mission-contributions-chart')).toBeVisible();
     await chart.getByRole('button', { name: 'Cost' }).click();
     await expect(chart.getByText('recorded cost', { exact: true })).toBeVisible();
     await chart.getByRole('button', { name: '1h', exact: true }).click();

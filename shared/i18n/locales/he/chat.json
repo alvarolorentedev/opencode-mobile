@@ -238,7 +238,7 @@
     "nextChat": "הצ׳אט הבא",
     "previousChat": "הצ׳אט הקודם",
     "switchFailed": "לא ניתן לפתוח את הצ׳אט הזה.",
-    "sessionActions": "פעולות השיחה"
+    "sessionActions": "פעולות הסשן"
   },
   "library": {
     "title": "צ'אטים",
@@ -495,7 +495,16 @@
     "contributions": "תרומות",
     "contributionsCaption": "30 ימים",
     "contributionsSummary": "30 הימים האחרונים: {{steps}} צעדים ב-{{days}} ימים פעילים",
-    "attentionShort": "תשומת לב"
+    "attentionShort": "תשומת לב",
+    "done": "הסתיים",
+    "more": "עוד",
+    "activeChats": "צ׳אטים פעילים",
+    "reviewAll": "סימון הכול כנבדק",
+    "reviewing": "מסמן כנבדק",
+    "reviewFailed": "לא ניתן לסמן את הצ׳אט כנבדק.",
+    "reviewUnavailable": "אישור הקריאה עדיין לא זמין.",
+    "allReviewed": "הכול נבדק",
+    "openChat": "פתיחת צ׳אט"
   },
   "archivedNotice": {
     "title": "This chat is archived",
@@ -556,6 +565,7 @@
     "missionSummary": "{{count}} פועלים · {{sessions}} צ׳אטים",
     "blockingShell": "מעטפת חוסמת את הסשן הזה",
     "move": "העבר לרקע",
+    "moveShort": "לרקע",
     "openLabel": "פתח עבודה ברקע. {{count}} פועלים",
     "output": "הצג פלט",
     "outputTitle": "פלט המעטפת",
@@ -587,7 +597,8 @@
       "unsupported": "השרת הזה לא תומך בפעולה.",
       "auth": "התחבר או בדוק את הרשאות השרת.",
       "unconfirmed": "השרת לא אישר את השינוי."
-    }
+    },
+    "recentJobs": "משימות אחרונות"
   },
   "catchUp": {
     "title": "השלמת פערים",

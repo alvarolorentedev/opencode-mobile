@@ -242,7 +242,7 @@
     "nextChat": "الدردشة التالية",
     "previousChat": "الدردشة السابقة",
     "switchFailed": "تعذّر فتح تلك الدردشة.",
-    "sessionActions": "إجراءات المحادثة"
+    "sessionActions": "إجراءات الجلسة"
   },
   "library": {
     "title": "الدردشات",
@@ -501,7 +501,16 @@
     "contributions": "المساهمات",
     "contributionsCaption": "30 يومًا",
     "contributionsSummary": "آخر 30 يومًا: {{steps}} خطوة خلال {{days}} يومًا نشطًا",
-    "attentionShort": "انتباه"
+    "attentionShort": "انتباه",
+    "done": "تم",
+    "more": "المزيد",
+    "activeChats": "المحادثات النشطة",
+    "reviewAll": "مراجعة الكل",
+    "reviewing": "جارٍ وضع علامة كمقروء",
+    "reviewFailed": "تعذرت مراجعة هذه المحادثة",
+    "reviewUnavailable": "لا يتوفر إيصال المراجعة",
+    "allReviewed": "تمت مراجعة الكل",
+    "openChat": "فتح المحادثة"
   },
   "archivedNotice": {
     "title": "This chat is archived",
@@ -562,6 +571,7 @@
     "missionSummary": "{{count}} قيد التشغيل · {{sessions}} محادثات",
     "blockingShell": "صدفة (shell) تعيق هذه الجلسة",
     "move": "نقل إلى الخلفية",
+    "moveShort": "الخلفية",
     "openLabel": "فتح العمل في الخلفية. {{count}} قيد التشغيل",
     "output": "عرض المخرجات",
     "outputTitle": "مخرجات الصدفة",
@@ -593,7 +603,8 @@
       "unsupported": "هذا الخادم لا يدعم هذه العملية.",
       "auth": "سجّل الدخول أو تحقق من أذونات هذا الخادم.",
       "unconfirmed": "لم يؤكد الخادم التغيير."
-    }
+    },
+    "recentJobs": "المهام الأخيرة"
   },
   "catchUp": {
     "title": "اللحاق",

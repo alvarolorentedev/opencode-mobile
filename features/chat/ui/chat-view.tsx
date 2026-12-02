@@ -9,7 +9,7 @@ import * as Clipboard from '@/shared/platform/clipboard';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Linking, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,9 +20,9 @@ import { RevertNotice } from '@/features/chat/ui/revert-notice';
 import { SessionStateNotice } from '@/features/chat/ui/session-state-notice';
 import { SessionMovedNotice } from '@/features/chat/ui/session-moved-notice';
 import { ChatHeader } from '@/features/chat/ui/chat-header';
-import { ChatLibrary , NewChatSheet, ChatBackgroundWork, useSessionViewed } from '@/features/sessions/index';
+import { ChatLibrary, NewChatSheet, ChatBackgroundWork, useSessionViewed } from '@/features/sessions/index';
 import { ChatSessionSheet } from '@/features/chat/ui/chat-session-sheet';
-import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
+import { stylesClasses } from '@/features/chat/ui/chat-view-styles';
 import { ChangesOverlay } from '@/features/chat/ui/content/changes-overlay';
 import { SideQuestionOverlay } from '@/features/chat/ui/side-question-overlay';
 import { PendingInteractions } from '@/features/chat/ui/content/pending-interactions';
@@ -88,12 +88,12 @@ export function ChatView() {
   const handleToggleSpeak = useCallback((entry: TranscriptEntry) => {
     void handleSpeakEntry(entry);
   }, [handleSpeakEntry]);
-
   const progressAction = !content.awaitingUserInput && content.currentTodos.length > 0 ? (
-    <Button testID="chat-progress-button" accessibilityLabel={t('chat:content.openProgressLabel', { completed: content.completedTodoCount, total: content.currentTodos.length })} onPress={() => actions.setProgressVisible(true)} variant="ghost" size="icon" className={cn("absolute right-3 bottom-2 z-2 rounded-3xl w-12 h-12 items-center justify-center bg-surface-alt", content.diffCount > 0 && stylesClasses.progressFabInline)}><Icon name={content.progressIcon} size={24} color={palette.text} /></Button>
+    <Button testID="chat-progress-button" accessibilityLabel={t('chat:content.openProgressLabel', { completed: content.completedTodoCount, total: content.currentTodos.length })} onPress={() => actions.setProgressVisible(true)} variant="ghost" size="icon" className={cn("absolute right-3 bottom-2 z-2 rounded-3xl w-12 h-12 items-center justify-center bg-surface-alt")}><Icon name={content.progressIcon} size={24} color={palette.text} /></Button>
   ) : null;
 
   return (
+    <ChatBackgroundWork messages={content.currentMessages} sessionId={content.currentSessionId} running={content.activityRunning}>
     <MediaSourceContext.Provider value={content.mediaSource}><ShareDraftReceiver {...sharedDraft} />
       <GestureDetector gesture={sessionSwipe}>
         <View collapsable={false} className={cn(stylesClasses.screen, "bg-background")}>
@@ -125,6 +125,7 @@ export function ChatView() {
             positions={presentation}
             positionKey={`scroll:${JSON.stringify([content.workspaceId, content.currentSessionId])}`}
             sessionIdentity={content.sessionIdentity}
+            reserveBottomSpace={Boolean(progressAction)}
             activityRunning={content.activityRunning}
             activityStatusLabel={content.activityStatusLabel}
             connection={header.connection}
@@ -183,7 +184,6 @@ export function ChatView() {
             currentPendingPermissions={content.currentPendingPermissions}
             currentPendingQuestions={content.currentPendingQuestions}
             currentTodos={content.currentTodos}
-            diffCount={content.diffCount}
             onCloseProgress={() => actions.setProgressVisible(false)}
             onRejectQuestion={(requestId) => actions.rejectQuestion(requestId).catch((error) => { actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotRejectQuestion')); throw error; })}
             onReplyToPermission={(requestId, reply) => actions.replyToPermission(requestId, reply).catch((error) => { actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotReplyPermission')); })}
@@ -220,32 +220,8 @@ export function ChatView() {
               </View></CardContent></Card>
         ) : null}
 
-        {content.diffCount > 0 ? (
-          <View className={cn(stylesClasses.changesChipRow)}>
-            {progressAction ? <View className={cn(stylesClasses.progressSpacer)} /> : null}
-            <View className={cn(stylesClasses.changesChipCenter)}>
-              <Pressable
-                testID="chat-changes-chip"
-                accessibilityRole="button"
-                accessibilityLabel={`${t('chat:cards.reviewChanges')}. ${content.currentDiffs.length > 0
-                  ? t('chat:diff.filesChangedCompact', { files: content.diffCount, count: content.diffCount, additions: content.diffAdditions, deletions: content.diffDeletions })
-                  : t('chat:diff.filesChangedSimple', { files: content.diffCount, count: content.diffCount })}`}
-                onPress={() => { if (!content.workspaceMismatch) actions.setChangesVisible(true); }}
-                style={({ pressed }) => [styles.changesChip, { backgroundColor: palette.surfaceAlt, opacity: pressed ? 0.75 : 1 }]}>
-                <Text className={cn("text-foreground")} variant="description">{t('chat:diff.filesChangedSimple', { files: content.diffCount, count: content.diffCount })}</Text>
-                {content.currentDiffs.length > 0 ? <>
-                  <Text className={cn("text-success")} variant="description">+{content.diffAdditions}</Text>
-                  <Text className={cn("text-destructive")} variant="description">−{content.diffDeletions}</Text>
-                </> : null}
-              </Pressable>
-            </View>
-            {progressAction}
-          </View>
-        ) : null}
-
         <SessionStateNotice />
         <SessionMovedNotice moved={content.movedSession} onOpen={actions.handleOpenMovedSession} />
-        <ChatBackgroundWork messages={content.currentMessages} sessionId={content.currentSessionId} running={content.activityRunning} />
         {content.activeSession?.revert ? (
           <RevertNotice
             busy={content.isCancelingRevert}
@@ -353,19 +329,23 @@ export function ChatView() {
       <ChatLibrary
         visible={overlay.sessionMenuVisible}
         onClose={() => actions.setSessionMenuVisible(false)}
-        onNewChat={() => {
-          actions.setSessionMenuVisible(false);
-          setNewChatVisible(true);
-        }}
       />
       <ChatSessionSheet
         key={content.sessionIdentity}
         visible={overlay.sessionSheetVisible}
         sessionIdentity={content.sessionIdentity}
         title={header.selectedSession?.title || t('chat:header.untitledChat')}
+        session={header.selectedSession}
         sessionId={content.currentSessionId}
         canExport={composer.isV2}
         canUseArtifacts={composer.isV2}
+        canImport={composer.isV2}
+        canReviewChanges={!content.workspaceMismatch && !content.awaitingUserInput}
+        diffCount={content.diffCount}
+        diffs={content.currentDiffs}
+        diffAdditions={content.diffAdditions}
+        diffDeletions={content.diffDeletions}
+        onOpenChanges={() => actions.setChangesVisible(true)}
         messages={content.currentMessages}
         hasOlder={content.transcriptPaging.hasOlder}
         loadingOlder={content.transcriptPaging.isLoadingOlder}
@@ -392,6 +372,7 @@ export function ChatView() {
           actions.clearConversationFeedback();
         })()}>{header.conversation.feedback || overlay.voiceFeedback}</Feedback>
     </MediaSourceContext.Provider>
+    </ChatBackgroundWork>
   );
 }
 

@@ -19,7 +19,8 @@ import { CompactionDivider } from '@/features/chat/ui/cards/compaction-divider';
 import { SubagentRow } from '@/features/chat/ui/cards/subagent-row';
 import { NewMessagesDivider } from '@/features/chat/ui/content/new-messages-divider';
 import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
-import { getCurrentTurnActivityKey, getEntryModelLabel, getPinnedActivityKey, STARTER_PROMPT_KEYS } from '@/features/chat/ui/chat-view-utils';
+import { getBackgroundActionForGroup, getBackgroundActionGroupKey, getCurrentTurnActivityKey, getEntryModelLabel, getPinnedActivityKey, STARTER_PROMPT_KEYS } from '@/features/chat/ui/chat-view-utils';
+import { useChatBackgroundActions } from '@/features/sessions/index';
 import { TranscriptSkeleton } from '@/features/chat/ui/content/transcript-skeleton';
 import { useTranscriptTailSettle } from '@/features/chat/ui/content/use-transcript-tail-settle';
 import { Colors } from '@/shared/ui/theme/theme';
@@ -72,6 +73,7 @@ type TranscriptListProps = {
   positions?: Map<string, unknown>;
   activityRunning: boolean;
   activityStatusLabel?: string;
+  reserveBottomSpace?: boolean;
   connection: Connection;
   copiedMessageId?: string;
   currentSessionId?: string;
@@ -103,6 +105,7 @@ export function TranscriptList({
   positionKey, sessionIdentity, positions,
   activityRunning,
   activityStatusLabel,
+  reserveBottomSpace = false,
   connection,
   copiedMessageId,
   currentSessionId,
@@ -131,6 +134,7 @@ export function TranscriptList({
 }: TranscriptListProps) {
   const { t } = useTranslation();
   const focused = useIsFocused();
+  const background = useChatBackgroundActions();
   const identity = positionKey ?? currentSessionId ?? 'no-session';
   const transcriptRef = useRef<FlashListRef<TranscriptListItem>>(null);
   const followTailRef = useRef(true);
@@ -162,7 +166,6 @@ export function TranscriptList({
   useLayoutEffect(() => {
     transcriptRowsRef.current = rows;
   });
-
   // Retained workspaces restore history; first visits start at the newest message.
   useLayoutEffect(() => {
     cancelTailSettle();
@@ -180,7 +183,6 @@ export function TranscriptList({
     // The pinned copy belongs to the previous session's scroll position.
     setPinnedActivityKey(undefined);
   }, [cancelTailSettle, identity, positions]);
-
   const setActivityExpanded = useCallback((key: string, expanded: boolean) => {
     setExpandedActivityKeys((current) => {
       if (current.has(key) === expanded) return current;
@@ -190,7 +192,6 @@ export function TranscriptList({
       return next;
     });
   }, []);
-
   // A long expanded run keeps its level-one header reachable: while the run
   // covers the viewport top, render a pinned copy that collapses it in place.
   const updatePinnedActivity = useCallback(() => {
@@ -214,11 +215,9 @@ export function TranscriptList({
     }
     setPinnedActivityKey((current) => (current === next ? current : next));
   }, [expandedActivityKeys]);
-
   useEffect(() => {
     updatePinnedActivity();
   }, [rows, updatePinnedActivity]);
-
   const collapsePinnedActivity = useCallback(() => {
     const key = pinnedActivityKey;
     if (!key) return;
@@ -231,7 +230,6 @@ export function TranscriptList({
       if (list) void list.scrollToIndex({ index, viewPosition: 0, animated: false }).catch(() => undefined);
     });
   }, [pinnedActivityKey, setActivityExpanded]);
-
   // Follow additions only while the user is parked at the bottom; FlashList's
   // maintainVisibleContentPosition keeps the visible position otherwise. Group
   // content grows without adding rows, so include the detail count.
@@ -239,7 +237,6 @@ export function TranscriptList({
     if (rows.length === 0 || isLoadingOlderMessages) return;
     if (followTailRef.current) settleToTail();
   }, [identity, isLoadingOlderMessages, rows, settleToTail]);
-
   useEffect(() => {
     const grew = rows.length > previousRowCountRef.current;
     previousRowCountRef.current = rows.length;
@@ -249,7 +246,6 @@ export function TranscriptList({
       setUnseen(false);
     }
   }, [rows]);
-
   const restorePosition = useCallback(() => {
     if (transcriptRowsRef.current.length === 0) return;
     if (followTailRef.current) {
@@ -321,7 +317,8 @@ export function TranscriptList({
   // While the session runs, the current turn's newest activity run remains the
   // visible progress anchor even after its own tools complete.
   const lastActivityKey = useMemo(() => getCurrentTurnActivityKey(transcriptRows), [transcriptRows]);
-  const extraData = useMemo(() => ({ activityStatusLabel, copiedMessageId, speakingMessageId, activityRunning, lastActivityKey, modelLabels, expandedActivityKeys }), [activityStatusLabel, copiedMessageId, speakingMessageId, activityRunning, lastActivityKey, modelLabels, expandedActivityKeys]);
+  const backgroundGroupKey = getBackgroundActionGroupKey(transcriptRows, background.move?.detailId, Boolean(activityStatusLabel));
+  const extraData = useMemo(() => ({ activityStatusLabel, copiedMessageId, speakingMessageId, activityRunning, lastActivityKey, modelLabels, expandedActivityKeys, background }), [activityStatusLabel, copiedMessageId, speakingMessageId, activityRunning, lastActivityKey, modelLabels, expandedActivityKeys, background]);
   const pinnedRow = pinnedActivityKey
     ? rows.find((row) => row.type === 'activity' && row.group.key === pinnedActivityKey)
     : undefined;
@@ -336,6 +333,7 @@ export function TranscriptList({
       contentContainerStyle={[
         styles.content,
         pendingInteractions > 0 ? { paddingBottom: 110 } : null,
+        reserveBottomSpace ? { paddingBottom: Math.max(pendingInteractions > 0 ? 110 : 0, 60) } : null,
       ]}
       extraData={extraData}
       keyboardDismissMode="on-drag"
@@ -363,6 +361,7 @@ export function TranscriptList({
                 onExpandedChange={noExpansionChange}
                 palette={palette}
                 statusLabel={row.label}
+                backgroundAction={getBackgroundActionForGroup(background.move, backgroundGroupKey, ACTIVITY_STATUS_GROUP.key)}
               />
             </TranscriptRowFrame>
           );
@@ -379,6 +378,7 @@ export function TranscriptList({
                 onExpandedChange={(expanded) => setActivityExpanded(row.group.key, expanded)}
                 palette={palette}
                 sessionRunning={activityRunning && row.key === lastActivityKey}
+                backgroundAction={getBackgroundActionForGroup(background.move, backgroundGroupKey, row.group.key)}
               />
             </TranscriptRowFrame>
           );
@@ -489,6 +489,7 @@ export function TranscriptList({
             palette={palette}
             pinned
             sessionRunning={activityRunning && pinnedRow.key === lastActivityKey}
+            backgroundAction={getBackgroundActionForGroup(background.move, backgroundGroupKey, pinnedRow.group.key)}
           />
         </View>
       ) : null}

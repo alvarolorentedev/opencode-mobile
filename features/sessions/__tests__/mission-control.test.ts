@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { missionBadge, RECENT_COMPLETION_MS, selectMission } from '@/features/sessions/model/mission-control';
+import { missionBadge, missionDashboardCounts, RECENT_COMPLETION_MS, selectMission } from '@/features/sessions/model/mission-control';
 import type { MissionConnectionActivity } from '@/shared/contracts/mission-control';
 import type { WorkspaceCatalog } from '@/shared/contracts/workspace';
 import type { Session } from '@/shared/protocol/opencode/types';
@@ -39,6 +39,54 @@ describe('Mission Control', () => {
     expect(overview.counts).toEqual({ attention: 0, running: 3, failed: 1, completed: 1 });
     expect(overview.expires).toBe(now - 100 + RECENT_COMPLETION_MS);
     expect(selectMission([server('a')], { a }, overview.expires!).counts.completed).toBe(0);
+  });
+
+  it('counts dashboard queues from scoped unread rows and deduplicates running child jobs', () => {
+    const sessions = [
+      chat('attention'),
+      chat('root'),
+      chat('child', { parentID: 'root' }),
+      chat('failed', { outcome: 'failed', time: { created: 1, updated: now, idle: now - 20 } }),
+      chat('failed-read', { outcome: 'failed', time: { created: 1, updated: now, idle: now - 30, viewed: now - 30 } }),
+      chat('failed-no-idle', { outcome: 'failed' }),
+      chat('old-done', { outcome: 'succeeded', time: { created: 1, updated: now, idle: now - 2 * RECENT_COMPLETION_MS } }),
+      chat('recent-done', { outcome: 'succeeded', time: { created: 1, updated: now, idle: now - 100 } }),
+      chat('archived-done', { outcome: 'succeeded', time: { created: 1, updated: now, idle: now - 10, archived: now } }),
+      chat('child-done', { outcome: 'succeeded', parentID: 'root', time: { created: 1, updated: now, idle: now - 10 } }),
+    ];
+    const activity: Partial<MissionConnectionActivity> = {
+      approvals: { '/repo': { permissions: [{ id: 'permission', sessionID: 'attention' }, { id: 'global', sessionID: 'global' }] } },
+      running: { ids: new Set(['root', 'child']), at: now },
+      background: { jobs: [
+        { id: 'subagent', sessionId: 'root', childSessionId: 'child', status: 'running', kind: 'subagent', startedAt: now } as never,
+        { id: 'shell', sessionId: 'root', status: 'running', kind: 'shell', startedAt: now } as never,
+      ], loading: false, error: false, cancelling: new Set(), unconfirmed: new Set(), unsupported: new Set(),
+        cancelSupported: true, cancel: () => undefined, readOutput: async () => ({ output: '', cursor: 0, size: 0, truncated: false }), refresh: () => undefined },
+    };
+    const overview = selectMission([server('a')], { a: catalog(sessions, activity, { root: { type: 'busy' }, child: { type: 'busy' } }) }, now);
+    const counts = missionDashboardCounts(overview.rows, overview.servers);
+    expect(counts).toMatchObject({ attention: 2, running: 3, failed: 2, done: 2 });
+    expect(counts.runningSessions.map(({ target }) => target.sessionId)).toEqual(['root']);
+    expect(counts.failedRows.map(({ target }) => target.sessionId)).toEqual(['failed-no-idle', 'failed']);
+    expect(counts.doneRows.map(({ target }) => target.sessionId)).toEqual(['recent-done', 'old-done']);
+  });
+
+  it('scopes project counts and excludes server-wide requests from project Attention', () => {
+    const activity: Partial<MissionConnectionActivity> = {
+      approvals: { '/repo': { permissions: [{ id: 'global', sessionID: 'global' }] } },
+      running: { ids: new Set(['selected', 'other']), at: now },
+      background: { jobs: [
+        { id: 'selected-job', sessionId: 'selected', status: 'running', kind: 'shell', startedAt: now } as never,
+        { id: 'other-job', sessionId: 'other', status: 'running', kind: 'shell', startedAt: now } as never,
+      ], loading: false, error: false, cancelling: new Set(), unconfirmed: new Set(), unsupported: new Set(),
+        cancelSupported: true, cancel: () => undefined, readOutput: async () => ({ output: '', cursor: 0, size: 0, truncated: false }), refresh: () => undefined },
+    };
+    const overview = selectMission([server('a')], { a: catalog([chat('selected'), chat('other', { directory: '/other' })], activity) }, now);
+    const projectKey = overview.rows.find(({ target }) => target.sessionId === 'selected')!.projectKey;
+    const projectRows = overview.rows.filter((row) => row.projectKey === projectKey);
+    const counts = missionDashboardCounts(projectRows, overview.servers, projectKey);
+    expect(counts).toMatchObject({ attention: 0, running: 2, failed: 0, done: 0 });
+    expect(counts.runningSessions.map(({ target }) => target.sessionId)).toEqual(['selected']);
   });
 
   it('keeps archived blocked sessions visible while suppressing offline, deleted and superseded approval data', () => {

@@ -234,7 +234,7 @@
     "nextChat": "Nächster Chat",
     "previousChat": "Vorheriger Chat",
     "switchFailed": "Dieser Chat konnte nicht geöffnet werden.",
-    "sessionActions": "Chat-Aktionen"
+    "sessionActions": "Sitzungsaktionen"
   },
   "library": {
     "title": "Chats",
@@ -489,7 +489,16 @@
     "contributions": "Beiträge",
     "contributionsCaption": "30 Tage",
     "contributionsSummary": "Letzte 30 Tage: {{steps}} Schritte an {{days}} aktiven Tagen",
-    "attentionShort": "Achtung"
+    "attentionShort": "Achtung",
+    "done": "Erledigt",
+    "more": "Mehr",
+    "activeChats": "Aktive Chats",
+    "reviewAll": "Alle als gelesen markieren",
+    "reviewing": "Wird als gelesen markiert",
+    "reviewFailed": "Chat konnte nicht als gelesen markiert werden",
+    "reviewUnavailable": "Lesebestätigung nicht verfügbar",
+    "allReviewed": "Alle geprüft",
+    "openChat": "Chat öffnen"
   },
   "archivedNotice": {
     "title": "This chat is archived",
@@ -550,6 +559,7 @@
     "missionSummary": "{{count}} laufen · {{sessions}} Chats",
     "blockingShell": "Eine Shell blockiert diese Sitzung",
     "move": "In den Hintergrund",
+    "moveShort": "Hintergrund",
     "openLabel": "Hintergrundarbeit öffnen. {{count}} laufen",
     "output": "Ausgabe anzeigen",
     "outputTitle": "Shell-Ausgabe",
@@ -581,7 +591,8 @@
       "unsupported": "Dieser Server unterstützt den Vorgang nicht.",
       "auth": "Anmelden oder Berechtigungen dieses Servers prüfen.",
       "unconfirmed": "Der Server hat die Änderung nicht bestätigt."
-    }
+    },
+    "recentJobs": "Letzte Jobs"
   },
   "catchUp": {
     "title": "Aufholen",

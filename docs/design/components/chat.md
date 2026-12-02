@@ -42,21 +42,22 @@ flattened by the SVG renderer into a bounded 2048 px JPEG copy. Before SVG
 rendering, `expo-image-manipulator` bakes EXIF orientation and caps decode size
 with `maxWidth`/`maxHeight`; the final JPEG reuses the existing compression path.
 The original file and attachment are untouched; the annotated copy replaces that
-attachment only after a successful save. The header and toolbar respect the
-device safe-area insets, and the toolbar labels the ink-color and stroke-size
-rows, previewing each width at its rendered on-image thickness. Cancel, Back and
-backgrounding abort export, and a ten-second timeout releases temporary files.
-The editor is lazily loaded and hidden on web. Saved media references
-(`media:<hash>`) render a
+attachment only after a successful save. Cancel, Back and backgrounding abort
+export, and a ten-second timeout releases temporary files. The editor is lazily
+loaded and hidden on web. Saved media references (`media:<hash>`) render a
 placeholder tile until someone opens them, then resolve through the connection.
 Optional `bytes`, `width` and `height` metadata stays with the attachment;
 known oversized blobs are rejected before retrieval.
 
-The chat header's actions menu (`chat-session-sheet.tsx`) holds Session Media,
-Artifacts, Export and Plugin GUIs. Its lifecycle key includes connection, credential revision,
-project and session; changing any of them closes the parent sheet and remounts
-open media, artifact and export surfaces so stale selections and reads cannot
-survive. Session Media
+The chat header's Session actions menu (`chat-session-sheet.tsx`) holds Files
+changed, Plugin GUIs when available, Background work when jobs are running,
+Session media, Artifacts, Export session, and Import session on V2. Files changed
+shows the selected scope's file count and structured line totals before opening
+the existing diff sheet. Import and export use distinct upload and download
+icons. Its lifecycle key includes connection, credential revision, project and
+session; changing any of them closes the parent sheet and remounts open media,
+artifact and export surfaces so stale selections and reads cannot survive.
+Session media
 (`features/chat/ui/session-media-sheet.tsx`) derives images, audio and video from
 the loaded transcript only, dedupes stored blobs by hash while keeping later
 mentions, groups them by localized calendar month, shows filename/origin/time on
@@ -159,6 +160,7 @@ timestamp read receipt, extra fetch or persisted divider state.
 #### Responsibility
 
 - `transcript-list.tsx`: render the transcript area, empty states, connection issues, and load older history on scroll-up; running progress lives on the newest activity header (including after its tools complete) and the active child row instead of a separate footer. When no activity row exists yet, it appends one transient non-interactive activity row in the same position; this is also the only activity visible at `Messages only` while a turn is working. Subagent calls render as top-level `SubagentRow` chips that open the child session. Plugin notices (`entry.noticeKind === 'plugin'`) render with `NoticeCard`; all other messages use `TranscriptMessage`. Revert status and cancellation live in the composer notice
+- the current blocking shell's compact `Background` button is rendered inside its activity header, with busy and failure feedback on that row; it follows the exact shell detail in the current turn and falls back to the current activity row while details are filtered
 - `changes-overlay.tsx`: render the Files changed overlay with refresh, scope selection, and diff accordions
 - `diff-file-list.tsx`: render the diff as one flat virtualized list of file headers, diff lines and collapsed-context rows; file headers stick to the top of the list and are pushed away by the next file header
 - `side-question-overlay.tsx`: render a transient `/btw` answer without adding it to the transcript
@@ -179,7 +181,7 @@ declared once, at the leaves.
 - The transcript renders the selected timeline detail: `Messages only` keeps message bubbles, attachments, and errors; `Reasoning` adds reasoning activity; `Everything` (the default) renders the full native timeline. Independent of that filter, a live non-expandable activity row appears while work is running and the transcript has no real activity row to carry the progress spinner. It shows `Sending…`, `Waiting for OpenCode…`, `OpenCode is working…`, or `OpenCode is retrying…`, coexists with the pending-prompt stack, and disappears when the session settles or a real activity row can show the spinner. Details are first-class activity rows (`features/chat/ui/cards/activity-group.tsx` + `features/chat/ui/cards/activity-item.tsx`): at full detail, contiguous reasoning, tool, and patch details merge into one two-level run whose content grows as streamed details arrive, and a message bubble breaks the run. The level-one header keeps the total tool-call count and lists every rendered type once, including `Thought` when reasoning is present, or `Thought · N` for a reasoning-only run; runs start collapsed, active work only shows the progress affordance, and an explicit manual toggle is the only thing that expands them. While an expanded run covers the viewport top, its level-one header stays pinned there until the run ends; tapping the pinned header collapses the run and returns the list to that run's header. Level-two rows: thoughts expand markdown; shells show the command collapsed and a selectable, copyable code block expanded; grep stays a one-line pattern plus match count; consecutive reads collapse to one non-expandable comma-separated filename list; edit/write/patch tools render per-file diff cards with `+N −N` and an expandable unified diff. Subagent calls render as top-level chips outside the run: the task description, the agent, and a running spinner or a settled check/error/cancel icon; tapping a chip opens the child session, and a completion notice updates it in place instead of adding a row. Background shell completion folds into the matching shell row by `shellID`; a native user-shell record suppresses its synthetic echo. Run rows use the assistant bubble width. V1-only subtask/step/agent details and the `step-finish` usage marker are never rendered.
 - A compaction record renders as a centered session divider (`features/chat/ui/cards/compaction-divider.tsx`) between message and activity rows, not as a bubble or activity run: `Session compaction started`, `Session compacted · 97.3K in · 858 out` when the summary usage is reported, or `Session compaction failed`. The divider stays visible at every timeline-detail setting because it explains a context boundary.
 - An assistant bubble's header row centers the `OpenCode` author label with its actions and timestamp. The model recorded on that message, plus the reasoning variant used for that reply when the server reports one, renders on a full-width line at the bottom of the bubble so it does not push the reply body down; it resolves from the model catalog and falls back to the raw model ID. The label makes auto-routed turns identifiable after the session model changes. User bubbles and messages without a recorded model (shell/compaction) show only the author label.
-- A centered changes chip above the composer shows file count and green additions/red deletions for the selected scope. It hides at zero files and omits line totals for filename-only patches. Tapping opens the Files changed overlay with diff accordions and a three-dot source button. The sheet opens at 55% of the viewport where safe areas permit. Its height button sits in the sheet header and switches between compact and tall sizes, and the file headers, expanded diff and collapsed context share one flat virtualized list; each file header stays pinned under the sheet header while its diff scrolls and is pushed away by the next file.
+- Files changed lives in Session actions and shows the selected scope's file count with green additions/red deletions when structured diff data exists. The row stays available when the selected scope is empty. Tapping opens the existing Files changed overlay with diff accordions and a source button. The sheet opens at 55% of the viewport where safe areas permit. Its height button sits in the sheet header and switches between compact and tall sizes, and the file headers, expanded diff and collapsed context share one flat virtualized list; each file header stays pinned under the sheet header while its diff scrolls and is pushed away by the next file.
 - Changes overlay scopes: `Turn` (per-turn snapshot diff, with a picker when multiple turns have diffs), `Uncommitted`, and `Branch` (VCS working tree / default-branch diffs)
 - displays starter prompts only when the selected session has no transcript content at all; native model/agent switch markers are not content
 
@@ -358,8 +360,7 @@ that workspace.
 ### `features/sessions/ui/chat-library.tsx`
 
 - Chats overlay with search, favorites, and swipe-left session actions
-- active, favorite, and current-project rows share one FlashList scroll owner; search and filters stay outside the virtualized list
-- header 3-dot menu exposes New chat and, on V2, Import session; import feedback stays in the menu while the picker/confirm flow runs
+- active, favorite, and current-project rows share one FlashList scroll owner; search, filters, and New Chat stay outside the virtualized list
 - tints the row icon for the current, running, favorite or unread state; V2 unread derives from the server's idle/viewed watermarks, and a focused foreground chat reports `session.view`
 - "Active across projects" group above Favorites listing up to four running/recent sessions from the whole connection; listed IDs are removed from the Chat list below, and tapping one switches project and opens it through the workspace navigation action (`navigate`), not the external deep-link resolver. Project-scoped actions (rename/delete) appear only on the current-project rows
 - re-seeds the cross-project snapshot when the overlay opens

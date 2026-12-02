@@ -53,12 +53,12 @@ export function useBackgroundWork(input: {
   });
 
   const [moving, setMoving] = useState(false);
-  const [moveError, setMoveError] = useState<BackgroundActionError>();
+  const [moveFailure, setMoveFailure] = useState<{ shellKey: string; error: BackgroundActionError }>();
 
   const moveToBackground = useCallback(async () => {
     if (!sessionId || moving || !foregroundShell) return;
     setMoving(true);
-    setMoveError(undefined);
+    setMoveFailure(undefined);
     try {
       await backgroundSession(client, sessionId);
       if (!isCurrentClient(client)) return;
@@ -66,7 +66,7 @@ export function useBackgroundWork(input: {
     } catch (error) {
       if (!isCurrentClient(client)) return;
       const status = getRequestStatus(error);
-      setMoveError(status === 401 || status === 403 ? 'auth' : status === 404 || status === 405 ? 'unsupported' : 'failed');
+      setMoveFailure({ shellKey: foregroundShell.key, error: status === 401 || status === 403 ? 'auth' : status === 404 || status === 405 ? 'unsupported' : 'failed' });
     } finally {
       if (isCurrentClient(client)) setMoving(false);
     }
@@ -96,7 +96,7 @@ export function useBackgroundWork(input: {
     canMove: connected && running && Boolean(foregroundShell),
     ...actions,
     moving,
-    moveError,
+    moveError: moveFailure && moveFailure.shellKey === foregroundShell?.key ? moveFailure.error : undefined,
     moveToBackground,
     readOutput,
     refresh,

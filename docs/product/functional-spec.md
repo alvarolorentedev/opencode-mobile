@@ -84,9 +84,10 @@ A stale deep-link target that does not match any session returns a not-found err
 
 Manual behavior:
 
-- user opens `New chat` from the Chat header or the Chats overlay; the sheet mirrors `New terminal`, preselects the current server/project and lets the user choose another before confirming. The server selector is hidden with one configured connection. New worktree is listed first, followed by Local (main) and the remaining worktrees; the option list scrolls while Cancel and the confirm action stay pinned.
+- user opens `New chat` from the Chat header's plus button; the sheet mirrors `New terminal`, preselects the current server/project and lets the user choose another before confirming. The server selector is hidden with one configured connection. New worktree is listed first, followed by Local (main) and the remaining worktrees; the option list scrolls while Cancel and the confirm action stay pinned.
 - creating a chat switches chat focus to the selected server/project and opens the new session there. The sheet closes once the server returns the new session ID; transcript content hydrates in the background.
-- user can open the Chats overlay from the Chat title to search, switch, favorite, and manage sessions; its header opens a second overlay to change project. Opening a chat commits the selection immediately and closes the overlay; transcript, diff, todo, and pending-interaction reads continue behind the chat skeleton.
+- user can open the Chats overlay from the Chat title to search, switch, favorite, and manage sessions; its header opens a second overlay to change project. The overlay has no create or import actions. Opening a chat commits the selection immediately and closes the overlay; transcript, diff, todo, and pending-interaction reads continue behind the chat skeleton.
+- the three-dot Session actions menu contains Files changed, Plugin GUIs when available, Background work when jobs are running, Session media, Artifacts, Export session, and Import session on V2. Import and export use distinct upload and download icons.
 
 ### 3b. Open a Session via Deep Link
 
@@ -165,7 +166,7 @@ The Chat screen shows:
 - transcript messages
 - a progress circle on the active activity header and active child row while OpenCode is active; when no activity row can show it yet (the first moments of a turn or `Messages only`), a live activity row carries the current state
 - a floating permission panel with pinned approval actions, or a full-screen question flow, if OpenCode is blocked waiting for the user
-- a changes tab with current file diffs
+- a Files changed entry in Session actions with the selected scope's file and line totals
 - todos when provided by the server
 
 Behavior details:
@@ -177,6 +178,7 @@ Behavior details:
 - background shell and subagent completion records are model-facing synthetic messages; the app parses their metadata and never renders the `<shell>`/`<subagent>` wrapper. A shell completion folds into the matching shell row by `shellID`, a native user-shell record suppresses its synthetic echo, and a subagent completion only updates its chip
 - no separate `OpenCode is ...` running footer is reserved; while the session runs, the newest activity header keeps the progress circle even after its own tools complete, and the active child row carries it only while that row is running. If the transcript has no activity row to carry it (including `Messages only`), a transient non-expandable activity row shows `Sending…`, `Waiting for OpenCode…`, `OpenCode is working…`, or `OpenCode is retrying…` in the same activity-row position; it coexists with the pending-prompt stack and disappears when the session settles or a real activity row takes over
 - a small floating progress view shows the current step and completed count; tapping it opens a content-sized overlay with the task list; pending permission actions replace it while blocked. Only the first pending permission is shown at a time; its details scroll while the approval buttons stay pinned, and resolving it surfaces the next request
+- a blocking foreground shell exposes a compact `Background` button on its current activity header. The action follows that shell within the current turn and has inline busy/error feedback. It does not reserve a banner row above the composer. The session-wide Background work sheet remains available from Session actions when jobs are running
 - a pending question opens a full-screen answer flow immediately; dismissal leaves an `Answer needed` card above the composer and does not reject the request
 
 ### 6. Resolve Pending Interactions
@@ -201,7 +203,7 @@ The full-screen question flow shows one visible question at a time with Back and
 
 ### 7. Inspect File Changes
 
-The `Files Changed` chip above the Chat composer opens a compact sheet. Use the height button in the sheet header to expand or collapse that sheet and the source button to choose the scope and, when applicable, the turn.
+The `Files changed` row in Session actions shows the selected scope's file count and, when structured diff data exists, additions and deletions. Selecting it opens the compact diff sheet. Use the height button in the sheet header to expand or collapse that sheet and the source button to choose the scope and, when applicable, the turn.
 
 Behavior:
 
@@ -304,22 +306,36 @@ and clears as requests resolve. Sessionless server requests appear separately.
 Choose Chat or Mission Control as the opening screen in Settings → Appearance or
 in onboarding. Chat is the default. Direct links open their own destinations.
 
-The server and project selectors scope the current jobs and activity chart.
-Tap Needs attention, Running, or Failed to open its conversation list in a
-bottom sheet. Sessionless requests are shown separately in the Needs attention
-sheet at server scope. Opening a row switches to the exact server,
-project/worktree and conversation in Chat, where existing permission,
-question, stop and review controls are available.
+Mission Control is a fixed, non-scrolling overview with a four-part status bar,
+server and project selectors, and one Activity card. Below 360 points or at
+150% text scale, the labeled status controls use two columns. Each status opens
+a sheet with the rows represented by its count. A count that is zero but not
+yet verifiable is shown as a dash; sheets explain incomplete server coverage.
 
-The usage chart shows tokens used or recorded USD cost. Ranges are 1h, 12h,
-24h (the default), 5d, 7d, 15d and 30d. The range affects only the usage chart,
-which keeps a stable layout and shows a loading skeleton while it loads. A
-separate contributions card shows the last 30 days of daily activity steps as a
-compact full-width grid. The usage chart does not display server coverage
-counters. The last successful all-projects default view is cached on the device
-for 24 hours, so reopening or relaunching Mission paints the charts immediately
-and reconciles them in the background; project-filtered, non-default ranges and
-pending approvals are not cached.
+Attention counts each chat with a pending permission or question once, plus
+sessionless server requests when the project scope allows them. Running counts
+active chat rows and native jobs, counting a subagent chat once when its active
+job already represents it. The Running sheet groups active chats and jobs and
+keeps per-job Stop and output actions. Settled jobs remain under a collapsed
+Recent jobs group while the sheet is open.
+
+Failed counts unread failed chats and failures whose idle receipt is not yet
+available. Done counts unread completed or idle root chats with a known idle
+watermark, including muted chats and chats finished more than 24 hours ago.
+Attention and Failed take precedence. Failed and Done share a review sheet.
+Mark reviewed writes the native `session.view` receipt. Mark all reviewed
+sequentially writes the exact idle watermarks captured from the current scoped
+list. Failed writes remain available to retry; later activity remains unread.
+
+The Activity card shows the selected token total and range with compact chart
+previews when space permits. It opens the full usage and contribution charts.
+The usage chart shows tokens or recorded USD cost, with ranges 1h, 12h, 24h
+(default), 5d, 7d, 15d and 30d. Contributions show the last 30 days of daily
+activity. Existing successful all-projects default chart data is cached on the
+device for 24 hours and reconciled in the background. Project-filtered,
+non-default ranges and pending approvals are not cached. Usage Limits and
+Automations are available from the header menu when one eligible server is in
+scope; both retain fetch-on-open behavior.
 
 The Android Mission Control widget shows dated counts and server coverage.
 Tapping its heading opens the dashboard. Tapping Needs attention opens that
@@ -328,26 +344,17 @@ settlement times. The widget snapshot contains counts and timestamps.
 
 ### Catch Up
 
-Catch Up appears after the summary when at least one session is waiting. It is
-built from the existing mission rows: pending permission/question sessions
-(including archived and subagent sessions, directly), unread failed root
-sessions, and unread idle root sessions. Notification policies do not filter
-this queue. Opening uses the normal chat and never suppresses a still-pending interaction.
-Reviewing calls the native `session.view` receipt with the row’s known idle.
-Skip is scoped to the observed activity (its idle watermark or pending request
-identities), not the session forever, and resets when another Catch Up visit
-starts. Skipping every row keeps the open visit and its completion state; the
-entry point follows the observed queue, not temporary skips. A new completed
-run or a new permission/question makes the session eligible again. There is no
-mark-all action.
+The former Catch Up entry is represented by the Done status. It contains unread
+completed or idle root chats with known idle watermarks, including muted chats
+and results older than 24 hours. Failed chats appear in Failed, where each
+status sheet supports individual and bulk review.
 
 ### Background Work
 
-A compact background-work row appears while any job is running. It opens a
-sheet with the running and recent native jobs (subagent, shell, image, video and
-Code Mode), their owner chat and elapsed time. Subagents open their chat; shell
-jobs open a bounded, paged output sheet. Stop cancels only that job and shows a
-pending state until the server reports completed, failed, cancelled or absent.
+The Running sheet lists native subagent, shell, image, video and Code Mode
+jobs, their owner chat and elapsed time. Subagents open their exact child chat;
+shell jobs open a bounded, paged output sheet. Stop cancels only that job and
+remains pending until the server reports completed, failed, cancelled or absent.
 Shell output after a stop is best-effort; the server may evict it. Jobs from
 archived owners remain stoppable and inspectable; opening them needs the existing
 archived-session path when the folder is known.
@@ -495,7 +502,7 @@ and reset open media/artifact/export state:
   least one installed plugin advertising a GUI. It is not gated on the open
   session, is hidden on web, and opens above the actions menu.
 
-The session library adds **Import session** only on V2: choose a JSON transfer,
+Session actions adds **Import session** only on V2: choose a JSON transfer,
 review the parsed title and destination, then import. Existing chats are never
 replaced, permission rules, session metadata and staged reverts are not
 restored, subagent chats are refused in this phase, and nothing runs until the
