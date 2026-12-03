@@ -1,6 +1,6 @@
 import type { Session, SessionStatus } from '@/shared/protocol/opencode/types';
 import type { ConnectionRecord, WorkspaceCatalog, WorkspaceTarget } from '@/shared/contracts/workspace';
-import { sessionKey } from '@/shared/contracts/workspace';
+import { sessionKey, workspaceKey } from '@/shared/contracts/workspace';
 import { getConnectionScope } from '@/shared/contracts/connection-scope';
 import type { FavoriteSession } from './types';
 import { sessionUnreadAt } from './session-utils';
@@ -21,6 +21,33 @@ export type LibrarySession = WorkspaceTarget & {
   contract: 'v1' | 'v2';
   archived: boolean;
 };
+
+type LibrarySessionFilters = {
+  showArchived: boolean;
+  hideSubagentChats: boolean;
+  connectionId?: string;
+  projectKey?: string;
+  query?: string;
+};
+
+function sortLibrarySessions(rows: LibrarySession[]) {
+  return rows.sort((a, b) => Number(b.current) - Number(a.current)
+    || Number(b.favorite) - Number(a.favorite)
+    || Number(b.status.type !== 'idle') - Number(a.status.type !== 'idle')
+    || (b.archived ? b.session.time.archived ?? b.session.time.updated : b.session.time.updated)
+      - (a.archived ? a.session.time.archived ?? a.session.time.updated : a.session.time.updated)
+    || sessionKey(a).localeCompare(sessionKey(b)));
+}
+
+export function selectLibrarySessions(active: readonly LibrarySession[], archived: readonly LibrarySession[], filters: LibrarySessionFilters) {
+  const needle = filters.query?.trim().toLowerCase() ?? '';
+  const source = filters.showArchived ? archived : active;
+  return sortLibrarySessions(source.filter((row) => (!filters.connectionId || row.connectionId === filters.connectionId)
+    && (!filters.projectKey || workspaceKey(row) === filters.projectKey)
+    && (!filters.hideSubagentChats || !row.session.parentID)
+    && `${row.session.title} ${row.preview ?? ''} ${row.serverName} ${row.projectPath}`.toLowerCase().includes(needle)));
+}
+
 export function connectedConnections(connections: ConnectionRecord[], lifecycles: ConnectionStates) {
   return connections.filter((entry) => entry.enabled && lifecycles.get(entry.id)?.connection.status === 'connected');
 }
@@ -137,8 +164,7 @@ export function librarySessions(connections: ConnectionRecord[], projectSessions
       });
     }
   }
-  return [...rows.values()].sort((a, b) => Number(b.current) - Number(a.current)
-    || Number(b.status.type !== 'idle') - Number(a.status.type !== 'idle') || b.session.time.updated - a.session.time.updated || sessionKey(a).localeCompare(sessionKey(b)));
+  return sortLibrarySessions([...rows.values()]);
 }
 
 // Root archived chats for the on-demand archived view. Uses the archived
@@ -175,6 +201,5 @@ export function archivedLibrarySessions(
       });
     }
   }
-  return rows.sort((a, b) => (b.session.time.archived ?? 0) - (a.session.time.archived ?? 0)
-    || sessionKey(a).localeCompare(sessionKey(b)));
+  return sortLibrarySessions(rows);
 }

@@ -25,7 +25,7 @@ export function SessionImportAction({ visible, onCloseMenu }: { visible: boolean
     <ListRow
       testID="chat-session-import"
       title={t('chat:sessionImport.action')}
-      left={(props) => <Icon {...props} name="tray-arrow-up" />}
+      left={(props) => <Icon {...props} name="tray-arrow-down" />}
       right={(props) => sessionImport.busy ? <Spinner size="small" color={props.color} /> : <Icon {...props} name="chevron-right" />}
       disabled={sessionImport.busy}
       accessibilityState={{ busy: sessionImport.busy }}

@@ -53,8 +53,9 @@ The chat header's Session actions menu (`chat-session-sheet.tsx`) holds Files
 changed, Plugin GUIs when available, Background work when jobs are running,
 Session media, Artifacts, Export session, and Import session on V2. Files changed
 shows the selected scope's file count and structured line totals before opening
-the existing diff sheet. Import and export use distinct upload and download
-icons. Its lifecycle key includes connection, credential revision, project and
+the existing diff sheet. All rows use the shared list-row presentation; actions
+that open a screen, submenu or modal show a trailing right chevron. Import uses
+an arrow into a tray and export an arrow out. Its lifecycle key includes connection, credential revision, project and
 session; changing any of them closes the parent sheet and remounts open media,
 artifact and export surfaces so stale selections and reads cannot survive.
 Session media
@@ -365,7 +366,7 @@ that workspace.
 - "Active across projects" group above Favorites listing up to four running/recent sessions from the whole connection; listed IDs are removed from the Chat list below, and tapping one switches project and opens it through the workspace navigation action (`navigate`), not the external deep-link resolver. Project-scoped actions (rename/delete) appear only on the current-project rows
 - re-seeds the cross-project snapshot when the overlay opens
 - derives cross-project rows only while visible, and mounts the shared project picker only while its nested overlay is open, so a closed library does no per-publish catalog work
-- keeps the Hide subagents switch alongside the Active filter
+- keeps Show archived and Hide subagents visible and independent; selected chats appear first, favorites next, then remaining chats, preserving the existing running and last-activity order within each group
 - the server filter, server chips and rows include only connected servers; disconnected profiles stay in Connection management and their cached chats reappear after reconnect
 - header action opening the shared project picker overlay
 - uses provider actions for switching projects, opening chats, and persistence

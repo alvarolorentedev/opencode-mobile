@@ -87,7 +87,7 @@ Manual behavior:
 - user opens `New chat` from the Chat header's plus button; the sheet mirrors `New terminal`, preselects the current server/project and lets the user choose another before confirming. The server selector is hidden with one configured connection. New worktree is listed first, followed by Local (main) and the remaining worktrees; the option list scrolls while Cancel and the confirm action stay pinned.
 - creating a chat switches chat focus to the selected server/project and opens the new session there. The sheet closes once the server returns the new session ID; transcript content hydrates in the background.
 - user can open the Chats overlay from the Chat title to search, switch, favorite, and manage sessions; its header opens a second overlay to change project. The overlay has no create or import actions. Opening a chat commits the selection immediately and closes the overlay; transcript, diff, todo, and pending-interaction reads continue behind the chat skeleton.
-- the three-dot Session actions menu contains Files changed, Plugin GUIs when available, Background work when jobs are running, Session media, Artifacts, Export session, and Import session on V2. Import and export use distinct upload and download icons.
+- the three-dot Session actions menu contains Files changed, Plugin GUIs when available, Background work when jobs are running, Session media, Artifacts, Export session, and Import session on V2. Import and export use distinct incoming and outgoing tray icons.
 
 ### 3b. Open a Session via Deep Link
 
@@ -232,6 +232,7 @@ Session list behavior:
 - search filters the active or favorite list
 - the library lists only connected servers; a disconnected, connecting or unavailable server's cached chats and server-filter entry stay hidden until it reconnects, and its saved favorites return with it
 - favorites remain accessible across projects; choosing one switches to its project, and a favorite the complete active catalog no longer contains is hidden instead of opening a missing chat
+- Chats orders the selected conversation first when it matches the filters, followed by favorites and then remaining conversations; each group keeps its existing running and last-activity order across project, search, archive, subagent and refresh changes
 - the Active tab opens with an "Active across projects" group above Favorites listing up to four sessions from the whole connected server: running (busy/retry) sessions first, then the most recently updated idle ones. It is connection-wide, so it stays the same while switching projects. Subagent chats are hidden by the same switch as the rest of the library, and listed sessions are removed from the Chat list below so they never appear twice
 - picking a session from that group switches to its project and opens it in one tap through the workspace navigation action; the group is refreshed when the library opens and polled while a session is running
 - project-scoped row actions (rename, delete) are offered only for sessions in the active project, where the scoped client can act on them; other-project rows offer open and favorite

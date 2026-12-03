@@ -22,7 +22,7 @@ import { useProjects } from '@/features/projects/context';
 import { useLibraryOperation } from './use-library-operation';
 import { useWorkspaceLibrary } from '@/features/sessions/state/use-workspace-library';
 import { sessionKey, workspaceKey } from '@/shared/contracts/workspace';
-import type { LibrarySession } from '@/features/sessions/model/workspace-library';
+import { selectLibrarySessions, type LibrarySession } from '@/features/sessions/model/workspace-library';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 
 export function ChatLibrary({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -54,10 +54,13 @@ export function ChatLibrary({ visible, onClose }: { visible: boolean; onClose: (
     return () => clearInterval(timer);
   }, [visible, refresh]);
   const close = () => { reset(); setProjectVisible(false); setRenaming(undefined); setMore(undefined); setMoving(undefined); onClose(); };
-  const needle = query.trim().toLowerCase();
-  const rows = sourceSessions.filter((row) => (!multipleServers || !serverFilter || row.connectionId === serverFilter) && (!project || workspaceKey(row) === project)
-    && (showArchived || !chatPreferences.hideSubagentChats || !row.session.parentID)
-    && `${row.session.title} ${row.preview ?? ''} ${row.serverName} ${row.projectPath}`.toLowerCase().includes(needle));
+  const rows = selectLibrarySessions(library.sessions, library.archivedSessions, {
+    showArchived,
+    hideSubagentChats: Boolean(chatPreferences.hideSubagentChats),
+    connectionId: multipleServers ? serverFilter : undefined,
+    projectKey: project,
+    query,
+  });
   const visibleSessions = sourceSessions.filter((row) => !multipleServers || !serverFilter || row.connectionId === serverFilter);
   const connectionOrder = new Map(library.servers.map((entry, index) => [entry.id, index]));
   const projectOptions = [...new Map(visibleSessions.map((row) => [workspaceKey(row), row])).values()]
@@ -114,8 +117,8 @@ export function ChatLibrary({ visible, onClose }: { visible: boolean; onClose: (
           <Text>{t('chat:library.showArchived')}</Text>
           <Switch testID="chat-show-archived" accessibilityLabel={t('chat:library.showArchived')} checked={showArchived} onCheckedChange={setShowArchived} />
         </> : null}
-        {!showArchived ? <><Text>{t('chat:library.hideSubagents')}</Text>
-          <Switch testID="chat-hide-subagents" accessibilityLabel={t('chat:library.hideSubagentChats')} checked={Boolean(chatPreferences.hideSubagentChats)} onCheckedChange={(hideSubagentChats) => updateChatPreferences({ hideSubagentChats })} /></> : null}</View>
+        <Text>{t('chat:library.hideSubagents')}</Text>
+        <Switch testID="chat-hide-subagents" accessibilityLabel={t('chat:library.hideSubagentChats')} checked={Boolean(chatPreferences.hideSubagentChats)} onCheckedChange={(hideSubagentChats) => updateChatPreferences({ hideSubagentChats })} /></View>
       {error ? <Text accessibilityRole="alert" className={cn("text-destructive")}>{error}</Text> : null}
       {renaming ? (() => {
         const renameBusy = busy === sessionKey(renaming);

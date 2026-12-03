@@ -65,7 +65,7 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
           {sessionId && canReviewChanges ? (
             <ListRow
               testID="chat-session-files-changed"
-              title={t('chat:diff.filesChanged')}
+              title={t('chat:cards.filesChanged')}
               description={<>
                 <Text>{changesSummary}</Text>
                 {diffs.length > 0 ? <>
@@ -100,8 +100,8 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
           <ListRow
             testID="chat-session-media"
             title={t('chat:sessionMedia.action')}
-            description={t('chat:sessionMedia.actionHint')}
             left={(props) => <Icon {...props} name="image-multiple-outline" />}
+            right={(props) => <Icon {...props} name="chevron-right" />}
             onPress={() => setMediaVisible(true)}
           />
           {canUseArtifacts && sessionId ? (
@@ -110,6 +110,7 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
               title={t('chat:artifacts.action')}
               description={t('chat:artifacts.actionHint')}
               left={(props) => <Icon {...props} name="package-variant-closed" />}
+              right={(props) => <Icon {...props} name="chevron-right" />}
               onPress={() => setArtifactsVisible(true)}
             />
           ) : null}
@@ -118,7 +119,8 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
               testID="chat-session-export"
               title={t('chat:sessionExport.action')}
               description={t('chat:sessionExport.actionHint')}
-              left={(props) => <Icon {...props} name="tray-arrow-down" />}
+              left={(props) => <Icon {...props} name="tray-arrow-up" />}
+              right={(props) => <Icon {...props} name="chevron-right" />}
               onPress={() => setExportVisible(true)}
             />
           ) : null}
