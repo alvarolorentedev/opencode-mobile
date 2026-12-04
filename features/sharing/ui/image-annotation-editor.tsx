@@ -302,7 +302,8 @@ export function ImageAnnotationEditor({ attachment, onCancel, onSaved }: Props) 
         </View>
         {saving && exportSurface ? (
           <View pointerEvents="none" style={styles.offscreen}>
-            <Svg ref={surface} height={exportSurface.height} width={exportSurface.width}>
+            {/* The viewBox maps SVG units onto the raw-pixel export bitmap; without it Android's density scaling draws the image larger and clips the frame. */}
+            <Svg ref={surface} height={exportSurface.height} width={exportSurface.width} viewBox={`0 0 ${exportSurface.width} ${exportSurface.height}`} preserveAspectRatio="none">
               <SvgImage height={exportSurface.height} href={{ uri: exportSurface.uri }} onLoad={() => {
                 const identity = exportSurface.identity;
                 const attempt = activeExport.current;

@@ -77,7 +77,7 @@ vi.mock('react-native-svg', async () => {
   const React = await import('react');
   const Svg = React.forwardRef((props: any, ref: any) => {
     React.useImperativeHandle(ref, () => ({ toDataURL: state.toDataURL }));
-    return React.createElement('div', { 'data-testid': props.testID }, props.children);
+    return React.createElement('div', { 'data-testid': props.testID, 'data-viewbox': props.viewBox }, props.children);
   });
   Svg.displayName = 'MockSvg';
   const Path = (props: { d?: string }) => React.createElement('span', { 'data-d': props.d });
@@ -310,6 +310,24 @@ describe('annotation editor initialization', () => {
     await act(async () => { first.resolve({ uri: 'file:///cache/first.png', width: 2048, height: 1024, release: firstRelease }); });
     expect(firstRelease).toHaveBeenCalledOnce();
     expect(onSaved).toHaveBeenCalledOnce();
+  });
+
+  it('exports the flattened copy through a matching viewBox so density scaling cannot crop it', async () => {
+    const callbacks: ((encoded: string) => void)[] = [];
+    state.toDataURL.mockImplementation((callback) => { callbacks.push(callback); });
+    render({ uri: 'file:///photo.jpg', mime: 'image/jpeg', filename: 'photo.jpg', width: 2048, height: 1024 });
+    layout(500, 500);
+    await flush();
+    stroke();
+    click('annotation-save');
+    await flush();
+
+    // Android multiplies numeric SVG lengths by screen density; the viewBox
+    // maps those units onto the raw-pixel export bitmap instead of clipping it.
+    expect(host.querySelector('[data-viewbox="0 0 2048 1024"]')).not.toBeNull();
+    act(() => callbacks[0]('current-png'));
+    await flush();
+    expect(state.encode).toHaveBeenCalledOnce();
   });
 
   it('ignores a late SVG callback after a retry has started', async () => {
