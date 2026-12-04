@@ -15,7 +15,7 @@ import { readShellOutput } from '@/shared/protocol/services/background-work-serv
 import { getV2SessionSummary, listV2RunningSessionIds } from '@/shared/protocol/services/session-service';
 import type { UsageLimits } from '@/shared/protocol/services/usage-limits-service';
 import { readUsageLimits } from '@/shared/protocol/services/usage-limits-service';
-import { listAutomations, setAutomationPaused, type AutomationSummary } from '@/shared/protocol/services/automation-service';
+import { createAutomation, deleteAutomation, getAutomation, listAutomations, setAutomationPaused, type AutomationSummary } from '@/shared/protocol/services/automation-service';
 import { useConnectionQueryIdentity } from '@/shared/server-data/client';
 import { usageLimitsKey } from '@/shared/server-data/usage-limits';
 
@@ -116,10 +116,14 @@ export function useMissionActivity(input: {
   const readAutomations = useCallback((signal: AbortSignal): Promise<AutomationSummary[]> =>
     listAutomations(withReadSignal(client, signal), signal), [client]);
   const pauseAutomation = useCallback((id: string, paused: boolean) => setAutomationPaused(client, id, paused), [client]);
+  const createAutomationForServer = useCallback((input: Parameters<typeof createAutomation>[1]) => createAutomation(client, input), [client]);
+  const getAutomationForServer = useCallback((id: string, signal?: AbortSignal) => getAutomation(signal ? withReadSignal(client, signal) : client, id, signal), [client]);
+  const deleteAutomationForServer = useCallback((id: string) => deleteAutomation(client, id), [client]);
   const automationSupported = serverVersionSupport(input.version, '2.4.0') !== 'no';
   const automations = useMemo(() => automationSupported
-    ? { key: automationKey, read: readAutomations, setPaused: pauseAutomation } : undefined,
-    [automationKey, automationSupported, pauseAutomation, readAutomations]);
+    ? { key: automationKey, read: readAutomations, setPaused: pauseAutomation, create: createAutomationForServer,
+      get: getAutomationForServer, remove: deleteAutomationForServer } : undefined,
+    [automationKey, automationSupported, createAutomationForServer, deleteAutomationForServer, getAutomationForServer, pauseAutomation, readAutomations]);
 
   const refresh = useCallback(() => {
     const state = latest.current;

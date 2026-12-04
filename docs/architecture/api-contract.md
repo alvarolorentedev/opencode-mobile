@@ -201,12 +201,18 @@ raw HTTP or duplicate schemas were added.
   existing plugins Query; updates run through the extension mutex and refresh
   through `plugin.updated`. Package targets only; local plugins are never
   updated through this route.
-- Automations: `experimental.automation.list/get/pause/resume` in 2.4.0+.
-  Mission reads one inventory per eligible scoped server, reuses it for the
-  count and sheet, and refreshes it at 30-second intervals while focused and in
-  the foreground. The server provides no automation events. Pause and resume
-  reconcile via the returned SDK record. A `403` means disabled automations,
-  and `404/405` means the release does not provide them.
+- Automations: `experimental.automation.list/create/get/pause/resume/delete` in
+  2.4.0+. Mission reads one inventory per eligible scoped server, reuses it for
+  counts and rows, and refreshes it at 30-second intervals while focused and in
+  the foreground. Details use an on-demand `get` in the same connection-owned
+  Query cache; create, pause and resume reconcile the returned SDK record, and
+  delete removes it from that inventory. The server provides no automation
+  events. A `403` can mean automations are disabled or native authorization was
+  not granted; stateless HTTP creation cannot answer an interactive permission
+  ask. The UI shows the server error and never grants permission. Event-watch
+  creation remains an authorized local-agent operation. Released SDKs do not
+  expose automation update or immediate-run operations. `404/405` means the
+  release does not provide automations.
 - Native push and additional live activities are deferred; see
   [ADR 0064](../adr/0064-native-push-and-live-activities-deferred.md).
 

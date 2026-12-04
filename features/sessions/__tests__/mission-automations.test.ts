@@ -5,11 +5,14 @@ import { act, createElement, type PropsWithChildren } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { useMissionAutomations } from '@/features/sessions/state/use-mission-automations';
-import type { AutomationSummary } from '@/shared/protocol/services/automation-service';
+import type { AutomationCreateInput, AutomationDetail, AutomationSummary } from '@/shared/protocol/services/automation-service';
+import { automationDetailKey } from '@/features/sessions/services/automations';
 import { renderHook } from '../../../tests/helpers/render-hook';
 
 const activity = vi.hoisted(() => ({ foreground: true }));
 vi.mock('@/shared/server-data/client', () => ({ useQueryForeground: () => activity.foreground }));
+vi.mock('@/runtime/core', () => ({ useConnectedProjectScopes: () => ({ servers: [] }) }));
+vi.mock('@/features/ai/runtime', () => ({ agentsOptions: vi.fn() }));
 
 it('uses one per-server inventory for filtered counts, grouped rows and foreground refresh', async () => {
   vi.useFakeTimers();
@@ -69,5 +72,59 @@ it('uses one per-server inventory for filtered counts, grouped rows and foregrou
     cache.clear();
     activity.foreground = true;
     vi.useRealTimers();
+  }
+});
+
+it('creates and deletes through one server inventory and seeds or removes its on-demand detail query', async () => {
+  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const initial: AutomationSummary = {
+    id: 'existing', name: 'Existing', projectId: 'project', directory: '/project',
+    trigger: { type: 'every', every: '1 day' }, tz: 'UTC', action: 'prompt', status: 'active', runCount: 0,
+    time: { created: 1, updated: 1 },
+  };
+  const created: AutomationDetail = {
+    id: 'new', name: 'Created', projectID: 'project', sessionID: 'ses_1', directory: '/project',
+    trigger: { type: 'at', at: '2026-12-03T09:00', tz: 'UTC' }, tz: 'UTC',
+    action: { type: 'prompt', prompt: 'Check the project', to: { session: 'ses_1' } }, status: 'active', runCount: 0,
+    time: { created: 2, updated: 2 },
+  };
+  const createdSummary: AutomationSummary = {
+    id: 'new', name: 'Created', projectId: 'project', sessionId: 'ses_1', directory: '/project',
+    trigger: { type: 'at', at: '2026-12-03T09:00', tz: 'UTC' }, tz: 'UTC', action: 'prompt', status: 'active', runCount: 0,
+    time: { created: 2, updated: 2 },
+  };
+  let rows = [initial];
+  const server = {
+    id: 'A', name: 'A', revision: 1, phase: 'ready' as const, requests: 0,
+    automations: {
+      key: ['automation-test', 'create-delete'] as const,
+      read: vi.fn(async () => rows),
+      setPaused: vi.fn(async (id: string, paused: boolean) => ({ ...(id === 'new' ? createdSummary : initial), status: paused ? 'paused' as const : 'active' as const })),
+      create: vi.fn(async (_input: AutomationCreateInput) => { rows = [createdSummary, ...rows]; return created; }),
+      get: vi.fn(async () => created),
+      remove: vi.fn(async (id: string) => { rows = rows.filter(({ id: rowId }) => rowId !== id); }),
+    },
+  };
+  const Wrapper = ({ children }: PropsWithChildren) => createElement(QueryClientProvider, { client: cache }, children);
+  const driver = renderHook(({ visible }: { visible: boolean }) => useMissionAutomations([server], undefined, visible), { visible: true }, Wrapper);
+
+  try {
+    await act(async () => { await vi.waitFor(() => expect(driver.result.current.groups[0].rows).toHaveLength(1)); });
+    const request = { name: 'Created', trigger: { type: 'at', at: '2026-12-03T09:00', tz: 'UTC' },
+      action: { type: 'prompt', prompt: 'Check the project', to: { session: 'ses_1' } }, directory: '/project' } as AutomationCreateInput;
+    await act(async () => { await expect(driver.result.current.create(server, request)).resolves.toEqual({ detail: created, summary: createdSummary }); });
+    const detailKey = automationDetailKey(server.automations.key, created.id);
+    expect(cache.getQueryData<AutomationSummary[]>(server.automations.key)?.map(({ id }) => id)).toEqual(['new', 'existing']);
+    expect(cache.getQueryData(detailKey)).toBe(created);
+    await expect(driver.result.current.getDetail(server, 'new')).resolves.toBe(created);
+    expect(server.automations.get).not.toHaveBeenCalled();
+
+    await act(async () => { await driver.result.current.remove(server, createdSummary); });
+    expect(cache.getQueryData<AutomationSummary[]>(server.automations.key)?.map(({ id }) => id)).toEqual(['existing']);
+    expect(cache.getQueryData(detailKey)).toBeUndefined();
+    expect(server.automations.remove).toHaveBeenCalledWith('new');
+  } finally {
+    driver.unmount();
+    cache.clear();
   }
 });

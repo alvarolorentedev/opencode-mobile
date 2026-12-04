@@ -375,7 +375,23 @@ The Automations tile counts active schedules across the selected servers and
 project. Its sheet groups active schedules by server when more than one server
 is in scope. Paused and completed schedules are under a collapsed disclosure.
 The sheet supports Pause, Resume, refresh and opening a linked session.
-The automation inventory refreshes while Mission is in the foreground.
+The header also opens a creation sheet for native one-time, fixed-interval and
+cron schedules. It supports prompt, shell and Code Mode actions, using the
+selected server, project/worktree and available session or subagent. OpenCode
+validates authorization and schedules execution; a rejected request leaves the
+form available with the server error. Shell commands require a second review
+step that names the server and execution directory. Event-based automations
+remain visible and manageable, but are created through an authorized local
+agent because stateless HTTP cannot grant their event-watch permissions.
+
+Selecting an automation opens an on-demand details sheet with its server
+configuration, schedule, execution summary and available output. Users can
+pause, resume and delete it from that sheet. A missed one-time task runs once
+after resume unless expired; recurring schedules resume at their next native
+slot. Pausing or deleting does not promise to stop work already submitted or
+running. OpenCode remains authoritative for inventory, timing, execution and
+authorization. The inventory refreshes while Mission is in the foreground.
+See [ADR 0070](../adr/0070-native-automation-management.md).
 
 ## Chat Screen Detailed Behavior
 

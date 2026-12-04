@@ -148,6 +148,7 @@ export function MissionControlScreen() {
     {panel === 'failed' || panel === 'completed' ? <MissionReviewSheet key={panel} visible title={panel === 'completed' ? t('mission.done') : t('mission.failed')}
       rows={statusRows} servers={servers} incomplete={counts.incomplete} onOpen={open} onClose={() => setPanel(undefined)} /> : null}
 
-    {visible && panel === 'automations' ? <MissionAutomations inventory={automations} onOpen={open} onClose={() => setPanel(undefined)} /> : null}
+    {visible && panel === 'automations' ? <MissionAutomations inventory={automations} onOpen={open}
+      scope={{ connectionId: scopedServer || undefined, directory: selectedProject?.directory }} onClose={() => setPanel(undefined)} /> : null}
   </View>;
 }

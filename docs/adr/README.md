@@ -101,6 +101,7 @@ All current decisions are `Accepted`.
 | [0067](0067-native-client-mcp-tools.md) | Opt-in native Client MCP tools with per-capability consent |
 | [0068](0068-local-voice-session-supervision.md) | Local voice session supervision through existing runtime commands |
 | [0069](0069-foreground-mission-usage-and-automations.md) | Foreground Mission usage limits and automation inventory |
+| [0070](0070-native-automation-management.md) | Native OpenCode automation management in Mission Control |
 
 ## Superseded history
 

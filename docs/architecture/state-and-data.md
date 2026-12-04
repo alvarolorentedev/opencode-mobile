@@ -1249,9 +1249,13 @@ while focused in the foreground. Usage is scoped to one eligible connection,
 authentication revision and location. Credential, integration, config and
 reconnect events invalidate it. Automation reads are scoped to each eligible
 connection and authentication revision, with a 30-second foreground refresh.
-The count and sheet use the same project-filtered inventory. Pause/resume
-updates its Query with the returned row. Neither query is persisted. See
-[ADR 0069](../adr/0069-foreground-mission-usage-and-automations.md).
+The count, list, create, pause/resume and delete use the same project-filtered
+inventory. Creation seeds it from OpenCode's response before invalidating the
+server list; deletion removes the returned ID after server confirmation.
+Details are fetched with `automation.get` only for the selected row and cached
+under that inventory's connection-owned key. Neither inventory nor details are
+persisted. See [ADR 0069](../adr/0069-foreground-mission-usage-and-automations.md)
+and [ADR 0070](../adr/0070-native-automation-management.md).
 
 Regular connection settings and profile metadata in AsyncStorage exclude the
 password and custom gateway headers; legacy plaintext settings are migrated

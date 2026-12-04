@@ -2,7 +2,7 @@ import type { Project, Session, SessionStatus } from '@/shared/protocol/opencode
 import type { BackgroundJob, ShellOutput } from '@/shared/protocol/opencode/background-work';
 import type { SessionStatsSource } from '@/shared/server-data/session-stats';
 import type { UsageLimits } from '@/shared/protocol/services/usage-limits-service';
-import type { AutomationSummary } from '@/shared/protocol/services/automation-service';
+import type { AutomationCreateInput, AutomationDetail, AutomationSummary } from '@/shared/protocol/services/automation-service';
 
 export const MISSION_PATH = '/mission-control';
 export const MISSION_LINK = 'opencodemobile://mission-control';
@@ -60,5 +60,8 @@ export type MissionConnectionActivity = {
     key: readonly unknown[];
     read: (signal: AbortSignal) => Promise<AutomationSummary[]>;
     setPaused: (id: string, paused: boolean) => Promise<AutomationSummary>;
+    create?: (input: AutomationCreateInput) => Promise<AutomationDetail>;
+    get?: (id: string, signal?: AbortSignal) => Promise<AutomationDetail>;
+    remove?: (id: string) => Promise<void>;
   };
 };

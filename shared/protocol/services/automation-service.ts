@@ -1,4 +1,8 @@
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
+import type { AutomationInfo, ExperimentalAutomationCreateInput } from '@opencode/client';
+
+export type AutomationCreateInput = ExperimentalAutomationCreateInput;
+export type AutomationDetail = AutomationInfo;
 
 export type AutomationTrigger =
   | { type: 'at'; at: string; tz?: string }
@@ -77,4 +81,19 @@ export async function setAutomationPaused(client: ScopedOpencodeClient, automati
     ? await client.api.experimental.automation.pause({ automationID })
     : await client.api.experimental.automation.resume({ automationID });
   return toAutomationSummary(automation);
+}
+
+export async function createAutomation(client: ScopedOpencodeClient, input: AutomationCreateInput): Promise<AutomationDetail> {
+  if (!client.api) throw new Error('Automations require OpenCode 2.');
+  return client.api.experimental.automation.create(input);
+}
+
+export async function getAutomation(client: ScopedOpencodeClient, automationID: string, signal?: AbortSignal): Promise<AutomationDetail> {
+  if (!client.api) throw new Error('Automations require OpenCode 2.');
+  return client.api.experimental.automation.get({ automationID }, { signal });
+}
+
+export async function deleteAutomation(client: ScopedOpencodeClient, automationID: string): Promise<void> {
+  if (!client.api) throw new Error('Automations require OpenCode 2.');
+  await client.api.experimental.automation.delete({ automationID });
 }

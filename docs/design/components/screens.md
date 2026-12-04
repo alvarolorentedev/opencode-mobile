@@ -102,7 +102,11 @@ icons and counts on one row with their full accessible names.
 last activity inside status sheets. Running combines active chats and native
 jobs, deduplicating subagent chats represented by an active job. Failed and Done
 share a receipt-based review sheet with a pinned bulk action. Automations shows
-the scoped active schedule count and opens its management sheet.
+the scoped active schedule count and opens its management sheet. The sheet keeps
+the existing compact grouped rows, with New automation in its header and
+details/actions on row selection. Creation and details reuse the shared overlay,
+selector, form, list and destructive-action components; neither adds a route or
+dashboard card. See [ADR 0070](../../adr/0070-native-automation-management.md).
 
 The Usage Limits card shows three Go meters for a signed-in subscription in a
 single-server scope, with reset times and budgets in its detail sheet. The
