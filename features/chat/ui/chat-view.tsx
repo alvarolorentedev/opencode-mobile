@@ -270,7 +270,6 @@ export function ChatView() {
           isSpeechInputListening={composer.isSpeechInputListening}
           isSpeechInputStarting={composer.isSpeechInputStarting}
           isStoppingSession={composer.isStoppingSession}
-          isUpdatingAutoApprove={composer.isUpdatingAutoApprove}
           onToggleConversationMode={() => void actions.toggleConversationMode()}
           onAttach={(source, anchor) => { if (!content.workspaceMismatch) void actions.handleAttach(source, anchor); }}
           onAgentSelect={composer.onAgentSelect}
@@ -296,18 +295,9 @@ export function ChatView() {
 
             void actions.handleSendPrompt();
           }}
-          onToggleAutoApprove={async () => {
+          onToggleAutoApprove={() => {
             actions.setSendFeedback(undefined);
-            actions.setIsUpdatingAutoApprove(true);
-            try {
-              await actions.setAutoApprove(!composer.chatPreferences.autoApprove);
-              return true;
-            } catch (error) {
-              actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotUpdateAutoApprove'));
-              return false;
-            } finally {
-              actions.setIsUpdatingAutoApprove(false);
-            }
+            void actions.setAutoApprove(!composer.chatPreferences.autoApprove).catch((error) => actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotUpdateAutoApprove')));
           }}
           onToggleRecording={() => void actions.handleToggleRecording()}
           palette={palette}

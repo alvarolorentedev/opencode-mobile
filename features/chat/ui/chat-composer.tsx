@@ -48,14 +48,13 @@ type ChatComposerProps = {
   isSpeechInputListening: boolean;
   isSpeechInputStarting: boolean;
   isStoppingSession: boolean;
-  isUpdatingAutoApprove: boolean;
   autoApproveAvailable?: boolean;
   onAttach: (source?: AttachmentSource, anchor?: number) => void;
   onAgentSelect: (agent: string) => void;
   onDraftChange: (value: string) => void;
   onRemoveAttachment: (index: number) => void;
   onSend: () => void;
-  onToggleAutoApprove: () => Promise<boolean>;
+  onToggleAutoApprove: () => void;
   onToggleRecording: () => void;
   onToggleConversationMode: () => void;
   palette: Palette;
@@ -102,7 +101,6 @@ export function ChatComposer({
   isSpeechInputListening,
   isSpeechInputStarting,
   isStoppingSession,
-  isUpdatingAutoApprove,
   autoApproveAvailable = true,
   onAttach,
   onDraftChange,
@@ -263,7 +261,7 @@ export function ChatComposer({
         <View className={cn(stylesClasses.composerToolbar)}>
           <Button testID="chat-attach-button" accessibilityLabel={t('chat:composer.attachFiles')} onPress={openAttachmentSources} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} ><Icon name={"plus"} size={24} color={palette.text} /></Button>
           {autoApproveAvailable ? (
-            <Button testID="chat-approve-button" accessibilityLabel={`${t('chat:composer.approvals')}: ${chatPreferences.autoApprove ? t('chat:composer.autoApproveEnabled') : t('chat:composer.askPermission')}`} accessibilityState={{ checked: chatPreferences.autoApprove }} disabled={isUpdatingAutoApprove} onPress={() => { void onToggleAutoApprove(); }} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} >{isUpdatingAutoApprove ? <Spinner size="small" /> : <Icon name={getAutoApproveIcon(chatPreferences.autoApprove)} size={22} color={palette.text} />}</Button>
+            <Button testID="chat-approve-button" accessibilityLabel={`${t('chat:composer.approvals')}: ${chatPreferences.autoApprove ? t('chat:composer.autoApproveEnabled') : t('chat:composer.askPermission')}`} accessibilityState={{ checked: chatPreferences.autoApprove }} onPress={onToggleAutoApprove} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} ><Icon name={getAutoApproveIcon(chatPreferences.autoApprove)} size={22} color={palette.text} /></Button>
           ) : null}
           <Button testID="chat-agent-button" accessibilityLabel={`${t('chat:composer.agent')}: ${selectedAgentLabel}`} onPress={() => { Keyboard.dismiss(); setAgentPickerVisible(true); }} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} ><Icon name={selectedAgent === 'build' ? 'hammer-wrench' : selectedAgent === 'plan' ? 'clipboard-text-outline' : 'robot-outline'} size={22} color={palette.text} /></Button>
           <View className={cn(stylesClasses.composerModelSummary)}>

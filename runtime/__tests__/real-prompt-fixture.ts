@@ -11,7 +11,7 @@ import { settleReact } from '../../tests/helpers/controlled-clock';
 
 export function promptFixture(overrides: Partial<PromptCommandInput>, scopeKey = 'submission-scope') {
   const settingsRef = { current: { serverUrl: 'http://server', username: '', password: '', directory: '/repo' } };
-  const api = { session: { interrupt: async () => {}, switchModel: vi.fn(async () => {}) } };
+  const api = { session: { interrupt: async () => {}, switchModel: vi.fn(async () => {}), switchAgent: vi.fn(async () => {}) } };
   const client = {
     __opencode: { contract: 'v2', directory: '/repo' },
     api,

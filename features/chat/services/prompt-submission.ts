@@ -275,32 +275,41 @@ export function createPromptSubmissionActions({
     ]);
   }
 
-  async function switchSessionModel(sessionId: string, model: NonNullable<Session['model']>) {
-    if (!isCurrentClient(client)) throw new Error('The connection changed before updating the session model.');
-    // Echo the model and reasoning variant immediately; a rejected switch
-    // restores the previous choice only if it is still the selected one.
-    const previous = sessions.find((session) => session.id === sessionId)?.model;
-    const isSelected = (current: Session['model']) =>
-      current?.providerID === model.providerID && current.id === model.id && current.variant === model.variant;
-    setSessions((current) => current.map((session) => session.id === sessionId ? { ...session, model } : session));
+  // Echo a server-owned session choice immediately; a rejected switch restores
+  // the previous value only if the choice is still the selected one.
+  async function applySessionSelection<K extends 'agent' | 'model'>(
+    sessionId: string,
+    field: K,
+    value: Session[K],
+    isSelected: (current: Session[K]) => boolean,
+    write: () => Promise<unknown>,
+  ) {
+    if (!isCurrentClient(client)) throw new Error(`The connection changed before updating the session ${field}.`);
+    const previous = sessions.find((session) => session.id === sessionId)?.[field];
+    setSessions((current) => current.map((session) => session.id === sessionId ? { ...session, [field]: value } : session));
     try {
-      await switchSessionModelService(client, sessionId, model);
+      await write();
     } catch (error) {
       if (isCurrentClient(client)) {
-        setSessions((current) => current.map((session) => session.id === sessionId && isSelected(session.model)
-          ? { ...session, model: previous } : session));
+        setSessions((current) => current.map((session) => session.id === sessionId && isSelected(session[field])
+          ? { ...session, [field]: previous } : session));
       }
       throw error;
     }
-    if (!isCurrentClient(client)) throw new Error('The connection changed before refreshing the session model.');
+    if (!isCurrentClient(client)) throw new Error(`The connection changed before refreshing the session ${field}.`);
     await refreshSessions().catch(() => undefined);
   }
 
+  async function switchSessionModel(sessionId: string, model: NonNullable<Session['model']>) {
+    await applySessionSelection(sessionId, 'model', model,
+      (current) => current?.providerID === model.providerID && current.id === model.id && current.variant === model.variant,
+      () => switchSessionModelService(client, sessionId, model));
+  }
+
   async function switchSessionAgent(sessionId: string, agent: string) {
-    if (!isCurrentClient(client)) throw new Error('The connection changed before updating the session agent.');
-    await switchSessionAgentService(client, sessionId, agent);
-    if (!isCurrentClient(client)) throw new Error('The connection changed before refreshing the session agent.');
-    await refreshSessions().catch(() => undefined);
+    await applySessionSelection(sessionId, 'agent', agent,
+      (current) => current === agent,
+      () => switchSessionAgentService(client, sessionId, agent));
   }
 
   return { sendPrompt, sendPromptWithOutcome, abortSession, switchSessionModel, switchSessionAgent };

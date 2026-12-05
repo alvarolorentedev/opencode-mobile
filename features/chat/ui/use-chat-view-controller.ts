@@ -102,7 +102,6 @@ export function useChatViewController() {
   const [progressVisible, setProgressVisible] = useState(false);
   const [sessionMenuVisible, setSessionMenuVisible] = useState(false);
   const [sessionSheetVisible, setSessionSheetVisible] = useState(false);
-  const [isUpdatingAutoApprove, setIsUpdatingAutoApprove] = useState(false);
   const [isStoppingSession, setIsStoppingSession] = useState(false);
   const [expandedDiffId, setExpandedDiffId] = useState<string | undefined>();
   const [copiedMessageId, setCopiedMessageId] = useState<string | undefined>();
@@ -329,7 +328,7 @@ export function useChatViewController() {
     setVoiceFeedback,
   });
   useUpdateBlocker(Boolean(draft || attachments.length || context.length || isSpeechInputListening || speakingMessageId ||
-    copiedMessageId || sendFeedback || voiceFeedback || isStoppingSession || isUpdatingAutoApprove));
+    copiedMessageId || sendFeedback || voiceFeedback || isStoppingSession));
 
   const handleDraftChange = useCallback((value: string) => {
     setSendFeedback(undefined);
@@ -463,7 +462,7 @@ export function useChatViewController() {
       composerOrigin: origin,
       onReplaceAttachment: replaceAttachment,
       isSpeechInputAvailable, isSpeechInputListening, isSpeechInputStarting,
-      isStoppingSession, isUpdatingAutoApprove, selectedAgent, selectedAgentLabel, serverCapabilities,
+      isStoppingSession, selectedAgent, selectedAgentLabel, serverCapabilities,
       agentsLoading: currentConfig === undefined,
       selectedVariant: selectedModelVariant,
       selectedModelId,
@@ -492,7 +491,7 @@ export function useChatViewController() {
       handleSuggestionSelect, handleSpeakEntry, handleToggleRecording, handleModelSelect, handleQuoteMessage, handleOpenMovedSession: openSessionInProject,
       handleVoiceRecovery, recoverFailedInput, refreshDiffs, rejectQuestion, replyToPermission,
       replyToQuestion, revalidateSession, selectDiffMessage, setAttachments, setAutoApprove, setChangesVisible,
-      setCopiedMessageId, setDiffScope, setDraft, setExpandedDiffId, setIsUpdatingAutoApprove,
+      setCopiedMessageId, setDiffScope, setDraft, setExpandedDiffId,
       setProgressVisible, setSendFeedback, setSessionMenuVisible, setSessionSheetVisible, setVoiceFeedback,      switchSession, toggleConversationMode, updateChatPreferences,
     },
   };

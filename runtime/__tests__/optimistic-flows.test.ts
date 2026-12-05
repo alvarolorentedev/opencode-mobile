@@ -770,6 +770,44 @@ describe('optimistic session configuration', () => {
     expect(sessions[0].model).toEqual(model);
     runtime.unmount();
   });
+
+  it('applies the selected agent immediately and restores it when the switch fails', async () => {
+    const sessions = [{ id: 's', title: 'chat', agent: 'build' }] as PromptCommandInput['sessions'];
+    const setSessions = vi.fn((value: Parameters<PromptCommandInput['setSessions']>[0]) => {
+      sessions.splice(0, sessions.length, ...(typeof value === 'function' ? value(sessions) : value));
+    });
+    const { runtime, api } = promptFixture({ sessions, setSessions });
+    const fail = deferredGate<void>();
+    api.session.switchAgent.mockReturnValueOnce(fail.promise);
+
+    const switching = runtime.value.switchSessionAgent('s', 'plan');
+    expect(sessions[0].agent).toBe('plan');
+    fail.reject(new Error('switch failed'));
+    await expect(switching).rejects.toThrow('switch failed');
+    expect(sessions[0].agent).toBe('build');
+
+    api.session.switchAgent.mockResolvedValueOnce(undefined);
+    await runtime.value.switchSessionAgent('s', 'plan');
+    expect(sessions[0].agent).toBe('plan');
+    runtime.unmount();
+  });
+
+  it('does not restore an older agent choice over a newer one', async () => {
+    const sessions = [{ id: 's', title: 'chat', agent: 'build' }] as PromptCommandInput['sessions'];
+    const setSessions = vi.fn((value: Parameters<PromptCommandInput['setSessions']>[0]) => {
+      sessions.splice(0, sessions.length, ...(typeof value === 'function' ? value(sessions) : value));
+    });
+    const { runtime, api } = promptFixture({ sessions, setSessions });
+    const slow = deferredGate<void>();
+    api.session.switchAgent.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(undefined);
+
+    const first = runtime.value.switchSessionAgent('s', 'plan');
+    await runtime.value.switchSessionAgent('s', 'general');
+    slow.reject(new Error('old switch failed'));
+    await expect(first).rejects.toThrow('old switch failed');
+    expect(sessions[0].agent).toBe('general');
+    runtime.unmount();
+  });
 });
 
 describe('interaction refresh suppression', () => {
