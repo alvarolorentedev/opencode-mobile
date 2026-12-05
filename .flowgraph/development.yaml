@@ -1,0 +1,42 @@
+version: 1
+name: development
+description: Adaptive issue-driven development with independent quality assurance
+
+entry: analyst
+
+limits:
+  max_steps: 20
+  timeout_seconds: 10800
+  node_timeout_seconds: 3600
+  max_result_retries: 2
+  max_repeat_transitions: 4
+
+nodes:
+  analyst:
+    agent: analyst
+    routes:
+      ready: implementer
+      no_change: pause
+      blocked: pause
+
+  implementer:
+    agent: implementer
+    routes:
+      ready: quality
+      needs_definition: analyst
+      blocked: pause
+
+  quality:
+    agent: quality
+    routes:
+      approved: commit
+      changes_requested: implementer
+      needs_definition: analyst
+      blocked: pause
+
+  commit:
+    agent: commit
+    routes:
+      committed: complete
+      failed: implementer
+      blocked: pause

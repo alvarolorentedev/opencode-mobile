@@ -1,0 +1,46 @@
+version: 1
+
+source:
+  type: github
+  repository: auto
+  labels:
+    - agent-ready
+  status_labels:
+    running: agent-running
+    review: agent-review
+    blocked: agent-blocked
+    completed: agent-completed
+
+execution:
+  type: workflow
+  name: development
+
+scheduler:
+  enabled: false
+  poll_interval_seconds: 300
+  concurrency: 1
+
+workspace:
+  isolation: worktree
+  base_branch: main
+
+limits:
+  max_attempts: 2
+  max_feedback_iterations: 3
+  execution_timeout_seconds: 14400
+  retry_backoff_seconds: 30
+
+approvals:
+  provider: github
+  authorized_users:
+    - alvarolorentedev
+  enqueue_users:
+    - alvarolorentedev
+
+publication:
+  enabled: true
+  provider: github
+  remote: origin
+  base_branch: main
+  draft_pull_request: true
+  branch_prefix: taskfeed/
