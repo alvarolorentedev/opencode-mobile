@@ -26,11 +26,11 @@ dependencies {
 
   testImplementation 'junit:junit:4.13.2'
 
-  // Match the OkHttp version React Native and Expo resolve (4.9.2) so the
-  // instrumented TLS client behaves like production.
+  // The app resolves OkHttp 4.12.0 (media3/fresco pull it above React Native's
+  // 4.9.2), so the instrumented client must run the same version.
   androidTestImplementation 'androidx.test.ext:junit:1.3.0'
   androidTestImplementation 'androidx.test:runner:1.7.0'
-  androidTestImplementation 'com.squareup.okhttp3:mockwebserver:4.9.2'
-  androidTestImplementation 'com.squareup.okhttp3:okhttp-tls:4.9.2'
+  androidTestImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+  androidTestImplementation 'com.squareup.okhttp3:okhttp-tls:4.12.0'
   androidTestImplementation 'junit:junit:4.13.2'
 }

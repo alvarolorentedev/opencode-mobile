@@ -599,9 +599,9 @@ cd android && EXPO_APP_VARIANT=development ./gradlew :opencode-tls:testDebugUnit
 ```
 
 `modules/opencode-tls/android/src/androidTest` performs real TLS handshakes on a
-connected device or emulator through the OkHttp client Expo fetch uses: it
-checks origin-scoped acceptance, cross-origin rejection, removal and unchanged
-system trust. Run it with a device or emulator attached:
+connected device or emulator with the same OkHttp trust configuration Expo fetch
+uses: it checks origin-scoped acceptance, cross-origin rejection, removal and
+unchanged system trust. Run it with a device or emulator attached:
 
 ```bash
 cd android && EXPO_APP_VARIANT=development ./gradlew :opencode-tls:connectedDebugAndroidTest
