@@ -26,21 +26,36 @@ class ProbeResult : Record {
 }
 
 class OpencodeTlsModule : Module() {
+  companion object {
+    init {
+      installOkHttpClientFactory()
+    }
+
+    private fun installOkHttpClientFactory() {
+      OkHttpClientProvider.setOkHttpClientFactory {
+        OkHttpClientProvider.createClientBuilder()
+          .sslSocketFactory(TrustStore.socketFactory, TrustStore.combinedTrustManager())
+          .connectionPool(TrustStore.connectionPool)
+          .build()
+      }
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("OpencodeTls")
 
     OnCreate {
       val socketFactory = TrustStore.socketFactory
-      val trustManager = TrustStore.combinedTrustManager()
       NetworkingModule.setCustomClientBuilder { builder ->
-        builder.sslSocketFactory(socketFactory, trustManager)
+        builder.sslSocketFactory(socketFactory, TrustStore.combinedTrustManager())
       }
       WebSocketModule.setCustomClientBuilder { builder ->
-        builder.sslSocketFactory(socketFactory, trustManager)
+        builder.sslSocketFactory(socketFactory, TrustStore.combinedTrustManager())
       }
       OkHttpClientProvider.setOkHttpClientFactory {
         OkHttpClientProvider.createClientBuilder()
-          .sslSocketFactory(socketFactory, trustManager)
+          .sslSocketFactory(socketFactory, TrustStore.combinedTrustManager())
+          .connectionPool(TrustStore.connectionPool)
           .build()
       }
     }

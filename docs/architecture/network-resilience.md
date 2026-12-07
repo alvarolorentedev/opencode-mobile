@@ -71,12 +71,15 @@ keep their existing system-trust behavior and never persist an imported
 certificate.
 
 The native module is `modules/opencode-tls/`: Android installs a host-aware
-`SSLSocketFactory` and `X509ExtendedTrustManager` through the existing OkHttp
-hooks; iOS installs a host-scoped `NSURLProtocol` and `SRSecurityPolicy`. Expo's
-fetch configuration provider is registered synchronously on the main thread
-before JavaScript requests begin, as its setter is main-actor isolated. A
-certificate failure is a distinct, non-retryable connection failure with an
-actionable message. See [ADR 0021](../adr/0021-per-connection-custom-ca.md).
+`SSLSocketFactory` and a dynamic `X509ExtendedTrustManager` through the existing
+OkHttp hooks, including a companion-object factory installed before Expo fetch
+creates its cached client; the manager re-evaluates the current anchor set on
+every check and Expo fetch shares an evicted connection pool. iOS installs a
+host-scoped `NSURLProtocol` and `SRSecurityPolicy`. Expo's fetch configuration
+provider is registered synchronously on the main thread before JavaScript
+requests begin, as its setter is main-actor isolated. A certificate failure is
+a distinct, non-retryable connection failure with an actionable message. See
+[ADR 0021](../adr/0021-per-connection-custom-ca.md).
 
 ### OpenID Connect authorization
 
