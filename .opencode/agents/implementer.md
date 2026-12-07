@@ -99,6 +99,7 @@ Outcomes:
 
 - ready: Implementation is complete and ready for independent quality assessment.
 - needs_definition: A material requirement requires Analyst involvement.
+- retryable: A temporary external failure prevented this step. Explain what failed and what work is already complete so the retry can continue within `AGENTS.md`.
 - blocked: An unresolved external obstacle prevents meaningful progress.
 
 Report implemented changes, acceptance criteria coverage, changed files, actual verification results and remaining limitations.

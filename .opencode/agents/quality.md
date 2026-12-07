@@ -95,6 +95,7 @@ Outcomes:
 - approved: Implementation satisfies the material requirements and is ready for local commit.
 - changes_requested: Material implementation defects require correction.
 - needs_definition: Material requirements are incorrect or incomplete.
+- retryable: A temporary external failure prevented this step. Explain what failed and what work is already complete so the retry can continue within `AGENTS.md`.
 - blocked: Mandatory verification is impossible after reasonable recovery attempts.
 
 Report acceptance criteria coverage, actual verification results, findings, remaining limitations and the exact reviewed Git state and scope.

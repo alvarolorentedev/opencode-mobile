@@ -76,6 +76,7 @@ Outcomes:
 
 - ready: A sufficiently complete implementation specification is available.
 - no_change: Evidence establishes that no implementation is necessary.
+- retryable: A temporary external failure prevented this step. Explain what failed and what work is already complete so the retry can continue within `AGENTS.md`.
 - blocked: Essential information or a material human decision is required.
 
 Include the specification or supporting evidence in the structured report.

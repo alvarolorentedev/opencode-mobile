@@ -67,6 +67,7 @@ Outcomes:
 
 - committed: The approved task changes exist in a valid local commit.
 - failed: A correctable implementation or verification failure prevents committing.
+- retryable: A temporary external failure prevented this step. Explain what failed and what work is already complete so the retry can continue within `AGENTS.md`.
 - blocked: An unresolved external obstacle prevents safe completion.
 
 Report the commit SHA, message, committed scope, working-tree state and remaining limitations.
