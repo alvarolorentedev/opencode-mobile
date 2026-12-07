@@ -276,7 +276,8 @@
     "steerHint": "Скажите «{{phrase}}» в любой момент, чтобы скорректировать.",
     "listeningHint": "Говорите, я слушаю.",
     "endConversation": "Завершить разговор",
-    "phaseConfirming": "Подтвердите команду"
+    "phaseConfirming": "Подтвердите команду",
+    "activityIdle": "Активности пока нет"
   },
   "modelPicker": {
     "selectModel": "Выбрать модель",

@@ -12,7 +12,8 @@ import { Fonts, getColors } from '@/shared/ui/theme/theme';
 import { useAppearance } from '@/shared/ui/theme/appearance-context';
 import { useDismissOnBack } from '@/shared/ui/hooks/use-dismiss-on-back';
 import type { ConversationConfirmationState, ConversationInputPhase, ConversationPhase, ConversationReadbackPhase } from '@/features/voice/index';
-import type { ActivityGroup, TranscriptRow } from '@/shared/presentation/transcript';
+import type { TranscriptRow } from '@/shared/presentation/transcript';
+import { mergeActivityGroups } from '@/features/chat/model/voice-activity';
 import { ActivityGroupRow } from '@/features/chat/ui/cards/activity-group';
 import { PendingInteractions } from '@/features/chat/ui/content/pending-interactions';
 import type { PendingPermission, PendingQuestion } from '@/shared/protocol/opencode/client';
@@ -83,29 +84,13 @@ export function ConversationOverlay({
   const steerHint = !disconnected && inputPhase === 'armed' && readbackPhase === 'waiting';
   const waveHeight = Math.min(170, Math.max(56, (height - insetsTop - insets.bottom) / (fontScale > 1.3 ? 8 : 5)));
 
-  const activityRows = (transcriptRows ?? []).filter((row) => row.type === 'activity') as { key: string; type: 'activity'; group: ActivityGroup }[];
+  const activityRows = (transcriptRows ?? []).filter((row): row is Extract<TranscriptRow, { type: 'activity' }> => row.type === 'activity');
   const pendingPermissions = currentPendingPermissions ?? [];
   const pendingQuestions = currentPendingQuestions ?? [];
   const todos = currentTodos ?? [];
   const hasActivity = activityRows.length > 0;
   const hasPending = pendingPermissions.length > 0 || pendingQuestions.length > 0;
-  const activityGroup = {
-    key: 'conversation-activity',
-    kind: 'activity' as const,
-    items: activityRows.flatMap((row) => row.group.items),
-    tools: activityRows.flatMap((row) => row.group.tools).reduce<{ name: string; count: number }[]>((tools, tool) => {
-      const existing = tools.find((entry) => entry.name === tool.name);
-      if (existing) existing.count += tool.count;
-      else tools.push({ name: tool.name, count: tool.count });
-      return tools;
-    }, []),
-    callCount: activityRows.reduce((count, row) => count + row.group.callCount, 0),
-    status: activityRows.some((row) => row.group.status === 'error')
-      ? 'error' as const
-      : activityRows.some((row) => row.group.status === 'running')
-        ? 'running' as const
-        : 'idle' as const,
-  };
+  const activityGroup = mergeActivityGroups(activityRows.map((row) => row.group));
 
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
@@ -153,6 +138,19 @@ export function ConversationOverlay({
 
         {detailsOpen ? (
           <View testID="conversation-activity-details" className={cn(stylesClasses.details)}>
+            {/* A blocking approval stays above the activity list, however long the turn gets. */}
+            <PendingInteractions
+              changesVisible={false}
+              currentPendingPermissions={pendingPermissions}
+              currentPendingQuestions={pendingQuestions}
+              currentTodos={todos}
+              onCloseProgress={() => undefined}
+              onRejectQuestion={async (requestId) => { await onRejectQuestion?.(requestId); }}
+              onReplyToPermission={async (requestId, reply) => { await onReplyToPermission?.(requestId, reply); }}
+              onReplyToQuestion={async (requestId, answers) => { await onReplyToQuestion?.(requestId, answers); }}
+              palette={palette}
+              progressVisible={false}
+            />
             {activityRows.map((row) => (
               <ActivityGroupRow
                 key={row.group.key}
@@ -169,44 +167,15 @@ export function ConversationOverlay({
                 palette={palette}
               />
             ))}
-            <PendingInteractions
-              changesVisible={false}
-              currentPendingPermissions={pendingPermissions}
-              currentPendingQuestions={pendingQuestions}
-              currentTodos={todos}
-              onCloseProgress={() => undefined}
-              onRejectQuestion={async (requestId) => { await onRejectQuestion?.(requestId); }}
-              onReplyToPermission={async (requestId, reply) => { await onReplyToPermission?.(requestId, reply); }}
-              onReplyToQuestion={async (requestId, answers) => { await onReplyToQuestion?.(requestId, answers); }}
-              palette={palette}
-              progressVisible={false}
-            />
           </View>
         ) : null}
       </ScrollView>
 
       <View testID="conversation-footer" className={cn(stylesClasses.footer)} style={{ paddingBottom: Math.max(insets.bottom, 20) }}>
         {steerHint ? <Text className={cn(stylesClasses.hint, "text-muted-foreground")} variant="description">{t('chat:overlay.steerHint', { phrase: wakePhrase })}</Text> : null}
-        {hasActivity ? (
+        {hasPending ? (
           <Pressable
-            testID="conversation-activity"
-            accessibilityRole="button"
-            accessibilityState={{ expanded: detailsOpen }}
-            onPress={() => setDetailsOpen((value) => !value)}
-          >
-            <ActivityGroupRow
-              expanded={detailsOpen}
-              flat={false}
-              fontSize={14}
-              group={activityGroup}
-              headerOnly
-              onExpandedChange={() => undefined}
-              palette={palette}
-            />
-          </Pressable>
-        ) : hasPending ? (
-          <Pressable
-            testID="conversation-activity"
+            testID="conversation-activity-pending"
             accessibilityRole="button"
             accessibilityState={{ expanded: detailsOpen }}
             onPress={() => setDetailsOpen((value) => !value)}
@@ -219,7 +188,27 @@ export function ConversationOverlay({
             <View className={cn(stylesClasses.spacer)} />
             <Icon name={detailsOpen ? 'chevron-down' : 'chevron-right'} size={16} color={palette.muted} />
           </Pressable>
-        ) : null}
+        ) : hasActivity ? (
+          <ActivityGroupRow
+            expanded={detailsOpen}
+            flat={false}
+            fontSize={14}
+            group={activityGroup}
+            headerOnly
+            onExpandedChange={() => setDetailsOpen((value) => !value)}
+            palette={palette}
+          />
+        ) : (
+          <ActivityGroupRow
+            expanded={false}
+            flat={false}
+            fontSize={14}
+            group={activityGroup}
+            onExpandedChange={() => undefined}
+            palette={palette}
+            statusLabel={t('chat:overlay.activityIdle')}
+          />
+        )}
         <Button testID="conversation-end" onPress={onStop} variant="default" className={cn(stylesClasses.endContent, "bg-primary")} ><Icon name={"phone-hangup"} size={20} color={palette.background} /><Text className={cn(stylesClasses.endLabel, "text-background")}>{t('chat:overlay.endConversation')}</Text></Button>
       </View>
     </KeyboardAvoidingView>

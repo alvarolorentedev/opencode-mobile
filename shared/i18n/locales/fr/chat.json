@@ -276,7 +276,8 @@
     "listeningHint": "Allez-y, je vous écoute.",
     "endConversation": "Terminer la conversation",
     "steerHint": "Dites « {{phrase}} » à tout moment pour orienter.",
-    "phaseConfirming": "Confirmer la commande"
+    "phaseConfirming": "Confirmer la commande",
+    "activityIdle": "Aucune activité pour le moment"
   },
   "modelPicker": {
     "selectModel": "Sélectionner un modèle",

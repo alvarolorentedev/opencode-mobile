@@ -280,7 +280,8 @@
     "listeningHint": "קדימה, אני מקשיב.",
     "endConversation": "סיים שיחה",
     "steerHint": "אמור \"{{phrase}}\" בכל עת כדי לנווט.",
-    "phaseConfirming": "אשר את הפקודה"
+    "phaseConfirming": "אשר את הפקודה",
+    "activityIdle": "אין פעילות עדיין"
   },
   "modelPicker": {
     "selectModel": "בחר דגם",

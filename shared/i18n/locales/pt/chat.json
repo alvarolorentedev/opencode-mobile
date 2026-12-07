@@ -276,7 +276,8 @@
     "listeningHint": "Pode falar, estou ouvindo.",
     "endConversation": "Encerrar conversa",
     "steerHint": "Diga “{{phrase}}” a qualquer momento para orientar.",
-    "phaseConfirming": "Confirme o comando"
+    "phaseConfirming": "Confirme o comando",
+    "activityIdle": "Ainda sem atividade"
   },
   "modelPicker": {
     "selectModel": "Selecionar modelo",

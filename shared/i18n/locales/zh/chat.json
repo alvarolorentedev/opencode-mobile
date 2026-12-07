@@ -276,7 +276,8 @@
     "listeningHint": "请说，我在听。",
     "endConversation": "结束对话",
     "steerHint": "随时说“{{phrase}}”即可调整方向。",
-    "phaseConfirming": "确认命令"
+    "phaseConfirming": "确认命令",
+    "activityIdle": "暂无活动"
   },
   "modelPicker": {
     "selectModel": "选择模型",
