@@ -499,6 +499,7 @@ V2 mapper and never render as transcript text.
 - session title
 - configured wake phrase
 - active confirmation text, phase, errors and confirm/retry/edit/cancel actions
+- voice-target transcript activity rows, pending permissions/questions, and reply handlers for the overlay activity card
 
 ### `features/chat/ui/chat-diff.ts`
 

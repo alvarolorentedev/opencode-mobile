@@ -114,6 +114,12 @@ export function ChatView() {
           palette={palette}
           selectedSession={header.selectedSession}
           voiceTargetTitle={header.voiceTargetTitle}
+          voiceTranscriptRows={header.voiceTranscriptRows}
+          voicePendingPermissions={header.voicePendingPermissions}
+          voicePendingQuestions={header.voicePendingQuestions}
+          onReplyToPermission={actions.replyToPermission}
+          onReplyToQuestion={actions.replyToQuestion}
+          onRejectQuestion={actions.rejectQuestion}
           latestAssistantTurnUsage={header.latestAssistantTurnUsage}
           usage={header.currentUsage}
         />
