@@ -52,7 +52,7 @@ export function useChatViewController() {
   const isBootstrappingChat = useChatBootstrap();
   const searchProjectFiles = useProjectFileSearch();
   const connectionSessions = useConnectionSessions();
-  const { view, voiceMessages } = useChat();
+  const { view, voiceMessages, voiceTranscriptRows, voicePendingPermissions, voicePendingQuestions } = useChat();
   const conversationContext = useConversation(voiceMessages);
   const { conversation, clearConversationFeedback, toggleConversationMode } = conversationContext;
   const {
@@ -441,6 +441,7 @@ export function useChatViewController() {
     header: {
       activeProject, connection, contextModel, contextTokens, conversation,
       voiceTargetTitle: sessions.find(({ id }) => id === conversation.sessionId)?.title || t('chat:voiceSupervision.unknownTarget'),
+      voiceTranscriptRows, voicePendingPermissions: voicePendingPermissions ?? [], voicePendingQuestions: voicePendingQuestions ?? [],
       currentUsage, latestAssistantTurnUsage, selectedSession,
     },
     content: {

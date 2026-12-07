@@ -24,6 +24,7 @@ vi.mock('react-native', async () => ({
   } },
 }));
 vi.mock('react-native-svg', () => ({ default: 'Svg', Defs: 'Defs', LinearGradient: 'Gradient', Path: 'Path', Stop: 'Stop' }));
+vi.mock('react-native-enriched-markdown', () => ({ EnrichedMarkdownText: 'EnrichedMarkdownText' }));
 vi.mock('react-native-reanimated', () => ({
   default: { createAnimatedComponent: () => 'AnimatedPath' },
   cancelAnimation: native.cancelAnimation, Easing: { linear: 'linear' },
@@ -181,9 +182,9 @@ describe('conversation overlay', () => {
     expect(nodes.some((node) => node.props.children === 'Make the header simpler')).toBe(false);
   });
 
-  it('shows the configured wake phrase while armed and steering guidance only while input is available', async () => {
+  it('keeps the wake phrase in the phase label while armed and shows steering guidance only while input is available', async () => {
     const armed = renderOverlay({ inputPhase: 'armed', phase: 'armed', wakePhrase: 'hello code' });
-    expect(armed.nodes.some((node) => node.props.children === 'hello code')).toBe(true);
+    expect(armed.nodes.some((node) => node.props.children === 'chat:overlay.phaseArmed:hello code')).toBe(true);
     const waiting = renderOverlay({ inputPhase: 'armed', phase: 'waiting', readbackPhase: 'waiting' });
     expect(waiting.nodes.some((node) => node.props.children === 'chat:overlay.steerHint:hey code')).toBe(true);
     const speaking = renderOverlay({ inputPhase: 'armed', phase: 'speaking', readbackPhase: 'speaking' });

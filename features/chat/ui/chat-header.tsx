@@ -11,7 +11,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
-import { useDismissOnBack } from '@/shared/ui/hooks/use-dismiss-on-back';
 import { Colors } from '@/shared/ui/theme/theme';
 import { getFormatLocale } from '@/shared/i18n/index';
 import type { Session } from '@/shared/protocol/opencode/types';
@@ -39,6 +38,12 @@ type ChatHeaderProps = {
     wakePhrase: string;
   };
   voiceTargetTitle: string;
+  voiceTranscriptRows?: any[];
+  voicePendingPermissions?: any[];
+  voicePendingQuestions?: any[];
+  onReplyToPermission?: (requestId: string, reply: 'once' | 'always' | 'reject') => void;
+  onReplyToQuestion?: (requestId: string, answers: any[]) => void;
+  onRejectQuestion?: (requestId: string) => void;
   insetsTop: number;
   onStopConversation: () => void;
   onCreateSession: () => void;
@@ -69,12 +74,17 @@ export function ChatHeader({
   selectedSession,
   latestAssistantTurnUsage,
   usage,
+  voiceTranscriptRows,
+  voicePendingPermissions,
+  voicePendingQuestions,
+  onReplyToPermission,
+  onReplyToQuestion,
+  onRejectQuestion,
 }: ChatHeaderProps) {
   const { t } = useTranslation();
   const formatCost = (value: number) => formatEstimatedCost(value, 'USD', getFormatLocale());
   const [usageVisible, setUsageVisible] = useState(false);
-  // Android back stops conversation mode instead of leaving the screen.
-  useDismissOnBack(conversation.active, onStopConversation);
+  // Android back is handled by ConversationOverlay while it is mounted.
   const usageLabel = usage.costStatus === 'pricing-unavailable' ? t('chat:header.pricingUnavailable') : t('chat:header.estimatedCost', { cost: formatCost(usage.cost) });
   const contextProgress = contextLimit && contextTokens !== undefined ? Math.min(contextTokens / contextLimit, 1) : undefined;
   const usageIcon = contextProgress === undefined
@@ -132,6 +142,13 @@ export function ChatHeader({
             readbackPhase={conversation.readbackPhase}
             sessionTitle={voiceTargetTitle}
             wakePhrase={conversation.wakePhrase}
+            transcriptRows={voiceTranscriptRows}
+            currentPendingPermissions={voicePendingPermissions}
+            currentPendingQuestions={voicePendingQuestions}
+            currentTodos={undefined}
+            onReplyToPermission={onReplyToPermission}
+            onReplyToQuestion={onReplyToQuestion}
+            onRejectQuestion={onRejectQuestion}
           />
         ) : null}</Portal>
       <OverlaySheet visible={usageVisible} title={t('chat:header.sessionUsage')} testID="session-usage-overlay" fitContent onClose={() => setUsageVisible(false)}>
