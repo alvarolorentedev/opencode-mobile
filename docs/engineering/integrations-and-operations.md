@@ -587,7 +587,7 @@ This checks native delegate behavior; it does not replace a real identity-provid
 browser round trip or custom-CA device validation. See
 [OIDC transport policy](../architecture/network-resilience.md#openid-connect-authorization).
 
-### Android custom-CA unit test
+### Android custom-CA tests
 
 `modules/opencode-tls/android/src/test` covers origin-scoped anchors, system
 trust fallback and anchor removal in the JVM. It needs the generated Android
@@ -598,5 +598,15 @@ EXPO_APP_VARIANT=development npx expo prebuild -p android
 cd android && EXPO_APP_VARIANT=development ./gradlew :opencode-tls:testDebugUnitTest
 ```
 
-This exercises the trust store, not a real TLS handshake; private-CA device
-validation is still required.
+`modules/opencode-tls/android/src/androidTest` performs real TLS handshakes on a
+connected device or emulator through the OkHttp client Expo fetch uses: it
+checks origin-scoped acceptance, cross-origin rejection, removal and unchanged
+system trust. Run it with a device or emulator attached:
+
+```bash
+cd android && EXPO_APP_VARIANT=development ./gradlew :opencode-tls:connectedDebugAndroidTest
+```
+
+These exercise the trust store and client wiring, not the full app matrix;
+private-CA device validation of API, SSE, terminal WebSocket and background
+reads is still required.
