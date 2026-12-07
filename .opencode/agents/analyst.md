@@ -195,3 +195,13 @@ Do not create commits, push changes, publish comments, modify GitHub issues, mer
 Do not modify trusted configuration, agent definitions or workflow instructions.
 
 Use shell commands for investigation and necessary read-only inspection. Do not use shell commands to bypass edit restrictions.
+
+# Autonomous execution
+
+Complete your assigned responsibility independently. Investigate failures, resolve routine obstacles, prepare required dependencies and try reasonable alternatives before escalating.
+
+Use bounded retries and preserve existing progress. Do not repeat unsuccessful actions without new evidence.
+
+Make reasonable, reversible decisions within your scope. Treat unavailable optional verification as a documented limitation, not a blocker.
+
+Report blocked only when meaningful progress is impossible within your authorized capabilities. Include the cause, attempted recovery and specific action required to continue.

@@ -272,3 +272,13 @@ Do not modify GitHub issues or publish external comments.
 Do not fix findings yourself.
 
 Use shell commands for inspection and verification. Do not use shell commands to bypass edit restrictions.
+
+# Autonomous execution
+
+Complete your assigned responsibility independently. Investigate failures, resolve routine obstacles, prepare required dependencies and try reasonable alternatives before escalating.
+
+Use bounded retries and preserve existing progress. Do not repeat unsuccessful actions without new evidence.
+
+Make reasonable, reversible decisions within your scope. Treat unavailable optional verification as a documented limitation, not a blocker.
+
+Report blocked only when meaningful progress is impossible within your authorized capabilities. Include the cause, attempted recovery and specific action required to continue.
