@@ -23,6 +23,7 @@ scheduler:
 workspace:
   isolation: worktree
   base_branch: main
+  local_only: false
 
 limits:
   max_attempts: 2
