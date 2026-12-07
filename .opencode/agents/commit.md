@@ -2,7 +2,7 @@
 ---
 description: Creates a scoped local commit for independently approved changes
 mode: primary
-model: opencode-go/beam-contributor
+model: opencode-go/iceman-contributor-free
 permissions:
   - action: shell
     resource: "*"
