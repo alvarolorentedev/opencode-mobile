@@ -586,3 +586,17 @@ xcrun swiftc -swift-version 6 modules/opencode-tls/ios/CertificateParser.swift m
 This checks native delegate behavior; it does not replace a real identity-provider
 browser round trip or custom-CA device validation. See
 [OIDC transport policy](../architecture/network-resilience.md#openid-connect-authorization).
+
+### Android custom-CA unit test
+
+`modules/opencode-tls/android/src/test` covers origin-scoped anchors, system
+trust fallback and anchor removal in the JVM. It needs the generated Android
+project:
+
+```bash
+EXPO_APP_VARIANT=development npx expo prebuild -p android
+cd android && EXPO_APP_VARIANT=development ./gradlew :opencode-tls:testDebugUnitTest
+```
+
+This exercises the trust store, not a real TLS handshake; private-CA device
+validation is still required.

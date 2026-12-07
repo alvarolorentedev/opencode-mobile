@@ -7,6 +7,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
+import okhttp3.OkHttpClient
 
 class CertificateInfo : Record {
   @Field var pem: String = ""
@@ -31,13 +32,18 @@ class OpencodeTlsModule : Module() {
       installOkHttpClientFactory()
     }
 
+    // Single factory definition shared by the early (companion) install and the
+    // OnCreate reinstall, so both clients use the same connection pool and trust
+    // configuration. evictConnections() then covers every client created.
     private fun installOkHttpClientFactory() {
-      OkHttpClientProvider.setOkHttpClientFactory {
-        OkHttpClientProvider.createClientBuilder()
-          .sslSocketFactory(TrustStore.socketFactory, TrustStore.combinedTrustManager())
-          .connectionPool(TrustStore.connectionPool)
-          .build()
-      }
+      OkHttpClientProvider.setOkHttpClientFactory { buildClient() }
+    }
+
+    private fun buildClient(): OkHttpClient {
+      return OkHttpClientProvider.createClientBuilder()
+        .sslSocketFactory(TrustStore.socketFactory, TrustStore.combinedTrustManager())
+        .connectionPool(TrustStore.connectionPool)
+        .build()
     }
   }
 
@@ -52,12 +58,7 @@ class OpencodeTlsModule : Module() {
       WebSocketModule.setCustomClientBuilder { builder ->
         builder.sslSocketFactory(socketFactory, TrustStore.combinedTrustManager())
       }
-      OkHttpClientProvider.setOkHttpClientFactory {
-        OkHttpClientProvider.createClientBuilder()
-          .sslSocketFactory(socketFactory, TrustStore.combinedTrustManager())
-          .connectionPool(TrustStore.connectionPool)
-          .build()
-      }
+      Companion.installOkHttpClientFactory()
     }
 
     AsyncFunction("importCertificate") { input: String ->
