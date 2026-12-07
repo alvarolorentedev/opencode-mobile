@@ -14,7 +14,7 @@ type ActiveRun = {
 };
 
 let runSequence = 0;
-let activeRun: ActiveRun | undefined;
+const activeRuns = new Map<number, ActiveRun>();
 
 function stopCancel(cancel?: () => Promise<void>) {
   return cancel?.().catch(() => undefined);
@@ -49,7 +49,7 @@ export async function speakText({
     return false;
   }
 
-  if (!interrupt && activeRun) return false;
+  if (!interrupt && activeRuns.size > 0) return false;
   let runId: number;
   const controller = new AbortController();
   if (interrupt) {
@@ -60,18 +60,19 @@ export async function speakText({
     await activateVoiceDuckingAsync().catch(() => undefined);
     if (signal?.aborted) return false;
     runId = ++runSequence;
+    activeRuns.set(runId, { id: runId, controller });
   } else {
     runId = ++runSequence;
-    activeRun = { id: runId, controller };
+    activeRuns.set(runId, { id: runId, controller });
     await initializeVoiceAudioAsync().catch(() => undefined);
     if (runId !== runSequence || signal?.aborted) {
-      if (activeRun?.id === runId) activeRun = undefined;
+      if (activeRuns.has(runId)) activeRuns.delete(runId);
       controller.abort();
       return false;
     }
     await activateVoiceDuckingAsync().catch(() => undefined);
     if (runId !== runSequence || signal?.aborted) {
-      if (activeRun?.id === runId) activeRun = undefined;
+      if (activeRuns.has(runId)) activeRuns.delete(runId);
       controller.abort();
       return false;
     }
@@ -85,8 +86,8 @@ export async function speakText({
     }
     settled = true;
     signal?.removeEventListener('abort', onExternalAbort);
-    if (activeRun?.id === runId) {
-      activeRun = undefined;
+    if (activeRuns.has(runId)) {
+      activeRuns.delete(runId);
     }
     // The next capture must not start while the audio session still belongs to
     // TTS/ducking. Callers use this completion to re-open the microphone.
@@ -111,10 +112,10 @@ export async function speakText({
   };
 
   const run: ActiveRun = { id: runId, controller };
-  activeRun = run;
+  activeRuns.set(runId, run);
   const onExternalAbort = () => {
     signal?.removeEventListener('abort', onExternalAbort);
-    if (activeRun?.id === runId) void stopSpeaking();
+    if (activeRuns.has(runId)) void stopSpeaking();
     else controller.abort();
   };
   signal?.addEventListener('abort', onExternalAbort, { once: true });
@@ -196,11 +197,13 @@ export async function speakText({
 }
 
 export async function stopSpeaking() {
-  const run = activeRun;
-  activeRun = undefined;
+  const runs = [...activeRuns.values()];
+  activeRuns.clear();
   runSequence += 1;
-  run?.controller.abort();
-  await stopCancel(run?.cancel);
+  await Promise.all(runs.map(async (run) => {
+    run.controller.abort();
+    await stopCancel(run.cancel);
+  }));
   await stopSystemSpeech();
   await deactivateVoiceDuckingAsync().catch(() => undefined);
 }
