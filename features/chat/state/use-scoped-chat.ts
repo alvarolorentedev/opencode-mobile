@@ -2,14 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useCapabilitiesCatalog } from '@/features/ai/runtime';
-import { getTranscript } from '@/shared/presentation/selectors';
-import { buildTranscriptRows } from '@/shared/presentation/transcript';
-import { useApprovalsCatalog, useSessionCatalog, collectDescendantSessionIds, getCurrentPendingRequests } from '@/features/sessions/runtime';
+import { useApprovalsCatalog, useSessionCatalog } from '@/features/sessions/runtime';
 import { useAppStore, useProjectScope } from '@/runtime/core';
 import type { SendingState } from '@/shared/contracts/prompt-actions';
 import { commandsOptions } from '@/shared/server-data/catalogs';
 
 import type { ChatCommands } from '../model/types';
+import { getVoiceActivity } from '../model/voice-activity';
 import { liveTranscriptPartition } from '../services/queries';
 import { useChatPresentation } from './use-chat-presentation';
 import { useDiffCatalog } from './use-diff-catalog';
@@ -98,31 +97,21 @@ export function useChat() {
     promptError: prompt?.error,
     movedSession: chat?.movedSession,
   });
-  const voiceTranscriptRows = useMemo(() => buildTranscriptRows(getTranscript(conversationSessionId ? messagesBySession[conversationSessionId] ?? [] : []), 'everything'), [conversationSessionId, messagesBySession]);
-  const voiceRelatedSessionIds = useMemo(
-    () => collectDescendantSessionIds(sessions, conversationSessionId ? [conversationSessionId] : []),
-    [sessions, conversationSessionId],
-  );
-  const sessionTitleById = useMemo(() => Object.fromEntries(sessions.map((session) => [session.id, session.title || undefined])), [sessions]);
-  const voicePendingPermissions = useMemo(
-    () => conversationSessionId
-      ? getCurrentPendingRequests(conversationSessionId, undefined, approvals.pendingPermissionsBySession, voiceRelatedSessionIds)
-          .map((request) => ({ ...request, sourceTitle: sessionTitleById[request.sessionID] }))
-      : [],
-    [approvals.pendingPermissionsBySession, conversationSessionId, sessionTitleById, voiceRelatedSessionIds],
-  );
-  const voicePendingQuestions = useMemo(
-    () => conversationSessionId
-      ? getCurrentPendingRequests(conversationSessionId, undefined, approvals.pendingQuestionsBySession, voiceRelatedSessionIds)
-          .map((request) => ({ ...request, sourceTitle: sessionTitleById[request.sessionID] }))
-      : [],
-    [approvals.pendingQuestionsBySession, conversationSessionId, sessionTitleById, voiceRelatedSessionIds],
+  const voiceActivity = useMemo(
+    () => getVoiceActivity({
+      messagesBySession,
+      pendingPermissionsBySession: approvals.pendingPermissionsBySession,
+      pendingQuestionsBySession: approvals.pendingQuestionsBySession,
+      sessions,
+      targetSessionId: conversationSessionId,
+    }),
+    [approvals.pendingPermissionsBySession, approvals.pendingQuestionsBySession, conversationSessionId, messagesBySession, sessions],
   );
   return {
     view,
     voiceMessages: conversationSessionId ? messagesBySession[conversationSessionId] : undefined,
-    voiceTranscriptRows,
-    voicePendingPermissions,
-    voicePendingQuestions,
+    voiceTranscriptRows: voiceActivity.transcriptRows,
+    voicePendingPermissions: voiceActivity.pendingPermissions,
+    voicePendingQuestions: voiceActivity.pendingQuestions,
   };
 }

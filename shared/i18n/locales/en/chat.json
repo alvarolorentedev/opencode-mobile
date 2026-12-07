@@ -275,7 +275,8 @@
     "listeningHint": "Go ahead, I’m listening.",
     "endConversation": "End conversation",
     "steerHint": "Say “{{phrase}}” anytime to steer.",
-    "phaseConfirming": "Confirm command"
+    "phaseConfirming": "Confirm command",
+    "activityIdle": "No activity yet"
   },
   "modelPicker": {
     "selectModel": "Select model",

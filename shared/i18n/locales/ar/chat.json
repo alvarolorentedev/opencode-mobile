@@ -283,7 +283,8 @@
     "listeningHint": "تفضل، أنا أستمع.",
     "endConversation": "إنهاء المحادثة",
     "steerHint": "قل \"{{phrase}}\" في أي وقت للتوجيه.",
-    "phaseConfirming": "تأكيد الأمر"
+    "phaseConfirming": "تأكيد الأمر",
+    "activityIdle": "لا يوجد نشاط بعد"
   },
   "modelPicker": {
     "selectModel": "حدد النموذج",

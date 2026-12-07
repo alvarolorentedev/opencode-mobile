@@ -275,7 +275,8 @@
     "listeningHint": "どうぞ、お話しください。",
     "endConversation": "会話を終了",
     "steerHint": "いつでも「{{phrase}}」と言って指示できます。",
-    "phaseConfirming": "コマンドを確認"
+    "phaseConfirming": "コマンドを確認",
+    "activityIdle": "まだアクティビティはありません"
   },
   "modelPicker": {
     "selectModel": "モデルを選択",

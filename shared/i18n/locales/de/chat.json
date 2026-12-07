@@ -275,7 +275,8 @@
     "listeningHint": "Sprich los, ich höre zu.",
     "endConversation": "Gespräch beenden",
     "steerHint": "Sage jederzeit „{{phrase}}“, um zu steuern.",
-    "phaseConfirming": "Befehl bestätigen"
+    "phaseConfirming": "Befehl bestätigen",
+    "activityIdle": "Noch keine Aktivität"
   },
   "modelPicker": {
     "selectModel": "Modell auswählen",

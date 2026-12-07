@@ -320,7 +320,7 @@ type ChatComposerProps = {
 - top app bar with New chat and usage actions; New chat opens the server/project sheet instead of creating immediately, and voice chat starts from the composer waveform only
 - active session title that opens the Chats overlay, with read-only project/worktree context below it
 - compact current-session usage summary and usage breakdown sheet
-- mounting point for conversation overlay; Android back and the overlay's End action stop the mode immediately without a confirmation dialog
+- mounting point for conversation overlay; the overlay's End action stops the mode immediately without a confirmation dialog, and Android back first collapses its activity details before stopping
 
 #### Prop contract
 
@@ -480,7 +480,9 @@ V2 mapper and never render as transcript text.
 #### Responsibility
 
 - full-screen conversation-mode overlay
-- shows session title, phase, the wake phrase while armed, last heard command, the confirmation card, and stop button
+- shows session title, phase (the wake phrase stays in the armed phase label), last heard command, the confirmation card, and stop button
+- keeps a compact activity card above End conversation: a pending permission/question first, then the voice target's current or latest turn, then an explicit idle state; expanding it shows that turn's activity rows and the existing permission/question flow without stopping the loop
+- Android Back collapses expanded activity details, then the details panel, then stops the conversation
 - uses a three-line sine ribbon (`conversation-wave.tsx`) in the selected dark
   accent palette; the existing system microphone meter drives listening
   amplitude, while local capture and readback use phase-based motion

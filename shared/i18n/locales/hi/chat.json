@@ -275,7 +275,8 @@
     "listeningHint": "बोलिए, मैं सुन रहा हूँ।",
     "endConversation": "बातचीत समाप्त करें",
     "steerHint": "स्टीयर करने के लिए कभी भी “{{phrase}}” कहें।",
-    "phaseConfirming": "कमांड की पुष्टि करें"
+    "phaseConfirming": "कमांड की पुष्टि करें",
+    "activityIdle": "अभी कोई गतिविधि नहीं"
   },
   "modelPicker": {
     "selectModel": "मॉडल चुनें",

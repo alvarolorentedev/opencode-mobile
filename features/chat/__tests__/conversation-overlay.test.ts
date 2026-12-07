@@ -4,9 +4,12 @@ import { nativePrimitives } from '../../../tests/helpers/native-view-hosts';
 import { act, useMemo } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ActivityGroupRow } from '@/features/chat/ui/cards/activity-group';
+import { PendingInteractions } from '@/features/chat/ui/content/pending-interactions';
 import { ConversationOverlay } from '@/features/chat/ui/chat-overlay';
 import { ConversationConfirmation } from '@/features/voice/ui/conversation-confirmation';
 import { ConversationWave, waveAmplitude, wavePath } from '@/features/voice/ui/conversation-wave';
+import type { TranscriptRow } from '@/shared/presentation/transcript';
 import { renderHook } from '../../../tests/helpers/render-hook';
 import { textContent } from '../../../tests/helpers/text-content';
 
@@ -146,12 +149,18 @@ function descendants(root: any): Element[] {
 function renderOverlay(patch: Partial<Parameters<typeof ConversationOverlay>[0]> = {}, dimensions = { height: 844, fontScale: 1 }) {
   Object.assign(native, dimensions);
   const onStop = vi.fn();
-  const root = renderHook(ConversationOverlay, {
+  const runtime = renderHook(ConversationOverlay, {
     connectionStatus: 'connected', inputPhase: 'listening', insetsTop: 44, latestUserText: 'Make the header simpler',
     level: 7, onStop, phase: 'listening', readbackPhase: 'idle', sessionTitle: 'Refine the home screen', wakePhrase: 'hey code', ...patch,
-  }).result.current;
-  return { root, nodes: descendants(root), onStop };
+  });
+  return { runtime, root: runtime.result.current, nodes: descendants(runtime.result.current), onStop };
 }
+
+const activityRow = (key: string, status: 'idle' | 'running' | 'error' = 'running'): TranscriptRow => ({
+  key: `activity:${key}`,
+  type: 'activity',
+  group: { key, kind: 'activity', items: [], tools: [], callCount: 1, status },
+});
 
 describe('conversation overlay', () => {
   it('passes the live meter, retains the heard command and invokes the existing stop action', async () => {
@@ -215,5 +224,25 @@ describe('conversation overlay', () => {
     const scroll = small.nodes.find((node) => node.type === 'ScrollView')!;
     expect(descendants(scroll).some((node) => node.props.testID === 'conversation-end')).toBe(false);
     expect(small.nodes.find((node) => node.props.children === 'Make the header simpler')?.props.numberOfLines).toBeUndefined();
+  });
+
+  it('keeps an explicit idle card when the turn has no activity or pending request', async () => {
+    const { nodes } = renderOverlay();
+    expect(nodes.find((node) => node.type === ActivityGroupRow)?.props.statusLabel).toBe('chat:overlay.activityIdle');
+  });
+
+  it('prioritizes a pending interaction and reveals the activity only when expanded', async () => {
+    const permission = { id: 'p1', sessionID: 's', permission: 'bash', patterns: [], always: [], metadata: {} };
+    const { runtime } = renderOverlay({ transcriptRows: [activityRow('run')], currentPendingPermissions: [permission] });
+    let nodes = descendants(runtime.result.current);
+    expect(nodes.some((node) => node.props.testID === 'conversation-activity-pending')).toBe(true);
+    expect(nodes.some((node) => node.type === ActivityGroupRow)).toBe(false);
+
+    act(() => nodes.find((node) => node.props.testID === 'conversation-activity-pending')!.props.onPress());
+    nodes = descendants(runtime.result.current);
+    expect(nodes.find((node) => node.type === ActivityGroupRow)?.props.group.key).toBe('run');
+    expect(nodes.find((node) => node.type === PendingInteractions)?.props.currentPendingPermissions).toEqual([permission]);
+    // The blocking request stays above the activity list, however long the turn gets.
+    expect(nodes.findIndex((node) => node.type === PendingInteractions)).toBeLessThan(nodes.findIndex((node) => node.type === ActivityGroupRow));
   });
 });
