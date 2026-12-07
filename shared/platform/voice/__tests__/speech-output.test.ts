@@ -125,4 +125,32 @@ describe('speakText interrupt races', () => {
     await Promise.all([p1, p2]);
     expect(mocks.speakSystem).toHaveBeenCalledOnce();
   });
+
+  it('does not let a stale interrupting request tear down a newer run', async () => {
+    const cancelDeferred = deferred();
+    mocks.stopLocal.mockImplementationOnce(() => cancelDeferred.promise);
+
+    let resolveLocal: (() => void) | undefined;
+    mocks.localSpeak.mockImplementation(({ signal }: { signal: AbortSignal }) => new Promise<boolean>((resolve) => {
+      const finish = () => resolve(true);
+      if (signal.aborted) finish();
+      else signal.addEventListener('abort', finish, { once: true });
+    }));
+
+    const first = speakText({ text: 'First', interrupt: false, playback: { engine: 'local', packId: 'pack', speakerId: 0 } });
+    await vi.waitFor(() => expect(mocks.localSpeak).toHaveBeenCalled());
+
+    const older = speakText({ text: 'Older' });
+    await vi.waitFor(() => expect(mocks.stopLocal).toHaveBeenCalled());
+
+    const newer = speakText({ text: 'Newer' });
+
+    cancelDeferred.resolve();
+    await Promise.all([first, older, newer]);
+
+    expect(mocks.stopSystem).toHaveBeenCalledTimes(1);
+    expect(mocks.speakSystem).toHaveBeenCalledOnce();
+
+    await stopSpeaking();
+  });
 });

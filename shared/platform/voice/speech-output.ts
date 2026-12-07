@@ -67,8 +67,23 @@ export async function speakText({
       existingRun.controller.abort();
       await stopCancel(existingRun.cancel);
     }));
+    if (runId !== runSequence || controller.signal.aborted) {
+      if (activeRuns.get(runId) === run) activeRuns.delete(runId);
+      controller.abort();
+      return true;
+    }
     await stopSystemSpeech();
+    if (runId !== runSequence || controller.signal.aborted) {
+      if (activeRuns.get(runId) === run) activeRuns.delete(runId);
+      controller.abort();
+      return true;
+    }
     await deactivateVoiceDuckingAsync().catch(() => undefined);
+    if (runId !== runSequence || controller.signal.aborted) {
+      if (activeRuns.get(runId) === run) activeRuns.delete(runId);
+      controller.abort();
+      return true;
+    }
 
     await initializeVoiceAudioAsync().catch(() => undefined);
     if (signal?.aborted) {
