@@ -4,7 +4,14 @@ description: Implements scoped changes with tests and documentation
 mode: primary
 model: opencode-go/deepseek-v4.1-flash#high
 permissions:
+permissions:
   - action: shell
+    resource: "*"
+    effect: allow
+  - action: read
+    resource: "*"
+    effect: allow
+  - action: edit
     resource: "*"
     effect: allow
 ---
