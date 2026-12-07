@@ -6,8 +6,8 @@ entry: analyst
 
 limits:
   max_steps: 20
-  timeout_seconds: 10800
-  node_timeout_seconds: 3600
+  timeout_seconds: 21600
+  node_timeout_seconds: 7200
   max_result_retries: 2
   max_repeat_transitions: 4
 
