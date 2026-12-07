@@ -16,6 +16,7 @@ type VoiceViewInput = {
   chatPreferences: ChatPreferences;
   conversation: ConversationContextValue;
   running: boolean;
+  submitting?: boolean;
   latestAssistantEntry?: TranscriptEntry;
   draft: string;
   setDraft: (value: string) => void;
@@ -31,6 +32,7 @@ export function useChatViewVoice({
   chatPreferences,
   conversation,
   running,
+  submitting = false,
   latestAssistantEntry,
   draft,
   setDraft,
@@ -45,6 +47,9 @@ export function useChatViewVoice({
   const conversationActiveRef = useRef(false);
   const voiceRecoveryContextRef = useRef<'conversation' | 'dictation'>('dictation');
   const lastAutoSpokenMessageIdRef = useRef<string | undefined>(undefined);
+  const lastAssistantWhileActiveRef = useRef<string | undefined>(undefined);
+  const previousConversationActiveRef = useRef<boolean>(false);
+  const previousSubmittingRef = useRef<boolean>(false);
   const conversationActive = conversation.conversation.active;
 
   const speechInput = useSpeechInput({
@@ -83,6 +88,21 @@ export function useChatViewVoice({
   }, [conversationActive]);
 
   useEffect(() => {
+    const active = conversationActive || submitting;
+    const wasActive = previousConversationActiveRef.current || previousSubmittingRef.current;
+    if (active) {
+      if (latestAssistantEntry) {
+        lastAutoSpokenMessageIdRef.current = latestAssistantEntry.id;
+        lastAssistantWhileActiveRef.current = latestAssistantEntry.id;
+      }
+    } else if (wasActive && lastAssistantWhileActiveRef.current) {
+      lastAutoSpokenMessageIdRef.current = lastAssistantWhileActiveRef.current;
+    }
+    previousConversationActiveRef.current = conversationActive;
+    previousSubmittingRef.current = submitting;
+  }, [conversationActive, latestAssistantEntry, submitting]);
+
+  useEffect(() => {
     stopSpeechInput();
     void stopSpeaking().catch(() => undefined);
   }, [activeProjectPath, connectionScope, stopSpeechInput]);
@@ -106,7 +126,7 @@ export function useChatViewVoice({
   );
 
   useEffect(() => {
-    if (running || conversationActive || !chatPreferences.autoPlayAssistantReplies) return;
+    if (running || submitting || conversationActive || !chatPreferences.autoPlayAssistantReplies) return;
     if (!latestAssistantEntry || latestAssistantEntry.id === lastAutoSpokenMessageIdRef.current) return;
 
     let cancelled = false;
@@ -143,7 +163,7 @@ export function useChatViewVoice({
     return () => {
       cancelled = true;
     };
-  }, [chatPreferences.autoPlayAssistantReplies, chatPreferences.localTtsPackId, chatPreferences.localTtsSpeakerId, chatPreferences.speechLocale, chatPreferences.speechRate, chatPreferences.speechVoiceId, chatPreferences.ttsEngine, conversationActive, latestAssistantEntry, running, t]);
+  }, [chatPreferences.autoPlayAssistantReplies, chatPreferences.localTtsPackId, chatPreferences.localTtsSpeakerId, chatPreferences.speechLocale, chatPreferences.speechRate, chatPreferences.speechVoiceId, chatPreferences.ttsEngine, conversationActive, latestAssistantEntry, running, submitting, t]);
 
   const handleToggleRecording = useCallback(async () => {
     if (conversationActiveRef.current || isSpeechInputStarting) return;
