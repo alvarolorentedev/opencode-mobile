@@ -607,6 +607,14 @@ unchanged system trust. Run it with a device or emulator attached:
 cd android && EXPO_APP_VARIANT=development ./gradlew :opencode-tls:connectedDebugAndroidTest
 ```
 
-These exercise the trust store and client wiring, not the full app matrix;
-private-CA device validation of API, SSE, terminal WebSocket and background
-reads is still required.
+These exercise the trust store and client wiring, not the full app matrix.
+
+Recorded app-flow check (2026-12-08, candidate `74f7962`, Android 10 / API 29
+arm64 emulator, development build `app.getopencode.dev`): the instrumented
+suite passed 2/2; a Manual profile over a private-CA HTTPS fixture (`adb
+reverse` to the fake OpenCode 2 server, leaf signed by a test CA) reported
+"OpenCode 2 detected" and connected once the CA was imported, showed "The
+server certificate is not trusted" with `certificate unknown` (alert 46) at the
+fixture after the CA was removed, and still advanced past the trust probe for
+`https://github.com` while the CA stayed installed. SSE, terminal WebSocket and
+background reads over that private CA are not yet part of this record.
