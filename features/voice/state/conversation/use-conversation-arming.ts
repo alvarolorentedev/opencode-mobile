@@ -1,4 +1,4 @@
-import { useCallback, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useLayoutEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 
 import { stopWorkingSoundAsync } from '@/shared/platform/voice/working-sound';
 import { createWakePhraseSession } from '@/shared/platform/voice/wake-phrase';
@@ -17,6 +17,7 @@ export function useConversationArming({
   conversationSessionId,
   conversationSubmittingRef,
   conversationWakePhrase,
+  pendingInteractionCount,
   localWakeModeActiveRef,
   onSensorChange,
   setConversationFeedback,
@@ -28,6 +29,7 @@ export function useConversationArming({
   startLocalCommandRef,
   startLocalWakeRef,
   startSpeechInput,
+  stopLocalWakeRef,
   voiceWakeMode,
   wakePhraseRequired,
   wakePhraseSessionRef,
@@ -40,6 +42,7 @@ export function useConversationArming({
   conversationSessionId?: string;
   conversationSubmittingRef: { current: boolean };
   conversationWakePhrase: string;
+  pendingInteractionCount: number;
   localWakeModeActiveRef: { current: boolean };
   onSensorChange: (sensor: 'phrase' | 'local') => void;
   setConversationFeedback: Dispatch<SetStateAction<string | undefined>>;
@@ -51,13 +54,19 @@ export function useConversationArming({
   startLocalCommandRef: { current: () => Promise<boolean> };
   startLocalWakeRef: { current: () => Promise<boolean> };
   startSpeechInput: (options?: { continuous?: boolean; wakeGate?: boolean }) => Promise<boolean>;
+  stopLocalWakeRef: { current: () => Promise<void> };
   voiceWakeMode: 'phrase' | 'local';
   wakePhraseRequired: boolean;
   wakePhraseSessionRef: { current: ReturnType<typeof createWakePhraseSession> };
 }) {
+  const interactionPendingRef = useRef(pendingInteractionCount > 0);
+  useLayoutEffect(() => { interactionPendingRef.current = pendingInteractionCount > 0; }, [pendingInteractionCount]);
   return useCallback(async (sessionId?: string, options?: { preserveSession?: boolean }) => {
     const preserve = Boolean(options?.preserveSession);
     if (!sessionId && !conversationSessionId) {
+      return false;
+    }
+    if (interactionPendingRef.current) {
       return false;
     }
 
@@ -79,7 +88,7 @@ export function useConversationArming({
     }
     await stopWorkingSoundAsync().catch(() => undefined);
 
-    if (conversationCancelRequestedRef.current) {
+    if (conversationCancelRequestedRef.current || interactionPendingRef.current) {
       return false;
     }
 
@@ -101,6 +110,11 @@ export function useConversationArming({
           ? await startLocalWakeRef.current()
           : await startLocalCommandRef.current();
         if (conversationCancelRequestedRef.current) return false;
+        if (interactionPendingRef.current) {
+          void stopLocalWakeRef.current().catch(() => undefined);
+          localWakeModeActiveRef.current = false;
+          return false;
+        }
         if (localStarted) {
           return true;
         }
@@ -118,6 +132,11 @@ export function useConversationArming({
     const started = await startSpeechInput({ continuous: true, wakeGate: getConversationPhase() === 'armed' });
     // A stop or immediately matched phrase can update the phase during native start.
     if (conversationCancelRequestedRef.current || getConversationPhase() === 'off') {
+      abortSpeechInput();
+      return false;
+    }
+    // A permission/question can arrive while the native recognizer is starting.
+    if (interactionPendingRef.current) {
       abortSpeechInput();
       return false;
     }
@@ -147,6 +166,7 @@ export function useConversationArming({
     startLocalCommandRef,
     startLocalWakeRef,
     startSpeechInput,
+    stopLocalWakeRef,
     voiceWakeMode,
     wakePhraseRequired,
     wakePhraseSessionRef,
