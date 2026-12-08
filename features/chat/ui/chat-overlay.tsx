@@ -94,13 +94,60 @@ export function ConversationOverlay({
 
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
+  const [interactionError, setInteractionError] = useState<string>();
+  const visibleExpandedKeys = activityRows.filter((row) => expandedKeys.has(row.group.key)).map((row) => row.group.key);
+  const closeDetails = () => {
+    setDetailsOpen(false);
+    setExpandedKeys(new Set());
+  };
+  const toggleDetails = () => {
+    if (detailsOpen) {
+      closeDetails();
+      return;
+    }
+    setDetailsOpen(true);
+  };
+  const showInteractionError = (error: unknown, fallback: string) => {
+    setInteractionError(error instanceof Error && error.message ? error.message : t(fallback));
+  };
+  const replyToPermission = async (requestId: string, reply: 'once' | 'always' | 'reject') => {
+    setInteractionError(undefined);
+    try {
+      await onReplyToPermission?.(requestId, reply);
+    } catch (error) {
+      showInteractionError(error, 'chat:view.couldNotReplyPermission');
+    }
+  };
+  const replyToQuestion = async (requestId: string, answers: any[]) => {
+    setInteractionError(undefined);
+    try {
+      await onReplyToQuestion?.(requestId, answers);
+    } catch (error) {
+      // QuestionFlow shows the same failure inside its own retry state.
+      showInteractionError(error, 'chat:view.couldNotAnswerQuestion');
+      throw error;
+    }
+  };
+  const rejectQuestion = async (requestId: string) => {
+    setInteractionError(undefined);
+    try {
+      await onRejectQuestion?.(requestId);
+    } catch (error) {
+      showInteractionError(error, 'chat:view.couldNotRejectQuestion');
+      throw error;
+    }
+  };
   useDismissOnBack(true, () => {
-    if (expandedKeys.size > 0) {
-      setExpandedKeys(new Set());
+    if (detailsOpen && visibleExpandedKeys.length > 0) {
+      setExpandedKeys((current) => {
+        const next = new Set(current);
+        for (const key of visibleExpandedKeys) next.delete(key);
+        return next;
+      });
       return;
     }
     if (detailsOpen) {
-      setDetailsOpen(false);
+      closeDetails();
       return;
     }
     onStop();
@@ -144,13 +191,15 @@ export function ConversationOverlay({
               currentPendingPermissions={pendingPermissions}
               currentPendingQuestions={pendingQuestions}
               currentTodos={todos}
+              inline
               onCloseProgress={() => undefined}
-              onRejectQuestion={async (requestId) => { await onRejectQuestion?.(requestId); }}
-              onReplyToPermission={async (requestId, reply) => { await onReplyToPermission?.(requestId, reply); }}
-              onReplyToQuestion={async (requestId, answers) => { await onReplyToQuestion?.(requestId, answers); }}
+              onRejectQuestion={rejectQuestion}
+              onReplyToPermission={replyToPermission}
+              onReplyToQuestion={replyToQuestion}
               palette={palette}
               progressVisible={false}
             />
+            {interactionError ? <Text testID="conversation-interaction-error" accessibilityRole="alert" className={cn("text-destructive")} variant="description">{interactionError}</Text> : null}
             {activityRows.map((row) => (
               <ActivityGroupRow
                 key={row.group.key}
@@ -178,7 +227,7 @@ export function ConversationOverlay({
             testID="conversation-activity-pending"
             accessibilityRole="button"
             accessibilityState={{ expanded: detailsOpen }}
-            onPress={() => setDetailsOpen((value) => !value)}
+            onPress={toggleDetails}
             style={({ pressed }) => [styles.activityCard, { borderColor: palette.border, backgroundColor: pressed ? palette.surfaceAlt : palette.surface }]}
           >
             <Icon name="message-alert-outline" size={18} color={palette.tint} />
@@ -195,7 +244,7 @@ export function ConversationOverlay({
             fontSize={14}
             group={activityGroup}
             headerOnly
-            onExpandedChange={() => setDetailsOpen((value) => !value)}
+            onExpandedChange={toggleDetails}
             palette={palette}
           />
         ) : (

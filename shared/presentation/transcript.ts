@@ -275,6 +275,18 @@ export function buildTranscriptRows(entries: TranscriptEntry[], timelineDetail: 
   return rows;
 }
 
+// File-mutating tools stay out of chat rows until a diff resolves, but a running
+// mutation is still real activity the conversation overlay must show.
+export function getUnresolvedFileMutationActivity(entries: TranscriptEntry[]): ActivityGroup | undefined {
+  const items = entries.flatMap((entry) => entry.details.filter(
+    (detail): detail is ToolDetail => detail.kind === 'tool'
+      && HIDDEN_TOOL_NAMES.has(detail.tool)
+      && (detail.status === 'running' || detail.status === 'pending'),
+  ));
+  if (items.length === 0) return undefined;
+  return { key: `unresolved:${items[0].id}`, kind: 'activity', items, tools: [], callCount: 0, status: 'running' };
+}
+
 // The staged revert boundary is authoritative: the selected message and every
 // record after it stay cached but leave the presented transcript.
 export function visibleSessionMessages(messages: SessionMessageRecord[], revertMessageID?: string) {

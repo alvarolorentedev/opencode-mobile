@@ -26,7 +26,9 @@ export const styles = StyleSheet.create({
   composerTextArea: { backgroundColor: 'transparent', borderWidth: 0, fontSize: 15, marginHorizontal: 8, paddingVertical: 0 },
   inputContentCompact: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, fontFamily: Fonts.sans },
   changesList: { paddingBottom: 12 },
-  todoOverlay: { position: 'absolute', left: 12, right: 12, bottom: 12, zIndex: 2, borderRadius: 16, borderWidth: 1, overflow: 'hidden' }
+  todoOverlay: { position: 'absolute', left: 12, right: 12, bottom: 12, zIndex: 2, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
+  permissionInline: { borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
+  permissionInlineScroll: { maxHeight: 360 }
 });
 
 export const stylesClasses = {

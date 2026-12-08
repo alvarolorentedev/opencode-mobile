@@ -34,7 +34,6 @@ export function useConversationPlayback({
   setReadbackPhase,
   setConversationFeedback,
   setConversationFeedbackAction,
-  stopConversationMode,
   turnSequence,
   inputBusy,
   wakePhraseRequired,
@@ -57,7 +56,6 @@ export function useConversationPlayback({
   setReadbackPhase: (phase: ConversationReadbackPhase) => void;
   setConversationFeedback: Dispatch<SetStateAction<string | undefined>>;
   setConversationFeedbackAction: Dispatch<SetStateAction<VoiceRecoveryAction>>;
-  stopConversationMode: () => Promise<void>;
   turnSequence: number;
   inputBusy: boolean;
   wakePhraseRequired: boolean;
@@ -93,6 +91,35 @@ export function useConversationPlayback({
     ? sendingState.sessionId === conversationSessionId || sendingState.active || (!!sessionStatus && sessionStatus.type !== 'idle')
     : false;
   const sessionRunningRef = useRef(isSessionRunning);
+  const pendingInteractionCount = conversationSessionId
+    ? (pendingPermissionsBySession[conversationSessionId] || []).length + (pendingQuestionsBySession[conversationSessionId] || []).length
+    : 0;
+  const interactionPauseRef = useRef(false);
+
+  // A pending permission or question owns the screen while it is answered. Pause
+  // the audio loop but keep conversation mode mounted so settling the request
+  // resumes the same turn instead of ending the session.
+  useEffect(() => {
+    if (!active) {
+      interactionPauseRef.current = false;
+      return;
+    }
+    if (pendingInteractionCount > 0) {
+      if (interactionPauseRef.current) return;
+      interactionPauseRef.current = true;
+      runIdRef.current += 1;
+      startingRef.current = false;
+      if (readQueue().length > 0) setReadbackPhase('waiting');
+      if (readbackPhase === 'speaking') {
+        void stopSpeaking().catch(() => undefined);
+      }
+      void pauseInput().catch(() => undefined);
+      return;
+    }
+    if (!interactionPauseRef.current) return;
+    interactionPauseRef.current = false;
+    if (readQueue().length === 0) resumeInput();
+  }, [active, pauseInput, pendingInteractionCount, readQueue, readbackPhase, resumeInput, setReadbackPhase]);
 
   useEffect(() => {
     if (!active || playback.engine !== 'local') {
@@ -221,16 +248,7 @@ export function useConversationPlayback({
   ]);
 
   useEffect(() => {
-    if (!active || readbackPhase !== 'waiting' || !inputReady || queue.length === 0 || startingRef.current) {
-      return;
-    }
-
-    const pendingInteractions = conversationSessionId
-      ? (pendingPermissionsBySession[conversationSessionId] || []).length + (pendingQuestionsBySession[conversationSessionId] || []).length
-      : 0;
-    if (pendingInteractions > 0) {
-      applyConversationFeedback(setConversationFeedback, setConversationFeedbackAction, 'Conversation mode paused because the assistant needs your input on screen.');
-      void stopConversationMode();
+    if (!active || pendingInteractionCount > 0 || readbackPhase !== 'waiting' || !inputReady || queue.length === 0 || startingRef.current) {
       return;
     }
 
@@ -328,8 +346,7 @@ export function useConversationPlayback({
     inputPhase,
     inputReady,
     pauseInput,
-    pendingPermissionsBySession,
-    pendingQuestionsBySession,
+    pendingInteractionCount,
     playback,
     queue,
     readQueue,
@@ -339,7 +356,6 @@ export function useConversationPlayback({
     setConversationFeedbackAction,
     setQueue,
     setReadbackPhase,
-    stopConversationMode,
   ]);
 
   const enqueueReadback = useCallback((text: string) => {

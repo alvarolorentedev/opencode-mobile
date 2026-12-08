@@ -165,7 +165,7 @@ timestamp read receipt, extra fetch or persisted divider state.
 - `changes-overlay.tsx`: render the Files changed overlay with refresh, scope selection, and diff accordions
 - `diff-file-list.tsx`: render the diff as one flat virtualized list of file headers, diff lines and collapsed-context rows; file headers stick to the top of the list and are pushed away by the next file header
 - `side-question-overlay.tsx`: render a transient `/btw` answer without adding it to the transcript
-- `pending-interactions.tsx`: render server-owned tasks, permissions, and questions, including the compact progress view. The first pending permission fills a floating panel: its details scroll while `Allow once`, `Always allow`, and `Deny` stay pinned below them; the header shows `1 of N` when more requests are queued and the next request surfaces after the current one is resolved. The requesting session's title is shown as `Requested by {{name}}` when the permission came from a subagent/nested session. The shared card and action row live in `features/sessions/ui/approvals/permission-request-card.tsx` and are also used by Settings. Questions open a full-screen step-by-step flow; drafts survive dismissal, and V2 form fields, conditions, defaults, and retry errors are preserved
+- `pending-interactions.tsx`: render server-owned tasks, permissions, and questions, including the compact progress view. The first pending permission fills a floating panel: its details scroll while `Allow once`, `Always allow`, and `Deny` stay pinned below them; the header shows `1 of N` when more requests are queued and the next request surfaces after the current one is resolved. The requesting session's title is shown as `Requested by {{name}}` when the permission came from a subagent/nested session. The same panel takes an in-flow layout for the conversation overlay, so its details and actions stay above the activity list instead of covering it. While conversation mode owns the screen, the chat surface does not mount duplicate permission or question dialogs; it takes them back when the conversation ends. The shared card and action row live in `features/sessions/ui/approvals/permission-request-card.tsx` and are also used by Settings. Questions open a full-screen step-by-step flow; drafts survive dismissal, and V2 form fields, conditions, defaults, and retry errors are preserved
 
 `ChatView` renders these leaves directly and passes the values assembled by
 `useChatViewController`'s `content` / `composer` / `actions` namespaces. There is
@@ -320,7 +320,7 @@ type ChatComposerProps = {
 - top app bar with New chat and usage actions; New chat opens the server/project sheet instead of creating immediately, and voice chat starts from the composer waveform only
 - active session title that opens the Chats overlay, with read-only project/worktree context below it
 - compact current-session usage summary and usage breakdown sheet
-- mounting point for conversation overlay; the overlay's End action stops the mode immediately without a confirmation dialog, and Android back first collapses its activity details before stopping
+- mounting point for conversation overlay; the overlay's End action stops the mode immediately without a confirmation dialog, and Android back first collapses a visible expanded activity group, then closes the details panel, then stops
 
 #### Prop contract
 
@@ -482,7 +482,11 @@ V2 mapper and never render as transcript text.
 - full-screen conversation-mode overlay
 - shows session title, phase (the wake phrase stays in the armed phase label), last heard command, the confirmation card, and stop button
 - keeps a compact activity card above End conversation: a pending permission/question first, then the voice target's current or latest turn, then an explicit idle state; expanding it shows that turn's activity rows and the existing permission/question flow without stopping the loop
-- Android Back collapses expanded activity details, then the details panel, then stops the conversation
+- follows the voice target's staged revert boundary and includes a running edit/write/patch mutation even before its diff resolves
+- pauses recognition and readback while a permission or question needs attention, then resumes after it settles; conversation mode stays active throughout
+- keeps a failed permission/question reply visible beside the in-flow interaction card while the request remains available to retry
+- Android Back collapses a visible expanded activity group, then closes the details panel, then stops the conversation; expansions are cleared when the panel closes and stale groups never consume Back
+- owns the permission and question dialogs while active, so the chat surface does not mount a second copy
 - uses a three-line sine ribbon (`conversation-wave.tsx`) in the selected dark
   accent palette; the existing system microphone meter drives listening
   amplitude, while local capture and readback use phase-based motion

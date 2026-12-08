@@ -441,8 +441,7 @@ export function useChatViewController() {
     header: {
       activeProject, connection, contextModel, contextTokens, conversation,
       voiceTargetTitle: sessions.find(({ id }) => id === conversation.sessionId)?.title || t('chat:voiceSupervision.unknownTarget'),
-      voiceTranscriptRows, voicePendingPermissions: voicePendingPermissions ?? [], voicePendingQuestions: voicePendingQuestions ?? [],
-      currentUsage, latestAssistantTurnUsage, selectedSession,
+      voiceTranscriptRows, voicePendingPermissions: voicePendingPermissions ?? [], voicePendingQuestions: voicePendingQuestions ?? [], currentUsage, latestAssistantTurnUsage, selectedSession,
     },
     content: {
       workspaceId,

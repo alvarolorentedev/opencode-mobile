@@ -1,7 +1,7 @@
 import { collectDescendantSessionIds, getCurrentPendingRequests } from '@/features/sessions/runtime';
 import type { SessionMessageRecord, TranscriptEntry } from '@/shared/presentation/format';
 import { getTranscript } from '@/shared/presentation/selectors';
-import { buildTranscriptRows, type ActivityGroup, type TranscriptRow } from '@/shared/presentation/transcript';
+import { buildTranscriptRows, getUnresolvedFileMutationActivity, visibleSessionMessages, type ActivityGroup, type TranscriptRow } from '@/shared/presentation/transcript';
 import type { PendingPermission, PendingPermissionRequest, PendingQuestion, PendingQuestionRequest } from '@/shared/protocol/opencode/client';
 import type { Session } from '@/shared/protocol/opencode/types';
 
@@ -44,11 +44,17 @@ export function getVoiceActivity({
   messagesBySession: Record<string, SessionMessageRecord[]>;
   pendingPermissionsBySession: Record<string, PendingPermissionRequest[]>;
   pendingQuestionsBySession: Record<string, PendingQuestionRequest[]>;
-  sessions: readonly Pick<Session, 'id' | 'parentID' | 'title'>[];
+  sessions: readonly Pick<Session, 'id' | 'parentID' | 'title' | 'revert'>[];
   targetSessionId?: string;
 }): { transcriptRows: TranscriptRow[]; pendingPermissions: PendingPermission[]; pendingQuestions: PendingQuestion[] } {
   const messages = targetSessionId ? messagesBySession[targetSessionId] ?? [] : [];
-  const transcriptRows = buildTranscriptRows(getLatestTurnEntries(getTranscript(messages)), 'everything');
+  const targetSession = targetSessionId ? sessions.find(({ id }) => id === targetSessionId) : undefined;
+  const entries = getLatestTurnEntries(getTranscript(visibleSessionMessages(messages, targetSession?.revert?.messageID)));
+  const transcriptRows = buildTranscriptRows(entries, 'everything');
+  const fileMutation = getUnresolvedFileMutationActivity(entries);
+  if (fileMutation) {
+    transcriptRows.push({ key: `activity:${fileMutation.key}`, type: 'activity', group: fileMutation });
+  }
   const relatedSessionIds = collectDescendantSessionIds(sessions, [targetSessionId]);
   const sessionTitleById = Object.fromEntries(sessions.map((session) => [session.id, session.title || undefined]));
   const pending = <T extends { sessionID: string }>(bySession: Record<string, T[]>): (T & { sourceTitle?: string })[] =>

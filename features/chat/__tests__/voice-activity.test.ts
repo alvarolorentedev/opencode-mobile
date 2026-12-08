@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { SessionMessageRecord, TranscriptEntry } from '@/shared/presentation/format';
 import type { PendingPermissionRequest, PendingQuestionRequest } from '@/shared/protocol/opencode/client';
-import type { Message, Part } from '@/shared/protocol/opencode/types';
+import type { Message, Part, Session } from '@/shared/protocol/opencode/types';
 
 import { getLatestTurnEntries, getVoiceActivity, mergeActivityGroups } from '../model/voice-activity';
 
@@ -28,6 +28,13 @@ const toolPart = (messageID: string, callID: string, status: 'running' | 'comple
     : status === 'error'
       ? { status, input: {}, error: 'boom' }
       : { status, input: {} },
+});
+
+const fileMutationPart = (messageID: string, callID: string, status: 'running' | 'completed'): Part => ({
+  id: `${messageID}-${callID}`, sessionID: 's', messageID, type: 'tool', callID, tool: 'edit',
+  state: status === 'completed'
+    ? { status, input: {}, output: 'ok', title: 'src/tray.ts' }
+    : { status, input: { filePath: 'src/tray.ts' } },
 });
 
 const user = (id: string, sessionID: string): SessionMessageRecord => ({
@@ -61,14 +68,17 @@ describe('voice activity rows', () => {
 });
 
 describe('voice overlay activity', () => {
+  const sessions: Pick<Session, 'id' | 'parentID' | 'title' | 'revert'>[] = [
+    { id: 'a', title: 'First' }, { id: 'b', title: 'Second' }, { id: 'child', parentID: 'b', title: 'Helper' },
+  ];
   const voiceActivity = (targetSessionId: string | undefined, messagesBySession: Record<string, SessionMessageRecord[]> = {}, pending: {
     pendingPermissionsBySession?: Record<string, PendingPermissionRequest[]>;
     pendingQuestionsBySession?: Record<string, PendingQuestionRequest[]>;
-  } = {}) => getVoiceActivity({
+  } = {}, targetSessions = sessions) => getVoiceActivity({
     messagesBySession,
     pendingPermissionsBySession: pending.pendingPermissionsBySession ?? {},
     pendingQuestionsBySession: pending.pendingQuestionsBySession ?? {},
-    sessions: [{ id: 'a', title: 'First' }, { id: 'b', title: 'Second' }, { id: 'child', parentID: 'b', title: 'Helper' }],
+    sessions: targetSessions,
     targetSessionId,
   });
   const activityGroups = (rows: ReturnType<typeof voiceActivity>['transcriptRows']) =>
@@ -101,5 +111,45 @@ describe('voice overlay activity', () => {
     const second = voiceActivity('b', {}, pending);
     expect(second.pendingPermissions.map(({ id, sourceTitle }) => [id, sourceTitle])).toEqual([['pb', 'Second'], ['pc', 'Helper']]);
     expect(second.pendingQuestions.map(({ id, sourceTitle }) => [id, sourceTitle])).toEqual([['qb', 'Second']]);
+  });
+
+  it('follows a switched voice target for current activity', () => {
+    const messagesBySession = {
+      a: [user('u1', 'a'), assistant('a1', 'a', [toolPart('a1', 't1', 'running')])],
+      b: [user('u2', 'b'), assistant('b1', 'b', [toolPart('b1', 't2', 'running')])],
+    };
+    expect(activityGroups(voiceActivity('a', messagesBySession).transcriptRows)[0].items.every(({ id }) => id.startsWith('a1'))).toBe(true);
+    expect(activityGroups(voiceActivity('b', messagesBySession).transcriptRows)[0].items.every(({ id }) => id.startsWith('b1'))).toBe(true);
+  });
+
+  it('applies the target staged revert before selecting the latest turn', () => {
+    const messages = {
+      a: [
+        user('u1', 'a'),
+        assistant('a1', 'a', [toolPart('a1', 't1', 'completed')]),
+        user('u2', 'a'),
+        assistant('a2', 'a', [toolPart('a2', 't2', 'running')]),
+      ],
+    };
+    const reverted = voiceActivity('a', messages, {}, [{ id: 'a', title: 'First', revert: { messageID: 'u2' } }]);
+    const groups = activityGroups(reverted.transcriptRows);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].items.every(({ id }) => id.startsWith('a1'))).toBe(true);
+    expect(groups[0].status).toBe('idle');
+  });
+
+  it('shows a running file mutation that has no resolved diff row yet', () => {
+    const running = voiceActivity('a', {
+      a: [user('u1', 'a'), assistant('a1', 'a', [fileMutationPart('a1', 't1', 'running')])],
+    });
+    const groups = activityGroups(running.transcriptRows);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({ status: 'running' });
+    expect(groups[0].items.map((item) => item.kind === 'tool' ? [item.tool, item.status] : [item.kind, ''])).toEqual([['edit', 'running']]);
+
+    const completed = voiceActivity('a', {
+      a: [user('u1', 'a'), assistant('a1', 'a', [fileMutationPart('a1', 't1', 'completed')])],
+    });
+    expect(activityGroups(completed.transcriptRows)).toEqual([]);
   });
 });
