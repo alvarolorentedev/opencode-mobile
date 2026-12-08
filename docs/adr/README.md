@@ -102,6 +102,7 @@ All current decisions are `Accepted`.
 | [0068](0068-local-voice-session-supervision.md) | Local voice session supervision through existing runtime commands |
 | [0069](0069-foreground-mission-usage-and-automations.md) | Foreground Mission usage limits and automation inventory |
 | [0070](0070-native-automation-management.md) | Native OpenCode automation management in Mission Control |
+| [0071](0071-local-x86_64-emulator-builds.md) | Local x86_64 emulator builds |
 
 ## Superseded history
 
