@@ -84,9 +84,9 @@ A stale deep-link target that does not match any session returns a not-found err
 
 Manual behavior:
 
-- user opens `New chat` from the Chat header's plus button; the sheet mirrors `New terminal`, preselects the current server/project and lets the user choose another before confirming. The server selector is hidden with one configured connection. New worktree is listed first, followed by Local (main) and the remaining worktrees; the option list scrolls while Cancel and the confirm action stay pinned.
+- user opens `New chat` from the Chat header's plus button or the Chats overlay footer; the sheet mirrors `New terminal`, preselects the current server/project and lets the user choose another before confirming. The server selector is hidden with one configured connection. New worktree is listed first, followed by Local (main) and the remaining worktrees; the option list scrolls while Cancel and the confirm action stay pinned.
 - creating a chat switches chat focus to the selected server/project and opens the new session there. The sheet closes once the server returns the new session ID; transcript content hydrates in the background.
-- user can open the Chats overlay from the Chat title to search, switch, favorite, and manage sessions; its header opens a second overlay to change project. The overlay has no create or import actions. Opening a chat commits the selection immediately and closes the overlay; transcript, diff, todo, and pending-interaction reads continue behind the chat skeleton.
+- user can open the Chats overlay from the Chat title to search, switch, favorite, and manage sessions; its header opens a second overlay to change project. Opening a chat commits the selection immediately and closes the overlay; transcript, diff, todo, and pending-interaction reads continue behind the chat skeleton.
 - the three-dot Session actions menu contains Files changed, Plugin GUIs when available, Background work when jobs are running, Session media, Artifacts, Export session, and Import session on V2. Import and export use distinct incoming and outgoing tray icons.
 
 ### 3b. Open a Session via Deep Link
@@ -218,7 +218,7 @@ Behavior:
 
 ### 8. Manage Sessions in the Chat Library
 
-The Chats overlay opened from the Chat title provides session operations. Its header menu creates a new chat or imports a V2 session; swipe-left row actions provide:
+The Chats overlay opened from the Chat title provides session operations. Its footer button creates a new chat; swipe-left row actions provide:
 
 - open a session
 - rename a session

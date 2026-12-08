@@ -4,6 +4,7 @@ import { Spinner } from '@/shared/ui/spinner';
 import { Text } from '@/shared/ui/text';
 import { TextField } from '@/shared/ui/text-field';
 import { Button } from '@/shared/ui/button';
+import { Icon } from '@/shared/ui/icon';
 import { FlashList } from '@shopify/flash-list';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
@@ -25,7 +26,7 @@ import { sessionKey, workspaceKey } from '@/shared/contracts/workspace';
 import { selectLibrarySessions, type LibrarySession } from '@/features/sessions/model/workspace-library';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 
-export function ChatLibrary({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean; onClose: () => void; onNewChat: () => void }) {
   const { t } = useTranslation();
   const palette = usePalette();
   const { activeProject } = useProjects();
@@ -138,6 +139,7 @@ export function ChatLibrary({ visible, onClose }: { visible: boolean; onClose: (
       })() : null}
       <FlashList data={rows} extraData={busy} keyExtractor={sessionKey} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" renderItem={({ item }) => renderRow(item)}
         ListEmptyComponent={<Text style={{ color: palette.muted }}>{t(query.trim() ? 'chat:library.noMatchingChats' : showArchived ? 'chat:library.noArchivedChats' : 'chat:library.noChats')}</Text>} />
+      <Button testID="chat-library-new-chat" disabled={Boolean(busy)} onPress={onNewChat} variant="ghost"><Icon name={"plus"} size={20} /><Text>{t('chat:library.newChat')}</Text></Button>
     </OverlaySheet>
     {visible && projectVisible ? <ProjectPicker visible testID="chat-project-picker" activePath={activeProject?.path} onClose={() => setProjectVisible(false)} onSelected={close} /> : null}
     <SessionMoreSheet

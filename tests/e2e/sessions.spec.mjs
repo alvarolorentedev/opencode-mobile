@@ -19,7 +19,7 @@ test('sessions can be renamed and deleted', async ({ page, request }) => {
   await expect(page.getByTestId('chat-session-export')).toBeVisible();
   await page.getByTestId('chat-session-sheet').getByRole('button', { name: 'Close', exact: true }).click();
   await openChatLibrary(page);
-  await expect(page.getByTestId('chat-library').getByRole('button', { name: 'New chat', exact: true })).toHaveCount(0);
+  await expect(page.getByTestId('chat-library').getByRole('button', { name: 'New chat', exact: true })).toBeVisible();
   await expect(page.getByTestId('chat-library').getByTestId('chat-library-import')).toHaveCount(0);
   await chatAction(page, 'Create a session to rename', 'Rename');
   await page.getByTestId('chat-library-title-input').fill('Renamed from Playwright');

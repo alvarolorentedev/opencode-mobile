@@ -326,6 +326,10 @@ export function ChatView() {
       <ChatLibrary
         visible={overlay.sessionMenuVisible}
         onClose={() => actions.setSessionMenuVisible(false)}
+        onNewChat={() => {
+          actions.setSessionMenuVisible(false);
+          setNewChatVisible(true);
+        }}
       />
       <ChatSessionSheet
         key={content.sessionIdentity}

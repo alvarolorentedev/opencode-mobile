@@ -9,6 +9,7 @@ import { ChatLibrary } from '@/features/sessions/ui/chat-library';
 const state = vi.hoisted(() => ({
   chatPreferences: { hideSubagentChats: false },
   updateChatPreferences: vi.fn(),
+  onNewChat: vi.fn(),
   library: {
     sessions: [] as any[],
     archivedSessions: [{
@@ -44,7 +45,7 @@ vi.mock('@/shared/ui/text-field', async () => {
 });
 vi.mock('@/shared/ui/button', async () => {
   const React = await import('react');
-  return { Button: ({ children }: any) => React.createElement('button', null, children) };
+  return { Button: ({ children, onPress, testID, disabled }: any) => React.createElement('button', { 'data-testid': testID, disabled, onClick: onPress }, children) };
 });
 vi.mock('@/shared/ui/switch', async () => {
   const React = await import('react');
@@ -58,6 +59,7 @@ vi.mock('@shopify/flash-list', async () => {
     data.length ? data.map((item: any) => renderItem({ item })) : ListEmptyComponent) };
 });
 vi.mock('@expo/vector-icons', () => ({ MaterialCommunityIcons: () => null }));
+vi.mock('@/shared/ui/icon', () => ({ Icon: () => null }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('react-native', async () => {
   const React = await import('react');
@@ -95,7 +97,7 @@ let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
 function render() {
-  act(() => root.render(createElement(ChatLibrary, { visible: true, onClose: () => undefined })));
+  act(() => root.render(createElement(ChatLibrary, { visible: true, onClose: () => undefined, onNewChat: state.onNewChat })));
 }
 
 function filterChecked(id: string) {
@@ -115,6 +117,7 @@ beforeEach(() => {
     state.chatPreferences = { ...state.chatPreferences, ...next };
   });
   state.library.refresh.mockClear();
+  state.onNewChat.mockClear();
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -150,5 +153,12 @@ describe('chat library filters', () => {
     toggle('chat-show-archived');
     expect(filterChecked('chat-show-archived')).toBe('false');
     expect(filterChecked('chat-hide-subagents')).toBe('false');
+  });
+});
+
+describe('chat library new chat', () => {
+  it('starts a new chat from the footer button', () => {
+    toggle('chat-library-new-chat');
+    expect(state.onNewChat).toHaveBeenCalledOnce();
   });
 });
