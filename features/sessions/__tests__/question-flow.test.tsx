@@ -110,4 +110,14 @@ describe('MCP confirmation preview', () => {
     expect(host.textContent).not.toContain('chat:cards.missingOperationPreview');
     expect(button('chat:cards.submitAnswer')?.disabled).toBe(false);
   });
+
+  it('keeps the question open with visible feedback when the reply fails', async () => {
+    onReply.mockRejectedValueOnce(new Error('Answer failed'));
+    render(request);
+    await act(async () => {
+      button('chat:cards.submitAnswer')?.click();
+    });
+    expect(host.textContent).toContain('Answer failed');
+    expect(button('chat:cards.submitAnswer')?.disabled).toBe(false);
+  });
 });

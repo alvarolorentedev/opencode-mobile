@@ -190,6 +190,7 @@ export function ChatView() {
             currentPendingPermissions={content.currentPendingPermissions}
             currentPendingQuestions={content.currentPendingQuestions}
             currentTodos={content.currentTodos}
+            dialogsVisible={!header.conversation.active}
             onCloseProgress={() => actions.setProgressVisible(false)}
             onRejectQuestion={(requestId) => actions.rejectQuestion(requestId).catch((error) => { actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotRejectQuestion')); throw error; })}
             onReplyToPermission={(requestId, reply) => actions.replyToPermission(requestId, reply).catch((error) => { actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotReplyPermission')); })}

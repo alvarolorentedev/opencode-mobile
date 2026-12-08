@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ActivityGroupRow } from '@/features/chat/ui/cards/activity-group';
 import { PendingInteractions } from '@/features/chat/ui/content/pending-interactions';
 import { ConversationOverlay } from '@/features/chat/ui/chat-overlay';
+import { PermissionActions, QuestionFlow } from '@/features/sessions/index';
 import { ConversationConfirmation } from '@/features/voice/ui/conversation-confirmation';
 import { ConversationWave, waveAmplitude, wavePath } from '@/features/voice/ui/conversation-wave';
 import type { TranscriptRow } from '@/shared/presentation/transcript';
@@ -17,6 +18,7 @@ const native = vi.hoisted(() => ({
   reducedMotion: false, height: 844, fontScale: 1, shared: [] as { value: number }[],
   motionChanged: (_enabled: boolean) => {}, remove: vi.fn(), cancelAnimation: vi.fn(),
   withRepeat: vi.fn((value: number) => value), withTiming: vi.fn((value: number) => value),
+  back: undefined as (() => boolean) | undefined,
 }));
 vi.mock('react-native', async () => ({
   ...(await import('../../../tests/helpers/native-view-platform')).nativeViewPlatform({ platform: 'ios' }),
@@ -24,6 +26,10 @@ vi.mock('react-native', async () => ({
   AccessibilityInfo: { addEventListener: (_event: string, handler: typeof native.motionChanged) => {
     native.motionChanged = handler;
     return { remove: native.remove };
+  } },
+  BackHandler: { addEventListener: (_event: string, handler: () => boolean) => {
+    native.back = handler;
+    return { remove: () => { if (native.back === handler) native.back = undefined; } };
   } },
 }));
 vi.mock('react-native-svg', () => ({ default: 'Svg', Defs: 'Defs', LinearGradient: 'Gradient', Path: 'Path', Stop: 'Stop' }));
@@ -149,11 +155,22 @@ function descendants(root: any): Element[] {
 function renderOverlay(patch: Partial<Parameters<typeof ConversationOverlay>[0]> = {}, dimensions = { height: 844, fontScale: 1 }) {
   Object.assign(native, dimensions);
   const onStop = vi.fn();
-  const runtime = renderHook(ConversationOverlay, {
-    connectionStatus: 'connected', inputPhase: 'listening', insetsTop: 44, latestUserText: 'Make the header simpler',
-    level: 7, onStop, phase: 'listening', readbackPhase: 'idle', sessionTitle: 'Refine the home screen', wakePhrase: 'hey code', ...patch,
+  const props = {
+    connectionStatus: 'connected' as const, inputPhase: 'listening' as const, insetsTop: 44, latestUserText: 'Make the header simpler',
+    level: 7, onStop, phase: 'listening' as const, readbackPhase: 'idle' as const, sessionTitle: 'Refine the home screen', wakePhrase: 'hey code', ...patch,
+  };
+  const runtime = renderHook(ConversationOverlay, props);
+  const update = (next: Partial<typeof props>) => {
+    Object.assign(props, next);
+    runtime.rerender(props);
+  };
+  return { runtime, root: runtime.result.current, nodes: descendants(runtime.result.current), onStop, update };
+}
+
+function pressBack() {
+  act(() => {
+    expect(native.back?.()).toBe(true);
   });
-  return { runtime, root: runtime.result.current, nodes: descendants(runtime.result.current), onStop };
 }
 
 const activityRow = (key: string, status: 'idle' | 'running' | 'error' = 'running'): TranscriptRow => ({
@@ -244,5 +261,108 @@ describe('conversation overlay', () => {
     expect(nodes.find((node) => node.type === PendingInteractions)?.props.currentPendingPermissions).toEqual([permission]);
     // The blocking request stays above the activity list, however long the turn gets.
     expect(nodes.findIndex((node) => node.type === PendingInteractions)).toBeLessThan(nodes.findIndex((node) => node.type === ActivityGroupRow));
+    // The details panel owns an in-flow approval, not the floating chat surface.
+    expect(nodes.find((node) => node.type === PendingInteractions)?.props.inline).toBe(true);
+  });
+
+  it('shows a failed permission reply and keeps the request retryable', async () => {
+    const permission = { id: 'p1', sessionID: 's', permission: 'bash', patterns: [], always: [], metadata: {} };
+    const onReplyToPermission = vi.fn(async () => { throw new Error('Server rejected the approval'); });
+    const { runtime } = renderOverlay({ currentPendingPermissions: [permission], onReplyToPermission });
+    let nodes = descendants(runtime.result.current);
+    act(() => nodes.find((node) => node.props.testID === 'conversation-activity-pending')!.props.onPress());
+    nodes = descendants(runtime.result.current);
+    const interactions = nodes.find((node) => node.type === PendingInteractions)!;
+
+    await act(async () => {
+      await interactions.props.onReplyToPermission('p1', 'once');
+    });
+
+    nodes = descendants(runtime.result.current);
+    expect(textContent(nodes.find((node) => node.props.testID === 'conversation-interaction-error')!)).toBe('Server rejected the approval');
+    expect(nodes.find((node) => node.type === PendingInteractions)?.props.currentPendingPermissions).toEqual([permission]);
+  });
+
+  it('uses Back for visible details and ignores stale expansions', async () => {
+    const view = renderOverlay({ transcriptRows: [activityRow('run')] });
+    const footerRow = () => descendants(view.runtime.result.current).find((node) => node.type === ActivityGroupRow && node.props.headerOnly);
+    const detailsRow = () => descendants(view.runtime.result.current).find((node) => node.type === ActivityGroupRow && !node.props.headerOnly);
+
+    act(() => footerRow()!.props.onExpandedChange(true));
+    act(() => detailsRow()!.props.onExpandedChange(true));
+    expect(detailsRow()?.props.expanded).toBe(true);
+
+    pressBack();
+    expect(descendants(view.runtime.result.current).some((node) => node.props.testID === 'conversation-activity-details')).toBe(true);
+    expect(detailsRow()?.props.expanded).toBe(false);
+    expect(view.onStop).not.toHaveBeenCalled();
+
+    pressBack();
+    expect(descendants(view.runtime.result.current).some((node) => node.props.testID === 'conversation-activity-details')).toBe(false);
+    expect(view.onStop).not.toHaveBeenCalled();
+
+    pressBack();
+    expect(view.onStop).toHaveBeenCalledOnce();
+  });
+
+  it('does not let an invisible expanded group consume Back', async () => {
+    const view = renderOverlay({ transcriptRows: [activityRow('run')] });
+    act(() => descendants(view.runtime.result.current).find((node) => node.type === ActivityGroupRow)!.props.onExpandedChange(true));
+    act(() => descendants(view.runtime.result.current).find((node) => node.type === ActivityGroupRow && !node.props.headerOnly)!.props.onExpandedChange(true));
+
+    act(() => view.update({ transcriptRows: [activityRow('next')] }));
+    pressBack();
+    expect(descendants(view.runtime.result.current).some((node) => node.props.testID === 'conversation-activity-details')).toBe(false);
+    expect(view.onStop).not.toHaveBeenCalled();
+  });
+
+  it('clears expansions when the details panel closes so reopening starts collapsed', async () => {
+    const view = renderOverlay({ transcriptRows: [activityRow('run')] });
+    const footerRow = () => descendants(view.runtime.result.current).find((node) => node.type === ActivityGroupRow && node.props.headerOnly);
+
+    act(() => footerRow()!.props.onExpandedChange(true));
+    act(() => descendants(view.runtime.result.current).find((node) => node.type === ActivityGroupRow && !node.props.headerOnly)!.props.onExpandedChange(true));
+    act(() => footerRow()!.props.onExpandedChange(false));
+    act(() => footerRow()!.props.onExpandedChange(true));
+
+    expect(descendants(view.runtime.result.current).find((node) => node.type === ActivityGroupRow && !node.props.headerOnly)?.props.expanded).toBe(false);
+    expect(view.onStop).not.toHaveBeenCalled();
+  });
+});
+
+describe('pending interaction ownership and flow', () => {
+  const baseProps = {
+    changesVisible: true,
+    currentPendingPermissions: [],
+    currentPendingQuestions: [],
+    currentTodos: [],
+    onCloseProgress: () => undefined,
+    onRejectQuestion: vi.fn(async () => undefined),
+    onReplyToPermission: vi.fn(async () => undefined),
+    onReplyToQuestion: vi.fn(async () => undefined),
+    palette: { text: '#000', border: '#ccc', surface: '#fff' } as any,
+    progressVisible: false,
+  };
+
+  it('leaves the only question dialog to conversation mode', () => {
+    const question = { id: 'q1', sessionID: 's', questions: [] };
+    const hidden = renderHook(PendingInteractions, { ...baseProps, currentPendingQuestions: [question], dialogsVisible: false });
+    expect(descendants(hidden.result.current).some((node) => node.type === QuestionFlow)).toBe(false);
+
+    const visible = renderHook(PendingInteractions, { ...baseProps, currentPendingQuestions: [question] });
+    expect(descendants(visible.result.current).filter((node) => node.type === QuestionFlow)).toHaveLength(1);
+  });
+
+  it('renders permission details in flow for the overlay and floating for chat', () => {
+    const permission = { id: 'p1', sessionID: 's', permission: 'bash', patterns: [], always: [], metadata: {} };
+    const inline = renderHook(PendingInteractions, { ...baseProps, currentPendingPermissions: [permission], inline: true });
+    const inlineCard = descendants(inline.result.current).find((node) => node.props.testID === 'pending-permission-inline')!;
+    expect(inlineCard).toBeDefined();
+    expect((inlineCard.props.style as { position?: string }[]).some((style) => style?.position === 'absolute')).toBe(false);
+    expect(descendants(inlineCard).some((node) => node.type === PermissionActions)).toBe(true);
+
+    const floating = renderHook(PendingInteractions, { ...baseProps, currentPendingPermissions: [permission] });
+    const floatingCard = descendants(floating.result.current).find((node) => node.props.testID === 'pending-permission-overlay')!;
+    expect((floatingCard.props.style as { position?: string }[]).some((style) => style?.position === 'absolute')).toBe(true);
   });
 });

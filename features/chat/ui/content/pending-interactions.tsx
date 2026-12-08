@@ -21,6 +21,8 @@ type PendingInteractionsProps = {
   currentPendingPermissions: PendingPermission[];
   currentPendingQuestions: PendingQuestion[];
   currentTodos: Todo[];
+  dialogsVisible?: boolean;
+  inline?: boolean;
   onCloseProgress: () => void;
   onRejectQuestion: (requestId: string) => Promise<void>;
   onReplyToPermission: (requestId: string, reply: 'once' | 'always' | 'reject') => Promise<void>;
@@ -35,6 +37,8 @@ export function PendingInteractions({
   currentPendingPermissions,
   currentPendingQuestions,
   currentTodos,
+  dialogsVisible = true,
+  inline = false,
   onCloseProgress,
   onRejectQuestion,
   onReplyToPermission,
@@ -50,7 +54,7 @@ export function PendingInteractions({
 
   return (
     <>
-      {currentQuestion ? (
+      {dialogsVisible && currentQuestion ? (
         <QuestionFlow
           key={currentQuestion.id}
           request={currentQuestion}
@@ -62,8 +66,8 @@ export function PendingInteractions({
         />
       ) : null}
 
-      {currentPermission && !currentQuestion ? (
-        <View className={cn("max-h-[90%] gap-3 border-border bg-surface px-4 py-3")} style={[styles.todoOverlay]}>
+      {dialogsVisible && currentPermission && !currentQuestion ? (
+        <View testID={inline ? 'pending-permission-inline' : 'pending-permission-overlay'} className={cn(!inline && "max-h-[90%]", "gap-3 border-border bg-surface px-4 py-3")} style={[inline ? styles.permissionInline : styles.todoOverlay]}>
           <View className={cn(stylesClasses.permissionHeader)}>
             <Icon name="message-alert-outline" size={18} color={palette.text} />
             <Text className={cn("text-foreground")} variant="title">{t('chat:cards.respondToContinue')}</Text>
@@ -71,7 +75,7 @@ export function PendingInteractions({
               <Text className={cn("text-muted-foreground", stylesClasses.permissionCount)} variant="label">{t('chat:cards.stepOfTotal', { current: 1, total: currentPendingPermissions.length })}</Text>
             ) : null}
           </View>
-          <ScrollView key={`permission:${currentPermission.id}`} className={cn(stylesClasses.permissionScroll)} keyboardShouldPersistTaps="handled">
+          <ScrollView key={`permission:${currentPermission.id}`} className={cn(!inline && stylesClasses.permissionScroll)} style={inline ? styles.permissionInlineScroll : undefined} keyboardShouldPersistTaps="handled">
             <View className={cn(stylesClasses.permissionDetails)}>
               <Text className={cn("text-muted-foreground")} variant="label">{t('chat:cards.waitingForAnswer')}</Text>
               <PermissionRequestDetails request={currentPermission} sourceTitle={currentPermission.sourceTitle} />
@@ -80,7 +84,7 @@ export function PendingInteractions({
           <PermissionActions key={currentPermission.id} onReply={(reply) => onReplyToPermission(currentPermission.id, reply)} />
         </View>
       ) : null}
-      {currentQuestion && dismissedQuestionId === currentQuestion.id ? (
+      {dialogsVisible && currentQuestion && dismissedQuestionId === currentQuestion.id ? (
         <Card className={cn("bg-surface border-border")} style={[styles.todoOverlay]}><CardContent className={cn(stylesClasses.todoHeader)}><View className={cn(stylesClasses.todoSummary)}>
               <Text className={cn("text-foreground")} variant="description">{t('chat:content.answerNeeded')}</Text>
               <Text className={cn("text-muted-foreground")} variant="label">{currentQuestion.title || t('chat:content.waitingForAnswer')}</Text>

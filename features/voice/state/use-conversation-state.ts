@@ -463,7 +463,6 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     setReadbackPhase,
     setConversationFeedback,
     setConversationFeedbackAction,
-    stopConversationMode,
   });
   useLayoutEffect(() => { enqueueReadbackRef.current = enqueueReadback; }, [enqueueReadback]);
 

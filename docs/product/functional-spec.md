@@ -976,8 +976,9 @@ Loop behavior:
 8. Speak the final assistant reply, pausing input while TTS owns the audio
    session. If `Read progress updates` is enabled, completed interim assistant
    bubbles (“On it…”) are queued and read in order before the final reply.
-9. Resume listening when readback finishes. Conversation mode stays active until
-   the user stops it.
+9. Resume listening when readback finishes. A pending permission or question
+   pauses recognition and readback while it is answered, then resumes the same
+   conversation. Conversation mode stays active until the user stops it.
 
 While conversation mode is active, the user can supervise sessions on the
 active OpenCode server using a small set of exact, localized command forms:
