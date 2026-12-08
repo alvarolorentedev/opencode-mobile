@@ -1,6 +1,10 @@
 import type { ScopedOpencodeClient, PendingQuestionAnswer, PendingQuestionRequest } from '@/shared/protocol/opencode/client/types';
 import { mapPermission, formToQuestion, mapSavedPermission, toAnswer } from '@/shared/protocol/opencode/v2/mappers';
 const location = (client: ScopedOpencodeClient) => ({ location: { directory: client.__opencode.directory } });
+const formOptions = (client: ScopedOpencodeClient, sessionID: string) =>
+  sessionID === 'global' && client.__opencode.directory
+    ? { headers: { 'x-opencode-directory': encodeURIComponent(client.__opencode.directory) } }
+    : undefined;
 export async function listPendingPermissions(client: ScopedOpencodeClient) {
   if (client.compatibility) return (await client.compatibility.permission.list()).data;
   return (await client.api!.permission.request.list(location(client))).data.map((item) => mapPermission(item, client.context));
@@ -36,13 +40,16 @@ export async function replyToPendingPermission(client: ScopedOpencodeClient, req
 export async function replyToPendingQuestion(client: ScopedOpencodeClient, requestID: string, answers: PendingQuestionAnswer[]) {
   if (client.compatibility) { await client.compatibility.question.reply({ requestID, answers }); return; }
   const request = await form(client, requestID);
-  await client.api!.session.form.reply({ sessionID: request.sessionID, formID: request.id, answer: toAnswer(request, answers) });
+  if (request.metadata?.kind === 'mcp-elicitation' && (typeof request.metadata.message !== 'string' || !request.metadata.message.trim())) {
+    throw new Error('Cannot submit an MCP confirmation without its message.');
+  }
+  await client.api!.session.form.reply({ sessionID: request.sessionID, formID: request.id, answer: toAnswer(request, answers) }, formOptions(client, request.sessionID));
   client.context!.formSession.delete(requestID);
 }
 export async function rejectPendingQuestion(client: ScopedOpencodeClient, requestID: string) {
   if (client.compatibility) { await client.compatibility.question.reject({ requestID }); return; }
   const request = await form(client, requestID);
-  await client.api!.session.form.cancel({ sessionID: request.sessionID, formID: request.id });
+  await client.api!.session.form.cancel({ sessionID: request.sessionID, formID: request.id }, formOptions(client, request.sessionID));
   client.context!.formSession.delete(requestID);
 }
 export async function listSavedPermissionRules(client: ScopedOpencodeClient) {

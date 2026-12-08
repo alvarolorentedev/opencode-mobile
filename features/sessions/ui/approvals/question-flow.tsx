@@ -83,7 +83,7 @@ export function QuestionFlow({
     });
   };
 
-  const canSubmit = request.questions.every((prompt, index) => {
+  const canSubmit = (!request.requiresMessage || Boolean(request.message?.trim())) && request.questions.every((prompt, index) => {
     if (!isPromptVisible(prompt, index)) {
       return true;
     }
@@ -98,7 +98,7 @@ export function QuestionFlow({
   const canAdvance = !currentRequired || currentIndex === undefined || resolvedAnswers[currentIndex].length > 0;
 
   const handleReply = () => {
-    if (submitting) {
+    if (submitting || !canSubmit) {
       return;
     }
     setSubmitting('reply');
@@ -124,6 +124,7 @@ export function QuestionFlow({
         <Text className={cn("text-muted-foreground")} variant="label">{t('chat:cards.questionOfTotal', { current: currentStep + 1, total: visibleIndexes.length })}</Text>
         {sourceTitle ? <Text className={cn("text-muted-foreground")} variant="label">{t('chat:cards.requestedBy', { name: sourceTitle })}</Text> : null}
         {request.title ? <Text className={cn("text-muted-foreground")} variant="label">{request.title}</Text> : null}
+        {request.message ? <Text selectable className={cn("text-foreground")} variant="description">{request.message}</Text> : null}
         {request.questions.map((prompt, questionIndex) => {
           if (questionIndex !== currentIndex) {
             return null;
