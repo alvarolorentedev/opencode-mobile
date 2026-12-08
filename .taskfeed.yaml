@@ -1,7 +1,6 @@
-version: 1
+version: 3
 
 source:
-  type: github
   repository: auto
   labels:
     - agent-ready
@@ -21,27 +20,29 @@ scheduler:
   concurrency: 2
 
 workspace:
-  isolation: worktree
   base_branch: main
   local_only: false
 
 limits:
-  max_attempts: 2
-  max_feedback_iterations: 3
-  execution_timeout_seconds: 25200
-  retry_backoff_seconds: 30
+  max_attempts: 3
+  max_feedback_iterations: 5
+  execution_timeout_seconds: 172800
+  retry_backoff_seconds: 120
 
 approvals:
-  provider: github
+  mode: human
   authorized_users:
     - alvarolorentedev
   enqueue_users:
     - alvarolorentedev
 
+delivery:
+  mode: autonomous
+  integration_agent: integration
+
 publication:
   enabled: true
-  provider: github
   remote: origin
   base_branch: main
-  draft_pull_request: true
+  draft_pull_request: false
   branch_prefix: taskfeed/
