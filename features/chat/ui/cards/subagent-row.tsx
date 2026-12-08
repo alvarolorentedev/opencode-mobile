@@ -4,7 +4,7 @@ import { Spinner } from '@/shared/ui/spinner';
 import { Icon } from '@/shared/ui/icon';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Colors } from '@/shared/ui/theme/theme';
 import type { SubagentDetail } from '@/shared/presentation/transcript';
@@ -22,7 +22,7 @@ const STATUS_ICONS = {
 export function SubagentRow({ detail, flat = false, onPress, palette }: {
   detail: SubagentDetail;
   flat?: boolean;
-  onPress: (sessionID: string) => void;
+  onPress?: (sessionID: string) => void;
   palette: Palette;
 }) {
   const { t } = useTranslation();
@@ -34,19 +34,8 @@ export function SubagentRow({ detail, flat = false, onPress, palette }: {
   const open = t('chat:subagent.open');
   const icon = detail.status === 'running' ? undefined : STATUS_ICONS[detail.status];
   const iconColor = icon?.tone === 'muted' ? palette.muted : palette.text;
-
-  return (
-    <Pressable
-      accessibilityLabel={`${label}${showAgent ? `, ${agent}` : ''}. ${status}. ${open}`}
-      accessibilityRole="button"
-      accessibilityState={{ busy: detail.status === 'running' }}
-      className={cn(stylesClasses.chip, !flat && stylesClasses.inset)}
-      onPress={() => onPress(detail.sessionID)}
-      style={({ pressed }) => [
-        styles.chip,
-        { backgroundColor: pressed ? palette.surface : palette.surfaceAlt, borderColor: palette.border },
-      ]}
-      testID={`transcript-subagent-${detail.sessionID}`}>
+  const contents = (
+    <>
       {detail.status === 'running' ? (
         <Spinner size={14} color={palette.tint} />
       ) : icon ? (
@@ -54,6 +43,31 @@ export function SubagentRow({ detail, flat = false, onPress, palette }: {
       ) : null}
       <Text className={cn(stylesClasses.label, 'text-foreground')} numberOfLines={1} variant="description">{label}</Text>
       {showAgent ? <Text className={cn(stylesClasses.agent, 'text-muted-foreground')} numberOfLines={1} variant="label">{agent}</Text> : null}
+    </>
+  );
+  const chipClassName = cn(stylesClasses.chip, !flat && stylesClasses.inset);
+
+  if (!onPress) {
+    return (
+      <View accessibilityLabel={`${label}${showAgent ? `, ${agent}` : ''}. ${status}`} accessibilityState={{ busy: detail.status === 'running' }} className={chipClassName} style={[styles.chip, { backgroundColor: palette.surfaceAlt, borderColor: palette.border }]} testID={`transcript-subagent-${detail.sessionID}`}>
+        {contents}
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityLabel={`${label}${showAgent ? `, ${agent}` : ''}. ${status}. ${open}`}
+      accessibilityRole="button"
+      accessibilityState={{ busy: detail.status === 'running' }}
+      className={chipClassName}
+      onPress={() => onPress(detail.sessionID)}
+      style={({ pressed }) => [
+        styles.chip,
+        { backgroundColor: pressed ? palette.surface : palette.surfaceAlt, borderColor: palette.border },
+      ]}
+      testID={`transcript-subagent-${detail.sessionID}`}>
+      {contents}
       <Icon name="chevron-right" size={16} color={palette.muted} />
     </Pressable>
   );

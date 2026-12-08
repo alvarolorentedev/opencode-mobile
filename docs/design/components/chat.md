@@ -483,6 +483,7 @@ V2 mapper and never render as transcript text.
 - shows session title, phase (the wake phrase stays in the armed phase label), last heard command, the confirmation card, and stop button
 - keeps a compact activity card above End conversation: a pending permission/question first, then the voice target's current or latest turn, then an explicit idle state; expanding it shows that turn's activity rows and the existing permission/question flow without stopping the loop
 - follows the voice target's staged revert boundary and includes a running edit/write/patch mutation even before its diff resolves
+- shows subagent chips in the details and a compact running-subagent card when the turn has no tool rows
 - pauses recognition and readback while a permission or question needs attention, then resumes after it settles; conversation mode stays active throughout
 - keeps a failed permission/question reply visible beside the in-flow interaction card while the request remains available to retry
 - Android Back collapses a visible expanded activity group, then closes the details panel, then stops the conversation; expansions are cleared when the panel closes and stale groups never consume Back

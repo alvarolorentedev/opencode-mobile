@@ -5,6 +5,7 @@ import { act, useMemo } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ActivityGroupRow } from '@/features/chat/ui/cards/activity-group';
+import { SubagentRow } from '@/features/chat/ui/cards/subagent-row';
 import { PendingInteractions } from '@/features/chat/ui/content/pending-interactions';
 import { ConversationOverlay } from '@/features/chat/ui/chat-overlay';
 import { PermissionActions, QuestionFlow } from '@/features/sessions/index';
@@ -179,6 +180,12 @@ const activityRow = (key: string, status: 'idle' | 'running' | 'error' = 'runnin
   group: { key, kind: 'activity', items: [], tools: [], callCount: 1, status },
 });
 
+const subagentRow = (sessionID: string): TranscriptRow => ({
+  key: `subagent:${sessionID}`,
+  type: 'subagent',
+  detail: { id: sessionID, kind: 'subagent', sessionID, agent: 'explore', description: 'Audit chat rendering', status: 'running' },
+});
+
 describe('conversation overlay', () => {
   it('passes the live meter, retains the heard command and invokes the existing stop action', async () => {
     const { root, nodes, onStop } = renderOverlay();
@@ -241,6 +248,19 @@ describe('conversation overlay', () => {
     const scroll = small.nodes.find((node) => node.type === 'ScrollView')!;
     expect(descendants(scroll).some((node) => node.props.testID === 'conversation-end')).toBe(false);
     expect(small.nodes.find((node) => node.props.children === 'Make the header simpler')?.props.numberOfLines).toBeUndefined();
+  });
+
+  it('shows and expands a running subagent instead of an idle card', async () => {
+    const { runtime } = renderOverlay({ transcriptRows: [subagentRow('child')] });
+    let nodes = descendants(runtime.result.current);
+    const card = nodes.find((node) => node.props.testID === 'conversation-activity-subagent');
+    expect(card).toBeDefined();
+    expect(textContent(card!)).toContain('Audit chat rendering');
+    expect(nodes.some((node) => node.type === ActivityGroupRow && node.props.statusLabel)).toBe(false);
+
+    act(() => card!.props.onPress());
+    nodes = descendants(runtime.result.current);
+    expect(nodes.some((node) => node.type === SubagentRow)).toBe(true);
   });
 
   it('keeps an explicit idle card when the turn has no activity or pending request', async () => {

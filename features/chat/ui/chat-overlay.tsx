@@ -2,6 +2,7 @@ import { cn } from '@/shared/ui/cn';
 import { Text } from '@/shared/ui/text';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
+import { Spinner } from '@/shared/ui/spinner';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -15,6 +16,7 @@ import type { ConversationConfirmationState, ConversationInputPhase, Conversatio
 import type { TranscriptRow } from '@/shared/presentation/transcript';
 import { mergeActivityGroups } from '@/features/chat/model/voice-activity';
 import { ActivityGroupRow } from '@/features/chat/ui/cards/activity-group';
+import { SubagentRow } from '@/features/chat/ui/cards/subagent-row';
 import { PendingInteractions } from '@/features/chat/ui/content/pending-interactions';
 import type { PendingPermission, PendingQuestion } from '@/shared/protocol/opencode/client';
 import type { Todo } from '@/shared/protocol/opencode/types';
@@ -85,12 +87,16 @@ export function ConversationOverlay({
   const waveHeight = Math.min(170, Math.max(56, (height - insetsTop - insets.bottom) / (fontScale > 1.3 ? 8 : 5)));
 
   const activityRows = (transcriptRows ?? []).filter((row): row is Extract<TranscriptRow, { type: 'activity' }> => row.type === 'activity');
+  const subagentRows = (transcriptRows ?? []).filter((row): row is Extract<TranscriptRow, { type: 'subagent' }> => row.type === 'subagent');
   const pendingPermissions = currentPendingPermissions ?? [];
   const pendingQuestions = currentPendingQuestions ?? [];
   const todos = currentTodos ?? [];
-  const hasActivity = activityRows.length > 0;
   const hasPending = pendingPermissions.length > 0 || pendingQuestions.length > 0;
   const activityGroup = mergeActivityGroups(activityRows.map((row) => row.group));
+  const latestSubagent = subagentRows.at(-1)?.detail;
+  const subagentLabel = latestSubagent
+    ? `${latestSubagent.description?.trim() || latestSubagent.agent?.trim() || t('chat:tools.subagent')} · ${t(`chat:subagent.${latestSubagent.status}`)}`
+    : undefined;
 
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
@@ -202,6 +208,9 @@ export function ConversationOverlay({
 
         {detailsOpen ? (
           <View testID="conversation-activity-details" className={cn(stylesClasses.details)}>
+            {subagentRows.map((row) => (
+              <SubagentRow key={row.key} detail={row.detail} palette={palette} />
+            ))}
             {activityRows.map((row) => (
               <ActivityGroupRow
                 key={row.group.key}
@@ -239,7 +248,7 @@ export function ConversationOverlay({
             <View className={cn(stylesClasses.spacer)} />
             <Icon name={detailsOpen ? 'chevron-down' : 'chevron-right'} size={16} color={palette.muted} />
           </Pressable>
-        ) : hasActivity ? (
+        ) : activityRows.length > 0 ? (
           <ActivityGroupRow
             expanded={detailsOpen}
             flat={false}
@@ -249,6 +258,19 @@ export function ConversationOverlay({
             onExpandedChange={toggleDetails}
             palette={palette}
           />
+        ) : latestSubagent ? (
+          <Pressable
+            testID="conversation-activity-subagent"
+            accessibilityRole="button"
+            accessibilityState={{ expanded: detailsOpen, busy: latestSubagent.status === 'running' }}
+            onPress={toggleDetails}
+            style={({ pressed }) => [styles.activityCard, { borderColor: palette.border, backgroundColor: pressed ? palette.surfaceAlt : palette.surface }]}
+          >
+            {latestSubagent.status === 'running' ? <Spinner size={14} color={palette.tint} /> : <Icon name="account-multiple-outline" size={18} color={palette.tint} />}
+            <Text numberOfLines={1} className={cn(stylesClasses.activityLabel, "text-foreground")} variant="description">{subagentLabel}</Text>
+            <View className={cn(stylesClasses.spacer)} />
+            <Icon name={detailsOpen ? 'chevron-down' : 'chevron-right'} size={16} color={palette.muted} />
+          </Pressable>
         ) : (
           <ActivityGroupRow
             expanded={false}
