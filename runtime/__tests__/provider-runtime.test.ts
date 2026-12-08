@@ -573,7 +573,7 @@ type VoiceInput = Parameters<typeof useConversationState>[0];
 let voiceInput: VoiceInput = {
   scopeKey: 'voice-test-workspace',
   connection: { status: 'connected', message: 'ready' }, chatPreferences, currentSessionId: 's', setCurrentSessionId: () => {},
-  sessionStatuses: { s: { type: 'busy' } }, messagesBySession: {}, pendingPermissionsBySession: {}, pendingQuestionsBySession: {},
+  pendingInteractionCount: 0, sessionStatuses: { s: { type: 'busy' } }, messagesBySession: {}, pendingPermissionsBySession: {}, pendingQuestionsBySession: {},
   sendingState: { active: false }, ensureActiveSession: async () => 's',
   sendPrompt: async (_sessionId, prompt) => { sends++; lastPrompt = prompt; await sendGate.promise; return true; },
   sendPromptWithOutcome: async (_sessionId, prompt) => { sends++; lastPrompt = prompt; await sendGate.promise; return 'accepted'; },

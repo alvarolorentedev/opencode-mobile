@@ -31,7 +31,7 @@ import { useConversationRuntimeState } from '@/features/voice/state/conversation
 import { useVoiceSupervisionCommand } from '@/features/voice/state/conversation/use-voice-supervision-command';
 
 export function useConversationState({ scopeKey, connection, chatPreferences, currentSessionId, setCurrentSessionId,
-  sessionStatuses, messagesBySession, readMessages, pendingPermissionsBySession, pendingQuestionsBySession,
+  pendingInteractionCount, sessionStatuses, messagesBySession, readMessages, pendingPermissionsBySession, pendingQuestionsBySession,
   sendingState, ensureActiveSession, sendPrompt: sendPromptAction, sendPromptWithOutcome: sendPromptWithOutcomeAction,
   runVoiceSupervision,
 }: {
@@ -40,6 +40,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
   chatPreferences: ChatPreferences;
   currentSessionId?: string;
   setCurrentSessionId: Dispatch<SetStateAction<string | undefined>>;
+  pendingInteractionCount: number;
   sessionStatuses: Record<string, SessionStatus>;
   messagesBySession: Record<string, SessionMessageRecord[]>;
   readMessages?: (id: string) => SessionMessageRecord[];
@@ -402,6 +403,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     conversationCancelRequestedRef,
     conversationSubmittingRef,
     conversationListeningRestartTimeoutRef,
+    interactionPending: pendingInteractionCount > 0,
     localWakeModeRef: localWakeModeActiveRef,
     readbackPhase: conversationReadbackPhase,
     shouldRestartConversation,
@@ -451,8 +453,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     turnSequence: conversationTurnSequence,
     inputBusy: Boolean(conversationLatestHeardText),
     wakePhraseRequired: chatPreferences.wakePhraseRequired,
-    pendingPermissionsBySession,
-    pendingQuestionsBySession,
+    pendingInteractionCount,
     sessionStatuses,
     sendingState,
     getConversationAssistantEntries,

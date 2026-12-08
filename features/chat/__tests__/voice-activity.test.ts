@@ -152,4 +152,14 @@ describe('voice overlay activity', () => {
     });
     expect(activityGroups(completed.transcriptRows)).toEqual([]);
   });
+
+  it('does not duplicate a running mutation that already resolved a diff', () => {
+    const part: Part = {
+      id: 'a1-t1', sessionID: 'a', messageID: 'a1', type: 'tool', callID: 't1', tool: 'edit',
+      state: { status: 'running', input: { path: 'src/tray.ts', oldString: 'old', newString: 'new' } },
+    };
+    const groups = activityGroups(voiceActivity('a', { a: [user('u1', 'a'), assistant('a1', 'a', [part])] }).transcriptRows);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].items).toHaveLength(1);
+  });
 });

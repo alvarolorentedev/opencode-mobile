@@ -23,6 +23,7 @@ type PendingInteractionsProps = {
   currentTodos: Todo[];
   dialogsVisible?: boolean;
   inline?: boolean;
+  permissionVisible?: boolean;
   onCloseProgress: () => void;
   onRejectQuestion: (requestId: string) => Promise<void>;
   onReplyToPermission: (requestId: string, reply: 'once' | 'always' | 'reject') => Promise<void>;
@@ -39,6 +40,7 @@ export function PendingInteractions({
   currentTodos,
   dialogsVisible = true,
   inline = false,
+  permissionVisible = true,
   onCloseProgress,
   onRejectQuestion,
   onReplyToPermission,
@@ -66,7 +68,7 @@ export function PendingInteractions({
         />
       ) : null}
 
-      {dialogsVisible && currentPermission && !currentQuestion ? (
+      {permissionVisible && dialogsVisible && currentPermission && !currentQuestion ? (
         <View testID={inline ? 'pending-permission-inline' : 'pending-permission-overlay'} className={cn(!inline && "max-h-[90%]", "gap-3 border-border bg-surface px-4 py-3")} style={[inline ? styles.permissionInline : styles.todoOverlay]}>
           <View className={cn(stylesClasses.permissionHeader)}>
             <Icon name="message-alert-outline" size={18} color={palette.text} />
@@ -84,7 +86,7 @@ export function PendingInteractions({
           <PermissionActions key={currentPermission.id} onReply={(reply) => onReplyToPermission(currentPermission.id, reply)} />
         </View>
       ) : null}
-      {dialogsVisible && currentQuestion && dismissedQuestionId === currentQuestion.id ? (
+      {permissionVisible && dialogsVisible && currentQuestion && dismissedQuestionId === currentQuestion.id ? (
         <Card className={cn("bg-surface border-border")} style={[styles.todoOverlay]}><CardContent className={cn(stylesClasses.todoHeader)}><View className={cn(stylesClasses.todoSummary)}>
               <Text className={cn("text-foreground")} variant="description">{t('chat:content.answerNeeded')}</Text>
               <Text className={cn("text-muted-foreground")} variant="label">{currentQuestion.title || t('chat:content.waitingForAnswer')}</Text>

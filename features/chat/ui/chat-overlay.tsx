@@ -183,23 +183,25 @@ export function ConversationOverlay({
           </View>
         )}
 
+        {/* Kept mounted across disclosure so a question draft and its step survive. */}
+        <PendingInteractions
+          changesVisible={false}
+          currentPendingPermissions={pendingPermissions}
+          currentPendingQuestions={pendingQuestions}
+          currentTodos={todos}
+          inline
+          permissionVisible={detailsOpen}
+          onCloseProgress={() => undefined}
+          onRejectQuestion={rejectQuestion}
+          onReplyToPermission={replyToPermission}
+          onReplyToQuestion={replyToQuestion}
+          palette={palette}
+          progressVisible={false}
+        />
+        {interactionError ? <Text testID="conversation-interaction-error" accessibilityRole="alert" className={cn("text-destructive")} variant="description">{interactionError}</Text> : null}
+
         {detailsOpen ? (
           <View testID="conversation-activity-details" className={cn(stylesClasses.details)}>
-            {/* A blocking approval stays above the activity list, however long the turn gets. */}
-            <PendingInteractions
-              changesVisible={false}
-              currentPendingPermissions={pendingPermissions}
-              currentPendingQuestions={pendingQuestions}
-              currentTodos={todos}
-              inline
-              onCloseProgress={() => undefined}
-              onRejectQuestion={rejectQuestion}
-              onReplyToPermission={replyToPermission}
-              onReplyToQuestion={replyToQuestion}
-              palette={palette}
-              progressVisible={false}
-            />
-            {interactionError ? <Text testID="conversation-interaction-error" accessibilityRole="alert" className={cn("text-destructive")} variant="description">{interactionError}</Text> : null}
             {activityRows.map((row) => (
               <ActivityGroupRow
                 key={row.group.key}
