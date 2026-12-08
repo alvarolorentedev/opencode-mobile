@@ -59,6 +59,7 @@ async function confirmationHarness(overrides: Partial<ChatPreferences> = {}) {
     chatPreferences: preferences,
     connectionStatus: 'connected',
     conversationSessionId: 'session-1',
+    interactionPending: false,
     rearmConversation,
     retryCommand,
     setConversationFeedback: vi.fn(),

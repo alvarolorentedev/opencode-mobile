@@ -94,6 +94,8 @@ export function ConversationOverlay({
   const hasPending = pendingPermissions.length > 0 || pendingQuestions.length > 0;
   const activityGroup = mergeActivityGroups(activityRows.map((row) => row.group));
   const latestSubagent = subagentRows.at(-1)?.detail;
+  const reasoningOnlyActivity = activityRows.length > 0 && activityRows.every((row) => row.group.items.every((item) => item.kind === 'reasoning'));
+  const showSubagentCard = Boolean(latestSubagent) && (activityRows.length === 0 || (latestSubagent?.status === 'running' && reasoningOnlyActivity));
   const subagentLabel = latestSubagent
     ? `${latestSubagent.description?.trim() || latestSubagent.agent?.trim() || t('chat:tools.subagent')} · ${t(`chat:subagent.${latestSubagent.status}`)}`
     : undefined;
@@ -248,17 +250,7 @@ export function ConversationOverlay({
             <View className={cn(stylesClasses.spacer)} />
             <Icon name={detailsOpen ? 'chevron-down' : 'chevron-right'} size={16} color={palette.muted} />
           </Pressable>
-        ) : activityRows.length > 0 ? (
-          <ActivityGroupRow
-            expanded={detailsOpen}
-            flat={false}
-            fontSize={14}
-            group={activityGroup}
-            headerOnly
-            onExpandedChange={toggleDetails}
-            palette={palette}
-          />
-        ) : latestSubagent ? (
+        ) : showSubagentCard && latestSubagent ? (
           <Pressable
             testID="conversation-activity-subagent"
             accessibilityRole="button"
@@ -271,6 +263,16 @@ export function ConversationOverlay({
             <View className={cn(stylesClasses.spacer)} />
             <Icon name={detailsOpen ? 'chevron-down' : 'chevron-right'} size={16} color={palette.muted} />
           </Pressable>
+        ) : activityRows.length > 0 ? (
+          <ActivityGroupRow
+            expanded={detailsOpen}
+            flat={false}
+            fontSize={14}
+            group={activityGroup}
+            headerOnly
+            onExpandedChange={toggleDetails}
+            palette={palette}
+          />
         ) : (
           <ActivityGroupRow
             expanded={false}

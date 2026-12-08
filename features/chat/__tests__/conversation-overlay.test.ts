@@ -186,6 +186,12 @@ const subagentRow = (sessionID: string): TranscriptRow => ({
   detail: { id: sessionID, kind: 'subagent', sessionID, agent: 'explore', description: 'Audit chat rendering', status: 'running' },
 });
 
+const reasoningRow = (key: string): TranscriptRow => ({
+  key: `activity:${key}`,
+  type: 'activity',
+  group: { key, kind: 'activity', items: [{ id: `${key}-thought`, kind: 'reasoning', label: 'Thinking', body: 'Checking the layout' }], tools: [], callCount: 0, status: 'idle' },
+});
+
 describe('conversation overlay', () => {
   it('passes the live meter, retains the heard command and invokes the existing stop action', async () => {
     const { root, nodes, onStop } = renderOverlay();
@@ -261,6 +267,11 @@ describe('conversation overlay', () => {
     act(() => card!.props.onPress());
     nodes = descendants(runtime.result.current);
     expect(nodes.some((node) => node.type === SubagentRow)).toBe(true);
+  });
+
+  it('prefers a running subagent over a reasoning-only activity group', () => {
+    const { nodes } = renderOverlay({ transcriptRows: [reasoningRow('thought'), subagentRow('child')] });
+    expect(nodes.find((node) => node.props.testID === 'conversation-activity-subagent')).toBeDefined();
   });
 
   it('keeps an explicit idle card when the turn has no activity or pending request', async () => {

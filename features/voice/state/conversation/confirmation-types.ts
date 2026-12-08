@@ -31,6 +31,7 @@ export type ConfirmationOptions = {
   chatPreferences: ChatPreferences;
   connectionStatus: ConnectionState['status'];
   conversationSessionId?: string;
+  interactionPending: boolean;
   rearmConversation: () => Promise<void>;
   retryCommand: () => Promise<boolean>;
   setConversationFeedback: Dispatch<SetStateAction<string | undefined>>;
