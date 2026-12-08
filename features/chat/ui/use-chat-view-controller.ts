@@ -300,6 +300,7 @@ export function useChatViewController() {
     chatPreferences,
     conversation: conversationContext,
     running,
+    submitting: isSubmittingPrompt,
     latestAssistantEntry,
     draft,
     setDraft,

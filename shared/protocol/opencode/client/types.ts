@@ -62,6 +62,8 @@ export type PendingQuestionRequest = {
   id: string;
   sessionID: string;
   title?: string;
+  message?: string;
+  requiresMessage?: boolean;
   questions: PendingQuestionPrompt[];
 };
 

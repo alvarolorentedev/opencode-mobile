@@ -412,7 +412,10 @@ Every Android release artifact is `arm64-v8a` only: Play APK/AAB, FOSS APK and
 local release builds. `armeabi-v7a`, `x86` and `x86_64` are removed from release
 configurations. This is an intentional product decision; 32-bit-only Android
 devices are unsupported. Development builds are not release artifacts and may
-retain the Expo template ABIs for local emulator use.
+retain the Expo template ABIs for local emulator use. A standalone emulator APK
+is available through `npm run build:emulator:android`
+([ADR 0071](../adr/0071-local-x86_64-emulator-builds.md)); it is debug-signed,
+not verified by the release gate and never published.
 
 `config/plugins/android.cjs` writes `reactNativeArchitectures=arm64-v8a` into the
 generated release `android/gradle.properties`. `scripts/build-android-release.mjs`
@@ -586,3 +589,39 @@ xcrun swiftc -swift-version 6 modules/opencode-tls/ios/CertificateParser.swift m
 This checks native delegate behavior; it does not replace a real identity-provider
 browser round trip or custom-CA device validation. See
 [OIDC transport policy](../architecture/network-resilience.md#openid-connect-authorization).
+
+### Android custom-CA tests
+
+`modules/opencode-tls/android/src/test` covers origin-scoped anchors, system
+trust fallback and anchor removal in the JVM. It needs the generated Android
+project:
+
+```bash
+EXPO_APP_VARIANT=development npx expo prebuild -p android
+cd android && EXPO_APP_VARIANT=development ./gradlew :opencode-tls:testDebugUnitTest
+```
+
+`modules/opencode-tls/android/src/androidTest` performs real TLS handshakes on a
+connected device or emulator with the same OkHttp trust configuration Expo fetch
+uses: it checks origin-scoped acceptance, cross-origin rejection, removal and
+unchanged system trust. Run it with a device or emulator attached:
+
+```bash
+cd android && EXPO_APP_VARIANT=development ./gradlew :opencode-tls:connectedDebugAndroidTest
+```
+
+These exercise the trust store and client wiring, not the full app matrix.
+
+Recorded app-flow check (2026-12-08, Android 10 / API 29 arm64 emulator,
+development build `app.getopencode.dev` 1.0.190, CA absent from the device
+trust store): at candidate `74f7962` the instrumented suite passed 2/2 and a
+Manual profile over a private-CA HTTPS fixture (`adb reverse` to the fake
+OpenCode 2 server, leaf signed by a test CA) reported "OpenCode 2 detected" and
+connected once the CA was imported; removing the CA restored rejection with
+"The server certificate is not trusted" and `certificate unknown` (alert 46) at
+the fixture. At candidate `905c0eb7`, with that CA imported again and the
+profile connected, a second Manual profile for `https://github.com` advanced
+past the trust probe to its credentials step with no certificate error, and
+the imported CA was still listed on the first profile afterward. SSE, terminal
+WebSocket and background reads over that private CA are not yet part of this
+record.

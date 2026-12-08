@@ -216,6 +216,43 @@ Build a development client:
 npm run build:development:android
 ```
 
+Build a standalone APK for an Android emulator (development build; debug-signed
+and never published):
+```bash
+npm run build:emulator:android
+```
+
+The emulator APK keeps the production application ID (`app.getopencode`) but is
+signed with the generated debug keystore. It therefore cannot replace an
+officially signed Play or release installation: Android rejects an update whose
+signing key differs (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Uninstall the
+official app before installing the emulator build; **uninstalling removes the
+app's local data**:
+
+```bash
+adb uninstall app.getopencode
+adb install output/emulator/opencode-mobile-emulator.apk
+```
+
+If only the emulator build is installed, update it in place:
+
+```bash
+adb install -r output/emulator/opencode-mobile-emulator.apk
+```
+
+The emulator build embeds the JavaScript bundle, so it starts without a Metro
+server. It targets the host architecture by default (`x86_64` on Intel and AMD,
+`arm64-v8a` on Apple Silicon); pass a comma-separated list to build more than
+one ABI:
+```bash
+OPENCODE_ANDROID_ARCHITECTURES=arm64-v8a,x86_64 npm run build:emulator:android
+```
+
+On Linux, Hermes needs the ICU development headers (`libicu-dev` on Debian and
+Ubuntu). The emulator APK is not covered by release verification, and release
+artifacts stay `arm64-v8a` only; see [ADR 0019](../adr/0019-arm64-only-android-releases.md)
+and [ADR 0071](../adr/0071-local-x86_64-emulator-builds.md).
+
 Build the de-Googled FOSS variant (published to F-Droid; excludes Play Billing,
 ML Kit barcode scanning, and Firebase Cloud Messaging):
 ```bash

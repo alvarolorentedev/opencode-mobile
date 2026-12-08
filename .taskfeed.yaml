@@ -28,7 +28,7 @@ workspace:
 limits:
   max_attempts: 2
   max_feedback_iterations: 3
-  execution_timeout_seconds: 14400
+  execution_timeout_seconds: 25200
   retry_backoff_seconds: 30
 
 approvals:

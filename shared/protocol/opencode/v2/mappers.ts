@@ -387,6 +387,8 @@ export function formToQuestion(form: V2Form, ctx?: V2Context): PendingQuestionRe
     id: form.id,
     sessionID: form.sessionID,
     title: stringField(form.title) || undefined,
+    message: typeof form.metadata?.message === 'string' && form.metadata.message.trim() ? form.metadata.message : undefined,
+    requiresMessage: form.metadata?.kind === 'mcp-elicitation',
     questions: fields.map((field) => {
       const record = field as Record<string, unknown>;
       const options = Array.isArray(record.options) ? record.options : [];

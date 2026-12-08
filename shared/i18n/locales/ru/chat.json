@@ -89,6 +89,7 @@
     "assistantQuestion": "Вопрос ассистента",
     "stepOfTotal": "{{current}} из {{total}}",
     "waitingForAnswerBanner": "OpenCode ждёт вашего ответа",
+    "missingOperationPreview": "Это подтверждение нельзя отправить, так как отсутствует предварительный просмотр операции. Вы по-прежнему можете отклонить его.",
     "questionOfTotal": "Вопрос {{current}} из {{total}}",
     "yes": "Да",
     "no": "Нет",

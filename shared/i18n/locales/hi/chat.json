@@ -89,6 +89,7 @@
     "assistantQuestion": "सहायक प्रश्न",
     "stepOfTotal": "{{total}} में से {{current}}",
     "waitingForAnswerBanner": "OpenCode आपके उत्तर की प्रतीक्षा कर रहा है",
+    "missingOperationPreview": "यह पुष्टि सबमिट नहीं की जा सकती क्योंकि इसका ऑपरेशन पूर्वावलोकन अनुपलब्ध है। आप इसे अभी भी अस्वीकार कर सकते हैं।",
     "questionOfTotal": "प्रश्न {{total}} में से {{current}}",
     "yes": "हाँ",
     "no": "नहीं",

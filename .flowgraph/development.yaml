@@ -6,29 +6,35 @@ entry: analyst
 
 limits:
   max_steps: 20
-  timeout_seconds: 10800
-  node_timeout_seconds: 3600
+  timeout_seconds: 21600
+  node_timeout_seconds: 7200
   max_result_retries: 2
   max_repeat_transitions: 4
 
 nodes:
   analyst:
     agent: analyst
+    retry_on: [retryable]
     routes:
+      retryable: analyst
       ready: implementer
-      no_change: pause
+      no_change: complete
       blocked: pause
 
   implementer:
     agent: implementer
+    retry_on: [retryable]
     routes:
+      retryable: implementer
       ready: quality
       needs_definition: analyst
       blocked: pause
 
   quality:
     agent: quality
+    retry_on: [retryable]
     routes:
+      retryable: quality
       approved: commit
       changes_requested: implementer
       needs_definition: analyst
@@ -36,7 +42,9 @@ nodes:
 
   commit:
     agent: commit
+    retry_on: [retryable]
     routes:
+      retryable: commit
       committed: complete
       failed: implementer
       blocked: pause

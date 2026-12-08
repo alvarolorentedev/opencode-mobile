@@ -89,6 +89,7 @@
     "assistantQuestion": "Assistant question",
     "stepOfTotal": "{{current}} of {{total}}",
     "waitingForAnswerBanner": "OpenCode is waiting for your answer",
+    "missingOperationPreview": "This confirmation can't be submitted because its operation preview is missing. You can still reject it.",
     "questionOfTotal": "Question {{current}} of {{total}}",
     "yes": "Yes",
     "no": "No",

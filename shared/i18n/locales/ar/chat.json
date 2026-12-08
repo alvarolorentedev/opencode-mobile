@@ -91,6 +91,7 @@
     "assistantQuestion": "سؤال مساعد",
     "stepOfTotal": "{{current}} من {{total}}",
     "waitingForAnswerBanner": "OpenCode ينتظر إجابتك",
+    "missingOperationPreview": "لا يمكن إرسال هذا التأكيد لأن معاينة العملية مفقودة. لا يزال بإمكانك رفضه.",
     "questionOfTotal": "سؤال {{current}} من {{total}}",
     "yes": "نعم",
     "no": "لا",
