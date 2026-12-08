@@ -225,19 +225,28 @@ npm run build:emulator:android
 The emulator APK keeps the production application ID (`app.getopencode`) but is
 signed with the generated debug keystore. It therefore cannot replace an
 officially signed Play or release installation: Android rejects an update whose
-signing key differs (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Uninstall the
-official app before installing the emulator build; **uninstalling removes the
-app's local data**:
+signing key differs (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). These examples are
+for an **Android emulator only** — never run them against a physical device.
+Run `adb devices` to find your emulator's serial (for example, `emulator-5554`),
+replace `emulator-5554` below with that serial, and pass `-s "$EMULATOR_SERIAL"`
+so `adb` never targets a connected physical device by default.
+
+Uninstall the official app from the target emulator before installing the
+emulator build; **uninstalling removes the app's local data**:
 
 ```bash
-adb uninstall app.getopencode
-adb install output/emulator/opencode-mobile-emulator.apk
+adb devices
+EMULATOR_SERIAL=emulator-5554
+adb -s "$EMULATOR_SERIAL" uninstall app.getopencode
+adb -s "$EMULATOR_SERIAL" install output/emulator/opencode-mobile-emulator.apk
 ```
 
-If only the emulator build is installed, update it in place:
+If only the emulator build is already installed on that emulator, update it in
+place (replace `emulator-5554` with your emulator's serial from `adb devices`):
 
 ```bash
-adb install -r output/emulator/opencode-mobile-emulator.apk
+EMULATOR_SERIAL=emulator-5554
+adb -s "$EMULATOR_SERIAL" install -r output/emulator/opencode-mobile-emulator.apk
 ```
 
 The emulator build embeds the JavaScript bundle, so it starts without a Metro
