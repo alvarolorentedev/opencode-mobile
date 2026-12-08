@@ -73,7 +73,7 @@ export async function probeServerClassifier(input: {
   modelID: string;
   providerID: string;
 }): Promise<ClassifierProbeResult> {
-  const generate = input.client.api?.generate;
+  const generate = input.client.api?.experimental.generate;
   if (!generate) return { status: 'unsupported', cacheable: true };
 
   const prompt = buildAutoModelClassifierPrompt({ prompt: 'What is 2 + 2?' });
@@ -107,7 +107,7 @@ export async function classifyPromptWithServer(input: {
   if (!isAutoModelPromptWithinLimit(input.prompt)) {
     return undefined;
   }
-  const generate = input.client.api?.generate;
+  const generate = input.client.api?.experimental.generate;
   if (!generate) {
     return undefined;
   }

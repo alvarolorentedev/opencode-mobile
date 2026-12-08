@@ -1,0 +1,3 @@
+- Chat agent and approval selections now update instantly instead of waiting for the server, restoring the previous choice if a change is rejected.
+- Model and reasoning choices use the same optimistic path.
+- Image annotations keep the full frame when exported.

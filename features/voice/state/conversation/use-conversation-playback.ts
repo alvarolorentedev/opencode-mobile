@@ -341,4 +341,13 @@ export function useConversationPlayback({
     setReadbackPhase,
     stopConversationMode,
   ]);
+
+  const enqueueReadback = useCallback((text: string) => {
+    const value = text.trim();
+    if (!value) return;
+    setQueue([...readQueue(), value]);
+    setReadbackPhase('waiting');
+  }, [readQueue, setQueue, setReadbackPhase]);
+
+  return { enqueueReadback };
 }

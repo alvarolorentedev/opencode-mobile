@@ -94,18 +94,29 @@ Discard cancels and clears staged content. Components never fetch or persist.
 ## Mission Control
 
 The Mission tab uses the native tab-bar badge and exposes its full localized
-count as part of the tab's accessible name. `MissionSummary` renders the three
-current job counts and opens the selected status in an `OverlaySheet`.
+count as part of the tab's accessible name. The dashboard starts with its
+filter row and one grouped strip with Attention, Running, Failed, Done and
+Automations. When localized labels no longer fit, the strip keeps all five
+icons and counts on one row with their full accessible names.
 `MissionSessionRow` shows action reasons, connection and project context, and
-last activity inside the sheet. The overview uses a compact one-line jobs strip,
-then the contribution grid, then the usage chart filling the remaining height;
-section headings are omitted. `MissionActivityChart` uses ChartKit's `BarChart`
-for tokens and recorded cost with independent range controls.
-`MissionContributionChart` renders the last 30 days of daily activity steps as a
-compact full-width 10-by-3 palette-colored grid. Both reserve their layout, render
-a skeleton while loading, and show a warning only when some server activity is
-missing. The components have colocated Storybook states.
-See [ADR 0043](../../adr/0043-react-native-chart-kit.md).
+last activity inside status sheets. Running combines active chats and native
+jobs, deduplicating subagent chats represented by an active job. Failed and Done
+share a receipt-based review sheet with a pinned bulk action. Automations shows
+the scoped active schedule count and opens its management sheet. The sheet keeps
+the existing compact grouped rows, with New automation in its header and
+details/actions on row selection. Creation and details reuse the shared overlay,
+selector, form, list and destructive-action components; neither adds a route or
+dashboard card. See [ADR 0070](../../adr/0070-native-automation-management.md).
+
+The Usage Limits card shows three Go meters for a signed-in subscription in a
+single-server scope, with reset times and budgets in its detail sheet. The
+standalone 30-day Contributions grid precedes the Activity card. Activity fills
+the spare height and uses ChartKit's `BarChart` with axes and tap details. A
+single header selector shows the current metric and range. The dashboard can
+scroll on short screens or with larger text. Charts reserve their layout,
+render skeletons while loading and show a warning for partial coverage. See
+[ADR 0043](../../adr/0043-react-native-chart-kit.md) and
+[ADR 0069](../../adr/0069-foreground-mission-usage-and-automations.md).
 
 ## Android widget presentation
 
@@ -195,7 +206,7 @@ selection action. Terminal follows that directory.
 
 ## Multi-server V2 surfaces
 
-- `chat-library.tsx`: existing row and swipe treatment in one mixed list; server chips that stay visible below long titles, an in-flight row indicator while a chat opens or is managed, search, server/project dropdowns and the sole Hide subagents toggle. Its New chat action closes the library and opens the New chat sheet. The previous compatibility view is retained in `chat-library-v1.tsx`.
+- `chat-library.tsx`: existing row and swipe treatment in one mixed list; server chips that stay visible below long titles, an in-flight row indicator while a chat opens or is managed, search, server/project dropdowns and the sole Hide subagents toggle. Its header 3-dot menu opens New chat or V2 Import session. The previous compatibility view is retained in `chat-library-v1.tsx`.
 - `new-chat-sheet.tsx`: confirms server, project, and checkout, and is the only worktree creation entry point. It can create a worktree and start the chat, with partial-success recovery.
 - `project-picker.tsx`: connected server groups, search, project-only rows with a device-local archive action, and one Show archived projects switch below the filters that reveals "Archived on this device" and the server-archived "Archived on OpenCode" rows with Restore. Re-adding a project's path also clears its device-local marker. The list scrolls internally and Add project stays pinned. Worktree selection is a separate second-level control.
 - `new-terminal-sheet.tsx`: confirms server, project and resolved cwd before PTY creation. `retained-terminals.tsx` holds the renderer hosts; the terminal picker lists all retained owners with New terminal pinned below the scrolling list.

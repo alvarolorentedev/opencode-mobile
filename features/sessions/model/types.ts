@@ -43,6 +43,7 @@ export type CurrentSessionContextValue = {
   ensureActiveSession: () => Promise<string | undefined>;
   openDeepLinkSession: (target: SessionDeepLinkTarget, signal?: AbortSignal) => Promise<{ ok: boolean; error?: string }>;
   openSession: (sessionId: string) => Promise<void>;
+  revalidateSession: (sessionId: string, options?: { silent?: boolean; force?: boolean }) => Promise<void>;
   createSession: (title?: string) => Promise<Session>;
 };
 
@@ -52,6 +53,7 @@ export type SessionLibraryContextValue = {
   forkSession: (sessionId: string, messageId?: string) => Promise<Session>;
   revertSession: (sessionId: string, messageId: string) => Promise<void>;
   unrevertSession: (sessionId: string) => Promise<void>;
+  restoreSession: (sessionId: string) => Promise<void>;
   openSessionInProject: (projectPath: string, sessionId: string, connectionScope?: string) => Promise<void>;
 };
 

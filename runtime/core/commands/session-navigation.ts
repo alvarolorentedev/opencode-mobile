@@ -1,6 +1,5 @@
 import { projectSessionsKey } from '@/features/sessions/runtime';
 import type { CommandContext } from '@/runtime/core/commands/context';
-import type { RealtimeScopeInput } from '@/runtime/realtime/create-realtime';
 import type { SessionDeepLinkTarget } from '@/features/sessions/index';
 import type { WorkspaceTarget } from '@/shared/contracts/workspace';
 import { withReadSignal } from '@/shared/protocol/opencode/client';
@@ -12,21 +11,19 @@ type SessionNavigation = {
   openDeepLinkSession: (target: SessionDeepLinkTarget, signal?: AbortSignal) => Promise<{ ok: boolean; error?: string }>;
   openSessionInProject: (projectPath: string, sessionId: string, connectionScope?: string) => Promise<void>;
   ensureActiveSession: () => Promise<string | undefined>;
+  revalidateSession: (sessionId: string, options?: { silent?: boolean; force?: boolean }) => Promise<void>;
 };
 
-function hydrate(sources: RealtimeScopeInput, sessionId: string) {
-  return Promise.all([
-    sources.refreshMessages(sessionId, false),
-    sources.refreshSessionDiff(sessionId, true),
-    sources.refreshSessionTodos(sessionId),
-    sources.refreshPendingInteractions(),
-  ]);
-}
+// An explicit open and the focus effect that follows it are one boundary. A
+// short timestamp suppresses only that duplicate, not a later real open.
+const REVALIDATE_DEDUPE_MS = 1_000;
 
-export function createSessionNavigationCommands({ store, queryClient, connections }: CommandContext,
+export function createSessionNavigationCommands({ store, queryClient, connections, clock }: Pick<CommandContext, 'store' | 'queryClient' | 'connections' | 'clock'>,
   createSession: (target: WorkspaceTarget, scopeKey: string, revision?: number) => Promise<Session>) {
   const bootstraps = new Map<string, { token: object; promise: Promise<string | undefined> }>();
   const links = new Map<string, object>();
+  const revalidations = new Map<string, { sessionId: string; at: number }>();
+  const revalidating = new Set<string>();
   const selection = (key: string) => store.getState().selection[key];
   const { setSelection } = store.getState();
 
@@ -43,6 +40,33 @@ export function createSessionNavigationCommands({ store, queryClient, connection
       return { manager, access, sources };
     }
 
+    async function revalidateSession(sessionId: string, options: { silent?: boolean; force?: boolean } = {}) {
+      const scope = getScope();
+      if (!scope || !scope.access.isCurrent()) return;
+      const key = `${scopeKey}:${sessionId}`;
+      if (revalidating.has(key)) return;
+      const last = revalidations.get(scopeKey);
+      if (!options.force && last?.sessionId === sessionId && clock() - last.at < REVALIDATE_DEDUPE_MS) return;
+      revalidating.add(key);
+      const { sources } = scope;
+      try {
+        await Promise.allSettled([
+          sources.refreshSessionSummary?.(sessionId),
+          sources.refreshSessionStatuses?.(),
+          sources.refreshMessages(sessionId, options.silent ?? true, { reconcileLive: true }),
+          sources.refreshSessionDiff(sessionId, true),
+          sources.refreshSessionTodos(sessionId),
+          sources.refreshPendingInteractions(),
+        ]);
+        if (!scope.access.isCurrent()) return;
+        const diffScope = store.getState().chat[scopeKey]?.diffScopeBySession[sessionId];
+        if (diffScope && diffScope !== 'turn') await sources.refreshVcsDiff?.(diffScope, true);
+        revalidations.set(scopeKey, { sessionId, at: clock() });
+      } finally {
+        revalidating.delete(key);
+      }
+    }
+
     async function openSession(sessionId: string) {
       const scope = getScope();
       if (!scope || !scope.access.isCurrent()) throw new Error('This server is no longer available.');
@@ -50,13 +74,9 @@ export function createSessionNavigationCommands({ store, queryClient, connection
       // and the hydration marker before any transcript request can settle.
       bootstraps.delete(scopeKey);
       setSelection(scopeKey, { currentSessionId: sessionId, explicitSessionId: sessionId, isBootstrappingChat: false });
-      const { sources } = scope;
-      const finish = sources.beginHydration?.(sessionId);
-      void hydrate(sources, sessionId).then(() => {
-        if (!scope.access.isCurrent()) return;
-        const diffScope = store.getState().chat[scopeKey]?.diffScopeBySession[sessionId];
-        if (diffScope && diffScope !== 'turn') void sources.refreshVcsDiff?.(diffScope, true);
-      }).catch(() => undefined).finally(() => finish?.());
+      const finish = scope.sources.beginHydration?.(sessionId);
+      void revalidateSession(sessionId, { silent: false, force: true })
+        .catch(() => undefined).finally(() => finish?.());
     }
 
     async function openDeepLinkSession(link: SessionDeepLinkTarget, signal?: AbortSignal) {
@@ -84,8 +104,11 @@ export function createSessionNavigationCommands({ store, queryClient, connection
         if (connected.status !== 'connected') throw new Error(connected.message);
         const session = await findSessionForNavigation(signal ? withReadSignal(client, signal) : client, id, signal);
         check();
-        if (!session || session.id !== id || session.time.archived || (client.api && session.directory !== target.projectPath)) {
+        if (!session || session.id !== id) {
           throw new Error(`Session ${id} was not found in the ${target.projectPath} project.`);
+        }
+        if (client.api && session.directory !== target.projectPath) {
+          throw new Error(`This chat moved to ${session.directory}.`);
         }
         await openSession(id);
         check();
@@ -115,7 +138,7 @@ export function createSessionNavigationCommands({ store, queryClient, connection
       if (selectedId && (current?.explicitSessionId === selectedId || sessions.some(({ id }) => id === selectedId))
         && (!pendingTarget || pendingTarget.sessionId === selectedId)) {
         // A cached window can already paint, then reconcile in the background.
-        void sources.refreshMessages(selectedId, Boolean(sources.hasMessages?.(selectedId))).catch(() => undefined);
+        void revalidateSession(selectedId, { silent: Boolean(sources.hasMessages?.(selectedId)) }).catch(() => undefined);
         return selectedId;
       }
 
@@ -132,10 +155,10 @@ export function createSessionNavigationCommands({ store, queryClient, connection
         const refreshed = queryClient.getQueryData<Session[]>(key) ?? [];
         const session = pendingTarget
           ? refreshed.find(({ id }) => id === pendingTarget.sessionId)
-          : refreshed[0] ?? await createSession(target, scopeKey, revision);
+          : refreshed.find((item) => !item.time?.archived) ?? await createSession(target, scopeKey, revision);
         if (!session || !isCurrent()) return undefined;
         setSelection(scopeKey, { currentSessionId: session.id });
-        void hydrate(sources, session.id).catch(() => undefined);
+        void revalidateSession(session.id, { silent: false, force: true }).catch(() => undefined);
         return session.id;
       }).finally(() => {
         if (bootstraps.get(scopeKey)?.token === token) cancelBootstrap(scopeKey);
@@ -145,7 +168,7 @@ export function createSessionNavigationCommands({ store, queryClient, connection
       return promise;
     }
 
-    return { openSession, openDeepLinkSession, openSessionInProject, ensureActiveSession };
+    return { openSession, openDeepLinkSession, openSessionInProject, ensureActiveSession, revalidateSession };
   }
 
   return { navigation, cancelBootstrap };

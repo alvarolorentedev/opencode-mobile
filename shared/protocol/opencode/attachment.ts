@@ -1,12 +1,18 @@
 import type { PromptAttachment } from '@/shared/protocol/opencode/prompt-inbox';
 
+// Stored media reaches clients as `media:<sha256>` refs the SDK reads bytes for.
+// Re-export the SDK's public parser instead of keeping a second regex.
+export { mediaHashFromUri } from '@opencode/client';
+
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const COMPRESS_ABOVE_BYTES = 1 * 1024 * 1024;
 
 export type PreparedAttachment = { type: 'file'; mime: string; filename?: string; url: string };
 
-function isRemote(uri: string) {
-  return /^(?:https?:\/\/|data:)/i.test(uri);
+function isServerReadable(uri: string) {
+  // `media:<hash>` names bytes the server already stores; it re-admits them
+  // without the client sending the content again.
+  return /^(?:https?:\/\/|data:|media:)/i.test(uri);
 }
 
 // Mobile-local URIs are not reachable from the OpenCode server, so they are
@@ -16,7 +22,7 @@ function isRemote(uri: string) {
 export async function prepareAttachment(att: PromptAttachment): Promise<PreparedAttachment> {
   const filename = att.filename || att.uri.split('/').pop();
   const mime = att.mime || 'application/octet-stream';
-  if (isRemote(att.uri)) {
+  if (isServerReadable(att.uri)) {
     return { type: 'file', mime, filename, url: att.uri };
   }
 

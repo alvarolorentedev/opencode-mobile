@@ -14,6 +14,10 @@ export type SessionRefreshOptions = {
   // Reconcile one assistant message instead of the newest page. Live V2 turns
   // use this so the sent prompt and its attachment bytes are not re-read.
   messageId?: string;
+  // Reconcile every unresolved live assistant message, bounded by the lifecycle.
+  messageIds?: string[];
+  // After a page read, retry any live messages the page did not settle.
+  reconcileLive?: boolean;
   // Refresh only the server inbox for this session; do not read the transcript.
   inboxOnly?: boolean;
   // An inbox delivery: paint the delivered prompt from its local pending data
@@ -35,13 +39,15 @@ export type ProviderEventActions = {
   refreshSessions: () => Promise<unknown>;
   scheduleSessionRefresh: (sessionId: string, options?: SessionRefreshOptions) => void;
   scheduleSessionsRefresh?: () => void;
+  refreshConnectionCatalog?: () => void;
+  invalidateArchivedSessions?: () => void;
   refreshPendingInteractions: () => Promise<unknown>;
   refreshTerminals: () => Promise<unknown>;
   // Applies a live V2 stream event to the open transcript. Returning true means
   // the event was consumed and no transcript read is needed.
   applyTranscriptEvent?: (event: OpencodeEvent) => boolean;
-  // The assistant message a live turn is currently writing, if any.
-  liveTranscriptMessageId?: (sessionId: string) => string | undefined;
+  // The assistant messages a live turn is currently writing, if any.
+  liveTranscriptMessageIds?: (sessionId: string) => string[];
   // The session whose prompt this client is submitting right now.
   sendingSessionId?: string;
   // True while a prompt this client admitted should still count as local. The
@@ -52,6 +58,9 @@ export type ProviderEventActions = {
   // conversation mode). Part-level events refresh only these, so background
   // sessions are not re-downloaded on every streaming update.
   focusSessionIds?: Set<string>;
+  // Matches a cancelled inbox ID to a local outbox entry so an in-flight send
+  // cannot resurrect a prompt cancelled by this or another client.
+  cancelLocalPrompt?: (sessionId: string, promptId: string) => void;
   // Transcript actually visible on screen. Background sessions keep only their
   // status row until they are opened, so their attachment bytes are not fetched.
   transcriptSessionIds?: Set<string>;
@@ -87,11 +96,15 @@ export function handleProviderEvent(event: OpencodeEvent, actions: ProviderEvent
     const remoteStart = visible && !idle && event.type === 'session.execution.started'
       && actions.sendingSessionId !== status.sessionID
       && !actions.isLocalSendRecent?.(status.sessionID);
-    const messageId = idle && visible ? actions.liveTranscriptMessageId?.(status.sessionID) : undefined;
+    // Retry updates carry an assistantMessageID and must reach the live reducer
+    // in addition to updating status. A reducer miss still falls back to a page.
+    const retryLive = visible && event.type === 'session.retry.scheduled';
+    const retryApplied = retryLive ? actions.applyTranscriptEvent?.(event) === true : false;
+    const messageIds = idle && visible ? actions.liveTranscriptMessageIds?.(status.sessionID) ?? [] : [];
     actions.scheduleSessionRefresh(status.sessionID, {
       sessions: true,
-      ...(visible && (idle || remoteStart) ? { messages: true } : {}),
-      ...(messageId ? { messageId } : {}),
+      ...(visible && (idle || remoteStart || (retryLive && !retryApplied)) ? { messages: true } : {}),
+      ...(messageIds.length ? { messageIds } : {}),
       ...(visible ? { todos: true } : {}),
       ...(idle && visible ? { diff: true } : {}),
       delayMs: idle ? 50 : undefined,
@@ -113,10 +126,19 @@ export function handleProviderEvent(event: OpencodeEvent, actions: ProviderEvent
       });
       actions.clearExplicitSelection?.(sessionID);
     }
+    actions.refreshConnectionCatalog?.();
+    actions.invalidateArchivedSessions?.();
     scheduleSessions();
     return;
   }
-  if (/^session\.(created|renamed|moved|forked|permissions|viewed|agent\.selected|model\.selected|metadata\.updated|instructions\.updated)$/.test(type)) {
+  if (/^session\.(created|renamed|moved|forked|permissions|viewed|agent\.selected|model\.selected|metadata\.updated|instructions\.updated|archived|unarchived)$/.test(type)) {
+    if (type === 'session.created' || type === 'session.renamed'
+      || type === 'session.archived' || type === 'session.unarchived' || type === 'session.moved') {
+      actions.refreshConnectionCatalog?.();
+    }
+    if (type === 'session.archived' || type === 'session.unarchived' || type === 'session.moved') {
+      actions.invalidateArchivedSessions?.();
+    }
     scheduleSessions();
     return;
   }
@@ -131,6 +153,7 @@ export function handleProviderEvent(event: OpencodeEvent, actions: ProviderEvent
     // prompt it just admitted.
     if (sessionID) {
       const inboxID = stringField(data.inboxID);
+      if (type === 'session.inbox.cancelled' && inboxID) actions.cancelLocalPrompt?.(sessionID, inboxID);
       actions.scheduleSessionRefresh(sessionID, {
         inboxOnly: true,
         ...(type === 'session.inbox.delivered' ? { delivered: true } : {}),

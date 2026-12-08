@@ -24,6 +24,10 @@ export type SpeakTextOptions = {
   rate?: number;
   playback?: SpeechPlayback;
   cues?: SpeechCues;
+  maxChars?: number;
+  interrupt?: boolean;
+  fallbackToSystem?: boolean;
+  signal?: AbortSignal;
   onStart?: () => void;
   onDone?: () => void;
   onError?: (error: Error) => void;

@@ -14,7 +14,13 @@ test('sessions can be renamed and deleted', async ({ page, request }) => {
 
   await sendPrompt(page, 'Create a session to rename');
   await expect(page.getByText(/Finished:/).first()).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('chat-session-sheet-button').click();
+  await expect(page.getByTestId('chat-session-import')).toBeVisible();
+  await expect(page.getByTestId('chat-session-export')).toBeVisible();
+  await page.getByTestId('chat-session-sheet').getByRole('button', { name: 'Close', exact: true }).click();
   await openChatLibrary(page);
+  await expect(page.getByTestId('chat-library').getByRole('button', { name: 'New chat', exact: true })).toHaveCount(0);
+  await expect(page.getByTestId('chat-library').getByTestId('chat-library-import')).toHaveCount(0);
   await chatAction(page, 'Create a session to rename', 'Rename');
   await page.getByTestId('chat-library-title-input').fill('Renamed from Playwright');
   await page.getByText('Save', { exact: true }).click();
@@ -24,6 +30,25 @@ test('sessions can be renamed and deleted', async ({ page, request }) => {
   await openChatLibrary(page);
   await chatAction(page, 'Renamed from Playwright', 'Delete');
   await expect(page.getByText('Renamed from Playwright', { exact: true }).nth(1)).not.toBeVisible();
+});
+
+test('sessions can be archived and restored from the on-demand archived view', async ({ page, request }) => {
+  await resetScenario(request, 'happy-path');
+  await openReadyChat(page);
+
+  await sendPrompt(page, 'Create a session to archive');
+  await expect(page.getByText(/Finished:/).first()).toBeVisible({ timeout: 20_000 });
+  await openChatLibrary(page);
+
+  await chatAction(page, 'Create a session to archive', 'Archive');
+  await expect(page.getByRole('button', { name: /^Open Create a session to,/ })).toHaveCount(0);
+
+  await page.getByTestId('chat-show-archived').click();
+  await expect(page.getByRole('button', { name: /^Open Create a session to,/ })).toBeVisible();
+  await chatAction(page, 'Create a session to archive', 'Restore');
+
+  await page.getByTestId('chat-show-archived').click();
+  await expect(page.getByRole('button', { name: /^Open Create a session to,/ })).toBeVisible();
 });
 
 test('favorites open sessions in the current project', async ({ page, request }) => {
@@ -93,7 +118,7 @@ test('favorites switch projects and open cross-project sessions @smoke', async (
   ).toBeVisible({ timeout: 20_000 });
 });
 
-test('favorites report sessions that are missing', async ({ page, request }) => {
+test('favorites drop sessions deleted on the server', async ({ page, request }) => {
   await resetScenario(request, 'happy-path');
   await openReadyChat(page);
 
@@ -107,10 +132,11 @@ test('favorites report sessions that are missing', async ({ page, request }) => 
   const deleteResponse = await request.delete(`${backendOrigin()}/api/session/session-1`);
   expect(deleteResponse.ok()).toBeTruthy();
 
-  await page.getByTestId('chat-library').getByRole('button', { name: 'Open Favorite vanishing session' }).first().click();
+  // A complete active catalog proves the chat is gone, so its favorite
+  // fallback is hidden instead of offering a session that cannot open.
   await expect(
-    page.getByText(/could not open|not found|failed/i).first(),
-  ).toBeVisible({ timeout: 15_000 });
+    page.getByTestId('chat-library').getByRole('button', { name: 'Open Favorite vanishing session' }),
+  ).toHaveCount(0);
 });
 
 test('rapid favorite taps across projects settle on the last target', async ({ page, request }) => {

@@ -37,7 +37,8 @@
       "none": "なし",
       "unnamed": "名前なし"
     },
-    "restoreFailedInput": "送信に失敗したメッセージを復元"
+    "restoreFailedInput": "送信に失敗したメッセージを復元",
+    "recoveredInputAvailable": "復元できるプロンプトがあります。"
   },
   "content": {
     "connectionIssue": "接続の問題",
@@ -88,6 +89,7 @@
     "assistantQuestion": "アシスタントからの質問",
     "stepOfTotal": "{{current}} / {{total}}",
     "waitingForAnswerBanner": "OpenCode はあなたの回答を待っています",
+    "missingOperationPreview": "操作のプレビューがないため、この確認を送信できません。拒否は引き続き可能です。",
     "questionOfTotal": "質問 {{current}} / {{total}}",
     "yes": "はい",
     "no": "いいえ",
@@ -178,12 +180,16 @@
       "files": "ファイル",
       "references": "参照",
       "searching": "プロジェクトファイルを検索中…",
-      "empty": "一致する結果がありません"
+      "empty": "一致する結果がありません",
+      "sessions": "Sessions"
     },
     "readingReply": "返信を読み上げています。終了後に聞き取りを再開します。",
     "confirming": "確認中",
     "confirmHint": "認識したコマンドを確認し、送信・再試行・編集・キャンセルを選びます。",
-    "noWakeHint": "コマンドを聞き取っています。確認ステップが送信内容を保護します。"
+    "noWakeHint": "コマンドを聞き取っています。確認ステップが送信内容を保護します。",
+    "quotesWithCommands": "Remove the quotes before running a command.",
+    "takePhoto": "写真を撮る",
+    "cameraUnavailable": "カメラへのアクセスがオフです。システム設定で有効にするか、写真またはファイルを選択してください。"
   },
   "newChat": {
     "title": "新しいチャット",
@@ -228,12 +234,12 @@
     "partialBreakdown": "モデル別の内訳と呼び出し回数は読み込まれた履歴のみです。",
     "nextChat": "次のチャット",
     "previousChat": "前のチャット",
-    "switchFailed": "そのチャットを開けませんでした。"
+    "switchFailed": "そのチャットを開けませんでした。",
+    "sessionActions": "セッションの操作"
   },
   "library": {
     "title": "チャット",
     "searchPlaceholder": "チャットを検索",
-    "swipeHint": " · 左にスワイプで操作",
     "hideSubagents": "サブエージェントを非表示",
     "hideSubagentChats": "サブエージェントのチャットを非表示",
     "couldNotUpdate": "チャットを更新できませんでした。",
@@ -249,7 +255,12 @@
     "newChat": "新しいチャット",
     "running": "実行中",
     "unread": "未読",
-    "noMatchingChats": "検索に一致するチャットがありません。"
+    "noMatchingChats": "検索に一致するチャットがありません。",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedAt": "Archived {{time}}",
+    "showArchived": "Show archived",
+    "noArchivedChats": "No archived chats."
   },
   "overlay": {
     "conversationMode": "会話モード",
@@ -351,14 +362,27 @@
     "saveOrShare": "保存または共有",
     "download": "ダウンロード",
     "saveFailed": "ファイルを保存できませんでした。",
-    "previewFailed": "このファイルをプレビューまたは開くことができませんでした。利用できないか、対応していない可能性があります。"
+    "previewFailed": "このファイルをプレビューまたは開くことができませんでした。利用できないか、対応していない可能性があります。",
+    "previous": "前へ",
+    "next": "次へ"
   },
   "pendingPrompts": {
     "sending": "送信中…",
     "waiting": "反映待ち…",
     "cancel": "保留中のメッセージを破棄",
     "queued": "キュー済み — 接続時に送信します",
-    "uncertain": "配信不明 — 再試行前に確認してください"
+    "uncertain": "配信不明 — 再試行前に確認してください",
+    "rejected": "拒否されました — メッセージを確認して再試行してください",
+    "restore": "復元",
+    "blocked": "前のメッセージを待機中",
+    "sendNow": "Send now",
+    "copy": "待機中のメッセージをコピー",
+    "copied": "コピーしました",
+    "edit": "待機中のメッセージを編集",
+    "clearComposerToEdit": "この待機中のメッセージを編集するには入力欄を空にしてください。",
+    "savedToDraft": "復元したメッセージをチャットの下書きに保存しました。",
+    "nothingToRestore": "このメッセージには復元するテキストや添付がありません。",
+    "savedToRecovery": "復元したプロンプトは「失敗したメッセージを復元」から利用できます。"
   },
   "compaction": {
     "started": "セッションの圧縮を開始しました",
@@ -424,6 +448,8 @@
   "mission": {
     "currentJobs": "現在のジョブ",
     "activity": "アクティビティ",
+    "metricTitle": "指標",
+    "rangeTitle": "期間",
     "metric": {
       "tokens": "トークン",
       "cost": "費用"
@@ -466,6 +492,406 @@
     "contributions": "コントリビューション",
     "contributionsCaption": "30日",
     "contributionsSummary": "過去30日間: {{days}}日間で{{steps}}ステップ",
-    "attentionShort": "要注意"
+    "attentionShort": "要注意",
+    "done": "完了",
+    "more": "その他",
+    "activeChats": "実行中のチャット",
+    "reviewAll": "すべて確認済みにする",
+    "reviewing": "確認済みにしています",
+    "reviewFailed": "このチャットを確認済みにできませんでした。",
+    "reviewUnavailable": "確認レシートはまだ利用できません。",
+    "allReviewed": "すべて確認済み",
+    "openChat": "チャットを開く"
+  },
+  "archivedNotice": {
+    "title": "This chat is archived",
+    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
+    "restore": "Restore",
+    "restoreFailed": "Could not restore this chat."
+  },
+  "sessionMore": {
+    "notifications": "Notifications",
+    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "policies": {
+      "default": {
+        "title": "Default",
+        "description": "Follow the app’s notification settings."
+      },
+      "all": {
+        "title": "All activity",
+        "description": "Completions, failures and requests that need you."
+      },
+      "attention": {
+        "title": "Attention only",
+        "description": "Requests that need you and failed runs."
+      },
+      "muted": {
+        "title": "Muted",
+        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+      }
+    },
+    "more": "More"
+  },
+  "quotes": {
+    "remove": "Remove quote",
+    "tooLong": "That message is too long to quote.",
+    "tooMany": "You can quote up to five messages.",
+    "quote": "Quote"
+  },
+  "sessionMove": {
+    "title": "Move chat",
+    "current": "Current folder",
+    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
+    "knownProjects": "Known projects",
+    "selectFolder": "Select this folder",
+    "destination": "Destination",
+    "confirm": "Move here",
+    "failed": "Could not move this chat.",
+    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
+    "action": "Move to folder…"
+  },
+  "movedNotice": {
+    "title": "This chat moved",
+    "hint": "Open it in {{directory}} before sending or using project files.",
+    "open": "Open",
+    "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "バックグラウンド作業",
+    "runningCount": "{{count}} 件実行中",
+    "missionSummary": "{{count}} 件実行中 · {{sessions}} チャット",
+    "blockingShell": "シェルがこのセッションをブロックしています",
+    "move": "バックグラウンドへ",
+    "moveShort": "バックグラウンド",
+    "openLabel": "バックグラウンド作業を開く。{{count}} 件実行中",
+    "output": "出力を表示",
+    "outputTitle": "シェル出力",
+    "outputEmpty": "シェルはまだ出力を生成していません。",
+    "outputUnavailable": "この出力は利用できません。",
+    "outputFailed": "シェル出力を読み取れませんでした。",
+    "loadEarlier": "以前を読み込む",
+    "unknownSession": "セッション利用不可",
+    "unconfirmed": "キャンセルは未確認です。再試行前に確認してください。",
+    "cancelUnsupported": "キャンセルには OpenCode 2.4 以降が必要です。",
+    "listError": "バックグラウンド作業を読み込めませんでした。",
+    "openFailed": "このバックグラウンドセッションを開けませんでした。",
+    "empty": "バックグラウンド作業はありません。",
+    "status": {
+      "running": "実行中",
+      "completed": "完了",
+      "failed": "失敗",
+      "cancelled": "キャンセル済み"
+    },
+    "kind": {
+      "shell": "シェル",
+      "subagent": "サブエージェント",
+      "image": "画像",
+      "video": "動画",
+      "codemode": "コードモード"
+    },
+    "errors": {
+      "failed": "サーバーに接続できませんでした。",
+      "unsupported": "このサーバーはこの操作に対応していません。",
+      "auth": "サインインするか、このサーバーの権限を確認してください。",
+      "unconfirmed": "サーバーは変更を確認していません。"
+    },
+    "recentJobs": "最近のジョブ"
+  },
+  "catchUp": {
+    "title": "キャッチアップ",
+    "summary": "{{count}} 件のセッションを確認",
+    "hint": "スキップすると実行は未読のままです。",
+    "markReviewed": "確認済みにする",
+    "markFailed": "この実行を確認済みにできませんでした。",
+    "skip": "スキップ",
+    "empty": "すべて確認済みです。"
+  },
+  "usage": {
+    "title": "使用上限",
+    "description": "OpenCode Go と Console の予算",
+    "selectServer": "使用量の上限を表示するには、上でサーバーを選択してください。",
+    "rolling": "5時間",
+    "weekly": "週間",
+    "monthly": "月間",
+    "used": "{{percent}}% 使用",
+    "remaining": "残り {{percent}}%",
+    "resets": "{{time}} にリセット",
+    "limited": "上限に達しました",
+    "go": "OpenCode Go",
+    "budgets": "Console の予算",
+    "yourBudget": "月間予算",
+    "sharedBudget": "共有の月間予算",
+    "perModel": "モデルごとの上限",
+    "allUsage": "すべての使用量",
+    "modelsCovered": "選択したモデル",
+    "vendors": "ベンダー: {{vendors}}",
+    "account": "ワークスペース: {{name}}",
+    "signedOut": "サーバーは OpenCode Console にサインインしていません。",
+    "unavailable": "使用上限は現在利用できません。",
+    "unsupported": "このサーバーは使用上限を提供していません。",
+    "auth": "サインインするか、このサーバーの権限を確認してください。",
+    "failed": "使用上限を読み込めませんでした。",
+    "noLimits": "このアカウントには Go の割り当てや Console の予算が設定されていません。"
+  },
+  "automations": {
+    "title": "自動化",
+    "description": "スケジュールされたプロンプト、スクリプト、コマンド",
+    "activeCount": "有効な自動化: {{value}}",
+    "noActive": "この範囲に有効な自動化はありません。",
+    "inactive": "一時停止中・完了",
+    "empty": "このサーバーに自動化はありません。",
+    "status": {
+      "active": "有効",
+      "paused": "一時停止",
+      "done": "完了"
+    },
+    "outcome": {
+      "fired": "実行済み",
+      "late": "遅延実行",
+      "skipped": "スキップ",
+      "disabled": "無効",
+      "failed": "失敗",
+      "expired": "期限切れ"
+    },
+    "triggerAt": "{{time}} に",
+    "triggerEvery": "{{every}} ごと",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "{{server}}/{{event}} で",
+    "tz": "タイムゾーン: {{tz}}",
+    "next": "次回 {{time}}",
+    "last": "前回 {{time}}",
+    "runs": "実行回数: {{count}}",
+    "pause": "一時停止",
+    "resume": "再開",
+    "openSession": "セッションを開く",
+    "openFailed": "自動化セッションを開けませんでした。",
+    "pauseFailed": "この自動化を変更できませんでした。",
+    "unsupported": "このサーバーは自動化に対応していません。",
+    "disabled": "このサーバーまたはプロジェクトでは自動化が無効です。",
+    "auth": "サインインするか、このサーバーの権限を確認してください。",
+    "unavailable": "自動化は現在利用できません。",
+    "failed": "自動化を読み込めませんでした。",
+    "newTitle": "自動化を作成",
+    "name": "名前",
+    "action": "アクション",
+    "prompt": "プロンプト",
+    "shell": "シェルコマンド",
+    "code": "Code Mode",
+    "delivery": "プロンプトの送信先",
+    "creatingSession": "作成元セッション",
+    "targetSession": "対象セッション",
+    "subagent": "サブエージェント",
+    "promptText": "指示",
+    "promptHint": "OpenCode は選択したセッションで設定済みモデルを使って実行します。通常のモデル使用量が適用される場合があります。",
+    "sessionUnavailable": "このプロジェクトで利用できるセッションを選択してください。",
+    "create": "自動化を作成",
+    "creating": "作成中…",
+    "createFailed": "自動化を作成できませんでした。",
+    "destinationUnavailable": "利用可能なサーバーとプロジェクトを選択してください。",
+    "actionFailed": "操作を完了できませんでした。",
+    "reviewCommand": "コマンドを確認",
+    "scheduleCommand": "コマンドをスケジュール",
+    "command": "コマンド",
+    "shellReview": "このコマンドは {{server}} の {{directory}} で実行されます。サーバーとコマンドを信頼できる場合のみ確定してください。",
+    "loadAgents": "エージェントを読み込む",
+    "program": "JavaScript プログラム",
+    "codeHint": "OpenCode のネイティブ Code Mode で実行され、ツールの権限が適用されます。",
+    "arguments": "引数（詳細）",
+    "argumentsJson": "引数（JSON）",
+    "trigger": "スケジュール",
+    "once": "1 回",
+    "interval": "間隔",
+    "cron": "カレンダー指定",
+    "date": "日付",
+    "time": "時刻",
+    "timezone": "タイムゾーン",
+    "intervalValue": "間隔",
+    "intervalUnit": "単位",
+    "cronPreset": "繰り返し",
+    "cronExpression": "Cron 式",
+    "weekday": "曜日",
+    "addExpiration": "有効期限を追加",
+    "schedule": "スケジュール",
+    "nextRun": "次回実行",
+    "expiration": "有効期限",
+    "none": "なし",
+    "lastExecution": "前回の実行",
+    "noRuns": "実行履歴はありません",
+    "outcomeLabel": "前回の結果",
+    "output": "前回の出力",
+    "state": "Code Mode の状態",
+    "eventArguments": "イベント引数",
+    "created": "作成日時",
+    "updated": "更新日時",
+    "advanced": "詳細情報",
+    "loadingDetails": "詳細を読み込み中…",
+    "detailsFailed": "詳細を読み込めませんでした。",
+    "manage": "管理",
+    "deleteConfirm": "{{server}} の「{{name}}」を削除しますか？",
+    "deleteRunningHint": "スケジュールを削除します。送信済みまたは実行中の処理は続行する場合があります。",
+    "delete": "自動化を削除",
+    "units": {
+      "seconds": "秒",
+      "minutes": "分",
+      "hours": "時間",
+      "days": "日"
+    },
+    "presets": {
+      "daily": "毎日",
+      "weekdays": "平日",
+      "weekly": "毎週",
+      "custom": "カスタム cron"
+    },
+    "weekdays": [
+      "日曜日",
+      "月曜日",
+      "火曜日",
+      "水曜日",
+      "木曜日",
+      "金曜日",
+      "土曜日"
+    ],
+    "validation": {
+      "required": "必須項目です。",
+      "positiveInteger": "正の整数を入力してください。",
+      "invalidJson": "有効な JSON を入力してください。"
+    },
+    "pauseHint": "一時停止すると今後の自動化の実行が止まります。送信済みまたは実行中の処理は続く場合があります。",
+    "resumeOnceHint": "一時停止中に予定時刻を過ぎた場合、有効期限が切れていなければ、再開後にこのタスクを 1 回実行します。",
+    "resumeRepeatHint": "繰り返しタスクは次の予定時刻から再開し、過ぎた間隔はスキップします。",
+    "creationUncertain": "OpenCode から結果の確認が返りませんでした。リストを更新中です。再試行する前に確認してください。",
+    "authorizationHint": "OpenCode はこの操作を許可しませんでした。サーバーの自動化とアクションの権限を確認してください。アプリから許可することはできません。"
+  },
+  "sessionMedia": {
+    "action": "セッションのメディア",
+    "actionHint": "このチャットで共有された画像・音声・動画。",
+    "title": "セッションのメディア",
+    "empty": "この会話にはまだ画像・音声・動画がありません。",
+    "loadEarlier": "以前を読み込む",
+    "historyHint": "さらに古い履歴にメディアがある可能性があります。",
+    "onlyLoaded": "読み込み済みの会話のメディアのみ表示しています。",
+    "fromYou": "あなたから",
+    "fromAgent": "OpenCode から",
+    "unknownDate": "日付不明",
+    "historyLimit": "追加の3ページに新しいメディアはありませんでした。古いメディアの自動読み込みはここで停止します。"
+  },
+  "sessionExport": {
+    "action": "セッションを書き出す",
+    "actionHint": "このチャットを OpenCode のセッションファイルとして保存・共有します。",
+    "title": "セッションを書き出す",
+    "hint": "ファイルはサーバー本来のセッション転送形式を使用します。",
+    "redacted": "伏字",
+    "redactedHint": "会話テキスト、ファイルデータ、パス、ツール出力をプレースホルダーに置き換えます。伏字はサーバーのサニタイズ処理であり、識別情報が残らないことを保証するものではありません。",
+    "fullHint": "会話全体、ソースコード、ファイルデータ、パスを含みます。",
+    "warning": "完全な書き出しには機密のコード・パス・会話内容が含まれる場合があります。信頼できる相手にのみ共有してください。",
+    "export": "書き出す",
+    "failed": "このセッションを書き出せませんでした。",
+    "unavailable": "この接続ではセッションを書き出せなくなりました。",
+    "confirmFullTitle": "伏字なしの書き出しを確認",
+    "confirmFullAction": "伏字なしで書き出す"
+  },
+  "sessionImport": {
+    "action": "セッションを読み込む",
+    "confirmTitle": "セッションを読み込む",
+    "destination": "読み込み先: {{path}}",
+    "hint": "会話はこのプロジェクトの新しいチャットとして追加されます。既存のチャットは置き換えられず、メッセージを送るまで何も実行されません。",
+    "import": "読み込む",
+    "errors": {
+      "auth": "この接続は認可されていません。再サインインしてからインポートを再試行してください。",
+      "unsupported": "このサーバーはネイティブのセッションインポートに対応していません。",
+      "uncertain": "サーバーはインポートを完了した可能性がありますが、応答が失われました。再試行する前にチャット一覧を確認してください。"
+    },
+    "importedElsewhere": "インポートは元のサーバーで完了しました。この接続に切り替えてチャットを開いてください。"
+  },
+  "annotation": {
+    "action": "注釈",
+    "title": "画像に描画",
+    "undo": "線を元に戻す",
+    "clear": "描画を消す",
+    "save": "プロンプトに追加",
+    "failed": "注釈付きのコピーを作成できませんでした。元の画像は変更されていません。",
+    "color": "色",
+    "size": "太さ",
+    "width": "線の太さ {{percent}} パーセント",
+    "inks": {
+      "red": "赤",
+      "yellow": "黄",
+      "green": "緑",
+      "blue": "青",
+      "white": "白",
+      "black": "黒"
+    }
+  },
+  "artifacts": {
+    "action": "成果物",
+    "actionHint": "このチャットで公開された結果。",
+    "title": "成果物",
+    "empty": "このチャットには公開された成果物がありません。",
+    "hint": "成果物はここでは読み取り専用です。このアプリから公開・編集・削除は行いません。",
+    "localProvider": "ローカル",
+    "readOnlyHint": "ファイルはプレーンテキストで表示されます。生成された HTML やスクリプトはアプリ内で実行されません。",
+    "htmlDeferred": "この成果物は HTML です。アプリと認証情報から分離できるまで、埋め込み表示は延期します。",
+    "openExternal": "プロバイダーのリンクを開く",
+    "readFailed": "この成果物を読み取れませんでした。",
+    "files": "{{files}} ファイル",
+    "selectFile": "確認するファイルを選択してください。",
+    "binary": "このファイルはバイナリのため表示しません。",
+    "tooLarge": "このファイルは大きすぎるため表示できません。",
+    "openFailed": "リンクを開けませんでした。",
+    "disabled": "このサーバーでは成果物が無効です。ロケーション設定で experimental.artifacts を有効にしてください。",
+    "unsupported": "このサーバーは成果物に対応していません。",
+    "auth": "この接続は認可されていません。再接続して成果物を読み取ってください。",
+    "missing": "この成果物は利用できなくなりました。",
+    "failed": "成果物を読み込めませんでした。",
+    "forbidden": "サーバーが成果物へのアクセスを拒否しました。この接続の権限を確認してください。",
+    "openExternalWarningTitle": "外部リンクを開きますか？",
+    "openExternalWarning": "このリンクは成果物由来で、信頼できることは確認されていません。OpenCode の認証情報なしでブラウザーで開きます。",
+    "openExternalConfirm": "ブラウザーで開く"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "アクティブなセッションを一覧表示",
+      "whichWorking": "作業中のセッションはどれ",
+      "switchSession": "音声セッションを{{session}}に切り替えて",
+      "delegate": "{{session}}に{{instruction}}するよう伝えて",
+      "readLatest": "{{session}}の最新の応答を読んで",
+      "status": "{{session}}の状態は",
+      "returnToTarget": "音声の対象セッションに戻って",
+      "delegateSession": "{{session}}セッションに{{instruction}}するよう伝えて"
+    },
+    "targetLabel": "音声の対象",
+    "unknownTarget": "不明なセッション",
+    "help": "「アクティブなセッションを一覧表示」「音声セッションを[名前]に切り替えて」「[名前]に[指示]するよう伝えて」「[名前]の状態は」「[名前]の最新の応答を読んで」「音声の対象セッションに戻って」を試してください。",
+    "confirmTarget": "{{session}}に指示を送信します",
+    "confirmReadback": "{{session}}に送信します: {{command}}",
+    "catalogUnavailable": "セッション一覧を読み込めません。少し待ってから再試行してください。",
+    "sessionMissing": "「{{name}}」に一致するアクティブなセッションはありません。",
+    "sessionAmbiguous": "「{{name}}」は複数のセッションに一致します: {{matches}}。より具体的な名前を話してください。",
+    "currentProject": "現在のプロジェクト",
+    "activeItem": "{{session}}: {{status}}",
+    "activeSessions": "現在作業中のセッション: {{sessions}}",
+    "noActiveSessions": "現在、作業中のセッションはありません。",
+    "noVoiceTarget": "音声の対象セッションがありません。",
+    "targetUnavailable": "そのセッションは現在のサーバーとワークスペースで利用できません。",
+    "returned": "{{session}}に戻りました。",
+    "switchProjectOnly": "音声での切り替えは現在のプロジェクト内に限られます。{{session}}は別のプロジェクトにあります。",
+    "switched": "音声の指示先を{{session}}に切り替えました。",
+    "sessionIdle": "{{session}}は現在アイドルです。作業が完了したことを意味するものではありません。",
+    "sessionNeedsAttention": "{{session}}で確認が必要です。",
+    "sessionStatus": "{{session}}の状態は{{status}}です。",
+    "statusLabels": {
+      "working": "作業中",
+      "retrying": "再試行中",
+      "needs-attention": "入力待ち",
+      "unknown": "不明"
+    },
+    "readFailed": "{{session}}の最新の応答を読み込めませんでした。",
+    "noResponse": "{{session}}にはまだ読み上げ可能な応答がありません。",
+    "readLatest": "{{session}}からの応答です。{{response}}",
+    "admissionAccepted": "{{session}}が指示を受け付けました。",
+    "admissionQueued": "指示を{{session}}のキューに追加しました。",
+    "admissionUncertain": "サーバーが{{session}}への指示を受け付けた可能性がありますが、応答を受信できませんでした。再送信する前にセッションを確認してください。",
+    "admissionFailed": "{{session}}に指示を送信できませんでした。",
+    "commandFailed": "音声コマンドを実行できませんでした。"
   }
 }

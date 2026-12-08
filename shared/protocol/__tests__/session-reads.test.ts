@@ -1,13 +1,14 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import { buildV2Client } from '@/shared/protocol/opencode/v2-client';
-import { PromptPreparationError } from '@/shared/protocol/opencode/prompt-inbox';
 import { coalesceRead } from '@/shared/protocol/opencode/in-flight';
+import { PromptPreparationConflictError } from '@/shared/protocol/opencode/prompt-inbox';
 import {
   findSessionForNavigation,
   getActiveSessionStatuses,
   getSessionMessages,
   getSessionDiff,
+  listSessionChildren,
   listSessions,
   createSession,
   executeCommand,
@@ -110,8 +111,32 @@ describe('session reads', () => {
     h.api = { session: { switchAgent: async () => { throw new Error('Failed to fetch'); }, prompt } };
     const scoped = buildV2Client({ serverUrl: 'http://test', directory: '/repo', username: '', password: '' });
     h.api = previous;
-    await expect(scoped.promptInbox!.submit({ sessionID: 's', agent: 'build', parts: [] }, 'steer')).rejects.toBeInstanceOf(PromptPreparationError);
+    await expect(scoped.promptInbox!.prepare({ sessionID: 's', agent: 'build', parts: [] }, { agent: false, model: false, instructions: false })).rejects.toThrow('Failed to fetch');
     expect(prompt).not.toHaveBeenCalled();
+  });
+
+  it('reconciles a checkpointed preparation without overwriting a newer model', async () => {
+    const previous = h.api;
+    h.api = { session: { get: async () => ({ agent: 'build', model: { id: 'new-model', providerID: 'p' } }) } };
+    const scoped = buildV2Client({ serverUrl: 'http://test', directory: '/repo', username: '', password: '' });
+    h.api = previous;
+    const prepared = { agent: false, model: false, instructions: true };
+    await expect(scoped.promptInbox!.prepare({
+      sessionID: 's', agent: 'build', model: { providerID: 'p', modelID: 'captured-model' }, parts: [],
+    }, prepared, { verify: true })).rejects.toBeInstanceOf(PromptPreparationConflictError);
+    expect(prepared.model).toBe(false);
+  });
+
+  it('accepts a checkpointed preparation when the session still matches', async () => {
+    const previous = h.api;
+    h.api = { session: { get: async () => ({ agent: 'build', model: { id: 'captured-model', providerID: 'p', variant: 'max' } }) } };
+    const scoped = buildV2Client({ serverUrl: 'http://test', directory: '/repo', username: '', password: '' });
+    h.api = previous;
+    const prepared = { agent: false, model: false, instructions: true };
+    await scoped.promptInbox!.prepare({
+      sessionID: 's', agent: 'build', variant: 'max', model: { providerID: 'p', modelID: 'captured-model' }, parts: [],
+    }, prepared, { verify: true });
+    expect(prepared).toEqual({ agent: true, model: true, instructions: true });
   });
 
   it('executes exact plugin names with arguments, files and mentions after agent selection, and propagates failures', async () => {
@@ -291,6 +316,22 @@ describe('session reads', () => {
     // The first page is kept, the second repeats it, and paging stops there.
     expect(reads).toBe(2);
     expect(Array.from(result.sessions, (session: any) => session.id)).toEqual(['looping']);
+  });
+
+  it('discovers active and archived children in one query per parent', async () => {
+    const list = vi.fn(async (_input?: { parentID?: string; archived?: boolean; cursor?: string; limit?: number }) => ({
+      data: [
+        { id: 'active-child', parentID: 'root', time: { created: 0, updated: 2 }, location: { directory: '/repo' } },
+        { id: 'archived-child', parentID: 'root', time: { created: 0, updated: 1, archived: 2 }, location: { directory: '/repo' } },
+      ],
+      cursor: { next: null },
+    }));
+    const scoped = { __opencode: { contract: 'v2', directory: '/repo' }, api: { session: { list } } } as never;
+
+    const children = await listSessionChildren(scoped, 'root');
+    expect(children.map((session) => session.id)).toEqual(['active-child', 'archived-child']);
+    expect(list).toHaveBeenCalledExactlyOnceWith({ parentID: 'root', limit: 200 });
+    expect(list.mock.calls[0][0]).not.toHaveProperty('archived');
   });
 
   it('rejects a malformed V2 session list response', async () => {

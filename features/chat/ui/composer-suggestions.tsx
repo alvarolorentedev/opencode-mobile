@@ -13,6 +13,7 @@ const ICONS: Record<ComposerSuggestionKind, string> = {
   skill: 'book-open-variant',
   file: 'file-outline',
   reference: 'bookmark-outline',
+  session: 'message-text-outline',
 };
 
 const KEYCAPS: Record<ComposerSuggestionKind, string> = {
@@ -21,6 +22,7 @@ const KEYCAPS: Record<ComposerSuggestionKind, string> = {
   skill: '@',
   file: '@',
   reference: '@',
+  session: '@',
 };
 
 const TITLES: Record<ComposerSuggestionKind, string> = {
@@ -29,6 +31,7 @@ const TITLES: Record<ComposerSuggestionKind, string> = {
   skill: 'chat:composer.suggestions.skills',
   file: 'chat:composer.suggestions.files',
   reference: 'chat:composer.suggestions.references',
+  session: 'chat:composer.suggestions.sessions',
 };
 
 function suggestionTestID(suggestion: ComposerSuggestion) {

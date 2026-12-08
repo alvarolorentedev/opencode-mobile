@@ -12,6 +12,48 @@ The unit suite runs under Vitest 5, which requires Node `^22.12.0 || ^24.0.0 || 
 
 > If the working tree lives on a shared or network drive, macOS may leave `._*` AppleDouble sidecar files behind. They are gitignored, but delete them before copying the tree to a build/test mirror so they never reach a bundle or native project.
 
+### Agent validation preflight
+
+Use the exact Node version in `.nvmrc`, then install optional platform packages
+from the lockfile before validating:
+
+```bash
+nvm install
+nvm use
+test "$(node --version)" = "v22.23.3"
+npm ci --include=optional
+npm run validate:commit
+```
+
+The version check should print `v22.23.3`. `npm ci` must run on the host that
+will run validation; do not reuse `node_modules` copied from another operating
+system. Install Playwright Chromium with `npx playwright install chromium` when
+the browser is not already available.
+
+For a source checkout on NFS or another shared drive, keep edits and generators
+in the source checkout and validate a host-local mirror. Resync the mirror
+before each check; exclude installed dependencies, build output, credentials
+and AppleDouble files:
+
+```bash
+VALIDATION_MIRROR="${TMPDIR:-/tmp}/opencode-mobile-validation"
+mkdir -p "$VALIDATION_MIRROR"
+rsync -a --delete \
+  --exclude='.git/' --exclude='node_modules/' --exclude='._*' \
+  --include='/.env.example' --exclude='.env*' \
+  --exclude='dist/' --exclude='dist-e2e/' \
+  --exclude='coverage/' --exclude='.expo/' --exclude='playwright-report/' \
+  --exclude='test-results/' --exclude='*.tsbuildinfo' \
+  "$PWD/" "$VALIDATION_MIRROR/"
+cd "$VALIDATION_MIRROR"
+npm ci --include=optional
+npm run validate:commit
+```
+
+Run the owning focused suites and isolated browser checks from the mirror too.
+Keep the mirror read-only: make source changes and run generators in the source
+checkout, then resync before validation.
+
 ### Getting Started
 
 1. Clone the repository and install dependencies:
@@ -91,12 +133,16 @@ repository commands directly.
 
 The graphs use native permissions, never approve a request for you, and cannot
 edit `.opencode`, `opencode.json(c)`, `AGENTS.md`, `.git`, or `.github`. `ship`
-commits to `main`, pushes without force, and watches CI; it never tags, bumps
-versions, or amends history. It stops on unrelated changes and on edits under
-`tests/e2e/`, `tests/fake-opencode/`, or native and platform directories.
-Repository docs and `AGENTS.md` win over agent suggestions, and the workflows do
-not replace device, store, or human validation. The plugin is development
-tooling; it is not part of the app bundle or `package.json`.
+commits on the task branch, opens or updates a ready-for-review PR, and watches
+CI. It marks a draft PR ready only after all required human and device checks
+are recorded. It never pushes to `main`, merges, bypasses review, tags, bumps
+versions or amends history. It stops on unrelated changes and on edits under `tests/e2e/`,
+`tests/fake-opencode/`, or native and platform directories without recorded
+human validation. GitHub's required approval remains an external gate, so these
+workflows finish at a green PR and do not claim that it was merged. Repository
+docs and `AGENTS.md` win over agent suggestions; the workflows also do not
+replace device or store validation. The plugin is development tooling; it is not
+part of the app bundle or `package.json`.
 
 ### Common Commands
 

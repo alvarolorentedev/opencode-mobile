@@ -1,9 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
 
+import { isV2Client } from '@/shared/protocol/opencode/contracts/contract';
 import { listPendingInteractions } from '@/shared/protocol/opencode/client/interactions';
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { SessionStatus } from '@/shared/protocol/opencode/types';
-import { getActiveSessionStatuses, listSessions } from '@/shared/protocol/services/session-service';
+import { getActiveSessionStatuses, getV2SessionSummary, listSessions } from '@/shared/protocol/services/session-service';
 import type { QueryIdentity } from '@/shared/server-data/keys';
 
 import { areSessionListsEqual, areSessionStatusMapsEqual, groupPendingRequestsBySession, mergeSessionStatuses } from '../model/session-utils';
@@ -11,13 +12,16 @@ import { approvalsAccess } from './approvals';
 import { recentlyCreatedSessionIds } from './session-creation';
 import { sessionCatalogAccess } from './session-catalog-access';
 
-export function sessionRefreshCommands({ cache, identity, client, isCurrent, clock, isPermissionReplyPending }: {
+export function sessionRefreshCommands({ cache, identity, client, isCurrent, clock, isPermissionReplyPending, readSelectedSessionId, onSessionLocation }: {
   cache: QueryClient;
   identity: QueryIdentity;
   client: ScopedOpencodeClient;
   isCurrent: () => boolean;
   clock: () => number;
   isPermissionReplyPending: (id: string) => boolean;
+  readSelectedSessionId?: () => string | undefined;
+  /** Reported when an authoritative summary places the session elsewhere. */
+  onSessionLocation?: (session: { id: string; directory?: string }) => void;
 }) {
   const catalog = sessionCatalogAccess(cache, identity, client);
   const approvals = approvalsAccess(cache, identity, client);
@@ -34,8 +38,26 @@ export function sessionRefreshCommands({ cache, identity, client, isCurrent, clo
     const now = clock();
     const seen = new Set(result.sessions.map(({ id }) => id));
     const recent = recentlyCreatedSessionIds(cache, identity, client, seen, now);
-    const retained = recent.size ? catalog.readSessions().filter(({ id }) => recent.has(id) && !seen.has(id)) : [];
-    const sessions = retained.length ? [...retained, ...result.sessions] : result.sessions;
+    const previous = catalog.readSessions();
+    const selected = readSelectedSessionId?.();
+    const statuses = catalog.readStatuses();
+    const approvals = approvalsAccess(cache, identity, client).read();
+    // A complete active list proves that a previously known, absent session is
+    // no longer active (archived, deleted, moved or unavailable). Retain the
+    // row only while it still needs supervision or is the open chat, and keep
+    // its summary exactly as last observed: absence is not archive metadata.
+    const retainedUnresolved = result.complete
+      ? previous.filter(({ id }) => !seen.has(id) && (id === selected
+        || statuses[id]?.type !== 'idle'
+        || Boolean(approvals.permissions[id]?.length)
+        || Boolean(approvals.questions[id]?.length)))
+      : [];
+    const retained = [
+      ...(recent.size ? previous.filter(({ id }) => recent.has(id) && !seen.has(id)) : []),
+      ...retainedUnresolved,
+    ];
+    const merged = new Map(retained.map((session) => [session.id, session]));
+    const sessions = [...merged.values(), ...result.sessions];
     catalog.setSessions((current) => areSessionListsEqual(current, sessions) ? current : sessions);
     catalog.setSessionStatuses((current) => {
       const next = mergeSessionStatuses(current, result.statuses, now);
@@ -63,6 +85,32 @@ export function sessionRefreshCommands({ cache, identity, client, isCurrent, clo
     });
   }
 
+  // Opening a chat reads only that session's summary. A full project list read
+  // can page through every session just to refresh one row.
+  async function refreshSessionSummary(sessionId: string) {
+    if (!isV2Client(client)) return;
+    const session = await getV2SessionSummary(client, sessionId);
+    if (!isCurrent()) return;
+    if (session.directory && session.directory !== client.__opencode.directory) {
+      onSessionLocation?.(session);
+    }
+    catalog.setSessions((current) => {
+      const index = current.findIndex(({ id }) => id === session.id);
+      if (index < 0) {
+        // Opening an archived chat needs a display summary in the project list
+        // so the header and archived notice can render. The active library
+        // filters it and the connection catalog stays active-only.
+        return session.directory && session.directory === client.__opencode.directory
+          ? [session, ...current]
+          : current;
+      }
+      const next = current.slice();
+      next[index] = { ...next[index], ...session };
+      return next;
+    });
+    catalog.setCatalogSession(session);
+  }
+
   async function refreshPendingInteractions() {
     const { permissions, questions } = await listPendingInteractions(client);
     if (!isCurrent()) return;
@@ -71,5 +119,5 @@ export function sessionRefreshCommands({ cache, identity, client, isCurrent, clo
     if (questions) approvals.setQuestions(groupPendingRequestsBySession(visible(questions)));
   }
 
-  return { refreshSessions, refreshSessionStatuses, refreshPendingInteractions };
+  return { refreshSessions, refreshSessionStatuses, refreshSessionSummary, refreshPendingInteractions };
 }

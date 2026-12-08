@@ -11,7 +11,7 @@ import { settleReact } from '../../tests/helpers/controlled-clock';
 
 export function promptFixture(overrides: Partial<PromptCommandInput>, scopeKey = 'submission-scope') {
   const settingsRef = { current: { serverUrl: 'http://server', username: '', password: '', directory: '/repo' } };
-  const api = { session: { interrupt: async () => {}, switchModel: vi.fn(async () => {}) } };
+  const api = { session: { interrupt: async () => {}, switchModel: vi.fn(async () => {}), switchAgent: vi.fn(async () => {}) } };
   const client = {
     __opencode: { contract: 'v2', directory: '/repo' },
     api,
@@ -26,7 +26,7 @@ export function promptFixture(overrides: Partial<PromptCommandInput>, scopeKey =
     sessions: [{ id: 's', title: 'chat' }] as PromptCommandInput['sessions'],
     availableAgents: [{ id: 'build', label: 'Build', mode: 'primary' }], availableModels: [], availableProviders: [],
     sessionStatuses: {}, messagesBySession: {}, chatPreferences: defaultChatPreferences,
-    submitPrompt: async () => undefined, refreshSessions: async () => {}, setSessions: () => {},
+    submitPrompt: async () => 'accepted', refreshSessions: async () => {}, setSessions: () => {},
     refreshSessionDiff: async () => {}, refreshSessionTodos: async () => {}, scheduleSessionRefresh: () => {},
     ...overrides,
   };

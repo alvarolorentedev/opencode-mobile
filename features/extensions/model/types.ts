@@ -30,6 +30,13 @@ export type ExtensionsContextValue = {
     removeMcp: (scope: ExtensionScope, name: string) => Promise<void>;
     addPlugin: (scope: ExtensionScope, target: string) => Promise<void>;
     removePlugin: (scope: ExtensionScope, target: string) => Promise<void>;
+    pluginUpdates: {
+      checking: boolean;
+      error?: string;
+      outcome?: { kind: 'checked'; outdated: number } | { kind: 'updated' };
+      check: () => Promise<void>;
+      update: (targets: string[]) => Promise<void>;
+    };
     pluginGui: PluginGuiApi;
     saveCommand: (scope: ExtensionScope, draft: ExtensionCommandDraft, previous?: ExtensionCommandRow) => Promise<void>;
     removeCommand: (scope: ExtensionScope, row: ExtensionCommandRow) => Promise<void>;

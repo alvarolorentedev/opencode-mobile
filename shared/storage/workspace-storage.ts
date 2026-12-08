@@ -3,10 +3,14 @@ import { getConnectionUiScope } from '@/shared/contracts/connection-scope';
 import { isValidServerUrl } from '@/shared/contracts/server-url';
 import { type OpencodeConnectionSettings } from '@/shared/protocol/opencode/client';
 import { parseConnectionSettings, parseChatPreferences } from '@/shared/storage/persisted-preferences';
+import { DEFAULT_CLIENT_MCP_SETTINGS, parseClientMcpSettings, type ClientMcpSettings } from '@/shared/contracts/client-mcp';
 import type { ConnectionRecord, WorkspaceTarget } from '@/shared/contracts/workspace';
 
 export const WORKSPACES_STORAGE_KEY = 'opencode-mobile.workspaces';
-type StoredConnection = Pick<ConnectionRecord, 'id' | 'name' | 'enabled' | 'preferences' | 'projects'> & { settings: Omit<OpencodeConnectionSettings, 'password' | 'headers' | 'certificate'> };
+type StoredConnection = Pick<ConnectionRecord, 'id' | 'name' | 'enabled' | 'preferences' | 'projects'> & {
+  settings: Omit<OpencodeConnectionSettings, 'password' | 'headers' | 'certificate'>;
+  clientMcp?: ClientMcpSettings;
+};
 export type StoredWorkspaces = { version: 1; connections: StoredConnection[]; focus?: WorkspaceTarget };
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 export function parseWorkspaces(raw: string): StoredWorkspaces {
@@ -22,6 +26,7 @@ export function parseWorkspaces(raw: string): StoredWorkspaces {
       || getConnectionUiScope({ ...settings, username: settings.username, serverUrl: settings.serverUrl }) !== item.id || seen.has(item.id)) throw new Error('Invalid connection identity.');
     seen.add(item.id);
     return { id: item.id, name: item.name, enabled: item.enabled, settings: { ...settings, serverUrl: settings.serverUrl, username: settings.username, directory: '' },
+      clientMcp: parseClientMcpSettings(item.clientMcp),
       preferences: parseChatPreferences(JSON.stringify(item.preferences)), projects: [...new Set(item.projects as string[])] };
   });
   let focus: WorkspaceTarget | undefined;
@@ -34,7 +39,7 @@ export function parseWorkspaces(raw: string): StoredWorkspaces {
   return { version: 1, connections, focus };
 }
 export function serializeWorkspaces(connections: ConnectionRecord[], focus?: WorkspaceTarget) {
-  return JSON.stringify({ version: 1, connections: connections.map(({ id, name, enabled, projects, preferences, settings }) => ({
-    id, name, enabled, projects, preferences, settings: withoutConnectionSecrets(settings),
+  return JSON.stringify({ version: 1, connections: connections.map(({ id, name, enabled, projects, preferences, settings, clientMcp }) => ({
+    id, name, enabled, projects, preferences, clientMcp: parseClientMcpSettings(clientMcp ?? DEFAULT_CLIENT_MCP_SETTINGS), settings: withoutConnectionSecrets(settings),
   })), focus });
 }

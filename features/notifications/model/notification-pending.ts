@@ -11,6 +11,7 @@ import type { OpencodeConnectionSettings } from '@/shared/protocol/opencode/clie
 // `resolveConnectionCredentials`.
 export type PendingNotificationSession = {
   sessionId: string;
+  rootSessionId?: string;
   sessionTitle?: string;
   projectPath: string;
   connectionScope: string;
@@ -30,6 +31,7 @@ export function pendingNotificationKey(connectionScope: string, sessionId: strin
 
 const PendingNotificationSessionSchema = z.object({
   sessionId: z.string().refine((value) => value.trim().length > 0),
+  rootSessionId: z.string().optional(),
   sessionTitle: z.string().optional(),
   projectPath: z.string().refine((value) => value.trim().length > 0),
   connectionScope: z.unknown().optional(),
@@ -44,7 +46,7 @@ const PendingNotificationSessionSchema = z.object({
 function toPendingNotificationSession(value: unknown): PendingNotificationSession | undefined {
   const parsed = PendingNotificationSessionSchema.safeParse(value);
   if (!parsed.success) return undefined;
-  const { sessionId, sessionTitle, projectPath, connectionScope, settings, requestedAt, attentionKey } = parsed.data;
+  const { sessionId, rootSessionId, sessionTitle, projectPath, connectionScope, settings, requestedAt, attentionKey } = parsed.data;
 
   // Records written before multi-server support carry the connection fields but
   // no scope; the scope is derived from them, never guessed, so those pending
@@ -55,6 +57,7 @@ function toPendingNotificationSession(value: unknown): PendingNotificationSessio
 
   return {
     sessionId,
+    ...(rootSessionId?.trim() ? { rootSessionId: rootSessionId.trim() } : {}),
     ...(sessionTitle?.trim() ? { sessionTitle: sessionTitle.trim() } : {}),
     projectPath,
     connectionScope: scope,

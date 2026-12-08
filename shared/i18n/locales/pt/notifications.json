@@ -19,9 +19,13 @@
     "stopMonitoring": "Parar monitoramento",
     "channel": "Atividade das tarefas",
     "untitled": "Tarefa sem título",
-    "tasks": "{{count}} tarefas em andamento"
+    "tasks": "{{count}} tarefas em andamento",
+    "monitoring": "Monitorando tarefas ativas"
   },
   "attention": {
     "channel": "Tarefa precisa de atenção"
+  },
+  "mobileAgent": {
+    "channel": "Notificações de agentes"
   }
 }

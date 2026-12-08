@@ -2,25 +2,77 @@ import { base64 } from '@scure/base';
 import { Platform } from 'react-native';
 import { fetch as expoFetch } from 'expo/fetch';
 
+import { mediaHashFromUri } from '@/shared/protocol/opencode/attachment';
+import { attachmentKind as classifyAttachment } from '@/shared/presentation/attachment-kind';
 import type { PromptAttachment } from '@/shared/protocol/opencode/prompt-inbox';
 
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+// Stored media is only fetched for an explicit preview, save or playback, and
+// the SDK buffers the whole blob before it can be measured. This is a preview
+// bound, not a transport bound: matching the project preview ceiling keeps one
+// large video from exhausting memory on a phone.
+export const MAX_MEDIA_REFERENCE_BYTES = 25 * 1024 * 1024;
 
-export function pickedAttachment(asset: { uri: string; base64?: string; mimeType?: string; name: string }): PromptAttachment {
+export type AttachmentReadOptions = {
+  signal?: AbortSignal;
+  // Resolves a `media:<hash>` reference through the connected SDK.
+  readMedia?: (hash: string, signal?: AbortSignal) => Promise<Uint8Array>;
+  // Same-origin, credential-bearing transport for server-hosted attachment URLs.
+  transport?: (uri: string, signal?: AbortSignal) => Promise<Response>;
+};
+
+async function readMediaReference(attachment: PromptAttachment, options: AttachmentReadOptions) {
+  const hash = mediaHashFromUri(attachment.uri);
+  if (!hash) return undefined;
+  if (!options.readMedia) throw new Error('Attachment content is unavailable.');
+  // `bytes` is optional server metadata. When present it is checked before the
+  // buffered SDK request; the post-read check remains the hard safeguard.
+  if (typeof attachment.bytes === 'number' && Number.isSafeInteger(attachment.bytes) && attachment.bytes >= 0
+    && attachment.bytes > MAX_MEDIA_REFERENCE_BYTES) {
+    throw new Error('File exceeds the preview limit.');
+  }
+  const bytes = await options.readMedia(hash, options.signal);
+  if (bytes.byteLength > MAX_MEDIA_REFERENCE_BYTES) throw new Error('File exceeds the preview limit.');
+  return bytes;
+}
+
+// `media:` refs name blobs whose lifetime the server may end as soon as their
+// owning message or inbox row is removed. A recovery that promises the input
+// back must therefore copy those bytes into a self-contained data URL first.
+// Everything else already has an independent lifetime and is returned as-is.
+export async function preserveMediaAttachment(attachment: PromptAttachment, options: AttachmentReadOptions = {}): Promise<PromptAttachment> {
+  if (!isMediaReference(attachment)) return attachment;
+  const bytes = await readMediaReference(attachment, options);
+  if (!bytes) throw new Error('Attachment content is unavailable.');
+  return { ...attachment, uri: `data:${attachment.mime || 'application/octet-stream'};base64,${base64.encode(bytes)}` };
+}
+
+export function pickedAttachment(asset: { uri: string; base64?: string; mimeType?: string; name: string; size?: number; width?: number; height?: number }): PromptAttachment {
   const mime = asset.mimeType || 'application/octet-stream';
   const uri = asset.base64 ? asset.base64.startsWith('data:') ? asset.base64 : `data:${mime};base64,${asset.base64}` : asset.uri;
   if (Platform.OS === 'web' && asset.base64 && asset.uri.startsWith('blob:')) URL.revokeObjectURL(asset.uri);
-  return { uri, mime, filename: asset.name };
+  return {
+    uri,
+    mime,
+    filename: asset.name,
+    ...(typeof asset.size === 'number' && Number.isSafeInteger(asset.size) && asset.size >= 0 ? { bytes: asset.size } : {}),
+    ...(typeof asset.width === 'number' && Number.isSafeInteger(asset.width) && asset.width > 0 ? { width: asset.width } : {}),
+    ...(typeof asset.height === 'number' && Number.isSafeInteger(asset.height) && asset.height > 0 ? { height: asset.height } : {}),
+  };
+}
+
+// Stored media resolves only when a preview, save or playback asks for it.
+// Tiles use this to avoid resolving every reference in a transcript.
+export function isMediaReference(attachment: PromptAttachment) {
+  return mediaHashFromUri(attachment.uri) !== undefined;
+}
+
+export function attachmentThumbnailUri(attachment: PromptAttachment) {
+  return isMediaReference(attachment) ? undefined : attachment.uri;
 }
 
 export function attachmentKind(attachment: PromptAttachment) {
-  const mime = attachment.mime || attachment.uri.match(/^data:([^;,]+)/i)?.[1] || '';
-  if (mime.startsWith('image/')) return 'image';
-  if (mime.startsWith('audio/')) return 'audio';
-  if (mime.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(attachment.filename || '')) return 'video';
-  if (mime.startsWith('text/') || /^(application\/(json|xml|javascript))$/.test(mime)
-    || /\.(txt|md|csv|json|xml|log|js|ts|tsx|py|yaml|yml)$/i.test(attachment.filename || '')) return 'text';
-  return 'document';
+  return classifyAttachment(attachment);
 }
 
 export function dataUrlBytes(uri: string) {
@@ -57,8 +109,11 @@ function assertDataUrlSize(header: string, encoded: string) {
   return encoded;
 }
 
-async function readRemoteBytes(uri: string, signal?: AbortSignal) {
-  const response = await (Platform.OS === 'web' ? fetch : expoFetch)(uri, { signal });
+async function readRemoteBytes(uri: string, options: AttachmentReadOptions = {}) {
+  const signal = options.signal;
+  const response = options.transport
+    ? await options.transport(uri, signal)
+    : await (Platform.OS === 'web' ? fetch : expoFetch)(uri, { signal });
   if (!response.ok) throw new Error('Could not read attachment.');
   const reader = response.body?.getReader();
   if (!reader) throw new Error('Attachment streaming is unavailable.');
@@ -85,9 +140,10 @@ async function readRemoteBytes(uri: string, signal?: AbortSignal) {
 }
 
 export function validateAttachmentUri(uri: string) {
-  if (!/^(data:|https?:\/\/|file:\/\/|content:\/\/|blob:)/i.test(uri)) {
+  if (!/^(data:|https?:\/\/|file:\/\/|content:\/\/|blob:|media:)/i.test(uri)) {
     throw new Error('Attachment content is unavailable.');
   }
+  if (/^media:/i.test(uri) && !mediaHashFromUri(uri)) throw new Error('Attachment content is unavailable.');
   if (/^data:/i.test(uri)) {
     const comma = uri.indexOf(',');
     if (comma < 0) throw new Error('Invalid attachment data.');
@@ -95,8 +151,10 @@ export function validateAttachmentUri(uri: string) {
   }
 }
 
-export async function readAttachmentText(attachment: PromptAttachment, signal?: AbortSignal) {
-  if (signal?.aborted) throw new Error('Attachment read canceled.');
+export async function readAttachmentText(attachment: PromptAttachment, options: AttachmentReadOptions = {}) {
+  if (options.signal?.aborted) throw new Error('Attachment read canceled.');
+  const media = await readMediaReference(attachment, options);
+  if (media) return new TextDecoder().decode(media);
   validateAttachmentUri(attachment.uri);
   if (attachment.uri.startsWith('data:')) return new TextDecoder().decode(dataUrlBytes(attachment.uri));
   if (Platform.OS !== 'web' && /^(file|content):/i.test(attachment.uri)) {
@@ -105,7 +163,7 @@ export async function readAttachmentText(attachment: PromptAttachment, signal?: 
     if (file.size > MAX_ATTACHMENT_BYTES) throw new Error('File exceeds the 10 MB attachment limit.');
     return file.text();
   }
-  const bytes = await readRemoteBytes(attachment.uri, signal);
+  const bytes = await readRemoteBytes(attachment.uri, options);
   return new TextDecoder().decode(bytes);
 }
 
@@ -135,12 +193,15 @@ export async function prepareAttachmentBytes(bytes: Uint8Array, mime: string, fi
   }
 }
 
-export async function prepareAttachmentFile(attachment: PromptAttachment, signal?: AbortSignal) {
+export async function prepareAttachmentFile(attachment: PromptAttachment, options: AttachmentReadOptions = {}) {
+  const { signal } = options;
   if (signal?.aborted) throw new Error('Attachment read canceled.');
+  const media = await readMediaReference(attachment, options);
+  if (media) return prepareAttachmentBytes(media, attachment.mime || 'application/octet-stream', attachment.filename || 'attachment', signal);
   validateAttachmentUri(attachment.uri);
   if (Platform.OS === 'web') {
     if (/^(https?:|blob:)/i.test(attachment.uri)) {
-      const bytes = await readRemoteBytes(attachment.uri, signal);
+      const bytes = await readRemoteBytes(attachment.uri, options);
       const uri = URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type: attachment.mime || 'application/octet-stream' }));
       return { uri, release: () => URL.revokeObjectURL(uri) };
     }
@@ -154,7 +215,7 @@ export async function prepareAttachmentFile(attachment: PromptAttachment, signal
   const name = (attachment.filename || 'attachment').replace(/[^\w.-]/g, '_');
   const file = new File(Paths.cache, `preview-${Date.now()}-${++previewCounter}-${name}`);
   try {
-    const bytes = attachment.uri.startsWith('data:') ? dataUrlBytes(attachment.uri) : await readRemoteBytes(attachment.uri, signal);
+    const bytes = attachment.uri.startsWith('data:') ? dataUrlBytes(attachment.uri) : await readRemoteBytes(attachment.uri, options);
     if (signal?.aborted) throw new Error('Attachment read canceled.');
     file.create();
     await file.write(bytes);
@@ -166,30 +227,54 @@ export async function prepareAttachmentFile(attachment: PromptAttachment, signal
   }
 }
 
-export async function openAttachmentExternally(attachment: PromptAttachment, signal?: AbortSignal) {
-  validateAttachmentUri(attachment.uri);
-  if (Platform.OS === 'web') {
-    if (/^https?:/i.test(attachment.uri)) {
-      window.open(attachment.uri, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    let uri = attachment.uri;
-    if (uri.startsWith('data:')) {
-      const bytes = dataUrlBytes(uri);
-      uri = URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type: attachment.mime || 'application/octet-stream' }));
-    }
-    const link = document.createElement('a');
-    link.href = uri;
-    link.download = attachment.filename || 'attachment';
-    link.click();
-    if (uri !== attachment.uri) setTimeout(() => URL.revokeObjectURL(uri), 1000);
+async function downloadOnWeb(uri: string, filename: string) {
+  if (/^https?:/i.test(uri)) {
+    window.open(uri, '_blank', 'noopener,noreferrer');
     return;
   }
+  const href = uri.startsWith('data:')
+    ? URL.createObjectURL(new Blob([dataUrlBytes(uri).buffer as ArrayBuffer], { type: uri.match(/^data:([^;,]*)/i)?.[1] || 'application/octet-stream' }))
+    : uri;
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = filename;
+  link.click();
+  if (href !== uri) setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
+
+async function shareNative(uri: string, mime: string | undefined, filename: string | undefined) {
   const sharing = await import('expo-sharing');
   if (!await sharing.isAvailableAsync()) throw new Error('No compatible document viewer is available.');
-  const file = await prepareAttachmentFile(attachment, signal);
+  await sharing.shareAsync(uri, { mimeType: mime, dialogTitle: filename });
+}
+
+// Materializes bytes the app produced (an export, a resolved media reference)
+// into the existing temporary-file lifecycle and hands them to the platform
+// save/share surface. The temporary copy is always released.
+export async function saveAttachmentBytes(bytes: Uint8Array, mime: string, filename: string, signal?: AbortSignal) {
+  const file = await prepareAttachmentBytes(bytes, mime, filename, signal);
   try {
-    await sharing.shareAsync(file.uri, { mimeType: attachment.mime, dialogTitle: attachment.filename });
+    if (Platform.OS === 'web') await downloadOnWeb(file.uri, filename);
+    else await shareNative(file.uri, mime, filename);
+  } finally {
+    file.release();
+  }
+}
+
+export async function openAttachmentExternally(attachment: PromptAttachment, options: AttachmentReadOptions = {}) {
+  const media = await readMediaReference(attachment, options);
+  if (media) {
+    await saveAttachmentBytes(media, attachment.mime || 'application/octet-stream', attachment.filename || 'attachment', options.signal);
+    return;
+  }
+  validateAttachmentUri(attachment.uri);
+  if (Platform.OS === 'web') {
+    await downloadOnWeb(attachment.uri, attachment.filename || 'attachment');
+    return;
+  }
+  const file = await prepareAttachmentFile(attachment, options);
+  try {
+    await shareNative(file.uri, attachment.mime, attachment.filename);
   } finally {
     file.release();
   }

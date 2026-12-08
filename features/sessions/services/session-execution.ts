@@ -6,9 +6,10 @@ import { compactSession as svcCompactSession, executeCommand as svcExecuteComman
 import type { SessionExecutionInput } from '@/features/sessions/model/action-inputs';
 
 export function createSessionExecutionActions({
-  client, isCurrentClient, availableAgents, commands, currentConfig, refreshMessages, refreshSessions, chatPreferences, sessions,
+  client, isCurrentClient, assertWritable = () => undefined, availableAgents, commands, currentConfig, refreshMessages, refreshSessions, chatPreferences, sessions,
 }: SessionExecutionInput) {
   const executeCommand = async (sessionId: string, command: string, args: string, input?: Pick<CommandOptions, 'attachments' | 'context'>): Promise<SideQuestionAnswer | void> => {
+    assertWritable(sessionId);
     if (!isCurrentClient(client)) throw new Error(i18n.t('chat:composer.noEligibleAgent'));
     // Client built-ins are not in the server catalog. Intercept them before
     // agent/model resolution so they never reach session.command.
@@ -36,6 +37,7 @@ export function createSessionExecutionActions({
   };
 
   const executeShell = async (sessionId: string, command: string) => {
+    assertWritable(sessionId);
     await svcExecuteShell(client, sessionId, command);
     await Promise.all([refreshMessages(sessionId, true), refreshSessions()]).catch(() => undefined);
   };

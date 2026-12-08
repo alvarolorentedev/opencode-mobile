@@ -1,6 +1,6 @@
 import { expect, test } from './helpers/fixtures.mjs';
 
-import { connectToServer, getFreePort, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV2Server, waitForServer } from './helpers/flows.mjs';
+import { connectToServer, getFreePort, openFilesChanged, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV2Server, waitForServer } from './helpers/flows.mjs';
 
 test.beforeEach(async ({ page }, info) => {
   await seedOnboarding(page, info);
@@ -19,8 +19,7 @@ for (const scenario of ['permission', 'question']) {
       await page.getByText('Minimal', { exact: true }).click();
       await page.getByText('Submit answer', { exact: true }).click();
     }
-    await expect(page.getByTestId('chat-changes-chip')).toBeVisible({ timeout: 20_000 });
-    await page.getByTestId('chat-changes-chip').click();
+    await openFilesChanged(page);
     await page.getByRole('button', { name: /Change files changed source/ }).click();
     await expect(page.getByTestId('diff-source-overlay')).toBeVisible();
     const response = await request.post(promptUrl, { data: { text: 'Request another blocker' } });

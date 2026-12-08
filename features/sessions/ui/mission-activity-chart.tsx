@@ -1,3 +1,4 @@
+import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, View } from 'react-native';
@@ -9,7 +10,9 @@ import { useMissionChartTheme } from '@/features/sessions/ui/use-mission-chart-t
 import { formatEstimatedCost, formatTokenCount } from '@/shared/presentation/usage';
 import type { SessionStatsRange } from '@/shared/protocol/services/session-stats';
 import type { SessionStatsSeries } from '@/shared/server-data/session-stats';
+import { Button } from '@/shared/ui/button';
 import { cn } from '@/shared/ui/cn';
+import { Icon } from '@/shared/ui/icon';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { Text } from '@/shared/ui/text';
 
@@ -28,6 +31,7 @@ export function MissionActivityChart({ hours, onRangeChange, buckets, series, ch
   const { t, i18n } = useTranslation('chat');
   const locale = i18n.resolvedLanguage || i18n.language;
   const [metric, setMetric] = useState<typeof METRICS[number]>('tokens');
+  const [selecting, setSelecting] = useState(false);
   const theme = useMissionChartTheme();
   const { width, height, onLayout } = useChartSize();
   const rangeLabel = (value: number) => value <= 24 ? `${value}h` : `${value / 24}d`;
@@ -54,65 +58,80 @@ export function MissionActivityChart({ hours, onRangeChange, buckets, series, ch
     }
     return formatTokenCount(value, locale);
   };
-  const choice = (selected: boolean) => cn('min-h-target flex-1 min-w-0 items-center justify-center rounded-control px-1 py-1', selected && 'bg-primary');
+  const choice = (selected: boolean) => cn('min-h-target grow basis-16 items-center justify-center rounded-control border border-border px-2 py-1', selected && 'bg-primary');
   const label = (selected: boolean) => selected ? 'text-center text-primary-foreground' : 'text-center text-muted-foreground';
   const selection = (selected: boolean) => ({ accessibilityState: { selected },
     ...(Platform.OS === 'web' ? { 'aria-pressed': selected } : {}) });
   const data = buckets.map(({ from }, index) => ({ label: tickLabel(from), value: shown?.buckets[index]?.[metric] ?? 0 }));
   const summary = shown ? `${format(shown.total[metric], true)} ${t(`mission.metricTotal.${metric}`)}` : undefined;
 
-  return <View className="flex-1 min-h-[300px] gap-2 rounded-control border border-border bg-card p-3" testID="mission-activity-chart">
-    <View className="flex-row rounded-control border border-border p-0.5">
-      {METRICS.map((key) => <Pressable key={key} className={choice(key === metric)}
-        accessibilityRole="button" {...selection(key === metric)} onPress={() => setMetric(key)}>
-        <Text variant="label" className={label(key === metric)}>{t(`mission.metric.${key}`)}</Text>
-      </Pressable>)}
+  return <View className="grow gap-2 rounded-control border border-border bg-card p-3" testID="mission-activity-chart">
+    <View className="flex-row flex-wrap items-center justify-between gap-2">
+      <Text variant="title">{t('mission.activity')}</Text>
+      <Button variant="outline" className="flex-row gap-2" onPress={() => setSelecting(true)} testID="mission-activity-select"
+        accessibilityState={{ expanded: selecting }}>
+        <Text variant="description">{t(`mission.metric.${metric}`)} · {rangeLabel(hours)}</Text>
+        <Icon name="chevron-down" size={16} />
+      </Button>
     </View>
-    <View accessible={ready || loading} className="flex-row items-baseline gap-2"
+    <View accessible={ready || loading} className="flex-row flex-wrap items-baseline gap-2"
       accessibilityLabel={loading ? t('mission.checking') : summary}
       accessibilityLiveRegion={loading ? 'polite' : undefined}>
       {shown ? <Text variant="display" className="text-primary" testID="mission-activity-total">{format(shown.total[metric])}</Text>
         : loading ? <Skeleton className="h-8 w-28" /> : <Text variant="display" className="text-muted-foreground">—</Text>}
       <Text variant="description" className="text-muted-foreground">{t(`mission.metricTotal.${metric}`)}</Text>
     </View>
-    <View className="flex-1 min-h-[140px]" onLayout={onLayout}>
-      {ready && width > 0 && height > 0 ? <BarChart
-        data={data}
-        xKey="label"
-        yKey="value"
-        width={width}
-        height={height}
-        theme={theme}
-        barRadius={6}
-        barWidthRatio={0.6}
-        showHorizontalGridLines
-        yTickCount={3}
-        labelStrategy="auto"
-        interaction="tap"
-        tooltip
-        formatYLabel={format}
-        accessibilityLabel={summary}
-        testID="mission-activity-bar-chart"
-      /> : loading || width === 0 || height === 0 ? <View testID="mission-activity-loading" className="h-full flex-row items-end gap-2 px-3 pb-7"
-        importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        {buckets.map(({ from }, index) => <Skeleton key={from} className="flex-1 rounded-t-md"
-          style={{ height: `${SKELETON_BARS[index % SKELETON_BARS.length]}%` }} />)}
-      </View> : <View className="h-full items-center justify-center px-2" accessibilityLiveRegion="polite">
-        <Text variant="description" className="text-muted-foreground">{t('mission.activityUnavailable')}</Text>
-      </View>}
+    <View className="min-h-[140px] grow" onLayout={onLayout}>
+      {/* Keep the last measured SVG height from pinning the plot when the quota card grows. */}
+      <View className="absolute inset-0">
+        {ready && width > 0 && height > 0 ? <BarChart
+          data={data}
+          xKey="label"
+          yKey="value"
+          width={width}
+          height={height}
+          theme={theme}
+          barRadius={6}
+          barWidthRatio={0.6}
+          showHorizontalGridLines
+          yTickCount={3}
+          labelStrategy="auto"
+          interaction="tap"
+          tooltip
+          formatYLabel={format}
+          accessibilityLabel={summary}
+          testID="mission-activity-bar-chart"
+        /> : loading || width === 0 || height === 0 ? <View testID="mission-activity-loading" className="h-full flex-row items-end gap-2 px-3 pb-7"
+          importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {buckets.map(({ from }, index) => <Skeleton key={from} className="flex-1 rounded-t-md"
+            style={{ height: `${SKELETON_BARS[index % SKELETON_BARS.length]}%` }} />)}
+        </View> : <View className="h-full items-center justify-center px-2" accessibilityLiveRegion="polite">
+          <Text variant="description" className="text-muted-foreground">{t('mission.activityUnavailable')}</Text>
+        </View>}
+      </View>
     </View>
-    <View className="flex-row flex-wrap rounded-control border border-border p-0.5">
-      {MISSION_STATS_RANGES.map(({ hours: value }) => <Pressable key={value} className={choice(value === hours)}
-        accessibilityRole="button" accessibilityLabel={rangeLabel(value)}
-        {...selection(value === hours)} onPress={() => onRangeChange(value)}>
-        <Text variant="description" className={label(value === hours)}>{rangeLabel(value)}</Text>
-      </Pressable>)}
-    </View>
-    <View className="min-h-5">
-      {ready && metric === 'cost' ? <Text variant="description" className="text-muted-foreground">{t('mission.recordedCostNote')}</Text> : null}
-    </View>
+    {ready && metric === 'cost' ? <Text variant="description" className="text-muted-foreground">{t('mission.recordedCostNote')}</Text> : null}
     {ready && checked < total ? <Text variant="description" className="text-warning" accessibilityLiveRegion="polite">
       {t('mission.activityPartial')}
     </Text> : null}
+    <OverlaySheet visible={selecting} title={t('mission.activity')} testID="mission-activity-selector" onClose={() => setSelecting(false)} fitContent>
+      <View className="gap-2">
+        <Text variant="label">{t('mission.metricTitle')}</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {METRICS.map((key) => <Pressable key={key} className={choice(key === metric)} accessibilityRole="button"
+            {...selection(key === metric)} onPress={() => setMetric(key)}>
+            <Text variant="description" className={label(key === metric)}>{t(`mission.metric.${key}`)}</Text>
+          </Pressable>)}
+        </View>
+        <Text variant="label">{t('mission.rangeTitle')}</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {MISSION_STATS_RANGES.map(({ hours: value }) => <Pressable key={value} className={choice(value === hours)}
+            accessibilityRole="button" accessibilityLabel={rangeLabel(value)}
+            {...selection(value === hours)} onPress={() => onRangeChange(value)}>
+            <Text variant="description" className={label(value === hours)}>{rangeLabel(value)}</Text>
+          </Pressable>)}
+        </View>
+      </View>
+    </OverlaySheet>
   </View>;
 }

@@ -89,7 +89,20 @@ All current decisions are `Accepted`.
 | [0054](0054-session-chat-configuration-inheritance.md) | Session chat configuration inheritance |
 | [0055](0055-immediate-destructive-actions.md) | Immediate destructive actions without confirmation dialogs |
 | [0056](0056-two-finger-session-switching.md) | Two-finger session switching from the chat screen |
-| [0057](0057-local-x86_64-emulator-builds.md) | Local x86_64 emulator builds |
+| [0057](0057-stable-prompt-ids.md) | Stable prompt IDs without automatic ambiguous replay |
+| [0058](0058-session-archive-and-move-boundaries.md) | On-demand archived sessions and conservative move boundaries |
+| [0059](0059-prompt-composition-and-steering.md) | One prompt composition pipeline and authoritative steering |
+| [0060](0060-local-per-session-notification-policies.md) | Local per-session notification policies |
+| [0061](0061-background-work-ownership.md) | Connection-owned background work and per-job cancellation |
+| [0062](0062-catch-up-over-viewed-receipts.md) | Catch Up as a view over native viewed receipts |
+| [0064](0064-native-push-and-live-activities-deferred.md) | Native push and additional live activities stay deferred |
+| [0065](0065-native-media-references-and-trusted-attachments.md) | Native media references, trusted attachment transport and read-only artifacts |
+| [0066](0066-native-session-transfer-safety.md) | Native session transfer with a safety boundary |
+| [0067](0067-native-client-mcp-tools.md) | Opt-in native Client MCP tools with per-capability consent |
+| [0068](0068-local-voice-session-supervision.md) | Local voice session supervision through existing runtime commands |
+| [0069](0069-foreground-mission-usage-and-automations.md) | Foreground Mission usage limits and automation inventory |
+| [0070](0070-native-automation-management.md) | Native OpenCode automation management in Mission Control |
+| [0071](0071-local-x86_64-emulator-builds.md) | Local x86_64 emulator builds |
 
 ## Superseded history
 
@@ -108,4 +121,5 @@ past decision: [0002](0002-provider-centric-orchestration.md),
 [0034](0034-device-local-project-archive.md),
 [0037](0037-per-agent-model-memory.md),
 [0046](0046-session-owned-model-selection.md),
-[0047](0047-new-session-last-used-model.md).
+[0047](0047-new-session-last-used-model.md),
+[0063](0063-on-demand-usage-limits.md).

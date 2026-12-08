@@ -1,12 +1,13 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { listSavedPermissionRules, withReadSignal, type ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
-import { listSessions } from '@/shared/protocol/services/session-service';
+import { listArchivedSessions, listSessions } from '@/shared/protocol/services/session-service';
 import { connectionQueryKey, projectQueryKey, type QueryIdentity } from '@/shared/server-data/keys';
 
 export type SessionCatalogData = {
   sessions: import('@/shared/protocol/opencode/types').Session[];
   statuses: Record<string, import('@/shared/protocol/opencode/types').SessionStatus>;
+  complete?: boolean;
 };
 
 // The display list for one project. It is refreshed by the existing project
@@ -34,6 +35,21 @@ export function sessionCatalogOptions(identity: QueryIdentity, client: ScopedOpe
   return queryOptions({
     queryKey: sessionCatalogKey(identity, client.__opencode.contract),
     queryFn: ({ signal }) => listSessions(withReadSignal(client, signal)),
+  });
+}
+
+export function archivedSessionsKey(identity: QueryIdentity, contract: string) {
+  return [...connectionQueryKey(identity, contract), 'sessions', 'archived'] as const;
+}
+
+// Demand-driven: the archived view enables this query. It must never join the
+// startup or ordinary polling path.
+export function archivedSessionsOptions(identity: QueryIdentity, client: ScopedOpencodeClient) {
+  return queryOptions({
+    queryKey: archivedSessionsKey(identity, client.__opencode.contract),
+    queryFn: ({ signal }) => listArchivedSessions(withReadSignal(client, signal)),
+    enabled: false,
+    staleTime: 0,
   });
 }
 

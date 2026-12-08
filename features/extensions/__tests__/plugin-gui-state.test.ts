@@ -56,7 +56,7 @@ function load(queryActive: boolean, isCurrentClient = () => true) {
   const core = { store, queryClient: cache } as AppCore;
   onTestFinished(() => cache.clear());
   const driver = renderHook(
-    (active: boolean) => useExtensionsState({ identity, queryActive: active, scopeKey: 'extensions-test-workspace', client, isCurrentClient, settings }),
+    (active: boolean) => useExtensionsState({ identity, queryActive: active, scopeKey: 'extensions-test-workspace', client, isCurrentClient }),
     queryActive,
     ({ children }) => createElement(AppCoreProvider, { core }, createElement(QueryClientProvider, { client: cache }, children)),
   );

@@ -19,9 +19,13 @@
     "stopMonitoring": "توقف عن المراقبة",
     "channel": "نشاط المهمة",
     "untitled": "مهمة بلا عنوان",
-    "tasks": "تشغيل المهام {{count}}"
+    "tasks": "تشغيل المهام {{count}}",
+    "monitoring": "مراقبة المهام النشطة"
   },
   "attention": {
     "channel": "المهمة تحتاج إلى الاهتمام"
+  },
+  "mobileAgent": {
+    "channel": "إشعارات الوكلاء"
   }
 }

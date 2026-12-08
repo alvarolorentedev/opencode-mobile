@@ -4,6 +4,10 @@ import type { ToolPart } from '@/shared/protocol/opencode/types';
 
 const transcriptEntryCache = new WeakMap<SessionMessageRecord, TranscriptEntry>();
 
+export function getTranscriptPartDetailId(messageId: string, partIndex: number) {
+  return `${messageId}-${partIndex}`;
+}
+
 function partMetadata(part: ToolPart) {
   return {
     ...(part.metadata ?? {}),
@@ -60,7 +64,7 @@ export function toTranscriptEntry(record: SessionMessageRecord): TranscriptEntry
   const details: TranscriptDetail[] = [];
 
   record.parts.forEach((part, index) => {
-    const id = `${record.info.id}-${index}`;
+    const id = getTranscriptPartDetailId(record.info.id, index);
 
     if (part.type === 'text') {
       const text = part.text.trim();
@@ -122,6 +126,9 @@ export function toTranscriptEntry(record: SessionMessageRecord): TranscriptEntry
             uri: attachment.url,
             mime: attachment.mime,
             filename: attachment.filename,
+            ...(attachment.bytes !== undefined ? { bytes: attachment.bytes } : {}),
+            ...(attachment.width !== undefined ? { width: attachment.width } : {}),
+            ...(attachment.height !== undefined ? { height: attachment.height } : {}),
           });
         });
       }
@@ -147,6 +154,9 @@ export function toTranscriptEntry(record: SessionMessageRecord): TranscriptEntry
         uri: part.url,
         mime: part.mime,
         filename: part.filename,
+        ...(part.bytes !== undefined ? { bytes: part.bytes } : {}),
+        ...(part.width !== undefined ? { width: part.width } : {}),
+        ...(part.height !== undefined ? { height: part.height } : {}),
       });
       return;
     }
@@ -185,6 +195,7 @@ export function toTranscriptEntry(record: SessionMessageRecord): TranscriptEntry
     text: textBlocks.join('\n\n').trim(),
     details,
     error: getMessageError(record),
+    ...(record.quotes?.length ? { quotes: record.quotes } : {}),
     ...(noticeKind ? { notice: true, noticeKind } : {}),
     ...(model ? { model } : {}),
   };

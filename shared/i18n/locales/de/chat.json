@@ -37,7 +37,8 @@
       "none": "keine",
       "unnamed": "unbenannt"
     },
-    "restoreFailedInput": "Fehlgeschlagene Nachricht wiederherstellen"
+    "restoreFailedInput": "Fehlgeschlagene Nachricht wiederherstellen",
+    "recoveredInputAvailable": "Eine wiederhergestellte Eingabe kann wiederhergestellt werden."
   },
   "content": {
     "connectionIssue": "Verbindungsproblem",
@@ -88,6 +89,7 @@
     "assistantQuestion": "Frage des Assistenten",
     "stepOfTotal": "{{current}} von {{total}}",
     "waitingForAnswerBanner": "OpenCode wartet auf deine Antwort",
+    "missingOperationPreview": "Diese Bestätigung kann nicht gesendet werden, weil ihre Vorschau der Operation fehlt. Du kannst sie weiterhin ablehnen.",
     "questionOfTotal": "Frage {{current}} von {{total}}",
     "yes": "Ja",
     "no": "Nein",
@@ -178,12 +180,16 @@
       "files": "Dateien",
       "references": "Referenzen",
       "searching": "Projektdateien werden durchsucht…",
-      "empty": "Keine Treffer"
+      "empty": "Keine Treffer",
+      "sessions": "Sessions"
     },
     "readingReply": "Die Antwort wird vorgelesen. Danach wird wieder zugehört.",
     "confirming": "Bestätigung",
     "confirmHint": "Prüfe den erkannten Befehl und sende, wiederhole, bearbeite oder brich ab.",
-    "noWakeHint": "Ich höre auf deinen Befehl. Die Bestätigung schützt das Gesendete."
+    "noWakeHint": "Ich höre auf deinen Befehl. Die Bestätigung schützt das Gesendete.",
+    "quotesWithCommands": "Remove the quotes before running a command.",
+    "takePhoto": "Foto aufnehmen",
+    "cameraUnavailable": "Der Kamerazugriff ist aus. Aktiviere ihn in den Systemeinstellungen oder wähle ein Foto oder eine Datei."
   },
   "newChat": {
     "title": "Neuer Chat",
@@ -228,12 +234,12 @@
     "partialBreakdown": "Modellübersicht und Aufrufzahlen umfassen nur den geladenen Verlauf.",
     "nextChat": "Nächster Chat",
     "previousChat": "Vorheriger Chat",
-    "switchFailed": "Dieser Chat konnte nicht geöffnet werden."
+    "switchFailed": "Dieser Chat konnte nicht geöffnet werden.",
+    "sessionActions": "Sitzungsaktionen"
   },
   "library": {
     "title": "Chats",
     "searchPlaceholder": "Chats durchsuchen",
-    "swipeHint": " · Nach links wischen für Aktionen",
     "hideSubagents": "Subagenten ausblenden",
     "hideSubagentChats": "Subagenten-Chats ausblenden",
     "couldNotUpdate": "Chat konnte nicht aktualisiert werden.",
@@ -249,7 +255,12 @@
     "newChat": "Neuer Chat",
     "running": "Läuft",
     "unread": "Ungelesen",
-    "noMatchingChats": "Keine Chats entsprechen deiner Suche."
+    "noMatchingChats": "Keine Chats entsprechen deiner Suche.",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedAt": "Archived {{time}}",
+    "showArchived": "Show archived",
+    "noArchivedChats": "No archived chats."
   },
   "overlay": {
     "conversationMode": "Konversationsmodus",
@@ -351,14 +362,27 @@
     "saveOrShare": "Speichern oder teilen",
     "download": "Herunterladen",
     "saveFailed": "Die Datei konnte nicht gespeichert werden.",
-    "previewFailed": "Diese Datei konnte nicht angezeigt oder geöffnet werden. Sie ist möglicherweise nicht verfügbar oder wird nicht unterstützt."
+    "previewFailed": "Diese Datei konnte nicht angezeigt oder geöffnet werden. Sie ist möglicherweise nicht verfügbar oder wird nicht unterstützt.",
+    "previous": "Zurück",
+    "next": "Weiter"
   },
   "pendingPrompts": {
     "sending": "Wird gesendet…",
     "waiting": "Wartet auf Berücksichtigung…",
     "cancel": "Ausstehende Nachricht verwerfen",
     "queued": "In Warteschlange – wird gesendet, sobald verbunden",
-    "uncertain": "Zustellung unklar – vor erneutem Senden prüfen"
+    "uncertain": "Zustellung unklar – vor erneutem Senden prüfen",
+    "rejected": "Abgelehnt – prüfe die Nachricht und versuche es erneut",
+    "restore": "Wiederherstellen",
+    "blocked": "Wartet auf eine frühere Nachricht",
+    "sendNow": "Send now",
+    "copy": "Wartende Eingabe kopieren",
+    "copied": "Kopiert",
+    "edit": "Wartende Eingabe bearbeiten",
+    "clearComposerToEdit": "Leere den Editor, um diese wartende Eingabe zu bearbeiten.",
+    "savedToDraft": "Die wiederhergestellte Eingabe wurde im Entwurf ihres Chats gespeichert.",
+    "nothingToRestore": "Diese Eingabe hatte keinen Text und keine Anhänge zum Wiederherstellen.",
+    "savedToRecovery": "Die wiederhergestellte Eingabe ist über „Fehlgeschlagene Nachricht wiederherstellen“ verfügbar."
   },
   "compaction": {
     "started": "Sitzungskomprimierung gestartet",
@@ -424,6 +448,8 @@
   "mission": {
     "currentJobs": "Aktuelle Aufgaben",
     "activity": "Aktivität",
+    "metricTitle": "Kennzahl",
+    "rangeTitle": "Zeitraum",
     "metric": {
       "tokens": "Token",
       "cost": "Kosten"
@@ -466,6 +492,406 @@
     "contributions": "Beiträge",
     "contributionsCaption": "30 Tage",
     "contributionsSummary": "Letzte 30 Tage: {{steps}} Schritte an {{days}} aktiven Tagen",
-    "attentionShort": "Achtung"
+    "attentionShort": "Achtung",
+    "done": "Erledigt",
+    "more": "Mehr",
+    "activeChats": "Aktive Chats",
+    "reviewAll": "Alle als gelesen markieren",
+    "reviewing": "Wird als gelesen markiert",
+    "reviewFailed": "Chat konnte nicht als gelesen markiert werden",
+    "reviewUnavailable": "Lesebestätigung nicht verfügbar",
+    "allReviewed": "Alle geprüft",
+    "openChat": "Chat öffnen"
+  },
+  "archivedNotice": {
+    "title": "This chat is archived",
+    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
+    "restore": "Restore",
+    "restoreFailed": "Could not restore this chat."
+  },
+  "sessionMore": {
+    "notifications": "Notifications",
+    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "policies": {
+      "default": {
+        "title": "Default",
+        "description": "Follow the app’s notification settings."
+      },
+      "all": {
+        "title": "All activity",
+        "description": "Completions, failures and requests that need you."
+      },
+      "attention": {
+        "title": "Attention only",
+        "description": "Requests that need you and failed runs."
+      },
+      "muted": {
+        "title": "Muted",
+        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+      }
+    },
+    "more": "More"
+  },
+  "quotes": {
+    "remove": "Remove quote",
+    "tooLong": "That message is too long to quote.",
+    "tooMany": "You can quote up to five messages.",
+    "quote": "Quote"
+  },
+  "sessionMove": {
+    "title": "Move chat",
+    "current": "Current folder",
+    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
+    "knownProjects": "Known projects",
+    "selectFolder": "Select this folder",
+    "destination": "Destination",
+    "confirm": "Move here",
+    "failed": "Could not move this chat.",
+    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
+    "action": "Move to folder…"
+  },
+  "movedNotice": {
+    "title": "This chat moved",
+    "hint": "Open it in {{directory}} before sending or using project files.",
+    "open": "Open",
+    "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "Hintergrundarbeit",
+    "runningCount": "{{count}} laufen",
+    "missionSummary": "{{count}} laufen · {{sessions}} Chats",
+    "blockingShell": "Eine Shell blockiert diese Sitzung",
+    "move": "In den Hintergrund",
+    "moveShort": "Hintergrund",
+    "openLabel": "Hintergrundarbeit öffnen. {{count}} laufen",
+    "output": "Ausgabe anzeigen",
+    "outputTitle": "Shell-Ausgabe",
+    "outputEmpty": "Die Shell hat noch keine Ausgabe erzeugt.",
+    "outputUnavailable": "Diese Ausgabe ist nicht mehr verfügbar.",
+    "outputFailed": "Die Shell-Ausgabe konnte nicht gelesen werden.",
+    "loadEarlier": "Frühere laden",
+    "unknownSession": "Sitzung nicht verfügbar",
+    "unconfirmed": "Abbruch nicht bestätigt. Vor dem erneuten Versuch prüfen.",
+    "cancelUnsupported": "Abbrechen erfordert OpenCode 2.4 oder neuer.",
+    "listError": "Hintergrundarbeit konnte nicht geladen werden.",
+    "openFailed": "Diese Hintergrundsitzung konnte nicht geöffnet werden.",
+    "empty": "Keine Hintergrundarbeit.",
+    "status": {
+      "running": "Läuft",
+      "completed": "Abgeschlossen",
+      "failed": "Fehlgeschlagen",
+      "cancelled": "Abgebrochen"
+    },
+    "kind": {
+      "shell": "Shell",
+      "subagent": "Subagent",
+      "image": "Bild",
+      "video": "Video",
+      "codemode": "Code-Modus"
+    },
+    "errors": {
+      "failed": "Der Server ist nicht erreichbar.",
+      "unsupported": "Dieser Server unterstützt den Vorgang nicht.",
+      "auth": "Anmelden oder Berechtigungen dieses Servers prüfen.",
+      "unconfirmed": "Der Server hat die Änderung nicht bestätigt."
+    },
+    "recentJobs": "Letzte Jobs"
+  },
+  "catchUp": {
+    "title": "Aufholen",
+    "summary": "{{count}} Sitzungen zu prüfen",
+    "hint": "Überspringen lässt den Lauf ungelesen.",
+    "markReviewed": "Als gelesen markieren",
+    "markFailed": "Dieser Lauf konnte nicht als gelesen markiert werden.",
+    "skip": "Überspringen",
+    "empty": "Alles aufgeholt."
+  },
+  "usage": {
+    "title": "Nutzungslimits",
+    "description": "OpenCode Go und Console-Budgets",
+    "selectServer": "Wähle oben einen Server aus, um die Nutzungslimits zu sehen.",
+    "rolling": "5 Stunden",
+    "weekly": "Wöchentlich",
+    "monthly": "Monatlich",
+    "used": "{{percent}} % verbraucht",
+    "remaining": "{{percent}} % übrig",
+    "resets": "Zurückgesetzt {{time}}",
+    "limited": "Limit erreicht",
+    "go": "OpenCode Go",
+    "budgets": "Console-Budgets",
+    "yourBudget": "Dein Monatsbudget",
+    "sharedBudget": "Gemeinsames Monatsbudget",
+    "perModel": "Limit pro Modell",
+    "allUsage": "Gesamte Nutzung",
+    "modelsCovered": "Ausgewählte Modelle",
+    "vendors": "Anbieter: {{vendors}}",
+    "account": "Arbeitsbereich: {{name}}",
+    "signedOut": "Der Server ist nicht bei OpenCode Console angemeldet.",
+    "unavailable": "Nutzungslimits sind derzeit nicht verfügbar.",
+    "unsupported": "Dieser Server bietet keine Nutzungslimits.",
+    "auth": "Anmelden oder Berechtigungen dieses Servers prüfen.",
+    "failed": "Nutzungslimits konnten nicht geladen werden.",
+    "noLimits": "Für dieses Konto ist kein Go-Kontingent und kein Console-Budget festgelegt."
+  },
+  "automations": {
+    "title": "Automatisierungen",
+    "description": "Geplante Prompts, Skripte und Befehle",
+    "activeCount": "Aktive Automatisierungen: {{value}}",
+    "noActive": "In dieser Auswahl gibt es keine aktiven Automatisierungen.",
+    "inactive": "Pausiert und abgeschlossen",
+    "empty": "Keine Automatisierungen auf diesem Server.",
+    "status": {
+      "active": "Aktiv",
+      "paused": "Pausiert",
+      "done": "Fertig"
+    },
+    "outcome": {
+      "fired": "Ausgeführt",
+      "late": "Verspätet ausgeführt",
+      "skipped": "Übersprungen",
+      "disabled": "Deaktiviert",
+      "failed": "Fehlgeschlagen",
+      "expired": "Abgelaufen"
+    },
+    "triggerAt": "Um {{time}}",
+    "triggerEvery": "Alle {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "Bei {{server}}/{{event}}",
+    "tz": "Zeitzone: {{tz}}",
+    "next": "Nächste {{time}}",
+    "last": "Letzte {{time}}",
+    "runs": "Läufe: {{count}}",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "openSession": "Sitzung öffnen",
+    "openFailed": "Die Automatisierungssitzung konnte nicht geöffnet werden.",
+    "pauseFailed": "Diese Automatisierung konnte nicht geändert werden.",
+    "unsupported": "Dieser Server bietet keine Automatisierungen.",
+    "disabled": "Automatisierungen sind auf diesem Server oder Projekt deaktiviert.",
+    "auth": "Anmelden oder Berechtigungen dieses Servers prüfen.",
+    "unavailable": "Automatisierungen sind derzeit nicht verfügbar.",
+    "failed": "Automatisierungen konnten nicht geladen werden.",
+    "newTitle": "Neue Automation",
+    "name": "Name",
+    "action": "Aktion",
+    "prompt": "Prompt",
+    "shell": "Shell-Befehl",
+    "code": "Code-Modus",
+    "delivery": "Prompt senden an",
+    "creatingSession": "Erstellungssitzung",
+    "targetSession": "Zielsitzung",
+    "subagent": "Subagent",
+    "promptText": "Anweisungen",
+    "promptHint": "OpenCode führt diesen Prompt in der ausgewählten Sitzung mit dem konfigurierten Modell aus. Die normale Modellnutzung kann anfallen.",
+    "sessionUnavailable": "Wähle eine verfügbare Sitzung in diesem Projekt.",
+    "create": "Automation erstellen",
+    "creating": "Wird erstellt…",
+    "createFailed": "Automation konnte nicht erstellt werden.",
+    "destinationUnavailable": "Wähle einen verfügbaren Server und ein Projekt.",
+    "actionFailed": "Aktion konnte nicht abgeschlossen werden.",
+    "reviewCommand": "Befehl prüfen",
+    "scheduleCommand": "Befehl planen",
+    "command": "Befehl",
+    "shellReview": "Dieser Befehl wird auf {{server}} in {{directory}} ausgeführt. Bestätige nur, wenn du diesem Server und Befehl vertraust.",
+    "loadAgents": "Agents laden",
+    "program": "JavaScript-Programm",
+    "codeHint": "Wird über den nativen OpenCode-Code-Modus ausgeführt und folgt dessen Tool-Berechtigungen.",
+    "arguments": "Argumente (erweitert)",
+    "argumentsJson": "Argumente (JSON)",
+    "trigger": "Zeitplan",
+    "once": "Einmalig",
+    "interval": "Intervall",
+    "cron": "Kalenderzeitplan",
+    "date": "Datum",
+    "time": "Uhrzeit",
+    "timezone": "Zeitzone",
+    "intervalValue": "Alle",
+    "intervalUnit": "Einheit",
+    "cronPreset": "Wiederholen",
+    "cronExpression": "Cron-Ausdruck",
+    "weekday": "Wochentag",
+    "addExpiration": "Ablauf hinzufügen",
+    "schedule": "Zeitplan",
+    "nextRun": "Nächste Ausführung",
+    "expiration": "Läuft ab",
+    "none": "Kein Ablauf",
+    "lastExecution": "Letzte Ausführung",
+    "noRuns": "Keine Ausführungen erfasst",
+    "outcomeLabel": "Letztes Ergebnis",
+    "output": "Letzte Ausgabe",
+    "state": "Code-Modus-Status",
+    "eventArguments": "Ereignisargumente",
+    "created": "Erstellt",
+    "updated": "Aktualisiert",
+    "advanced": "Erweiterte Details",
+    "loadingDetails": "Details werden geladen…",
+    "detailsFailed": "Details konnten nicht geladen werden.",
+    "manage": "Verwalten",
+    "deleteConfirm": "„{{name}}“ auf {{server}} löschen?",
+    "deleteRunningHint": "Der Zeitplan wird entfernt. Bereits übermittelte oder laufende Arbeit kann weiterlaufen.",
+    "delete": "Automation löschen",
+    "units": {
+      "seconds": "Sekunden",
+      "minutes": "Minuten",
+      "hours": "Stunden",
+      "days": "Tage"
+    },
+    "presets": {
+      "daily": "Täglich",
+      "weekdays": "Wochentags",
+      "weekly": "Wöchentlich",
+      "custom": "Eigener Cron-Ausdruck"
+    },
+    "weekdays": [
+      "Sonntag",
+      "Montag",
+      "Dienstag",
+      "Mittwoch",
+      "Donnerstag",
+      "Freitag",
+      "Samstag"
+    ],
+    "validation": {
+      "required": "Dieses Feld ist erforderlich.",
+      "positiveInteger": "Gib eine positive ganze Zahl ein.",
+      "invalidJson": "Gib gültiges JSON ein."
+    },
+    "pauseHint": "Pausieren stoppt zukünftige Ausführungen der Automation. Bereits übermittelte oder laufende Arbeit kann weiterlaufen.",
+    "resumeOnceHint": "Wenn der Zeitpunkt während der Pause verstrichen ist, führt OpenCode diese einmalige Aufgabe nach dem Fortsetzen einmal aus, sofern sie nicht abgelaufen ist.",
+    "resumeRepeatHint": "OpenCode setzt wiederkehrende Aufgaben beim nächsten Zeitfenster fort und überspringt verpasste Intervalle.",
+    "creationUncertain": "OpenCode hat das Ergebnis nicht bestätigt. Die Liste wird aktualisiert; prüfe sie, bevor du es erneut versuchst.",
+    "authorizationHint": "OpenCode hat diese Aktion nicht autorisiert. Prüfe die Automations- und Aktionsberechtigungen des Servers; die App kann sie nicht erteilen."
+  },
+  "sessionMedia": {
+    "action": "Sitzungsmedien",
+    "actionHint": "Bilder, Audio und Video aus diesem Chat.",
+    "title": "Sitzungsmedien",
+    "empty": "Noch keine Bilder, Audio- oder Videodateien in diesem Chat.",
+    "loadEarlier": "Frühere laden",
+    "historyHint": "Älterer Verlauf kann weitere Medien enthalten.",
+    "onlyLoaded": "Es werden nur Medien aus dem geladenen Verlauf angezeigt.",
+    "fromYou": "Von dir",
+    "fromAgent": "Von OpenCode",
+    "unknownDate": "Unbekanntes Datum",
+    "historyLimit": "Drei weitere Seiten hatten keine neuen Medien. Ältere Medien werden nicht automatisch weiter geladen."
+  },
+  "sessionExport": {
+    "action": "Sitzung exportieren",
+    "actionHint": "Diesen Chat als OpenCode-Sitzungsdatei speichern oder teilen.",
+    "title": "Sitzung exportieren",
+    "hint": "Die Datei nutzt das native Sitzungsformat des Servers.",
+    "redacted": "Redigiert",
+    "redactedHint": "Ersetzt Gesprächstext, Dateidaten, Pfade und Tool-Ausgaben durch Platzhalter. Die Redaktion ist das Sanitize-Verhalten des Servers, keine Garantie, dass nichts Identifizierendes übrig bleibt.",
+    "fullHint": "Enthält das vollständige Gespräch, Quellcode, Dateidaten und Pfade.",
+    "warning": "Vollständige Exporte können sensiblen Code, Pfade und Gesprächsinhalte enthalten. Teile sie nur mit Personen, denen du vertraust.",
+    "export": "Exportieren",
+    "failed": "Diese Sitzung konnte nicht exportiert werden.",
+    "unavailable": "Diese Verbindung kann die Sitzung nicht mehr exportieren.",
+    "confirmFullTitle": "Unredacted export bestätigen",
+    "confirmFullAction": "Unredacted exportieren"
+  },
+  "sessionImport": {
+    "action": "Sitzung importieren",
+    "confirmTitle": "Sitzung importieren",
+    "destination": "Ziel: {{path}}",
+    "hint": "Das Gespräch wird als neuer Chat in diesem Projekt hinzugefügt. Bestehende Chats werden nie ersetzt, und nichts läuft, bis du eine Nachricht sendest.",
+    "import": "Importieren",
+    "errors": {
+      "auth": "Diese Verbindung ist nicht mehr autorisiert. Melde dich erneut an und versuche den Import erneut.",
+      "unsupported": "Dieser Server unterstützt den nativen Sitzungsimport nicht.",
+      "uncertain": "Der Server hat den Import möglicherweise abgeschlossen, aber die Antwort ging verloren. Prüfe die Chatliste, bevor du es erneut versuchst."
+    },
+    "importedElsewhere": "Der Import wurde auf dem ursprünglichen Server abgeschlossen. Wechsel zurück zu dieser Verbindung, um den Chat zu öffnen."
+  },
+  "annotation": {
+    "action": "Markieren",
+    "title": "Auf Bild zeichnen",
+    "undo": "Strich zurücknehmen",
+    "clear": "Zeichnung löschen",
+    "save": "Zum Prompt hinzufügen",
+    "failed": "Die markierte Kopie konnte nicht erstellt werden. Das Original ist unverändert.",
+    "color": "Farbe",
+    "size": "Stärke",
+    "width": "Strichbreite {{percent}} Prozent",
+    "inks": {
+      "red": "Rot",
+      "yellow": "Gelb",
+      "green": "Grün",
+      "blue": "Blau",
+      "white": "Weiß",
+      "black": "Schwarz"
+    }
+  },
+  "artifacts": {
+    "action": "Artefakte",
+    "actionHint": "Veröffentlichte Ergebnisse aus diesem Chat.",
+    "title": "Artefakte",
+    "empty": "Für diesen Chat wurden keine Artefakte veröffentlicht.",
+    "hint": "Artefakte sind hier schreibgeschützt. Aus dieser App wird nichts veröffentlicht, bearbeitet oder gelöscht.",
+    "localProvider": "Lokal",
+    "readOnlyHint": "Dateien werden als reiner Text angezeigt. Generiertes HTML und Skripte werden in der App nie ausgeführt.",
+    "htmlDeferred": "Dieses Artefakt ist HTML. Die eingebettete Ansicht ist zurückgestellt, bis sie von der App und ihren Zugangsdaten isoliert werden kann.",
+    "openExternal": "Anbieter-Link öffnen",
+    "readFailed": "Dieses Artefakt konnte nicht gelesen werden.",
+    "files": "{{files}} Dateien",
+    "selectFile": "Wähle eine Datei zur Ansicht.",
+    "binary": "Diese Datei ist binär und wird nicht angezeigt.",
+    "tooLarge": "Diese Datei ist zu groß für die Anzeige.",
+    "openFailed": "Der Link konnte nicht geöffnet werden.",
+    "disabled": "Artefakte sind auf diesem Server aus. Aktiviere experimental.artifacts in seiner Standortkonfiguration.",
+    "unsupported": "Dieser Server unterstützt keine Artefakte.",
+    "auth": "Diese Verbindung ist nicht mehr autorisiert. Verbinde dich neu, um Artefakte zu lesen.",
+    "missing": "Dieses Artefakt ist nicht mehr verfügbar.",
+    "failed": "Artefakte konnten nicht geladen werden.",
+    "forbidden": "Der Server hat den Zugriff auf Artefakte verweigert. Prüfe die Berechtigungen dieser Verbindung.",
+    "openExternalWarningTitle": "Externen Link öffnen?",
+    "openExternalWarning": "Dieser Link stammt aus einem Artefakt und ist nicht als vertrauenswürdig bestätigt. Er wird ohne OpenCode-Zugangsdaten im Browser geöffnet.",
+    "openExternalConfirm": "Im Browser öffnen"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "Liste aktive Sitzungen auf",
+      "whichWorking": "Welche Sitzungen arbeiten",
+      "switchSession": "Wechsle die Sprachsitzung zu {{session}}",
+      "delegate": "Sag {{session}}, dass es {{instruction}} soll",
+      "readLatest": "Lies die letzte Antwort von {{session}} vor",
+      "status": "Wie ist der Status von {{session}}",
+      "returnToTarget": "Kehre zu meinem Sprachziel zurück",
+      "delegateSession": "Sag der Sitzung {{session}} dass sie {{instruction}} soll"
+    },
+    "targetLabel": "Sprachziel",
+    "unknownTarget": "Unbekannte Sitzung",
+    "help": "Zum Beispiel: „Liste aktive Sitzungen auf“, „Wechsle die Sprachsitzung zu [Name]“, „Sag [Name], dass es [Anweisung] soll“, „Wie ist der Status von [Name]“, „Lies die letzte Antwort von [Name] vor“ oder „Kehre zu meinem Sprachziel zurück“.",
+    "confirmTarget": "Die Anweisung geht an {{session}}",
+    "confirmReadback": "An {{session}} senden: {{command}}",
+    "catalogUnavailable": "Die Sitzungsliste ist noch nicht bereit. Versuche es gleich noch einmal.",
+    "sessionMissing": "Keine aktive Sitzung passt zu „{{name}}“.",
+    "sessionAmbiguous": "„{{name}}“ passt zu mehreren Sitzungen: {{matches}}. Nenne einen genaueren Namen.",
+    "currentProject": "aktuelles Projekt",
+    "activeItem": "{{session}}: {{status}}",
+    "activeSessions": "Diese Sitzungen arbeiten gerade: {{sessions}}",
+    "noActiveSessions": "Keine Sitzung wird gerade als arbeitend angezeigt.",
+    "noVoiceTarget": "Es gibt kein aktuelles Sprachziel.",
+    "targetUnavailable": "Diese Sitzung ist auf dem aktiven Server und im aktiven Arbeitsbereich nicht verfügbar.",
+    "returned": "Zur Sitzung {{session}} zurückgekehrt.",
+    "switchProjectOnly": "Sprachwechsel sind auf das aktuelle Projekt beschränkt. {{session}} liegt in einem anderen Projekt.",
+    "switched": "Sprachanweisungen gehen jetzt an {{session}}.",
+    "sessionIdle": "Die Sitzung {{session}} ist inaktiv. Das bestätigt nicht, dass die Arbeit abgeschlossen ist.",
+    "sessionNeedsAttention": "Die Sitzung {{session}} benötigt deine Aufmerksamkeit.",
+    "sessionStatus": "Die Sitzung {{session}} ist {{status}}.",
+    "statusLabels": {
+      "working": "bei der Arbeit",
+      "retrying": "erneut am Versuchen",
+      "needs-attention": "wartet auf deine Eingabe",
+      "unknown": "unbekannt"
+    },
+    "readFailed": "Die letzte Antwort von {{session}} konnte nicht geladen werden.",
+    "noResponse": "Die Sitzung {{session}} hat noch keine vorlesbare Antwort.",
+    "readLatest": "Die Sitzung {{session}} sagt: {{response}}",
+    "admissionAccepted": "Die Sitzung {{session}} hat die Anweisung angenommen.",
+    "admissionQueued": "Die Anweisung wurde für {{session}} vorgemerkt.",
+    "admissionUncertain": "Der Server hat die Anweisung für {{session}} möglicherweise angenommen, aber die Antwort ging verloren. Prüfe die Sitzung, bevor du es erneut versuchst.",
+    "admissionFailed": "Die Anweisung wurde nicht an {{session}} gesendet.",
+    "commandFailed": "Der Sprachbefehl konnte nicht ausgeführt werden."
   }
 }

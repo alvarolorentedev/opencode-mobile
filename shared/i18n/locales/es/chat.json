@@ -37,7 +37,8 @@
       "none": "ninguno",
       "unnamed": "sin nombre"
     },
-    "restoreFailedInput": "Recuperar mensaje fallido"
+    "restoreFailedInput": "Recuperar mensaje fallido",
+    "recoveredInputAvailable": "Hay un mensaje recuperado listo para restaurar."
   },
   "content": {
     "connectionIssue": "Problema de conexión",
@@ -88,6 +89,7 @@
     "assistantQuestion": "Pregunta del asistente",
     "stepOfTotal": "{{current}} de {{total}}",
     "waitingForAnswerBanner": "OpenCode está esperando tu respuesta",
+    "missingOperationPreview": "No se puede enviar esta confirmación porque falta la vista previa de la operación. Aún puedes rechazarla.",
     "questionOfTotal": "Pregunta {{current}} de {{total}}",
     "yes": "Sí",
     "no": "No",
@@ -178,12 +180,16 @@
       "files": "Archivos",
       "references": "Referencias",
       "searching": "Buscando archivos del proyecto…",
-      "empty": "Sin resultados"
+      "empty": "Sin resultados",
+      "sessions": "Sessions"
     },
     "readingReply": "Leyendo la respuesta en voz alta. La escucha se reanuda al terminar.",
     "confirming": "Confirmación",
     "confirmHint": "Revisa el comando reconocido y luego envía, reintenta, edita o cancela.",
-    "noWakeHint": "Escuchando tu comando. La confirmación protege lo que se envía."
+    "noWakeHint": "Escuchando tu comando. La confirmación protege lo que se envía.",
+    "quotesWithCommands": "Remove the quotes before running a command.",
+    "takePhoto": "Tomar foto",
+    "cameraUnavailable": "El acceso a la cámara está desactivado. Actívalo en los ajustes del sistema o elige una foto o un archivo."
   },
   "newChat": {
     "title": "Nuevo chat",
@@ -228,12 +234,12 @@
     "partialBreakdown": "El desglose por modelo y las llamadas solo incluyen el historial cargado.",
     "nextChat": "Chat siguiente",
     "previousChat": "Chat anterior",
-    "switchFailed": "No se pudo abrir ese chat."
+    "switchFailed": "No se pudo abrir ese chat.",
+    "sessionActions": "Acciones de la sesión"
   },
   "library": {
     "title": "Chats",
     "searchPlaceholder": "Buscar chats",
-    "swipeHint": " · Desliza a la izquierda para ver acciones",
     "hideSubagents": "Ocultar subagentes",
     "hideSubagentChats": "Ocultar chats de subagentes",
     "couldNotUpdate": "No se pudo actualizar el chat.",
@@ -249,7 +255,12 @@
     "newChat": "Nuevo chat",
     "running": "En ejecución",
     "unread": "No leído",
-    "noMatchingChats": "Ningún chat coincide con tu búsqueda."
+    "noMatchingChats": "Ningún chat coincide con tu búsqueda.",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedAt": "Archived {{time}}",
+    "showArchived": "Show archived",
+    "noArchivedChats": "No archived chats."
   },
   "overlay": {
     "conversationMode": "Modo conversación",
@@ -351,14 +362,27 @@
     "saveOrShare": "Guardar o compartir",
     "download": "Descargar",
     "saveFailed": "No se pudo guardar el archivo.",
-    "previewFailed": "No se pudo previsualizar ni abrir este archivo. Puede que no esté disponible o no sea compatible."
+    "previewFailed": "No se pudo previsualizar ni abrir este archivo. Puede que no esté disponible o no sea compatible.",
+    "previous": "Anterior",
+    "next": "Siguiente"
   },
   "pendingPrompts": {
     "sending": "Enviando…",
     "waiting": "Esperando a que se use…",
     "cancel": "Descartar mensaje pendiente",
     "queued": "En cola: se enviará al conectarse",
-    "uncertain": "Entrega incierta: comprueba antes de reintentar"
+    "uncertain": "Entrega incierta: comprueba antes de reintentar",
+    "rejected": "Rechazado: revisa el mensaje e inténtalo de nuevo",
+    "restore": "Restaurar",
+    "blocked": "Esperando un mensaje anterior",
+    "sendNow": "Send now",
+    "copy": "Copiar mensaje en cola",
+    "copied": "Copiado",
+    "edit": "Editar mensaje en cola",
+    "clearComposerToEdit": "Vacía el editor para editar este mensaje en cola.",
+    "savedToDraft": "El mensaje recuperado se guardó en el borrador de su chat.",
+    "nothingToRestore": "Ese mensaje no tenía texto ni adjuntos que restaurar.",
+    "savedToRecovery": "El mensaje recuperado está disponible en Restaurar mensaje fallido."
   },
   "compaction": {
     "started": "Compactación de la sesión iniciada",
@@ -424,6 +448,8 @@
   "mission": {
     "currentJobs": "Tareas actuales",
     "activity": "Actividad",
+    "metricTitle": "Métrica",
+    "rangeTitle": "Intervalo",
     "metric": {
       "tokens": "Tokens",
       "cost": "Coste"
@@ -466,6 +492,406 @@
     "contributions": "Contribuciones",
     "contributionsCaption": "30 días",
     "contributionsSummary": "Últimos 30 días: {{steps}} pasos en {{days}} días activos",
-    "attentionShort": "Atención"
+    "attentionShort": "Atención",
+    "done": "Listo",
+    "more": "Más",
+    "activeChats": "Chats activos",
+    "reviewAll": "Marcar todo como revisado",
+    "reviewing": "Marcando como revisado",
+    "reviewFailed": "No se pudo marcar este chat como revisado.",
+    "reviewUnavailable": "El recibo de revisión aún no está disponible.",
+    "allReviewed": "Todo revisado",
+    "openChat": "Abrir chat"
+  },
+  "archivedNotice": {
+    "title": "This chat is archived",
+    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
+    "restore": "Restore",
+    "restoreFailed": "Could not restore this chat."
+  },
+  "sessionMore": {
+    "notifications": "Notifications",
+    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "policies": {
+      "default": {
+        "title": "Default",
+        "description": "Follow the app’s notification settings."
+      },
+      "all": {
+        "title": "All activity",
+        "description": "Completions, failures and requests that need you."
+      },
+      "attention": {
+        "title": "Attention only",
+        "description": "Requests that need you and failed runs."
+      },
+      "muted": {
+        "title": "Muted",
+        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+      }
+    },
+    "more": "More"
+  },
+  "quotes": {
+    "remove": "Remove quote",
+    "tooLong": "That message is too long to quote.",
+    "tooMany": "You can quote up to five messages.",
+    "quote": "Quote"
+  },
+  "sessionMove": {
+    "title": "Move chat",
+    "current": "Current folder",
+    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
+    "knownProjects": "Known projects",
+    "selectFolder": "Select this folder",
+    "destination": "Destination",
+    "confirm": "Move here",
+    "failed": "Could not move this chat.",
+    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
+    "action": "Move to folder…"
+  },
+  "movedNotice": {
+    "title": "This chat moved",
+    "hint": "Open it in {{directory}} before sending or using project files.",
+    "open": "Open",
+    "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "Trabajo en segundo plano",
+    "runningCount": "{{count}} en curso",
+    "missionSummary": "{{count}} en curso · {{sessions}} chats",
+    "blockingShell": "Una shell está bloqueando esta sesión",
+    "move": "Mover al fondo",
+    "moveShort": "Fondo",
+    "openLabel": "Abrir trabajo en segundo plano. {{count}} en curso",
+    "output": "Ver salida",
+    "outputTitle": "Salida de la shell",
+    "outputEmpty": "La shell aún no ha producido salida.",
+    "outputUnavailable": "Esta salida ya no está disponible.",
+    "outputFailed": "No se pudo leer la salida de la shell.",
+    "loadEarlier": "Cargar anteriores",
+    "unknownSession": "Sesión no disponible",
+    "unconfirmed": "Cancelación no confirmada. Comprueba antes de reintentar.",
+    "cancelUnsupported": "Cancelar requiere OpenCode 2.4 o posterior.",
+    "listError": "No se pudo cargar el trabajo en segundo plano.",
+    "openFailed": "No se pudo abrir esta sesión en segundo plano.",
+    "empty": "No hay trabajo en segundo plano.",
+    "status": {
+      "running": "En curso",
+      "completed": "Completado",
+      "failed": "Fallido",
+      "cancelled": "Cancelado"
+    },
+    "kind": {
+      "shell": "Shell",
+      "subagent": "Subagente",
+      "image": "Imagen",
+      "video": "Vídeo",
+      "codemode": "Modo código"
+    },
+    "errors": {
+      "failed": "No se pudo contactar con el servidor.",
+      "unsupported": "Este servidor no admite esta operación.",
+      "auth": "Inicia sesión o revisa los permisos de este servidor.",
+      "unconfirmed": "El servidor no ha confirmado el cambio."
+    },
+    "recentJobs": "Trabajos recientes"
+  },
+  "catchUp": {
+    "title": "Ponerse al día",
+    "summary": "{{count}} sesiones por revisar",
+    "hint": "Saltar deja la ejecución sin leer.",
+    "markReviewed": "Marcar como revisada",
+    "markFailed": "No se pudo marcar esta ejecución como revisada.",
+    "skip": "Saltar",
+    "empty": "Todo al día."
+  },
+  "usage": {
+    "title": "Límites de uso",
+    "description": "OpenCode Go y presupuestos de Console",
+    "selectServer": "Selecciona un servidor arriba para ver los límites de uso.",
+    "rolling": "5 horas",
+    "weekly": "Semanal",
+    "monthly": "Mensual",
+    "used": "{{percent}} % usado",
+    "remaining": "{{percent}} % restante",
+    "resets": "Se restablece {{time}}",
+    "limited": "Límite alcanzado",
+    "go": "OpenCode Go",
+    "budgets": "Presupuestos de Console",
+    "yourBudget": "Tu presupuesto mensual",
+    "sharedBudget": "Presupuesto mensual compartido",
+    "perModel": "Límite por modelo",
+    "allUsage": "Todo el uso",
+    "modelsCovered": "Modelos seleccionados",
+    "vendors": "Proveedores: {{vendors}}",
+    "account": "Espacio de trabajo: {{name}}",
+    "signedOut": "El servidor no ha iniciado sesión en OpenCode Console.",
+    "unavailable": "Los límites de uso no están disponibles ahora.",
+    "unsupported": "Este servidor no ofrece límites de uso.",
+    "auth": "Inicia sesión o revisa los permisos de este servidor.",
+    "failed": "No se pudieron cargar los límites de uso.",
+    "noLimits": "No hay una asignación de Go ni un presupuesto de Console para esta cuenta."
+  },
+  "automations": {
+    "title": "Automatizaciones",
+    "description": "Prompts, scripts y comandos programados",
+    "activeCount": "Automatizaciones activas: {{value}}",
+    "noActive": "No hay automatizaciones activas en este ámbito.",
+    "inactive": "En pausa y completadas",
+    "empty": "No hay automatizaciones en este servidor.",
+    "status": {
+      "active": "Activa",
+      "paused": "Pausada",
+      "done": "Terminada"
+    },
+    "outcome": {
+      "fired": "Ejecutada",
+      "late": "Ejecutada con retraso",
+      "skipped": "Omitida",
+      "disabled": "Desactivada",
+      "failed": "Fallida",
+      "expired": "Caducada"
+    },
+    "triggerAt": "A las {{time}}",
+    "triggerEvery": "Cada {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "En {{server}}/{{event}}",
+    "tz": "Zona horaria: {{tz}}",
+    "next": "Siguiente {{time}}",
+    "last": "Última {{time}}",
+    "runs": "Ejecuciones: {{count}}",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "openSession": "Abrir sesión",
+    "openFailed": "No se pudo abrir la sesión de la automatización.",
+    "pauseFailed": "No se pudo cambiar esta automatización.",
+    "unsupported": "Este servidor no ofrece automatizaciones.",
+    "disabled": "Las automatizaciones están desactivadas en este servidor o proyecto.",
+    "auth": "Inicia sesión o revisa los permisos de este servidor.",
+    "unavailable": "Las automatizaciones no están disponibles ahora.",
+    "failed": "No se pudieron cargar las automatizaciones.",
+    "newTitle": "Nueva automatización",
+    "name": "Nombre",
+    "action": "Acción",
+    "prompt": "Instrucción",
+    "shell": "Comando de shell",
+    "code": "Modo de código",
+    "delivery": "Enviar instrucción a",
+    "creatingSession": "Sesión de origen",
+    "targetSession": "Sesión de destino",
+    "subagent": "Subagente",
+    "promptText": "Instrucciones",
+    "promptHint": "OpenCode ejecuta estas instrucciones en la sesión elegida con su modelo configurado. Puede aplicarse el uso habitual del modelo.",
+    "sessionUnavailable": "Elige una sesión disponible en este proyecto.",
+    "create": "Crear automatización",
+    "creating": "Creando…",
+    "createFailed": "No se pudo crear la automatización.",
+    "destinationUnavailable": "Elige un servidor y proyecto disponibles.",
+    "actionFailed": "No se pudo completar esta acción.",
+    "reviewCommand": "Revisar comando",
+    "scheduleCommand": "Programar comando",
+    "command": "Comando",
+    "shellReview": "Este comando se ejecutará en {{server}}, dentro de {{directory}}. Confirma solo si confías en este servidor y en el comando.",
+    "loadAgents": "Cargar agentes",
+    "program": "Programa JavaScript",
+    "codeHint": "Se ejecuta mediante el modo de código nativo de OpenCode y respeta sus permisos de herramientas.",
+    "arguments": "Argumentos (avanzado)",
+    "argumentsJson": "Argumentos (JSON)",
+    "trigger": "Horario",
+    "once": "Una vez",
+    "interval": "Intervalo",
+    "cron": "Horario de calendario",
+    "date": "Fecha",
+    "time": "Hora",
+    "timezone": "Zona horaria",
+    "intervalValue": "Cada",
+    "intervalUnit": "Unidad",
+    "cronPreset": "Repetición",
+    "cronExpression": "Expresión cron",
+    "weekday": "Día de la semana",
+    "addExpiration": "Añadir vencimiento",
+    "schedule": "Horario",
+    "nextRun": "Próxima ejecución",
+    "expiration": "Vence",
+    "none": "Sin vencimiento",
+    "lastExecution": "Última ejecución",
+    "noRuns": "No hay ejecuciones registradas",
+    "outcomeLabel": "Último resultado",
+    "output": "Última salida",
+    "state": "Estado del modo de código",
+    "eventArguments": "Argumentos del evento",
+    "created": "Creada",
+    "updated": "Actualizada",
+    "advanced": "Detalles avanzados",
+    "loadingDetails": "Cargando detalles…",
+    "detailsFailed": "No se pudieron cargar los detalles.",
+    "manage": "Administrar",
+    "deleteConfirm": "¿Eliminar «{{name}}» de {{server}}?",
+    "deleteRunningHint": "Se eliminará el horario. El trabajo ya enviado o en ejecución puede continuar.",
+    "delete": "Eliminar automatización",
+    "units": {
+      "seconds": "Segundos",
+      "minutes": "Minutos",
+      "hours": "Horas",
+      "days": "Días"
+    },
+    "presets": {
+      "daily": "Cada día",
+      "weekdays": "Días laborables",
+      "weekly": "Cada semana",
+      "custom": "Cron personalizado"
+    },
+    "weekdays": [
+      "Domingo",
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado"
+    ],
+    "validation": {
+      "required": "Este campo es obligatorio.",
+      "positiveInteger": "Introduce un número entero positivo.",
+      "invalidJson": "Introduce JSON válido."
+    },
+    "pauseHint": "Al pausar se detienen los próximos envíos de la automatización. El trabajo ya enviado o en ejecución puede continuar.",
+    "resumeOnceHint": "Si la hora pasó mientras estaba pausada, OpenCode ejecutará esta tarea una vez al reanudar, salvo que haya vencido.",
+    "resumeRepeatHint": "OpenCode reanuda las tareas periódicas en el próximo horario y omite los intervalos perdidos.",
+    "creationUncertain": "OpenCode no confirmó el resultado. Se está actualizando la lista; revísala antes de volver a intentarlo.",
+    "authorizationHint": "OpenCode no autorizó esta acción. Comprueba los permisos de automatización y de acción del servidor; la app no puede aprobarlos."
+  },
+  "sessionMedia": {
+    "action": "Multimedia de la sesión",
+    "actionHint": "Imágenes, audio y vídeo compartidos en este chat.",
+    "title": "Multimedia de la sesión",
+    "empty": "Aún no hay imágenes, audio ni vídeo en esta conversación.",
+    "loadEarlier": "Cargar anteriores",
+    "historyHint": "El historial anterior puede contener más multimedia.",
+    "onlyLoaded": "Solo se muestra la multimedia de la conversación cargada.",
+    "fromYou": "De ti",
+    "fromAgent": "De OpenCode",
+    "unknownDate": "Fecha desconocida",
+    "historyLimit": "Tres páginas adicionales no contenían medios nuevos. No se seguirán cargando medios antiguos automáticamente."
+  },
+  "sessionExport": {
+    "action": "Exportar sesión",
+    "actionHint": "Guarda o comparte este chat como archivo de sesión de OpenCode.",
+    "title": "Exportar sesión",
+    "hint": "El archivo usa el formato nativo de transferencia del servidor.",
+    "redacted": "Redactado",
+    "redactedHint": "Sustituye el texto de la conversación, los datos de archivos, las rutas y la salida de herramientas por marcadores. La redacción es el comportamiento de saneado del servidor, no una garantía de que no quede nada identificable.",
+    "fullHint": "Incluye la conversación completa, el código fuente, los datos de archivos y las rutas.",
+    "warning": "Las exportaciones completas pueden contener código, rutas y contenido sensible. Compártelas solo con personas de confianza.",
+    "export": "Exportar",
+    "failed": "No se pudo exportar esta sesión.",
+    "unavailable": "Esta conexión ya no puede exportar la sesión.",
+    "confirmFullTitle": "Confirmar exportación sin redactar",
+    "confirmFullAction": "Exportar sin redactar"
+  },
+  "sessionImport": {
+    "action": "Importar sesión",
+    "confirmTitle": "Importar sesión",
+    "destination": "Destino: {{path}}",
+    "hint": "La conversación se añade como un chat nuevo en este proyecto. Nunca se reemplazan chats existentes y nada se ejecuta hasta que envíes un mensaje.",
+    "import": "Importar",
+    "errors": {
+      "auth": "Esta conexión ya no está autorizada. Vuelve a iniciar sesión antes de importar.",
+      "unsupported": "Este servidor no admite la importación nativa de sesiones.",
+      "uncertain": "El servidor puede haber completado la importación, pero se perdió la respuesta. Revisa la lista de chats antes de volver a intentarlo."
+    },
+    "importedElsewhere": "La importación terminó en el servidor original. Vuelve a esa conexión para abrir el chat."
+  },
+  "annotation": {
+    "action": "Anotar",
+    "title": "Dibujar sobre la imagen",
+    "undo": "Deshacer trazo",
+    "clear": "Borrar dibujo",
+    "save": "Añadir al prompt",
+    "failed": "No se pudo crear la copia anotada. El original no ha cambiado.",
+    "color": "Color",
+    "size": "Grosor",
+    "width": "Grosor del trazo {{percent}} por ciento",
+    "inks": {
+      "red": "Rojo",
+      "yellow": "Amarillo",
+      "green": "Verde",
+      "blue": "Azul",
+      "white": "Blanco",
+      "black": "Negro"
+    }
+  },
+  "artifacts": {
+    "action": "Artefactos",
+    "actionHint": "Resultados publicados desde este chat.",
+    "title": "Artefactos",
+    "empty": "No se publicaron artefactos para este chat.",
+    "hint": "Los artefactos son de solo lectura aquí. Desde esta app no se publica, edita ni elimina nada.",
+    "localProvider": "Local",
+    "readOnlyHint": "Los archivos se muestran como texto plano. El HTML y los scripts generados nunca se ejecutan en la app.",
+    "htmlDeferred": "Este artefacto es HTML. La vista incrustada queda aplazada hasta que pueda aislarse de la app y de sus credenciales.",
+    "openExternal": "Abrir enlace del proveedor",
+    "readFailed": "No se pudo leer este artefacto.",
+    "files": "{{files}} archivos",
+    "selectFile": "Elige un archivo para inspeccionar.",
+    "binary": "Este archivo es binario y no se muestra.",
+    "tooLarge": "Este archivo es demasiado grande para mostrarlo.",
+    "openFailed": "No se pudo abrir el enlace.",
+    "disabled": "Los artefactos están desactivados en este servidor. Activa experimental.artifacts en la configuración de su ubicación.",
+    "unsupported": "Este servidor no admite artefactos.",
+    "auth": "Esta conexión ya no está autorizada. Vuelve a conectar para leer artefactos.",
+    "missing": "Este artefacto ya no está disponible.",
+    "failed": "No se pudieron cargar los artefactos.",
+    "forbidden": "El servidor denegó el acceso a los artefactos. Revisa los permisos de esta conexión.",
+    "openExternalWarningTitle": "¿Abrir enlace externo?",
+    "openExternalWarning": "Este enlace procede de un artefacto y no se ha verificado como de confianza. Se abrirá en el navegador sin credenciales de OpenCode.",
+    "openExternalConfirm": "Abrir en el navegador"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "Lista las sesiones activas",
+      "whichWorking": "Qué sesiones están trabajando",
+      "switchSession": "Cambia la sesión de voz a {{session}}",
+      "delegate": "Dile a {{session}} que {{instruction}}",
+      "readLatest": "Lee la última respuesta de {{session}}",
+      "status": "Cuál es el estado de {{session}}",
+      "returnToTarget": "Vuelve a mi sesión de voz",
+      "delegateSession": "Dile a la sesión {{session}} que {{instruction}}"
+    },
+    "targetLabel": "Sesión de voz",
+    "unknownTarget": "Sesión desconocida",
+    "help": "Prueba «Lista las sesiones activas», «Cambia la sesión de voz a [nombre]», «Dile a [nombre] que [instrucción]», «Cuál es el estado de [nombre]», «Lee la última respuesta de [nombre]» o «Vuelve a mi sesión de voz».",
+    "confirmTarget": "La instrucción se enviará a {{session}}",
+    "confirmReadback": "Enviar a {{session}}: {{command}}",
+    "catalogUnavailable": "La lista de sesiones aún no está lista. Inténtalo de nuevo pronto.",
+    "sessionMissing": "No hay una sesión activa que coincida con «{{name}}».",
+    "sessionAmbiguous": "«{{name}}» coincide con varias sesiones: {{matches}}. Di un nombre más específico.",
+    "currentProject": "proyecto actual",
+    "activeItem": "{{session}}: {{status}}",
+    "activeSessions": "Sesiones que están trabajando: {{sessions}}",
+    "noActiveSessions": "Ninguna sesión aparece trabajando ahora.",
+    "noVoiceTarget": "No hay una sesión de voz actual.",
+    "targetUnavailable": "Esa sesión no está disponible en el servidor y espacio de trabajo activos.",
+    "returned": "Has vuelto a la sesión {{session}}.",
+    "switchProjectOnly": "El cambio por voz se limita al proyecto actual. {{session}} está en otro proyecto.",
+    "switched": "Las instrucciones de voz ahora se envían a {{session}}.",
+    "sessionIdle": "La sesión {{session}} está inactiva. Esto no confirma que su trabajo haya terminado.",
+    "sessionNeedsAttention": "La sesión {{session}} necesita tu atención.",
+    "sessionStatus": "La sesión {{session}} está {{status}}.",
+    "statusLabels": {
+      "working": "trabajando",
+      "retrying": "reintentando",
+      "needs-attention": "esperando tu respuesta",
+      "unknown": "en un estado desconocido"
+    },
+    "readFailed": "No se pudo cargar la última respuesta de {{session}}.",
+    "noResponse": "La sesión {{session}} aún no tiene una respuesta que se pueda leer.",
+    "readLatest": "La sesión {{session}} dice: {{response}}",
+    "admissionAccepted": "La sesión {{session}} aceptó la instrucción.",
+    "admissionQueued": "La instrucción se añadió a la cola de {{session}}.",
+    "admissionUncertain": "Es posible que el servidor haya aceptado la instrucción para {{session}}, pero se perdió la respuesta. Revisa esa sesión antes de volver a intentarlo.",
+    "admissionFailed": "No se envió la instrucción a la sesión {{session}}.",
+    "commandFailed": "No se pudo completar el comando de voz."
   }
 }

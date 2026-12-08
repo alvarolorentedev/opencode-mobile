@@ -1,6 +1,7 @@
 import type { TranscriptEntry } from '@/shared/presentation/format';
 import type { TranscriptRow } from '@/shared/presentation/transcript';
 import type { SessionStatus } from '@/shared/protocol/opencode/types';
+import type { ChatBackgroundActions } from '@/features/sessions/index';
 
 export const STARTER_PROMPT_KEYS = [
   'chat:starter.prompts.polish',
@@ -43,6 +44,19 @@ export function getCurrentTurnActivityKey(rows: TranscriptRow[]): string | undef
     if (row.type === 'message' && row.entry.role === 'user') return undefined;
   }
   return undefined;
+}
+
+export function getBackgroundActionGroupKey(rows: TranscriptRow[], detailId?: string, hasStatusRow = false) {
+  const currentTurnKey = getCurrentTurnActivityKey(rows);
+  const currentTurn = rows.find((row) => row.key === currentTurnKey);
+  if (detailId && currentTurn?.type === 'activity' && currentTurn.group.items.some((item) => item.id === detailId)) return currentTurn.group.key;
+  return currentTurn?.type === 'activity' ? currentTurn.group.key : hasStatusRow ? 'session-status' : undefined;
+}
+
+export function getBackgroundActionForGroup(action: ChatBackgroundActions['move'], targetKey?: string, groupKey?: string) {
+  return action && targetKey === groupKey
+    ? { busy: action.moving, error: action.error, onPress: action.onPress }
+    : undefined;
 }
 
 // An expanded run pins its level-one header once the run's top scrolls above

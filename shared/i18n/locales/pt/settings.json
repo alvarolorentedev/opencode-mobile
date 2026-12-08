@@ -14,7 +14,8 @@
       "responses": "Respostas",
       "appearance": "Aparência",
       "chat": "Chat e respostas",
-      "about": "Sobre e ajuda"
+      "about": "Sobre e ajuda",
+      "clientMcp": "MCP do cliente"
     },
     "summaries": {
       "configuredCount": "{{value}} configurados",
@@ -29,7 +30,8 @@
       "responsesOn": "{{scope}} · próximos passos ativados",
       "responsesOff": "{{scope}} · próximos passos desativados",
       "appearance": "Tema, cor e densidade da interface",
-      "diagnostics": "Estado da conexão e solução de problemas"
+      "diagnostics": "Estado da conexão e solução de problemas",
+      "clientMcp": "Ferramentas móveis selecionadas para agentes"
     },
     "groups": {
       "app": "Preferências do app",
@@ -55,7 +57,8 @@
       "ai": "IA provedores contas modelos autenticação classificador roteamento",
       "extensions": "extensões MCP plugins habilidades comandos",
       "permissions": "permissões aprovações regras salvas permitir automático",
-      "advanced": "diagnóstico rede conexão tempo real consulta erros uso"
+      "advanced": "diagnóstico rede conexão tempo real consulta erros uso",
+      "client-mcp": "MCP ferramentas cliente móvel captura voz notificação"
     }
   },
   "support": {
@@ -986,7 +989,13 @@
       "add": "Adicionar plugin",
       "empty": "Nenhum plugin neste escopo.",
       "outdated": "Atualização disponível",
-      "removeMessage": "Remover o plugin \"{{name}}\" deste escopo?"
+      "removeMessage": "Remover o plugin \"{{name}}\" deste escopo?",
+      "check": "Verificar atualizações",
+      "checkHint": "O servidor verifica os plugins de pacote no seu registro de pacotes.",
+      "upToDate": "Todos os plugins de pacote estão atualizados.",
+      "updatesAvailable": "{{count}} atualizações de pacote disponíveis.",
+      "update": "Atualizar",
+      "updated": "Atualização concluída. O servidor recarrega o plugin."
     },
     "skills": {
       "addTitle": "Adicionar habilidade",
@@ -1193,6 +1202,57 @@
     "protect": {
       "title": "Proteger chats longos",
       "description": "Evite rebaixar modelos em conversas longas, onde a economia de cache de prompt pode ser maior."
+    }
+  },
+  "clientMcp": {
+    "description": "Permita que agentes neste servidor usem os recursos ativados neste dispositivo.",
+    "enabled": {
+      "title": "Ativar MCP do cliente",
+      "description": "Partilhe apenas as ferramentas escolhidas com agentes neste servidor."
+    },
+    "screenshot": {
+      "title": "Capturas de ecrã",
+      "description": "Peça a sua aprovação sempre. Só é possível partilhar ecrãs normais da aplicação."
+    },
+    "speak": {
+      "title": "Ler texto em voz alta",
+      "description": "Leia até 500 caracteres com a voz selecionada."
+    },
+    "notify": {
+      "title": "Notificações locais",
+      "description": "Agende uma notificação neste dispositivo; aplicam-se as permissões e preferências de alertas."
+    },
+    "status": {
+      "off": "Desativado",
+      "offline": "Offline",
+      "unknown": "Versão desconhecida",
+      "unsupported": "Servidor não compatível",
+      "connecting": "A ligar…",
+      "available": "Disponível",
+      "unavailable": "Indisponível",
+      "auth-required": "Autenticação necessária"
+    },
+    "approval": {
+      "title": "Partilhar captura de ecrã",
+      "description": "Permite que {{title}} veja o ecrã atual da aplicação?",
+      "unknownSession": "Sessão desconhecida",
+      "approve": "Partilhar ecrã",
+      "reject": "Cancelar"
+    },
+    "errors": {
+      "unavailable": "O MCP do cliente não está disponível.",
+      "screenUnavailable": "As capturas de ecrã não estão disponíveis neste ecrã.",
+      "rejected": "A partilha da captura foi recusada.",
+      "imageTooLarge": "A captura é demasiado grande para partilhar.",
+      "audioBusy": "O áudio está ocupado. Tente novamente quando a reprodução terminar.",
+      "cancelled": "O pedido foi cancelado.",
+      "speechTimeout": "A voz não começou a tempo.",
+      "speechUnavailable": "A reprodução de voz não está disponível."
+    },
+    "results": {
+      "screenshot": "Imagem do ecrã atual",
+      "speechStarted": "A reprodução de voz começou.",
+      "notificationScheduled": "Notificação agendada."
     }
   }
 }

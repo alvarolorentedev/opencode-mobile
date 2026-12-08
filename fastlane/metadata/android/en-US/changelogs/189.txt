@@ -1,0 +1,2 @@
+- Manage native automations from Mission Control.
+- Improve chat library ordering and session actions.

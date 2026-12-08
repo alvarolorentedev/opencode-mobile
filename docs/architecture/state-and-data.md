@@ -266,10 +266,11 @@ update the store buffer synchronously and publish a revision at most once per
 
 OpenCode 2 pending prompts and notices share a project-scoped `prompt-inbox`
 Query entry. Inbox reads, confirmed admissions and confirmed cancellations update
-that entry. The in-memory app store owns local sending and uncertain entries and
-the offline outbox, including the inputs needed for delivery. The pending stack
-combines those sources for the selected session. Credential rotation follows the
-Query partition policy above, and removing a connection discards its outbox.
+that entry. The in-memory app store owns local sending, uncertain and rejected
+entries, the ordered offline outbox, preparation progress and failed-cancel
+markers. The pending stack combines those sources for the selected session.
+Credential rotation follows the Query partition policy above, and removing a
+connection discards its outbox.
 
 The prompt command tracks the current submission separately from the visible
 sending indicator so a late completion can clear only its own operation.
@@ -289,6 +290,7 @@ Diff scope state:
 Important behavior:
 
 - data is fetched lazily when a session is opened or refreshed
+- selecting a chat, or returning to a chat that stayed selected, reads that session's summary, status, inbox, newest transcript page, diff, todos and pending interactions; the explicit open and the focus effect that follows it are deduplicated
 - the transcript window is paginated (one newest window of up to 200 on open, older 200-record batches per scroll-up); see Message And Transcript Transformation
 - message/diff/todo caches are updated by explicit refreshes, SSE events, and polling fallback
 - an incoming `session.diff` event only overwrites the turn diff when the surface is not pinned to an earlier turn
@@ -385,7 +387,7 @@ Current fields:
 
 The TTS engine, pack, and speaker are device-local and also excluded from `serverPreferences`. Downloaded voice models live under `opencode-tts/<packId>/` in the document directory and are not represented in preferences; Settings derives their status from the filesystem. Removing a pack deletes that directory, releases the native TTS model, and switches to the system engine when it was active. Temporary synthesis WAVs live in the cache directory and are deleted after playback, on cancel, and on the next Settings visit.
 
-These values combine application behavior settings and output-style preferences that are sent to the model as prompt instructions. An explicit model and variant belong to `Session.model`; the composer changes them with the V2 `session.switchModel` operation, echoes the choice in the project session list before the server confirms it, restores the previous choice when the switch is rejected, and session refresh/event updates restore each choice when switching sessions. Session `agent` and model/variant are the first source for an open chat, with the newest user message as a field-level fallback. A new session is created with the newest same-project root session's agent, model/variant and, unless auto-approve is on, its V2 permission ruleset. Legacy app-level model/provider/variant selections are ignored during preference hydration; they are not migrated because one old value cannot determine choices for multiple sessions. See [ADR 0054](../adr/0054-session-chat-configuration-inheritance.md).
+These values combine application behavior settings and output-style preferences that are sent to the model as prompt instructions. An explicit model and variant belong to `Session.model` and an explicit agent belongs to `Session.agent`. The composer changes them with the V2 `session.switchModel` and `session.switchAgent` operations through one optimistic path: it echoes the choice in the project session list before the server confirms it, restores the previous choice when the switch is rejected and the field still holds the optimistic value, then refreshes sessions in the background. Session refresh/event updates restore each choice when switching sessions. Session `agent` and model/variant are the first source for an open chat, with the newest user message as a field-level fallback. A new session is created with the newest same-project root session's agent, model/variant and, unless auto-approve is on, its V2 permission ruleset. Legacy app-level model/provider/variant selections are ignored during preference hydration; they are not migrated because one old value cannot determine choices for multiple sessions. See [ADR 0054](../adr/0054-session-chat-configuration-inheritance.md).
 
 `autoModel` is server-scoped with the rest of the catalog and routing preferences. Its tier
 values are `auto` or a model ID; `tierVariants` adds an optional thinking level
@@ -461,6 +463,8 @@ Primary fields:
 - `conversationReadbackPhase` (`idle`, `waiting`, `speaking`)
 - `conversationSessionId`
 - `queuedConversationPrompt`
+- `queuedConversationTarget` (the resolved session ID and title for one confirmed
+  delegated turn)
 - `pendingConversationTurn`
 - `conversationFeedback`
 - `conversationFeedbackAction`
@@ -471,6 +475,11 @@ each workspace. Native recognition and playback callbacks read the current
 input and readback phases directly from the store. The device session is cleared
 when its workspace runtime unmounts. The same scope holds the pending
 confirmation and scheduled readback utterances.
+
+Session-supervision commands use this same process-local conversation state.
+Only the selected target is held while confirmation or prompt admission is in
+flight; session messages remain in the existing OpenCode transcript cache and
+no additional voice history is persisted.
 
 Input and readback are independent. Submitting a turn immediately returns input
 to `armed`, so a steer or queued command can arrive while the assistant is
@@ -558,8 +567,10 @@ the owning workspace runtime, calls that runtime's local `openSession()`, then
 moves focus. It never reads or validates the server session list, so a slow
 remote link cannot turn a rendered chat tap into a "not found" error. A stale
 favorite that is absent from every loaded runtime catalog triggers one catalog
-refresh to report the missing chat; rows rendered from a catalog or project list
-never wait on a list read. External entry points (notifications, widgets, quick
+refresh. Its fallback row is shown only until active-catalog completeness is
+established; a complete active catalog hides favorites it does not contain
+(archived, deleted or unavailable) rather than offering a chat that cannot open.
+Rows rendered from a catalog or project list never wait on a list read. External entry points (notifications, widgets, quick
 actions, and OS links) keep using `openDeepLinkSession()` from
 `features/sessions/ui/session-link-screen.tsx`, which resolves the connection and validates the target
 before switching.
@@ -1174,6 +1185,16 @@ Pending completion notification storage records:
 - `requestedAt`
 - an optional non-secret `attentionKey` marking the last needs-input alert raised
 
+Per-session notification policies are a device preference list, not a second
+notification store. Entries are keyed by connection scope + stable session ID
+and hold only non-default values (`all`, `attention`, `muted`). The policy
+controls optional alerts and aggregate presence; pending records, background
+monitoring, in-app permission/question UI and Mission Control remain active
+while muted. A successful completion is suppressed for `attention`; failures
+count as attention. Catalog absence never deletes a policy: only confirmed
+deletion does. A failed background preference read suppresses optional alerts
+while monitoring continues.
+
 Records are keyed by connection scope + session ID, so a pending task on one
 server survives switching to another server, and identical session IDs on two
 servers never collide. The background monitor resolves the password and custom
@@ -1189,6 +1210,52 @@ key; malformed JSON is handled separately. After network checks, the monitor
 re-reads under that queue and removes/notifies only a record with the same
 `requestedAt`, preserving additions and re-sent prompts. The queue serializes
 one JS runtime; it does not provide transactions across multiple processes.
+
+### Background work
+
+`server/jobs` is one connection-owned Query shared by Mission Control and chat;
+the chat filters it to the focused session family. The job list is read on
+mount, foreground return, reconnect and after a mutation. `experimental.job.updated`
+updates the cached row in place; reconnect and foreground return reconcile the
+authoritative inventory with a full read. On 2.3.0 (no job
+events) Mission Control's visible-only refresh covers an empty inventory; chat
+stays a snapshot until focus or the next turn. Cancellation and move-to-background
+are native mutations. Cancellation is one TanStack mutation keyed by the
+connection/auth partition and job ID, shared by chat and Mission Control;
+pending, unsupported and unconfirmed outcomes are read through the mutation
+cache. A confirmation read must succeed before absence or a terminal status is
+trusted; ordinary inventory reads and cancellation confirmation share one
+revision-based reconciler, so reads overlapping an event preserve the updated
+cache rows. Pending cancellation survives until that evidence or a native event;
+timeouts and failed reads remain unconfirmed. Shell output is component state,
+bounded and paged, not a Query.
+
+### Catch Up
+
+Mission rows add `unread`, `archived`, `parentID` and `idle` from the existing
+session. Catch Up is a pure queue over those rows and sends no request until the
+user opens or reviews a session. A review writes the native `session.view`
+receipt and updates the existing connection catalog's viewed watermark in place;
+it never creates a second unread store. Temporary skips are keyed by the observed
+idle watermark or pending request identities and reset for the next visit, so a
+later run or interaction is eligible again. Notification policies do not filter
+the queue.
+
+### Usage and automations
+
+Usage limits and automations use the connection-owned Query entries
+`server/usage-limits` and `server/automations`. Mission observes them only
+while focused in the foreground. Usage is scoped to one eligible connection,
+authentication revision and location. Credential, integration, config and
+reconnect events invalidate it. Automation reads are scoped to each eligible
+connection and authentication revision, with a 30-second foreground refresh.
+The count, list, create, pause/resume and delete use the same project-filtered
+inventory. Creation seeds it from OpenCode's response before invalidating the
+server list; deletion removes the returned ID after server confirmation.
+Details are fetched with `automation.get` only for the selected row and cached
+under that inventory's connection-owned key. Neither inventory nor details are
+persisted. See [ADR 0069](../adr/0069-foreground-mission-usage-and-automations.md)
+and [ADR 0070](../adr/0070-native-automation-management.md).
 
 Regular connection settings and profile metadata in AsyncStorage exclude the
 password and custom gateway headers; legacy plaintext settings are migrated
@@ -1207,21 +1274,26 @@ Current implementation assumes these invariants:
 - local attachment files larger than 10 MB are rejected before base64 encoding
 - a sent prompt is appended optimistically from its submitted parts; the stored copy (and its inline attachment bytes) is fetched only on open, reconnect, foreground return or a history rewrite
 - a finished live turn is reconciled with one `session.message.get` for its assistant message; the newest page is not read while the stream is connected
-- OpenCode 2 prompt admission retains the server inbox ID, text, files and
-  delivery mode. Pending messages stay above the composer until their ID appears
-  in the transcript or the server removes them. Inbox reads precede transcript
-  reads; failed reads retain pending entries. An offline/transport failure keeps
-  the prompt locally as `queued`; a timeout with an unknown outcome is
-  `uncertain` and is never auto-replayed. Flush reconciles the inbox and newest
-  transcript before admitting, so a request that reached the server is not
-  duplicated. Local sending placeholders are removed only for non-transport
-  failures, leaving composer retry behavior intact. Pending state is
-  scoped to the client and session, recovered from the server on open/reload,
-  and included in realtime polling reconciliation. Canceling a waiting entry
-  removes it through the native inbox cancel endpoint and can move its text
-  back into an empty composer; only the composer draft is restored, not the
-  pending attachments. Queued/uncertain entries can be dismissed locally
-  without calling the server with a local ID.
+- OpenCode 2 prompt admission uses one client-minted `msg_` ID per submission,
+  reused by every preparation and admission attempt. Preparation (agent, model
+  and instruction entry) is separate; completed steps are skipped on retry.
+  Pending messages stay above the composer until their ID appears in the
+  transcript or the server removes them. Inbox reads precede transcript reads;
+  failed reads retain pending entries. An offline/preparation failure keeps the
+  prompt locally as `queued`; a timeout, transport failure or gateway
+  502/503/504 with an unknown outcome is `uncertain` and is never auto-replayed.
+  A definite rejection is `rejected`, keeps its input and surfaces the error;
+  restoring it refills the composer with text, attachments and context. Online
+  submissions and offline flushes share one ordered admission path per session,
+  so a newer prompt cannot bypass an earlier queued one. Admission reuses the
+  same client ID, so a request that reached the server returns the existing
+  item instead of a duplicate. Local sending placeholders are removed only for
+  definite failures. Pending state is scoped to the client and session,
+  recovered from the server on open/reload, and included in realtime polling
+  reconciliation. Cancelling an admitted or in-flight entry calls the native
+  inbox cancel endpoint; failure keeps the authoritative pending item. A
+  successful cancel tombstones the ID, so a late admission cannot resurrect it.
+  An aborted admission stays `uncertain`, never a cancellation.
 - `promptDelivery` is a persisted chat preference (`steer` by default or `queue`,
   labeled Append). The top of Advanced Settings exposes it only for OpenCode 2.
   V1 submissions retain their existing behavior.
@@ -1298,14 +1370,36 @@ The composer owns only temporary input-height state on Android/web; iOS grows th
 
 Composer context selections live with the retained draft, not in persistence. Selecting a `@` suggestion records the item and its display token; the provider resolves only tokens still present in the final text into native mention ranges. Agent, skill, and file discovery are V2-only (`skill.list`, `reference.list`, `file.find`), while V1 keeps its existing slash-command chips and attachment flow. Shell mode is V2-only and calls `session.shell`; shell timeline records are mapped to the existing activity presentation.
 
-Patch review is the changes chip above the composer and the Changes overlay. The transcript no longer renders a per-message review chip, so no parent-message lookup or transcript memoization dependency is needed for review.
+Patch review is the Files changed row in Session actions and the Changes overlay. Patch summaries inside transcript messages can still open that overlay and select their parent user turn when it is present in the current session; no separate review chip is rendered above the composer.
 
 Project browser state and request-scope guards remain provider-owned. `FilesPanel` owns only the draft search input and renders provider loading/error state; it remounts on the password-free connection identity plus project path. It does not fetch, persist, or cache results. Setup still uses the existing connection-switch path exactly once per guarded submission.
 
 
 ## Archived Sessions And Deep Links
 
-Session lists exclude records with a truthy `time.archived`. V1 archive/restore is not supported because it has no V2 equivalent. Explicit open targets absent from cached lists trigger a fresh list read rather than creation of a replacement session. Session idle events only refresh domain state.
+The active V2 session list stays active-only: it requests `archived: false` and
+keeps the client-side filter as a safety net. The Chat Library opens a separate,
+demand-driven archived query using `session.list({ archived: true,
+parentID: null })`; it is disabled at startup and outside the archived view, and
+lifecycle events invalidate it only while it is observed. Favorites use the
+fallback only until the active page walk establishes completeness; `checkedAt`
+alone is not completeness. Archive/restore is V2-only and only offered for idle
+root sessions whose full family, raw inbox, pending interactions and local
+outbox are verified. V1 archive/restore remains unsupported because it has no
+equivalent server operation.
+
+Opening an archived session inserts its summary into the project display list so
+the chat header and archived notice render; the active catalog itself never
+includes it. If a running or blocked session leaves the active list, its existing
+display summary is retained for supervision without inventing an archive
+timestamp: absence can mean archive, deletion, movement or a temporarily
+unavailable read, and archive status is only taken from authoritative session
+metadata or lifecycle events. The archived row opens through the existing
+workspace navigation and `session.get`. A moved session names its new directory
+instead of reporting a missing session. Remote archive of a running/blocked
+session keeps Mission Control visibility and background completion monitoring
+through retained activity/targeted summary reads, without downloading the
+archived catalog.
 
 
 Transcript, diff, and todo cache pruning pauses during session bootstrap. The visible workspace prunes its project transcript queries and the connection-scoped diff and todo resources. Its keep set retains a pending deep-link target until selection completes, so early transcript reads survive slower capability and configuration requests when reopening a favorite from another project.

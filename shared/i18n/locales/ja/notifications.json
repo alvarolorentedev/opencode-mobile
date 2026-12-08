@@ -19,9 +19,13 @@
     "stopMonitoring": "監視を停止",
     "channel": "タスクのアクティビティ",
     "untitled": "無題のタスク",
-    "tasks": "{{count}} 件のタスクを実行中"
+    "tasks": "{{count}} 件のタスクを実行中",
+    "monitoring": "実行中のタスクを監視中"
   },
   "attention": {
     "channel": "対応が必要なタスク"
+  },
+  "mobileAgent": {
+    "channel": "エージェント通知"
   }
 }

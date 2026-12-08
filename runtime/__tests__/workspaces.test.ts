@@ -130,6 +130,21 @@ describe('multi-server contracts', () => {
       .map((row: any) => [row.connectionId, row.sessionId]).sort())
       .toEqual([['connected', 'f'], ['connected', 'kept']]);
   });
+  it('renders a moved session once and prefers the newer confirmed location', async () => {
+    const connection = (id: string): ConnectionRecord => ({ ...workspaceEntry(id), id });
+    const session = (directory: string, updated: number) => ({ id: 'moved', directory, title: 'moved', time: { created: 0, updated } }) as import('@/shared/protocol/opencode/types').Session;
+    const lifecycles = new Map([['a', { connection: { status: 'connected' } }]]);
+    const projects = [
+      { connectionId: 'a', projectPath: '/old', sessions: [session('/old', 5)] },
+      { connectionId: 'a', projectPath: '/new', sessions: [session('/new', 6)] },
+    ];
+    for (const catalogSession of [session('/new', 6), session('/old', 5)]) {
+      const rows = librarySessions([connection('a')], projects, lifecycles, { a: { sessions: [catalogSession], statuses: {} } }, []);
+      expect(rows.filter((row: any) => row.sessionId === 'moved')).toEqual([
+        expect.objectContaining({ sessionId: 'moved', projectPath: '/new' }),
+      ]);
+    }
+  });
   it('keeps unrelated workspace domains stable when only chat data changes', async () => {
     const settings = settingsFor('a');
     const store = createAppStore({ settings, chatPreferences: defaultChatPreferences, controlPlaneUrl: '' });
@@ -237,6 +252,10 @@ describe('multi-server contracts', () => {
     const withRouting = { ...entry, preferences: { autoModel } };
     const routingRoundTrip = parseWorkspaces(serializeWorkspaces([withRouting], { connectionId: entry.id, projectPath: '/same' }));
     expect(routingRoundTrip.connections[0].preferences.autoModel).toEqual(autoModel);
+
+    const withClientMcp = { ...entry, clientMcp: { enabled: true, capabilities: { screenshot: true, speak: false, notify: true } } };
+    const clientMcpRoundTrip = parseWorkspaces(serializeWorkspaces([withClientMcp]));
+    expect(clientMcpRoundTrip.connections[0].clientMcp).toEqual(withClientMcp.clientMcp);
   });
 });
 
@@ -345,7 +364,8 @@ it('keeps lifecycle decisions current without resetting retained runtimes', asyn
   const navigation = new Map<string, ReturnType<TestSessionCommands['navigation']>>();
   function bindNavigation(connectionId: string, projectPath: string) {
     const actions = { openSession: vi.fn(async () => {}), openDeepLinkSession: vi.fn(async () => ({ ok: true })),
-      openSessionInProject: vi.fn(async () => {}), ensureActiveSession: vi.fn(async () => undefined) };
+      openSessionInProject: vi.fn(async () => {}), ensureActiveSession: vi.fn(async () => undefined),
+      revalidateSession: vi.fn(async () => {}) };
     navigation.set(workspaceKey({ connectionId, projectPath }), actions);
     return actions;
   }

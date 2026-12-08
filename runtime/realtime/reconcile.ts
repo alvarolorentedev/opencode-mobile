@@ -64,7 +64,7 @@ export function createReconciler({
         ? sources.refreshLiveMessages
           ? Promise.allSettled([...sessions].map((id) => sources.refreshLiveMessages!(id)))
           : Promise.resolve([])
-        : Promise.allSettled([...sessions].map((id) => sources.refreshMessages(id, true)));
+        : Promise.allSettled([...sessions].map((id) => sources.refreshMessages(id, true, { reconcileLive: true })));
       const [core, messages] = await Promise.all([corePromise, messagesPromise]);
       onPollFailure(
         core.some((entry) => entry.status === 'rejected')

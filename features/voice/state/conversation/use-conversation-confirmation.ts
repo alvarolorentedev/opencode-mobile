@@ -199,7 +199,9 @@ export function useConversationConfirmation({
     // Speak the prompt in the command language, not necessarily the UI language.
     const speechLanguage = chatPreferences.speechLocale?.split('-')[0];
     const speak = speechLanguage ? i18n.getFixedT(speechLanguage) : i18n.t.bind(i18n);
-    const prompt = isLongConfirmationCommand(command)
+    const prompt = record.targetTitle
+      ? speak('chat:voiceSupervision.confirmReadback', { session: record.targetTitle, command })
+      : isLongConfirmationCommand(command)
       ? speak('chat:confirmation.longReadback')
       : speak('chat:confirmation.readback', { command });
     if (mountedRef.current) {
@@ -237,7 +239,7 @@ export function useConversationConfirmation({
       scheduleListening(record.id);
     }
   }, [chatPreferences.speechLocale, chatPreferences.speechRate, isCurrent, localeRef, playback, readPending, scheduleListening, setConversationFeedback, setConversationFeedbackAction, setSpeaking]);
-  const begin = useCallback((text: string, source: ConfirmationSource) => {
+  const begin = useCallback((text: string, source: ConfirmationSource, target?: { sessionId: string; title: string }) => {
     const trimmed = text.trim();
     if (!trimmed || !chatPreferences.confirmVoiceCommands) {
       return false;
@@ -259,6 +261,7 @@ export function useConversationConfirmation({
       text: trimmed,
       source,
       sessionId: sessionIdRef.current,
+      ...(target ? { targetSessionId: target.sessionId, targetTitle: target.title } : {}),
       phase: 'prompting',
     };
     attemptRef.current = 0;
@@ -311,7 +314,11 @@ export function useConversationConfirmation({
     }
     void stopSpeaking().catch(() => undefined);
     void stopCapture();
-    submitRef.current(value);
+    if (current.targetSessionId) {
+      submitRef.current(value, { sessionId: current.targetSessionId, title: current.targetTitle ?? current.targetSessionId });
+    } else {
+      submitRef.current(value);
+    }
   }, [cancelInternal, clearTimers, readPending, setConversationFeedback, setConversationFeedbackAction, setPending, setSpeaking, stopCapture, submitRef, update]);
   const retry = useCallback(() => {
     const current = readPending();
@@ -452,6 +459,7 @@ export function useConversationConfirmation({
         active: true,
         phase: pending.phase,
         text: pending.text,
+        targetTitle: pending.targetTitle,
         heard: pending.heard,
         error: pending.error,
         speaking,

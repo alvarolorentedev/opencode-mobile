@@ -37,6 +37,22 @@ architecture.
   optional and out of normal CI; do not vendor generic skills or update unrelated
   dependencies during SDK migrations.
 
+## SDK-first implementation
+
+Prefer, in order: (1) native SDK utilities/capabilities that add no request,
+(2) native typed SDK methods for server operations, (3) existing application
+services/adapters for app-specific behavior, (4) direct HTTP only when no SDK
+capability exists and with explicit justification, (5) custom protocol or shell
+workarounds only as a last resort.
+
+Reuse cached authoritative query data and SDK events before adding requests. Do
+not duplicate SDK schemas, parsers or serializers. Check public upstream utility
+exports and React Native compatibility before writing a local equivalent; do not
+add a disproportionate dependency for a small utility. Every protocol change
+records the SDK utilities/methods reused, new requests and why, cached
+data/events reused, and any custom implementation with its justification. See
+[the API contract](docs/architecture/api-contract.md#sdk-first-preference-hierarchy).
+
 ## Start here
 
 | Task touches | Read before editing | Validate with |

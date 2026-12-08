@@ -16,6 +16,9 @@ export type ConnectionState = {
   checkedAt?: number;
   retryableStartup?: boolean;
   kind?: ConnectionFailureKind;
+  // Release string from the probe's /api/info. Transient capability evidence,
+  // not persisted identity.
+  version?: string;
 };
 
 export type ConnectionContextValue = {

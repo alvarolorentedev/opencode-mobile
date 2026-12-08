@@ -68,7 +68,9 @@ export function ConversationOverlay({
       <ScrollView className={cn(stylesClasses.scroll)} contentContainerStyle={styles.content}>
         <View className={cn(stylesClasses.header)}>
           <Text className={cn("text-muted-foreground")} style={[styles.eyebrow]} variant="description">{t('chat:overlay.conversationMode')}</Text>
+          <Text className={cn("text-muted-foreground")} style={[styles.eyebrow]} variant="label">{t('chat:voiceSupervision.targetLabel')}</Text>
           <Text numberOfLines={2} className={cn("text-foreground")} style={[styles.title]} variant="display">{sessionTitle}</Text>
+          <Text className={cn("text-muted-foreground")} variant="description">{t('chat:voiceSupervision.help')}</Text>
         </View>
 
         <View className={cn(stylesClasses.hero)}>

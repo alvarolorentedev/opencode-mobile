@@ -1,0 +1,2 @@
+- Restore Mission Control charts and show Go quota.
+- Fix annotation strokes disappearing when drawing fast.

@@ -36,6 +36,12 @@ Relevant Vitest suites:
   handoff queue and KWS failure recovery.
 - `local-command-capture.test.ts`: handoff audio and short-turn timeout recovery.
 
+Run the focused supervision coverage with:
+
+```bash
+npm run test:vitest -- features/voice/__tests__/supervision-command.test.ts features/voice/__tests__/conversation-confirmation.test.ts features/chat/__tests__/conversation-overlay.test.ts features/chat/__tests__/prompt-inbox-refresh.test.ts
+```
+
 ## Offline acoustic benchmark
 
 Use the pinned KWS model and a local, licensed/consented WAV set. Record the
@@ -160,3 +166,17 @@ Bluetooth and speakerphone routes.
 - [ ] Old preferences get confirmation on and wake phrase required on.
 - [ ] Explicit off values survive restart for both switches.
 - [ ] Voice settings and onboarding expose the same controls.
+
+### Local session supervision
+
+- [ ] Start an existing conversation and submit an ordinary coding prompt.
+- [ ] Say “Switch to [session]” and confirm the displayed voice target changes.
+- [ ] Say “Tell [session] to [instruction]”; confirm the named target and
+      instruction, then check admission feedback in the target chat.
+- [ ] Ask “Which sessions are working” and verify the spoken names match the
+      server session catalog.
+- [ ] Say “Read the latest response from [session]” and verify the spoken
+      attribution names the target session.
+- [ ] Return to the voice target and continue a normal conversation.
+- [ ] Repeat prompt submission and readback with System and On-device voice
+      where their recognition and playback models are available.

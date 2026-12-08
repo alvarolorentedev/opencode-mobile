@@ -1,0 +1,4 @@
+- Swipe left or right with two fingers to move between chats in the current project.
+- A chat now refreshes its messages, status, diff and pending questions when you open it or come back to it.
+- Reverting messages hides them from the timeline right away.
+- Deleted chats and newly picked models now update the list immediately.

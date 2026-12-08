@@ -1,8 +1,10 @@
 import type { Message, Part } from '@/shared/protocol/opencode/types';
+import type { PromptQuote } from '@/shared/protocol/opencode/prompt-inbox';
 
 export type SessionMessageRecord = {
   info: Message;
   parts: Part[];
+  quotes?: PromptQuote[];
 };
 
 export type TranscriptFileDiff = {
@@ -37,7 +39,7 @@ export type TranscriptDetail =
     }
   | { id: string; kind: 'subagent'; sessionID: string; agent?: string; description?: string; status: 'running' | 'completed' | 'failed' | 'cancelled'; notice?: boolean }
   | { id: string; kind: 'patch'; label: string; body: string }
-  | { id: string; kind: 'file'; label: string; body: string; uri?: string; mime?: string; filename?: string }
+  | { id: string; kind: 'file'; label: string; body: string; uri?: string; mime?: string; filename?: string; bytes?: number; width?: number; height?: number }
   | { id: string; kind: 'retry'; label: string; body: string }
   | { id: string; kind: 'compaction'; status: 'running' | 'completed' | 'failed'; inputTokens?: number; outputTokens?: number };
 
@@ -48,6 +50,7 @@ export type TranscriptEntry = {
   text: string;
   details: TranscriptDetail[];
   error?: string;
+  quotes?: PromptQuote[];
   // A server notice, not a model reply. It must not feed read-aloud/voice.
   notice?: boolean;
   // Plugin-posted reports use the distinct notice card; synthetic notices keep

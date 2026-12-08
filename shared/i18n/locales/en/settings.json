@@ -14,7 +14,8 @@
       "responses": "Responses",
       "appearance": "Appearance",
       "chat": "Chat & responses",
-      "about": "About & support"
+      "about": "About & support",
+      "clientMcp": "Client MCP"
     },
     "summaries": {
       "configuredCount": "{{value}} configured",
@@ -29,7 +30,8 @@
       "responsesOn": "{{scope}} · next actions on",
       "responsesOff": "{{scope}} · next actions off",
       "appearance": "Theme, color and interface density",
-      "diagnostics": "Connection health and troubleshooting"
+      "diagnostics": "Connection health and troubleshooting",
+      "clientMcp": "Selected mobile tools for agents"
     },
     "groups": {
       "app": "App preferences",
@@ -55,7 +57,8 @@
       "ai": "AI providers accounts models authentication classifier routing",
       "extensions": "extensions MCP plugins agents skills commands",
       "permissions": "permissions approvals saved rules automatic allow",
-      "advanced": "diagnostics network connection realtime polling errors usage"
+      "advanced": "diagnostics network connection realtime polling errors usage",
+      "client-mcp": "MCP tools client device mobile screenshot speak speech notification"
     }
   },
   "support": {
@@ -986,7 +989,13 @@
       "add": "Add plugin",
       "empty": "No plugins in this scope.",
       "outdated": "Update available",
-      "removeMessage": "Remove plugin \"{{name}}\" from this scope?"
+      "removeMessage": "Remove plugin \"{{name}}\" from this scope?",
+      "check": "Check for updates",
+      "checkHint": "The server checks package plugins against its package registry.",
+      "upToDate": "All package plugins are up to date.",
+      "updatesAvailable": "{{count}} package updates available.",
+      "update": "Update",
+      "updated": "Update finished. The server reloads the plugin."
     },
     "skills": {
       "addTitle": "Add skill",
@@ -1193,6 +1202,57 @@
     "protect": {
       "title": "Protect long chats",
       "description": "Avoid downgrading models on long conversations where prompt-cache savings may be larger."
+    }
+  },
+  "clientMcp": {
+    "description": "Let agents on this server use the capabilities you enable on this device.",
+    "enabled": {
+      "title": "Enable Client MCP",
+      "description": "Share only the tools you select with agents on this server."
+    },
+    "screenshot": {
+      "title": "Screenshots",
+      "description": "Ask for your approval every time. Only regular app screens can be shared."
+    },
+    "speak": {
+      "title": "Speak text",
+      "description": "Speak up to 500 characters using your selected voice."
+    },
+    "notify": {
+      "title": "Local notifications",
+      "description": "Schedule a notification on this device; permissions and session alert preferences apply."
+    },
+    "status": {
+      "off": "Off",
+      "offline": "Offline",
+      "unknown": "Version unknown",
+      "unsupported": "Unsupported server",
+      "connecting": "Connecting…",
+      "available": "Available",
+      "unavailable": "Unavailable",
+      "auth-required": "Authentication required"
+    },
+    "approval": {
+      "title": "Share a screenshot?",
+      "description": "Allow {{title}} to see the current app screen?",
+      "unknownSession": "Unknown session",
+      "approve": "Share screen",
+      "reject": "Cancel"
+    },
+    "errors": {
+      "unavailable": "Client MCP is not available.",
+      "screenUnavailable": "Screenshots are unavailable on this screen.",
+      "rejected": "Screenshot sharing was declined.",
+      "imageTooLarge": "The screenshot is too large to share.",
+      "audioBusy": "Audio is busy. Try again when conversation playback has ended.",
+      "cancelled": "The request was cancelled.",
+      "speechTimeout": "Speech did not start in time.",
+      "speechUnavailable": "Speech playback is unavailable."
+    },
+    "results": {
+      "screenshot": "Current screen image",
+      "speechStarted": "Speech started.",
+      "notificationScheduled": "Notification scheduled."
     }
   }
 }

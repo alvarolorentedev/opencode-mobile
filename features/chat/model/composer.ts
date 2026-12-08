@@ -34,6 +34,32 @@ export function findComposerTrigger(text: string, cursor: number): ComposerTrigg
   return undefined;
 }
 
+/**
+ * Session mentions may contain spaces. The normal trigger ends at the first
+ * whitespace, so the sessions group uses a wider span from the last `@` on the
+ * line. The caller only shows it when the span matches an eligible title, which
+ * keeps ordinary prose from opening the panel.
+ */
+export function findSessionMentionTrigger(text: string, cursor: number) {
+  const position = Math.max(0, Math.min(cursor, text.length));
+  const lineStart = text.lastIndexOf('\n', position - 1) + 1;
+  const at = text.lastIndexOf('@', position - 1);
+  if (at < lineStart || (at > 0 && !/\s/.test(text[at - 1]))) return undefined;
+  const query = text.slice(at + 1, position);
+  if (!query || query.length > 80 || /[\n\r]/.test(query)) return undefined;
+  return { start: at, end: position, query };
+}
+
+export function matchesSessionTitle(title: string, query: string) {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const titleWords = title.toLowerCase().split(/\s+/).filter(Boolean);
+  return titleWords.some((_, start) => words.every((word, index) => {
+    const candidate = titleWords[start + index];
+    return candidate !== undefined && candidate.startsWith(word);
+  }));
+}
+
 export function replaceComposerTrigger(
   text: string,
   trigger: ComposerTrigger,

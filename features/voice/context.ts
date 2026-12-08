@@ -7,7 +7,10 @@ import { LOCAL_WAKE_PHRASES, normalizeLocalWakePhrase } from '@/shared/platform/
 import { normalizeWakePhrase } from '@/shared/platform/voice/wake-phrase';
 
 import { useConversationSnapshot } from './state/conversation/use-conversation-snapshot';
-import { useVoiceTest } from './state/use-voice-setup-test';
+import { useVoiceSetupTest, VoiceSetupTestContext, useVoiceTest } from './state/use-voice-setup-test';
+
+export { useVoiceSetupTest, VoiceSetupTestContext };
+export { useConversationState } from './state/use-conversation-state';
 
 const EMPTY = {};
 

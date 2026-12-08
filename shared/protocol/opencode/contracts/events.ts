@@ -3,9 +3,15 @@ import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { SessionStatus } from '@/shared/protocol/opencode/types';
 import { compatibilityStatus, translateCompatibilityEvent, type CompatibilityEvent } from '@/shared/protocol/opencode/compat/v1/events';
 import { extractErrorMessage, numberField, stringField } from '@/shared/protocol/opencode/v2/fields';
-// Providers need the native event payload, not transport metadata. Legacy events
-// with matching semantics can therefore translate without inventing SDK records.
-type NativeProtocolEvent<E = OpenCodeEvent> = E extends OpenCodeEvent ? Omit<E, 'id' | 'created' | 'durable' | 'metadata'> & { created?: number } : never;
+// Providers need the native event payload. Identity stays optional because
+// compatibility events do not carry the V2 envelope; native events do.
+type NativeProtocolEvent<E = OpenCodeEvent> = E extends OpenCodeEvent
+  ? Omit<E, 'id' | 'created' | 'durable' | 'metadata'> & {
+    id?: string;
+    created?: number;
+    durable?: { aggregateID?: string; seq?: number; version?: number };
+  }
+  : never;
 export type OpencodeEvent = NativeProtocolEvent | CompatibilityEvent;
 export async function* subscribeEvents(client: ScopedOpencodeClient, signal: AbortSignal, onActivity?: () => void): AsyncGenerator<OpencodeEvent> {
   if (client.compatibility) {

@@ -104,6 +104,17 @@ describe('v2 response mappers', () => {
     expect(toTranscriptEntry(mapped!).model).toEqual({ providerID: 'opencode', modelID: 'deepseek-v4.1-flash-free', variant: 'max' });
   });
 
+  it('keeps an optional assistant completion timestamp without fabricating one', () => {
+    const completed = toMessageRecord({
+      id: 'msg_done', type: 'assistant', sessionID: 'ses_1', time: { created: 1, completed: 2 }, content: [],
+    } as never, 'ses_1');
+    const running = toMessageRecord({
+      id: 'msg_running', type: 'assistant', sessionID: 'ses_1', time: { created: 1 }, content: [],
+    } as never, 'ses_1');
+    expect(completed?.info.time).toEqual({ created: 1, completed: 2 });
+    expect(running?.info.time).toEqual({ created: 1 });
+  });
+
   it('maps a synthetic server notice as displayable text without model output', () => {
     const mapped = toMessageRecord({
       id: 'msg_synthetic',
@@ -264,7 +275,7 @@ describe('v2 response mappers', () => {
 
   it('shares one inbox read between pending prompts and notices', async () => {
     const list = vi.fn(async () => [
-      { id: 'prompt-1', type: 'user', sessionID: 'session-1', time: { created: 1 }, delivery: 'steer', payload: { text: 'hello', files: [] } },
+      { id: 'prompt-1', type: 'user', sessionID: 'session-1', time: { created: 1 }, delivery: 'steer', payload: { text: 'hello', files: [{ uri: `media:${'a'.repeat(64)}`, mime: 'image/png', name: 'shot.png', bytes: 1234, width: 640, height: 480 }] } },
       { id: 'prompt-2', type: 'user', sessionID: 'session-1', time: { created: 2 }, delivery: 'steer', payload: { text: 'desktop prompt', metadata: { displayText: 'desktop prompt', agent: 'build' } } },
       { id: 'notice-1', type: 'synthetic', sessionID: 'session-1', time: { created: 3 }, delivery: 'steer', payload: { text: 'No workflows found.' } },
       { id: 'plugin-1', type: 'user', sessionID: 'session-1', time: { created: 4 }, delivery: 'steer', payload: { text: '[OpenCode Quota report]', metadata: { opencodeQuota: { command: 'quota', at: 1 } } } },
@@ -279,6 +290,7 @@ describe('v2 response mappers', () => {
     const [prompts, notices] = await Promise.all([client.promptInbox!.list('session-1'), client.promptInbox!.listNotices('session-1')]);
     expect(list).toHaveBeenCalledTimes(1);
     expect(prompts.map((prompt: any) => prompt.id)).toEqual(['prompt-1', 'prompt-2']);
+    expect(prompts[0].attachments).toEqual([{ uri: `media:${'a'.repeat(64)}`, mime: 'image/png', filename: 'shot.png', bytes: 1234, width: 640, height: 480 }]);
     expect(notices).toEqual([
       { id: 'notice-1', sessionId: 'session-1', createdAt: 3, text: 'No workflows found.' },
       { id: 'plugin-1', sessionId: 'session-1', createdAt: 4, text: '[OpenCode Quota report]', kind: 'plugin' },
@@ -369,18 +381,22 @@ describe('v2 response mappers', () => {
       },
     };
     const client = buildV2Client({ serverUrl: 'http://test', directory: '/repo', username: '', password: '' } as never);
-    await client.promptInbox!.submit({
+    const first = {
       sessionID: 'session-1',
       model: { providerID: 'opencode', modelID: 'deepseek-v4.1-flash-free' },
       variant: 'max',
-      parts: [{ type: 'text', text: 'hello' }],
-    }, 'steer');
-    await client.promptInbox!.submit({
+      parts: [{ type: 'text' as const, text: 'hello' }],
+    };
+    await client.promptInbox!.prepare(first, { agent: false, model: false, instructions: false });
+    await client.promptInbox!.submit(first, 'steer');
+    const second = {
       sessionID: 'session-1',
       model: { providerID: 'opencode', modelID: 'deepseek-v4.1-flash-free' },
       variant: 'default',
-      parts: [{ type: 'text', text: 'hello' }],
-    }, 'steer');
+      parts: [{ type: 'text' as const, text: 'hello' }],
+    };
+    await client.promptInbox!.prepare(second, { agent: false, model: false, instructions: false });
+    await client.promptInbox!.submit(second, 'steer');
     expect(switchedModels).toEqual([
       { sessionID: 'session-1', model: { id: 'deepseek-v4.1-flash-free', providerID: 'opencode', variant: 'max' } },
       { sessionID: 'session-1', model: { id: 'deepseek-v4.1-flash-free', providerID: 'opencode' } },

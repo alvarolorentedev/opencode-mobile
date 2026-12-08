@@ -14,9 +14,9 @@ export type RealtimeScopeInput = Omit<ReconcileSources, 'pendingSessionIds' | 's
   busy: boolean;
   constrained?: boolean;
   onEvent: (event: OpencodeEvent) => void;
-  onGlobalEvent?: (event: OpencodeEvent) => void;
   beginHydration?: (sessionId: string) => () => void;
   hasMessages?: (sessionId: string) => boolean;
+  refreshSessionSummary?: (sessionId: string) => Promise<void>;
   refreshVcsDiff?: (scope: 'uncommitted' | 'branch', silent: boolean) => Promise<unknown>;
   chat?: { revision?: number; isCurrent: () => boolean; commands: ChatCommands };
   catalog?: {
@@ -95,7 +95,6 @@ export function createRealtime(foreground: Foreground, onFatalError: Parameters<
       dispatch(event: OpencodeEvent) {
         const directory = event.location?.directory;
         if (!input?.projectPath) return;
-        input.onGlobalEvent?.(event);
         if (!directory || input.projectPath === directory) input.onEvent(event);
       },
       update(next: RealtimeScopeInput) {

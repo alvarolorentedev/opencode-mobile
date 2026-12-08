@@ -37,7 +37,8 @@
       "unnamed": "без названия"
     },
     "restoreFailedInput": "Восстановить неотправленное сообщение",
-    "ttsFallback": "Голос на устройстве недоступен. Используется системный голос."
+    "ttsFallback": "Голос на устройстве недоступен. Используется системный голос.",
+    "recoveredInputAvailable": "Восстановленное сообщение готово к восстановлению."
   },
   "content": {
     "connectionIssue": "Проблема с подключением",
@@ -88,6 +89,7 @@
     "assistantQuestion": "Вопрос ассистента",
     "stepOfTotal": "{{current}} из {{total}}",
     "waitingForAnswerBanner": "OpenCode ждёт вашего ответа",
+    "missingOperationPreview": "Это подтверждение нельзя отправить, так как отсутствует предварительный просмотр операции. Вы по-прежнему можете отклонить его.",
     "questionOfTotal": "Вопрос {{current}} из {{total}}",
     "yes": "Да",
     "no": "Нет",
@@ -178,12 +180,16 @@
       "files": "Файлы",
       "references": "Ссылки",
       "searching": "Ищем файлы проекта…",
-      "empty": "Ничего не найдено"
+      "empty": "Ничего не найдено",
+      "sessions": "Sessions"
     },
     "readingReply": "Ответ читается вслух. Прослушивание возобновится после завершения.",
     "confirming": "Подтверждение",
     "confirmHint": "Проверьте распознанную команду, затем отправьте, повторите, измените или отмените.",
-    "noWakeHint": "Слушаю команду. Подтверждение защищает отправку."
+    "noWakeHint": "Слушаю команду. Подтверждение защищает отправку.",
+    "quotesWithCommands": "Remove the quotes before running a command.",
+    "takePhoto": "Сделать фото",
+    "cameraUnavailable": "Доступ к камере отключён. Включите его в системных настройках или выберите фото либо файл."
   },
   "newChat": {
     "title": "Новый чат",
@@ -228,12 +234,12 @@
     "partialBreakdown": "Разбивка по моделям и число вызовов охватывают только загруженную историю.",
     "nextChat": "Следующий чат",
     "previousChat": "Предыдущий чат",
-    "switchFailed": "Не удалось открыть этот чат."
+    "switchFailed": "Не удалось открыть этот чат.",
+    "sessionActions": "Действия сеанса"
   },
   "library": {
     "title": "Чаты",
     "searchPlaceholder": "Поиск чатов",
-    "swipeHint": " · Свайп влево — действия",
     "hideSubagents": "Скрыть субагентов",
     "hideSubagentChats": "Скрыть чаты субагентов",
     "couldNotUpdate": "Не удалось обновить чат.",
@@ -249,7 +255,12 @@
     "newChat": "Новый чат",
     "running": "Выполняется",
     "unread": "Непрочитано",
-    "noMatchingChats": "Нет чатов, подходящих под запрос."
+    "noMatchingChats": "Нет чатов, подходящих под запрос.",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedAt": "Archived {{time}}",
+    "showArchived": "Show archived",
+    "noArchivedChats": "No archived chats."
   },
   "overlay": {
     "conversationMode": "Режим разговора",
@@ -351,14 +362,27 @@
     "saveOrShare": "Сохранить или поделиться",
     "download": "Скачать",
     "saveFailed": "Не удалось сохранить файл.",
-    "previewFailed": "Не удалось показать или открыть этот файл. Возможно, он недоступен или не поддерживается."
+    "previewFailed": "Не удалось показать или открыть этот файл. Возможно, он недоступен или не поддерживается.",
+    "previous": "Назад",
+    "next": "Вперёд"
   },
   "pendingPrompts": {
     "sending": "Отправка…",
     "waiting": "Ожидает использования…",
     "cancel": "Отменить отложенное сообщение",
     "queued": "В очереди — отправится после подключения",
-    "uncertain": "Доставка не подтверждена — проверьте перед повтором"
+    "uncertain": "Доставка не подтверждена — проверьте перед повтором",
+    "rejected": "Отклонено — проверьте сообщение и повторите попытку",
+    "restore": "Восстановить",
+    "blocked": "Ожидание предыдущего сообщения",
+    "sendNow": "Send now",
+    "copy": "Копировать сообщение из очереди",
+    "copied": "Скопировано",
+    "edit": "Изменить сообщение из очереди",
+    "clearComposerToEdit": "Очистите поле ввода, чтобы изменить это сообщение из очереди.",
+    "savedToDraft": "Восстановленное сообщение сохранено в черновике его чата.",
+    "nothingToRestore": "В этом сообщении не было текста или вложений для восстановления.",
+    "savedToRecovery": "Восстановленное сообщение доступно в разделе «Восстановить неудачное сообщение»."
   },
   "compaction": {
     "started": "Сжатие сессии начато",
@@ -424,6 +448,8 @@
   "mission": {
     "currentJobs": "Текущие задачи",
     "activity": "Активность",
+    "metricTitle": "Показатель",
+    "rangeTitle": "Период",
     "metric": {
       "tokens": "Токены",
       "cost": "Стоимость"
@@ -466,6 +492,406 @@
     "contributions": "Вклад",
     "contributionsCaption": "30 дней",
     "contributionsSummary": "За последние 30 дней: {{steps}} шагов, {{days}} активных дней",
-    "attentionShort": "Внимание"
+    "attentionShort": "Внимание",
+    "done": "Готово",
+    "more": "Ещё",
+    "activeChats": "Активные чаты",
+    "reviewAll": "Отметить всё просмотренным",
+    "reviewing": "Отмечаем просмотренным",
+    "reviewFailed": "Не удалось отметить этот чат просмотренным.",
+    "reviewUnavailable": "Подтверждение просмотра пока недоступно.",
+    "allReviewed": "Всё просмотрено",
+    "openChat": "Открыть чат"
+  },
+  "archivedNotice": {
+    "title": "This chat is archived",
+    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
+    "restore": "Restore",
+    "restoreFailed": "Could not restore this chat."
+  },
+  "sessionMore": {
+    "notifications": "Notifications",
+    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "policies": {
+      "default": {
+        "title": "Default",
+        "description": "Follow the app’s notification settings."
+      },
+      "all": {
+        "title": "All activity",
+        "description": "Completions, failures and requests that need you."
+      },
+      "attention": {
+        "title": "Attention only",
+        "description": "Requests that need you and failed runs."
+      },
+      "muted": {
+        "title": "Muted",
+        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+      }
+    },
+    "more": "More"
+  },
+  "quotes": {
+    "remove": "Remove quote",
+    "tooLong": "That message is too long to quote.",
+    "tooMany": "You can quote up to five messages.",
+    "quote": "Quote"
+  },
+  "sessionMove": {
+    "title": "Move chat",
+    "current": "Current folder",
+    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
+    "knownProjects": "Known projects",
+    "selectFolder": "Select this folder",
+    "destination": "Destination",
+    "confirm": "Move here",
+    "failed": "Could not move this chat.",
+    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
+    "action": "Move to folder…"
+  },
+  "movedNotice": {
+    "title": "This chat moved",
+    "hint": "Open it in {{directory}} before sending or using project files.",
+    "open": "Open",
+    "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "Фоновая работа",
+    "runningCount": "{{count}} выполняется",
+    "missionSummary": "{{count}} выполняется · {{sessions}} чатов",
+    "blockingShell": "Shell блокирует эту сессию",
+    "move": "В фон",
+    "moveShort": "В фон",
+    "openLabel": "Открыть фоновую работу. {{count}} выполняется",
+    "output": "Показать вывод",
+    "outputTitle": "Вывод shell",
+    "outputEmpty": "Shell пока не выдал вывод.",
+    "outputUnavailable": "Этот вывод больше недоступен.",
+    "outputFailed": "Не удалось прочитать вывод shell.",
+    "loadEarlier": "Загрузить раньше",
+    "unknownSession": "Сессия недоступна",
+    "unconfirmed": "Отмена не подтверждена. Проверьте перед повтором.",
+    "cancelUnsupported": "Отмена требует OpenCode 2.4 или новее.",
+    "listError": "Не удалось загрузить фоновую работу.",
+    "openFailed": "Не удалось открыть эту фоновую сессию.",
+    "empty": "Фоновой работы нет.",
+    "status": {
+      "running": "Выполняется",
+      "completed": "Завершено",
+      "failed": "Ошибка",
+      "cancelled": "Отменено"
+    },
+    "kind": {
+      "shell": "Shell",
+      "subagent": "Субагент",
+      "image": "Изображение",
+      "video": "Видео",
+      "codemode": "Режим кода"
+    },
+    "errors": {
+      "failed": "Не удалось связаться с сервером.",
+      "unsupported": "Сервер не поддерживает эту операцию.",
+      "auth": "Войдите или проверьте разрешения сервера.",
+      "unconfirmed": "Сервер не подтвердил изменение."
+    },
+    "recentJobs": "Недавние задачи"
+  },
+  "catchUp": {
+    "title": "Наверстать",
+    "summary": "{{count}} сессий для просмотра",
+    "hint": "Пропуск оставляет запуск непрочитанным.",
+    "markReviewed": "Отметить просмотренным",
+    "markFailed": "Не удалось отметить этот запуск просмотренным.",
+    "skip": "Пропустить",
+    "empty": "Всё просмотрено."
+  },
+  "usage": {
+    "title": "Лимиты использования",
+    "description": "OpenCode Go и бюджеты Console",
+    "selectServer": "Выберите сервер выше, чтобы увидеть лимиты использования.",
+    "rolling": "5 часов",
+    "weekly": "Недельный",
+    "monthly": "Месячный",
+    "used": "{{percent}}% использовано",
+    "remaining": "{{percent}}% осталось",
+    "resets": "Сброс {{time}}",
+    "limited": "Лимит достигнут",
+    "go": "OpenCode Go",
+    "budgets": "Бюджеты Console",
+    "yourBudget": "Ваш месячный бюджет",
+    "sharedBudget": "Общий месячный бюджет",
+    "perModel": "Лимит на модель",
+    "allUsage": "Всё использование",
+    "modelsCovered": "Выбранные модели",
+    "vendors": "Поставщики: {{vendors}}",
+    "account": "Рабочее пространство: {{name}}",
+    "signedOut": "Сервер не вошёл в OpenCode Console.",
+    "unavailable": "Лимиты использования сейчас недоступны.",
+    "unsupported": "Сервер не предоставляет лимиты использования.",
+    "auth": "Войдите или проверьте разрешения сервера.",
+    "failed": "Не удалось загрузить лимиты использования.",
+    "noLimits": "Для этой учётной записи не заданы квота Go или бюджет Console."
+  },
+  "automations": {
+    "title": "Автоматизации",
+    "description": "Запланированные промпты, скрипты и команды",
+    "activeCount": "Активные автоматизации: {{value}}",
+    "noActive": "В выбранной области нет активных автоматизаций.",
+    "inactive": "Приостановленные и завершённые",
+    "empty": "На этом сервере нет автоматизаций.",
+    "status": {
+      "active": "Активна",
+      "paused": "На паузе",
+      "done": "Завершена"
+    },
+    "outcome": {
+      "fired": "Выполнена",
+      "late": "Выполнена с опозданием",
+      "skipped": "Пропущена",
+      "disabled": "Отключена",
+      "failed": "Ошибка",
+      "expired": "Истекла"
+    },
+    "triggerAt": "В {{time}}",
+    "triggerEvery": "Каждые {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "При {{server}}/{{event}}",
+    "tz": "Часовой пояс: {{tz}}",
+    "next": "Следующая {{time}}",
+    "last": "Последняя {{time}}",
+    "runs": "Запусков: {{count}}",
+    "pause": "Пауза",
+    "resume": "Продолжить",
+    "openSession": "Открыть сеанс",
+    "openFailed": "Не удалось открыть сеанс автоматизации.",
+    "pauseFailed": "Не удалось изменить эту автоматизацию.",
+    "unsupported": "Сервер не предоставляет автоматизации.",
+    "disabled": "Автоматизации отключены на этом сервере или проекте.",
+    "auth": "Войдите или проверьте разрешения сервера.",
+    "unavailable": "Автоматизации сейчас недоступны.",
+    "failed": "Не удалось загрузить автоматизации.",
+    "newTitle": "Новая автоматизация",
+    "name": "Название",
+    "action": "Действие",
+    "prompt": "Запрос",
+    "shell": "Команда shell",
+    "code": "Режим Code",
+    "delivery": "Отправить запрос в",
+    "creatingSession": "Исходный сеанс",
+    "targetSession": "Целевой сеанс",
+    "subagent": "Субагент",
+    "promptText": "Инструкции",
+    "promptHint": "OpenCode выполнит запрос в выбранном сеансе с настроенной моделью. Может учитываться обычное использование модели.",
+    "sessionUnavailable": "Выберите доступный сеанс в этом проекте.",
+    "create": "Создать автоматизацию",
+    "creating": "Создание…",
+    "createFailed": "Не удалось создать автоматизацию.",
+    "destinationUnavailable": "Выберите доступные сервер и проект.",
+    "actionFailed": "Не удалось выполнить действие.",
+    "reviewCommand": "Проверить команду",
+    "scheduleCommand": "Запланировать команду",
+    "command": "Команда",
+    "shellReview": "Команда будет выполнена на {{server}} в {{directory}}. Подтверждайте только если доверяете серверу и команде.",
+    "loadAgents": "Загрузить агентов",
+    "program": "Программа JavaScript",
+    "codeHint": "Запускается в штатном режиме Code OpenCode с учетом разрешений инструментов.",
+    "arguments": "Аргументы (дополнительно)",
+    "argumentsJson": "Аргументы (JSON)",
+    "trigger": "Расписание",
+    "once": "Один раз",
+    "interval": "Интервал",
+    "cron": "Расписание по календарю",
+    "date": "Дата",
+    "time": "Время",
+    "timezone": "Часовой пояс",
+    "intervalValue": "Каждые",
+    "intervalUnit": "Единица",
+    "cronPreset": "Повтор",
+    "cronExpression": "Выражение cron",
+    "weekday": "День недели",
+    "addExpiration": "Добавить срок действия",
+    "schedule": "Расписание",
+    "nextRun": "Следующий запуск",
+    "expiration": "Истекает",
+    "none": "Без срока",
+    "lastExecution": "Последний запуск",
+    "noRuns": "Запусков пока нет",
+    "outcomeLabel": "Последний результат",
+    "output": "Последний вывод",
+    "state": "Состояние Code Mode",
+    "eventArguments": "Аргументы события",
+    "created": "Создано",
+    "updated": "Обновлено",
+    "advanced": "Дополнительные сведения",
+    "loadingDetails": "Загрузка сведений…",
+    "detailsFailed": "Не удалось загрузить сведения.",
+    "manage": "Управление",
+    "deleteConfirm": "Удалить «{{name}}» на сервере {{server}}?",
+    "deleteRunningHint": "Расписание будет удалено. Уже отправленная или выполняющаяся работа может продолжиться.",
+    "delete": "Удалить автоматизацию",
+    "units": {
+      "seconds": "Секунды",
+      "minutes": "Минуты",
+      "hours": "Часы",
+      "days": "Дни"
+    },
+    "presets": {
+      "daily": "Каждый день",
+      "weekdays": "По будням",
+      "weekly": "Еженедельно",
+      "custom": "Свой cron"
+    },
+    "weekdays": [
+      "Воскресенье",
+      "Понедельник",
+      "Вторник",
+      "Среда",
+      "Четверг",
+      "Пятница",
+      "Суббота"
+    ],
+    "validation": {
+      "required": "Обязательное поле.",
+      "positiveInteger": "Введите положительное целое число.",
+      "invalidJson": "Введите корректный JSON."
+    },
+    "pauseHint": "Пауза останавливает будущие запуски автоматизации. Уже отправленная или выполняющаяся работа может продолжиться.",
+    "resumeOnceHint": "Если время прошло во время паузы, OpenCode выполнит эту разовую задачу один раз после возобновления, если она не истекла.",
+    "resumeRepeatHint": "OpenCode возобновляет повторяющиеся задачи со следующего запланированного времени, пропуская пропущенные интервалы.",
+    "creationUncertain": "OpenCode не подтвердил результат. Список обновляется; проверьте его перед повторной попыткой.",
+    "authorizationHint": "OpenCode не разрешил это действие. Проверьте разрешения сервера для автоматизаций и этого действия; приложение не может их выдать."
+  },
+  "sessionMedia": {
+    "action": "Медиа сеанса",
+    "actionHint": "Изображения, аудио и видео из этого чата.",
+    "title": "Медиа сеанса",
+    "empty": "В этом разговоре пока нет изображений, аудио или видео.",
+    "loadEarlier": "Загрузить ранние",
+    "historyHint": "В более старой истории может быть больше медиа.",
+    "onlyLoaded": "Показаны только медиа из загруженной части разговора.",
+    "fromYou": "От вас",
+    "fromAgent": "От OpenCode",
+    "unknownDate": "Дата неизвестна",
+    "historyLimit": "Ещё три страницы не содержали новых медиа. Дальнейшая автозагрузка старых медиа остановлена."
+  },
+  "sessionExport": {
+    "action": "Экспорт сеанса",
+    "actionHint": "Сохранить или отправить чат как файл сеанса OpenCode.",
+    "title": "Экспорт сеанса",
+    "hint": "Файл использует собственный формат передачи сеанса сервера.",
+    "redacted": "С вырезанными данными",
+    "redactedHint": "Текст разговора, данные файлов, пути и вывод инструментов заменяются метками. Это очистка на стороне сервера, а не гарантия, что ничего идентифицирующего не осталось.",
+    "fullHint": "Включает полный разговор, исходный код, данные файлов и пути.",
+    "warning": "Полные экспорты могут содержать конфиденциальный код, пути и содержимое разговора. Делитесь ими только с теми, кому доверяете.",
+    "export": "Экспортировать",
+    "failed": "Не удалось экспортировать сеанс.",
+    "unavailable": "Это подключение больше не может экспортировать сеанс.",
+    "confirmFullTitle": "Подтвердить неотредактированный экспорт",
+    "confirmFullAction": "Экспортировать без редактирования"
+  },
+  "sessionImport": {
+    "action": "Импорт сеанса",
+    "confirmTitle": "Импорт сеанса",
+    "destination": "Назначение: {{path}}",
+    "hint": "Разговор добавится как новый чат в этом проекте. Существующие чаты никогда не заменяются, и ничего не запускается до отправки сообщения.",
+    "import": "Импортировать",
+    "errors": {
+      "auth": "Это подключение больше не авторизовано. Войдите снова перед повторной попыткой импорта.",
+      "unsupported": "Этот сервер не поддерживает нативный импорт сеансов.",
+      "uncertain": "Сервер мог завершить импорт, но ответ был потерян. Проверьте список чатов перед повторной попыткой."
+    },
+    "importedElsewhere": "Импорт завершён на исходном сервере. Вернитесь к этому подключению, чтобы открыть чат."
+  },
+  "annotation": {
+    "action": "Пометить",
+    "title": "Рисование на изображении",
+    "undo": "Отменить штрих",
+    "clear": "Очистить рисунок",
+    "save": "Добавить в запрос",
+    "failed": "Не удалось создать копию с пометками. Оригинал не изменён.",
+    "color": "Цвет",
+    "size": "Толщина",
+    "width": "Толщина штриха {{percent}} процентов",
+    "inks": {
+      "red": "Красный",
+      "yellow": "Жёлтый",
+      "green": "Зелёный",
+      "blue": "Синий",
+      "white": "Белый",
+      "black": "Чёрный"
+    }
+  },
+  "artifacts": {
+    "action": "Артефакты",
+    "actionHint": "Опубликованные результаты этого чата.",
+    "title": "Артефакты",
+    "empty": "Для этого чата артефакты не публиковались.",
+    "hint": "Артефакты здесь доступны только для чтения. Из этого приложения ничего не публикуется, не редактируется и не удаляется.",
+    "localProvider": "Локальный",
+    "readOnlyHint": "Файлы показаны как обычный текст. Сгенерированные HTML и скрипты никогда не выполняются в приложении.",
+    "htmlDeferred": "Этот артефакт — HTML. Встроенный просмотр отложен до тех пор, пока его нельзя будет изолировать от приложения и его учётных данных.",
+    "openExternal": "Открыть ссылку провайдера",
+    "readFailed": "Не удалось прочитать артефакт.",
+    "files": "Файлов: {{files}}",
+    "selectFile": "Выберите файл для просмотра.",
+    "binary": "Это двоичный файл, он не отображается.",
+    "tooLarge": "Файл слишком велик для отображения.",
+    "openFailed": "Не удалось открыть ссылку.",
+    "disabled": "Артефакты отключены на этом сервере. Включите experimental.artifacts в конфигурации расположения.",
+    "unsupported": "Этот сервер не поддерживает артефакты.",
+    "auth": "Это подключение больше не авторизовано. Переподключитесь, чтобы читать артефакты.",
+    "missing": "Этот артефакт больше недоступен.",
+    "failed": "Не удалось загрузить артефакты.",
+    "forbidden": "Сервер запретил доступ к артефактам. Проверьте права этого подключения.",
+    "openExternalWarningTitle": "Открыть внешнюю ссылку?",
+    "openExternalWarning": "Ссылка взята из артефакта и не проверена как доверенная. Она откроется в браузере без учётных данных OpenCode.",
+    "openExternalConfirm": "Открыть в браузере"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "Перечисли активные сессии",
+      "whichWorking": "Какие сессии сейчас работают",
+      "switchSession": "Переключи голосовую сессию на {{session}}",
+      "delegate": "Попроси сессию {{session}} {{instruction}}",
+      "readLatest": "Прочитай последний ответ сессии {{session}}",
+      "status": "Каково состояние сессии {{session}}",
+      "returnToTarget": "Вернись к моей голосовой сессии",
+      "delegateSession": "Попроси сессию {{session}} {{instruction}}"
+    },
+    "targetLabel": "Голосовая сессия",
+    "unknownTarget": "Неизвестная сессия",
+    "help": "Попробуй: «Перечисли активные сессии», «Переключи голосовую сессию на [имя]», «Попроси сессию [имя] [инструкция]», «Каково состояние сессии [имя]», «Прочитай последний ответ сессии [имя]» или «Вернись к моей голосовой сессии».",
+    "confirmTarget": "Инструкция будет отправлена в {{session}}",
+    "confirmReadback": "Отправить в {{session}}: {{command}}",
+    "catalogUnavailable": "Список сессий ещё не готов. Попробуй чуть позже.",
+    "sessionMissing": "Активная сессия «{{name}}» не найдена.",
+    "sessionAmbiguous": "«{{name}}» подходит нескольким сессиям: {{matches}}. Назови сессию точнее.",
+    "currentProject": "текущий проект",
+    "activeItem": "{{session}}: {{status}}",
+    "activeSessions": "Сейчас работают сессии: {{sessions}}",
+    "noActiveSessions": "Сейчас нет сессий со статусом работы.",
+    "noVoiceTarget": "Текущая голосовая сессия не выбрана.",
+    "targetUnavailable": "Эта сессия недоступна на активном сервере и в рабочей области.",
+    "returned": "Возвращаюсь к сессии {{session}}.",
+    "switchProjectOnly": "Голосовое переключение доступно только в текущем проекте. {{session}} находится в другом проекте.",
+    "switched": "Голосовые инструкции теперь отправляются в {{session}}.",
+    "sessionIdle": "Сессия {{session}} неактивна. Это не подтверждает завершение работы.",
+    "sessionNeedsAttention": "Сессии {{session}} нужно ваше внимание.",
+    "sessionStatus": "Сессия {{session}}: {{status}}.",
+    "statusLabels": {
+      "working": "работает",
+      "retrying": "повторяет попытку",
+      "needs-attention": "ожидает вашего ответа",
+      "unknown": "неизвестное состояние"
+    },
+    "readFailed": "Не удалось загрузить последний ответ сессии {{session}}.",
+    "noResponse": "В сессии {{session}} пока нет ответа для чтения.",
+    "readLatest": "Сессия {{session}} сообщает: {{response}}",
+    "admissionAccepted": "Сессия {{session}} приняла инструкцию.",
+    "admissionQueued": "Инструкция добавлена в очередь сессии {{session}}.",
+    "admissionUncertain": "Сервер мог принять инструкцию для {{session}}, но ответ потерян. Проверьте сессию, прежде чем отправлять повторно.",
+    "admissionFailed": "Инструкция не отправлена в сессию {{session}}.",
+    "commandFailed": "Не удалось выполнить голосовую команду."
   }
 }

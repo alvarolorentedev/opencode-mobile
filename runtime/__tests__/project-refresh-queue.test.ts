@@ -27,9 +27,18 @@ describe('project refresh queue', () => {
     expect(actions.refreshMessages).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(actions.refreshMessages).toHaveBeenCalledExactlyOnceWith('s', true, {
-      mode: 'replace', delivered: true, inboxID: 'pending',
+      mode: 'replace', reconcileLive: true, delivered: true, inboxID: 'pending',
     });
     expect(actions.refreshSessionDiff).toHaveBeenCalledExactlyOnceWith('s', true, undefined, []);
+  });
+
+  it('unions targeted live reads without turning them into a page read', async () => {
+    const queue = createProjectRefreshQueue();
+    const actions = refreshActions();
+    queue.scheduleSession('s', { messages: true, messageIds: ['a'], delayMs: 50 }, actions);
+    queue.scheduleSession('s', { messages: true, messageIds: ['b'], delayMs: 50 }, actions);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(actions.refreshMessages).toHaveBeenCalledExactlyOnceWith('s', true, { messageIds: ['a', 'b'] });
   });
 
   it('drops the catalog timer and dependent reads when its project binding is cleared', async () => {

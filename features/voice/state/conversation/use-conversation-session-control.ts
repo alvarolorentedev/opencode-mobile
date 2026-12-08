@@ -38,6 +38,7 @@ export function useConversationSessionControl({
   setCurrentSessionId,
   setPendingConversationTurn,
   setQueuedConversationPrompt,
+  setQueuedConversationTarget,
   setReadbackPhase,
   startConversationListening,
   stopLocalWakeRef,
@@ -70,6 +71,7 @@ export function useConversationSessionControl({
   setCurrentSessionId: Dispatch<SetStateAction<string | undefined>>;
   setPendingConversationTurn: Dispatch<SetStateAction<string | undefined>>;
   setQueuedConversationPrompt: Dispatch<SetStateAction<string | undefined>>;
+  setQueuedConversationTarget: Dispatch<SetStateAction<{ sessionId: string; title: string } | undefined>>;
   setReadbackPhase: (phase: ConversationReadbackPhase) => void;
   startConversationListening: (sessionId?: string, options?: { preserveSession?: boolean }) => Promise<boolean | void>;
   stopLocalWakeRef: { current: () => Promise<void> };
@@ -100,6 +102,7 @@ export function useConversationSessionControl({
     } finally {
       setPendingConversationTurn(undefined);
       setQueuedConversationPrompt(undefined);
+      setQueuedConversationTarget(undefined);
       setConversationLatestHeardText(undefined);
       setConversationSessionId(undefined);
       setConversationWakeSensor('phrase');
@@ -119,6 +122,7 @@ export function useConversationSessionControl({
     setConversationWakeSensor,
     setPendingConversationTurn,
     setQueuedConversationPrompt,
+    setQueuedConversationTarget,
     setReadbackPhase,
     stopLocalWakeRef,
     stopSpeaking,
@@ -178,6 +182,7 @@ export function useConversationSessionControl({
       applyConversationFeedback(setConversationFeedback, setConversationFeedbackAction, undefined);
       setPendingConversationTurn(undefined);
       setQueuedConversationPrompt(undefined);
+      setQueuedConversationTarget(undefined);
       setReadbackPhase('idle');
       assistantReplyBaselineIdRef.current = getLatestConversationAssistantEntry(sessionId)?.id;
       const started = await startConversationListening(sessionId);
@@ -205,6 +210,7 @@ export function useConversationSessionControl({
     setCurrentSessionId,
     setPendingConversationTurn,
     setQueuedConversationPrompt,
+    setQueuedConversationTarget,
     setReadbackPhase,
     startConversationListening,
     stopConversationMode,

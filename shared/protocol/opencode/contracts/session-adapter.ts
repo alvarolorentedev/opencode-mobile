@@ -40,7 +40,10 @@ export type SessionAdapter = {
   isKnownProjectLocation: () => Promise<boolean>;
   isAvailableProjectDirectory: (knownProjects: Project[]) => Promise<boolean>;
   activeStatuses: () => Promise<Record<string, SessionStatus> | undefined>;
-  list: () => Promise<{ sessions: Session[]; statuses: Record<string, SessionStatus> }>;
+  list: () => Promise<{ sessions: Session[]; statuses: Record<string, SessionStatus>; complete: boolean }>;
+  listArchived: () => Promise<Session[]>;
+  setArchived: (sessionId: string, archived: boolean) => Promise<Session>;
+  move: (sessionId: string, directory: string) => Promise<void>;
   messages: (sessionId: string, options?: { limit?: number; before?: string; fresh?: boolean }) => Promise<SessionMessagePage>;
   diff: (sessionId: string, messageId?: string, messages?: SessionMessageRecord[]) => Promise<FileDiff[]>;
   todos: (sessionId: string) => Promise<Todo[]>;
@@ -59,8 +62,16 @@ export type SessionAdapter = {
   generate: (sessionId: string, prompt: string) => Promise<string>;
 };
 
-async function listV2Sessions(api: NativeOpencodeApi, directory?: string): Promise<SessionInfo[]> {
-  const scope = directory ? { directory } : {};
+async function listV2SessionPages(
+  api: NativeOpencodeApi,
+  filter: { directory?: string; archived?: boolean; parentID?: string | null } = {},
+): Promise<{ records: SessionInfo[]; complete: boolean }> {
+  const { directory, archived, parentID } = filter;
+  const scope = {
+    ...(directory ? { directory } : {}),
+    ...(archived !== undefined ? { archived } : {}),
+    ...(parentID !== undefined ? { parentID } : {}),
+  };
   const records: SessionInfo[] = [];
   const seen = new Set<string>();
   let cursor: string | undefined;
@@ -71,15 +82,16 @@ async function listV2Sessions(api: NativeOpencodeApi, directory?: string): Promi
     // Pages can overlap at the cursor; a page that adds nothing also stops a
     // server that ignores the cursor from looping.
     const fresh = response.data.filter((session) => !seen.has(session.id));
-    if (fresh.length === 0) break;
+    if (fresh.length === 0) return { records, complete: !response.cursor?.next };
     for (const session of fresh) seen.add(session.id);
     records.push(...fresh);
     const next = response.cursor?.next;
-    if (!next || cursors.has(next)) break;
+    if (!next) return { records, complete: true };
+    // A repeated cursor means the page walk did not reach the end.
+    if (cursors.has(next)) return { records, complete: false };
     cursors.add(next);
     cursor = next;
   }
-  return records;
 }
 
 export function createSessionAdapter(client: ScopedOpencodeClient): SessionAdapter {
@@ -182,18 +194,37 @@ export function createSessionAdapter(client: ScopedOpencodeClient): SessionAdapt
       return active && typeof active === 'object' ? active as unknown as Record<string, SessionStatus> : undefined;
     },
     list: () => coalesceRead(client, 'sessions', async () => {
-      if (compatibility) return v1.listSessions(compatibility);
-      const [records, active] = await Promise.all([
-        listV2Sessions(client.api!, directory),
+      if (compatibility) {
+        const result = await v1.listSessions(compatibility);
+        return { ...result, complete: true };
+      }
+      const [page, active] = await Promise.all([
+        listV2SessionPages(client.api!, { ...(directory ? { directory } : {}), archived: false }),
         client.api!.session.active(),
       ]);
       if (active == null) throw new Error('OpenCode did not return active sessions.');
-      const sessions = records.map(toSessionView).filter((session) => !session.time.archived).sort((a, b) => b.time.updated - a.time.updated);
+      const sessions = page.records.map(toSessionView).filter((session) => !session.time.archived).sort((a, b) => b.time.updated - a.time.updated);
       const statuses: Record<string, SessionStatus> = {};
-      for (const session of records) statuses[session.id] = { type: 'idle' };
+      for (const session of page.records) statuses[session.id] = { type: 'idle' };
       for (const id of Object.keys(active)) statuses[id] = { type: 'busy' };
-      return { sessions, statuses };
+      return { sessions, statuses, complete: page.complete };
     }),
+    listArchived: () => coalesceRead(client, 'sessions:archived', async () => {
+      if (compatibility) return [];
+      const page = await listV2SessionPages(client.api!, { archived: true, parentID: null });
+      return page.records.map(toSessionView).filter((session) => Boolean(session.time.archived)).sort((a, b) => (b.time.archived ?? 0) - (a.time.archived ?? 0));
+    }),
+    setArchived: async (sessionId, archived) => {
+      if (compatibility) throw new Error('Archiving chats requires OpenCode 2.');
+      await client.api!.session.update({ sessionID: sessionId, archived });
+      const session = toSessionView(await client.api!.session.get({ sessionID: sessionId }));
+      if (Boolean(session.time.archived) !== archived) throw new Error('This server does not support archiving chats.');
+      return session;
+    },
+    move: async (sessionId, directory) => {
+      if (compatibility) throw new Error('Moving chats requires OpenCode 2.');
+      await client.api!.session.move({ sessionID: sessionId, directory });
+    },
     messages,
     diff: async (sessionId, messageId, records) => {
       const target = messageId ?? (records ?? (await messages(sessionId)).records).slice().reverse().find((record) => record.info.role === 'user')?.info.id;
@@ -232,7 +263,7 @@ export function createSessionAdapter(client: ScopedOpencodeClient): SessionAdapt
     // V2 acknowledges an interrupt before the execution settles, so a revert
     // staged immediately after would hit 409 Session is busy. V1 abort releases
     // its session lock synchronously and has no wait endpoint.
-    waitForIdle: (sessionId) => compatibility ? Promise.resolve() : client.api!.session.wait({ sessionID: sessionId }),
+    waitForIdle: (sessionId) => compatibility ? Promise.resolve() : client.api!.experimental.session.wait({ sessionID: sessionId }),
     commands: () => compatibility ? v1.listCommands(compatibility) : client.api!.command.list({ location: { directory } }).then((result) => result.data),
     executeCommand: async (sessionId, command, args, options) => {
       if (compatibility) return v1.executeCommand(compatibility, sessionId, command, args, options);

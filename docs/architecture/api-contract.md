@@ -2,9 +2,33 @@
 
 Related ADR: [0003 V2-first protocol boundary](../adr/0003-v2-first-protocol-boundary.md)
 
+## SDK-First Preference Hierarchy
+
+1. Native SDK utilities and capabilities that require no additional request.
+2. Native typed SDK methods for server operations.
+3. Existing application services and adapters for application-specific behavior.
+4. Direct HTTP only when no suitable SDK capability exists, with explicit justification.
+5. Custom protocol implementations and shell workarounds only as a last resort.
+
+Reuse cached authoritative Query data and SDK events before adding requests.
+Do not duplicate SDK schemas, parsers or serializers. Investigate public upstream
+utility exports and their React Native compatibility before writing a local
+equivalent; do not add a disproportionate dependency for a small utility. A
+protocol change records which SDK utilities and methods it reuses, which
+requests it adds and why, which cached data/events it reuses, and any custom
+implementation with its justification.
+
+The archive and move work packages are the current examples: the active session
+list stays active-only (`archived: false`), the archived list is fetched on
+demand with `session.list({ archived: true, parentID: null })`, and move
+reconciliation uses `session.get` plus the native inbox rather than a custom
+protocol or scheduler. `@opencode/util` is public, but its Node/Effect/npm
+dependency tree is disproportionate for the three pure session-mention helpers;
+the app keeps a minimal compatible local implementation instead.
+
 ## Primary Contract And Compatibility
 
-OpenCode 2 is the primary contract, using the installed `@opencode/client` 2.3.2 SDK and its native `/api` operations. `ScopedOpencodeClient` exposes a typed subset as `api`, with explicit account, OAuth and inbox actions. Native responses, pagination cursors and events are consumed directly; no fabricated v1 response envelopes exist on this path.
+OpenCode 2 is the primary contract, using the installed `@opencode/client` 2.4.2 SDK and its native `/api` operations. `ScopedOpencodeClient` exposes a typed subset as `api`, with explicit account, OAuth and inbox actions. Native responses, pagination cursors and events are consumed directly; no fabricated v1 response envelopes exist on this path. The experimental routes used by the app (MCP mutations, `fs.write`, session wait/instructions, generate text) first appear in OpenCode 2.3.0; earlier 2.x servers are outside the supported floor for those operations.
 
 OpenCode 1 uses `@opencode-ai/sdk/v2/client` only within `shared/protocol/opencode/compat/v1/`. The `compatibility` extension preserves legacy behavior and v1-only operations. Transcript entries, capability options, session summaries and diagnostics are app-owned presentation models, derived in protocol helpers/services/provider selectors. Screens and components do not parse SDK records.
 
@@ -78,11 +102,17 @@ requested window. See [ADR 0042](../adr/0042-mission-server-aggregates.md).
 
 ## Prompts, Instructions And Inbox
 
-Native prompts use `session.prompt({ sessionID, text, files, agents, skills, delivery })`. Composer context resolves selected `@` tokens into the native `files`, `agents`, and `skills` arrays with `{ start, end, text }` mention ranges; files are server paths, not uploaded attachment bytes. File mentions are omitted from the rendered attachment tiles because their text already carries the context. Before submission, services apply the selected agent/model with native operations and synchronize the `opencode-mobile.chat-preferences` instruction entry. Empty preferences remove that entry. Missing experimental instruction endpoints preserve the existing prompt fallback.
+Native prompts use `session.prompt({ id, sessionID, text, files, agents, skills, delivery })`. The app mints one server-schema `msg_` ID per submission and reuses it for every attempt. Preparation (agent, model and the `opencode-mobile.chat-preferences` instruction entry) is a separate call; completed steps are skipped on a retry so a newer selection is never overwritten. `delivery` supports steer at a step boundary and queue/append at a later turn. A definite 4xx is rejected while keeping the input; 502, 503, 504, timeouts and transport failures are ambiguous and stay `uncertain` without automatic replay, because the server keeps no cancellation tombstone. `session.inbox.cancelled` IDs are matched to local entries and tombstoned, so a late admission cannot resurrect a cancelled prompt. A different server-returned ID is adopted but treated as a compatibility anomaly. Composer context resolves selected `@` tokens into the native `files`, `agents`, and `skills` arrays with `{ start, end, text }` mention ranges; files are server paths, not uploaded attachment bytes. File mentions are omitted from the rendered attachment tiles because their text already carries the context. See [ADR 0057](../adr/0057-stable-prompt-ids.md).
 
 The native admission record identifies the accepted input. Completion is observed through live V2 events; the assistant message is reconciled with one read at turn end. `delivery` supports steer at a step boundary and queue/append at a later turn. Native inbox list/update/cancel operations preserve message identity, attachment bytes and pending state. Inbox transitions read only the inbox, not the transcript. V1 retains `session.promptAsync` with text/file parts and its `system` field and keeps the invalidation-and-refetch transcript path.
 
 Attachment capability checks, 10 MB local-file limits, temporary-file cleanup and URI/base64 preparation remain app-owned. File-only messages retain attachment details. Commands use native `session.command({ name, text, files, agents, skills })` after model/agent selection; v1 receives its legacy command/arguments fields. A leading `!` uses `session.shell({ sessionID, command })` and renders the native `shell` timeline record as the existing shell activity row when the selected timeline detail includes tools. Abort uses native `session.interrupt`; title summarization is v1-only.
+
+Native clients opt into stored media refs with the SDK's `withMediaRefs` capability header on message and inbox reads ([ADR 0065](../adr/0065-native-media-references-and-trusted-attachments.md)). When the location enables `experimental.media_blob`, those reads return `media:<sha256>` refs instead of inline bytes. A ref stays a ref in transcript state, drafts, inbox and prompt admission: the server re-admits the stored blob, and `experimental.media.get({ hash })` reads bytes only for a preview, save, share or playback. Optional upstream `bytes`, `width` and `height` fields survive normalization; known media above 25 MB is rejected before retrieval, and the buffered response is checked again afterward. Ordinary attachment admission keeps its 10 MB limit. Browsers keep inline bytes because the header forces a CORS preflight. The app never enables the server flag.
+
+Artifacts use `experimental.artifacts.list({ sessionID })` for metadata and are read-only: `get({ artifactID })` decodes files as UTF-8 for plain-text inspection, `view({ artifactID, path })` returns sandbox-CSP bytes for a future viewer, and `artifact.updated` invalidates the project-scoped list. Only the explicit upstream disabled-config message maps to `disabled`; generic `403` is forbidden, `401` is authentication, structured missing resources stay distinct, and an unstructured missing list route means unsupported. `ArtifactInfo.url` has no provider-ownership contract, so absolute HTTP(S) links are untrusted external destinations: they require confirmation and open without connection credentials. The 200-file/200,000-character inspection limits apply after retrieval.
+
+Session transfer uses `experimental.session.export({ sessionID, sanitize })` and `experimental.session.import({ info, messages, location })` ([ADR 0066](../adr/0066-native-session-transfer-safety.md)). The export is the native `{ info, messages }` object serialized as JSON; `sanitize` is upstream placeholder redaction. Import is V2-only, bounded to 25 MB and 5000 messages, strips permission rules, session metadata and a staged revert, accepts root sessions only, and never replaces, replays or retries automatically. Conflict (`409`) and missing-parent (`404`) results are reported to the user; transport/5xx uncertainty discards the candidate and asks the user to check the catalog. Destination identity is revalidated after admission and before navigation, so a completed import on a previous connection is reported without opening the new one. Unredacted export requires a second explicit confirmation.
 
 ## Server Plugin Commands
 
@@ -139,6 +169,60 @@ user configuration.
 - Empty `/btw` input and attachments are rejected with a localized composer
   error. V1 keeps its existing behavior; no V1 adapter is added.
 
+## Background Work, Usage And Automations
+
+All three surfaces are V2-only and experimental. They use native SDK methods; no
+raw HTTP or duplicate schemas were added.
+
+- Background work: `experimental.job.list({ sessionID?, kind?, status?,
+  descendants? })` → `JobInfo[]`; `experimental.job.cancel({ id })`; `session.background({ sessionID })`;
+  `shell.output({ id, location, cursor, limit })`. `job.list` is server-wide and
+  is read once per connection by the `server/jobs` Query shared by Mission
+  Control and chat. The chat filters locally by the focused session family.
+  `job.cancel` is native from 2.4.0; 2.3.0 exposes the inventory only. The list
+  is reconciled on reconnect and foreground return, and `experimental.job.updated`
+  (2.4.0+) updates the cached row in place. A shell job's cancel teardown stops the
+  process; `shell.remove` is not used. Output is read on demand in bounded pages
+  with the owner session's directory. See [ADR 0061](../adr/0061-background-work-ownership.md).
+- Viewed receipts and Catch Up: `session.view({ sessionID, idle })` remains the
+  only read-receipt mutation. Mission rows add `unread`, `archived`, `parentID`
+  and `idle` from the existing session; Catch Up is a pure view over them. The
+  server ignores an idle that is unknown, newer, or already viewed, so stale
+  receipts are safe. See [ADR 0062](../adr/0062-catch-up-over-viewed-receipts.md).
+- Usage: `experimental.usage.limits({ location? })` → `{ location, data:
+  UsageLimitsInfo | null }` in 2.3.0. `null` means not signed in; the response's
+  Go meters are used percent/limited/reset and its budgets are USD limits with
+  scope, per, coverage and reset. The card and details share one Query per
+  connection, authentication revision and location. Reads are gated on focused,
+  foreground Mission with one eligible server. Credential, integration, config
+  and reconnect events invalidate it. See [ADR 0069](../adr/0069-foreground-mission-usage-and-automations.md).
+- Plugins: `plugin.check({ target? })` → `{ location, data: PluginInfo[] }` and
+  `plugin.update({ targets })` → `void` in 2.3.0. The check response replaces the
+  existing plugins Query; updates run through the extension mutex and refresh
+  through `plugin.updated`. Package targets only; local plugins are never
+  updated through this route.
+- Automations: `experimental.automation.list/create/get/pause/resume/delete` in
+  2.4.0+. Mission reads one inventory per eligible scoped server, reuses it for
+  counts and rows, and refreshes it at 30-second intervals while focused and in
+  the foreground. Details use an on-demand `get` in the same connection-owned
+  Query cache; create, pause and resume reconcile the returned SDK record, and
+  delete removes it from that inventory. The server provides no automation
+  events. A `403` can mean automations are disabled or native authorization was
+  not granted; stateless HTTP creation cannot answer an interactive permission
+  ask. The UI shows the server error and never grants permission. Event-watch
+  creation remains an authorized local-agent operation. Released SDKs do not
+  expose automation update or immediate-run operations. `404/405` means the
+  release does not provide automations.
+- Native push and additional live activities are deferred; see
+  [ADR 0064](../adr/0064-native-push-and-live-activities-deferred.md).
+
+Failure classification is operation-specific: a job-cancel `404` on a supported
+server means the job is gone, while a `404` on 2.3.0 means the route is absent; a
+shell-output `404` means the output is gone; an automations `403` means disabled.
+`401`/`403` authentication failures stay distinct from unavailable resources.
+No new minimum server version was introduced; cancel and automations are gated
+on 2.4.0 and hide on older releases.
+
 ## Auto Model Classifier
 
 Auto model routing can use the V2 experimental classifier endpoint:
@@ -165,7 +249,7 @@ Native integration methods expose key/OAuth authentication and optional rich for
 
 `integration.connect.key`, `integration.oauth.connect/complete/status/cancel` and credential activate/remove operations own authentication. OAuth start carries automatic or code mode; automatic completion polls the server's pending/complete/failed/expired attempt state, with a fifteen-minute timeout. Cancellation invalidates in-flight reads and cancels attempts that arrive late. Connection changes reject stale results.
 
-The installed SDK exposes credential mutations but not credential listing. Account discovery therefore reads authenticated `GET /api/credential` through the same transport; 404/405 means no account-list surface. Account views associate labeled credentials with each provider's serving integrations. Native `config.update` only patches the global `shell` field, so provider changes still use integration operations and a capability refresh; connecting a provider refreshes actual server state.
+Account discovery uses the typed `credential.list()` operation and maps only `{ id, integrationID, label, active, value.type }` into the app account model. Credential secrets never enter the app store, Query cache, capabilities snapshot, telemetry or diagnostics; failures keep only the HTTP status. A missing credential endpoint yields no accounts. Native `config.update` only patches the global `shell` field, so provider changes still use integration operations and a capability refresh; connecting a provider refreshes actual server state.
 
 ## Extensions And Config Files
 
@@ -185,7 +269,7 @@ after cancelling outstanding reads and before writing extension files.
 
 Native permission requests use `permission.request.list`, preserving session ID, action/resources/save, metadata and tool source. Replies use `permission.reply({ sessionID, requestID, decision })`. Saved always-allow rules use `permission.saved.list/remove`.
 
-Native forms use `form.list` and `session.form.reply/cancel`. The app question view preserves native keys, option values, conditional fields, custom answers, defaults and typed values; reply helpers convert UI answers into native `FormAnswer` values. Successful replies remove cached requests; failures retain answers for retry. Nested-session approvals retain provenance in the active chat. Activity completion requires both permission and form reads to succeed.
+Native forms use `form.list` and `session.form.reply/cancel`. Global forms use the scoped project's location for listing and an encoded `x-opencode-directory` request header for reply and cancellation, matching the SDK data layer; ordinary forms retain session routing. MCP elicitation messages are shown in the question view and submission is blocked if the message is unavailable. The app question view preserves native keys, option values, conditional fields, custom answers, defaults and typed values; reply helpers convert UI answers into native `FormAnswer` values. Successful replies remove cached requests; failures retain answers for retry. Nested-session approvals retain provenance in the active chat. Activity completion requires both permission and form reads to succeed. This reuses SDK methods and existing form events and adds no requests.
 
 ## File Editing And Worktrees
 
@@ -217,6 +301,42 @@ partition clears the prompt.
 OAuth resolves each MCP server's exposed `integrationID`, then reads that integration's methods and invokes native OAuth connect/complete/status/cancel. The relationship is defined by the [upstream MCP implementation](https://github.com/anomalyco/opencode/blob/dev/packages/core/src/mcp/index.ts); it is never inferred from a server name.
 
 The provider exposes grouped `mcpOAuth.methods/start/complete/wait/cancel` actions carrying the authorization mode. Settings reuses the provider authentication form dialog, supports automatic completion/code entry, cancels on dismissal or connection changes, and guards late results. Native OAuth controls appear only when the server exposes an integration ID. V1 retains remote MCP authorization URLs and code callbacks, plus its browser-open-failure alert.
+
+## Native Client MCP Tools
+
+Mobile exposes its opt-in `screenshot`, `speak`, and `notify` tools through
+`connectClientMcp` from the installed `@opencode/client/mcp` SDK. The SDK owns
+the MCP handshake, message encoding, tool listing, and reconnect backoff. It
+connects to `/api/experimental/client-mcp` under the configured proxy prefix,
+keeps URL query parameters, and receives `location[directory]` from the active
+workspace. The app supplies native upgrade headers through the shared
+`openOpenCodeWebSocket` helper and rejects redirects. OIDC refresh updates the
+socket headers through the existing auth-session subscription.
+
+This is V2-only and is enabled only for servers at version 2.1.4 or newer. An
+unknown server version does not open the socket. Readiness is reported after
+the server sends `notifications/initialized`; an uninitialized connection is
+closed after 35 seconds. The provider runs only while the app is foregrounded
+and the focused connection is online. Web does not expose Client MCP.
+
+The feature adds no REST request and no server-state query. Screenshot session
+titles use the existing connection catalog; mute rules use the existing app
+store preference. Tool schemas are app-defined and bounded: screenshots need
+per-call approval and are limited to eligible app routes, a 1280-pixel edge,
+and 512 KiB; speech is limited to 500 characters and cannot interrupt active
+conversation audio or fall back from the selected engine; local notifications
+use the existing permission and per-session attention policy. The native
+view-shot package is loaded only when capture is approved. These client-side
+actions are not server push, and no server capability endpoint is added.
+The SDK's tool context exposes the session ID but has no per-call abort signal;
+the app cancels pending work when the connection runtime closes and bounds
+approval and speech-start waits.
+
+Client MCP consent and capability switches are connection-scoped workspace
+preferences and default off. A manual server or credential change clears them;
+a same-machine Cloud Link device-credential renewal preserves them. See
+[ADR 0067](../adr/0067-native-client-mcp-tools.md) and the
+[Client MCP settings behavior](../product/functional-spec.md#client-mcp-section).
 
 ## Terminals And Diagnostics
 

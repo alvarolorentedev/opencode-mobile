@@ -1,5 +1,5 @@
 import * as Clipboard from '@/shared/platform/clipboard';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
 
@@ -13,33 +13,36 @@ import { replaceComposerTrigger } from '@/features/chat/model/composer';
 import type { TranscriptEntry } from '@/shared/presentation/format';
 import type { ModelOption } from '@/shared/contracts/model-options';
 import type { Command } from '@/shared/protocol/opencode/types';
-import type { PromptContextItem } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PendingPrompt, PromptContextItem } from '@/shared/protocol/opencode/prompt-inbox';
 import { buildTranscriptRows, getTurnPatchDetails, isTranscriptDisplayMessage } from '@/shared/presentation/transcript';
 import { getLatestContextTokens } from '@/shared/presentation/usage';
 import type { ComposerSuggestion } from '@/features/chat/ui/composer-suggestion-types';
 import { getChatActivityState, getCurrentTurnActivityKey } from '@/features/chat/ui/chat-view-utils';
 import { useChatComposerNotices } from '@/features/chat/ui/use-chat-composer-notices';
 import { useChatDraft } from '@/features/chat/ui/use-chat-draft';
+import { useChatMediaSource } from '@/features/chat/state/use-chat-media';
+import { formatSendErrorDetails } from '@/features/chat/model/send-error-details';
+import { useChatQuotes } from '@/features/chat/ui/use-chat-quotes';
 import { useChatViewActions } from '@/features/chat/ui/use-chat-view-actions';
 import { useChatViewVoice } from '@/features/chat/ui/use-chat-view-voice';
 import { useComposerSubmission } from '@/features/chat/ui/use-composer-submission';
 import { useComposerSuggestions } from '@/features/chat/ui/use-composer-suggestions';
-import { useApprovals, useAutoApprove, useCurrentSession, useSessionLibrary } from '@/features/sessions/context';
+import { useApprovals, useAutoApprove, useConnectionSessions, useCurrentSession, useSessionLibrary } from '@/features/sessions/context';
 import { resolveSessionChatConfig } from '@/features/sessions/index';
 import { useCapabilities } from '@/features/ai/context';
 import { useChat, useChatBootstrap } from '@/features/chat/context';
 import { useConnection } from '@/features/connections/context';
 import { useConversation } from '@/features/voice/context';
 import { useWorkspacePreferences } from '@/runtime/workspace';
+import type { RecoveredInput } from '@/features/chat/model/queue-recovery';
 import { useProjectFileSearch, useProjects } from '@/features/projects/context';
 import { useUpdateBlocker, useUpdates } from '@/features/updates/context';
-
 export function useChatViewController() {
   const { t } = useTranslation();
   const { block } = useUpdates();
   const { activeProject } = useProjects();
-  const { activeSession, currentSessionId, ensureActiveSession, openSession } = useCurrentSession();
-  const { forkSession, revertSession, sessionStatuses, sessions, unrevertSession } = useSessionLibrary();
+  const { activeSession, currentSessionId, ensureActiveSession, openSession, revalidateSession } = useCurrentSession();
+  const { forkSession, openSessionInProject, revertSession, sessionStatuses, sessions, unrevertSession } = useSessionLibrary();
   const { availableAgents, availableModels, configuredProviders, currentConfig, modelRouting } = useCapabilities();
   const { chatPreferences, updateChatPreferences } = useWorkspacePreferences();
   const { connection, settings, serverCapabilities } = useConnection();
@@ -48,14 +51,15 @@ export function useChatViewController() {
   const setAutoApprove = useAutoApprove();
   const isBootstrappingChat = useChatBootstrap();
   const searchProjectFiles = useProjectFileSearch();
+  const connectionSessions = useConnectionSessions();
   const { view, voiceMessages } = useChat();
   const conversationContext = useConversation(voiceMessages);
   const { conversation, clearConversationFeedback, toggleConversationMode } = conversationContext;
   const {
-    pendingPrompts, cancelPrompt, abortSession, clearPromptError, commands: commandActions, currentDiffs, currentDiffScope, currentMessages,
+    pendingPrompts, cancelPrompt, promotePrompt, abortSession, clearPromptError, commands: commandActions, currentDiffs, currentDiffScope, currentMessages,
     currentPendingPermissions, currentPendingQuestions, currentTodos, currentTranscript, currentUsage,
     diffTurns, isRefreshingDiffs, isRefreshingMessages,
-    latestAssistantTurnUsage, promptError, refreshDiffs, rejectQuestion,
+    latestAssistantTurnUsage, promptError, movedSession, refreshDiffs, rejectQuestion,
     replyToPermission, replyToQuestion, retryTranscript, selectDiffMessage, selectedDiffMessageId, sendPrompt, switchSessionAgent, switchSessionModel,
     sendingState, setDiffScope, transcriptPaging, transcriptReadError,
     availableSkills, availableReferences,
@@ -65,30 +69,51 @@ export function useChatViewController() {
   const executeShell = commandActions.executeShell;
 
   const workspaceId = workspaceKey({ connectionId: getConnectionUiScope(settings), projectPath: activeProject?.path ?? '' });
-  const { draft, attachments, context, setDraft, setAttachments, setContext, inputRef, capture, hasFailedInput, recoverFailedInput, dismissFailedInput } =
+  const { draft, attachments, context, quotes, setDraft, setAttachments, setContext, setQuotes, appendAttachments, replaceAttachment, origin, inputRef, capture, retainFailedInput, hasFailedInput, recoverFailedInput, dismissFailedInput } =
     useChatDraft(workspaceId, currentSessionId);
+  const mediaSource = useChatMediaSource();
+  const settingsRef = useRef(settings);
+  useLayoutEffect(() => { settingsRef.current = settings; }, [settings]);
+  const retainRecovered = useCallback((sessionId: string, input: RecoveredInput) => {
+    // The composer that owned the cancellation remains the recovery owner even
+    // when another session or connection is active when the cancel resolves.
+    retainFailedInput(input, { owner: workspaceId, sessionId });
+  }, [retainFailedInput, workspaceId]);
   const {
-    cancelingPromptId, clearRevertPrefill, handleCancelPendingPrompt, handleCancelRevert, handleRevertMessage, isCancelingRevert,
+    cancelingPromptId, editingPromptId, promotingPromptId, clearRevertPrefill, handleCancelPendingPrompt, handleEditPendingPrompt, handleCancelRevert, handlePromotePrompt, handleRevertMessage, isCancelingRevert,
   } = useChatComposerNotices({
     cancelPrompt,
+    promotePrompt,
     currentSessionId,
+    capture,
+    isCurrent: () => settingsRef.current === settings,
+    retainRecovered,
     inputRef,
+    preserveAttachments: mediaSource.preserve,
     revertSession,
     setAttachments,
+    setContext,
     setDraft,
+    setQuotes,
     transcript: currentTranscript,
     unrevertSession,
   });
   const [changesVisible, setChangesVisible] = useState(false);
   const [progressVisible, setProgressVisible] = useState(false);
   const [sessionMenuVisible, setSessionMenuVisible] = useState(false);
-  const [isUpdatingAutoApprove, setIsUpdatingAutoApprove] = useState(false);
+  const [sessionSheetVisible, setSessionSheetVisible] = useState(false);
   const [isStoppingSession, setIsStoppingSession] = useState(false);
   const [expandedDiffId, setExpandedDiffId] = useState<string | undefined>();
   const [copiedMessageId, setCopiedMessageId] = useState<string | undefined>();
+  const [copiedPromptId, setCopiedPromptId] = useState<string | undefined>();
   const [sendFeedback, setSendFeedback] = useState<string | undefined>(undefined);
+  const { addQuote, removeQuote } = useChatQuotes({ quotes: quotes ?? [], setQuotes, setSendFeedback, t });
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const [focusRequest, setFocusRequest] = useState(0);
+  const handleQuoteMessage = useCallback((entry: Parameters<typeof addQuote>[0]) => {
+    addQuote(entry);
+    setFocusRequest((current) => current + 1);
+  }, [addQuote]);
   const isV2 = serverCapabilities.contract === 'v2';
   const { handleSendPrompt, isSubmittingPrompt, lastSentAttachmentsRef, sideQuestion, closeSideQuestion } = useComposerSubmission({
     capture, clearRevertPrefill, commands, connectionStatus: connection.status, currentSessionId,
@@ -105,7 +130,7 @@ export function useChatViewController() {
       : [],
     [isV2, t],
   );
-  const { trigger, groups: suggestions, searching: suggestionsSearching, error: suggestionsError } = useComposerSuggestions({
+  const { trigger, sessionTrigger, groups: suggestions, searching: suggestionsSearching, error: suggestionsError } = useComposerSuggestions({
     draft,
     selection,
     enabled: isV2 && serverCapabilities.contextMentions,
@@ -114,9 +139,11 @@ export function useChatViewController() {
     agents: availableAgents,
     skills: availableSkills,
     references: availableReferences,
+    sessions: connectionSessions,
+    currentSessionId,
     searchFiles: searchProjectFiles,
   });
-  const suggestionsActive = Boolean(trigger && (suggestions.length > 0 || suggestionsSearching || suggestionsError));
+  const suggestionsActive = Boolean((trigger || sessionTrigger) && (suggestions.length > 0 || suggestionsSearching || suggestionsError));
 
   const status = currentSessionId ? sessionStatuses[currentSessionId] : undefined;
   const running = sendingState.active || (!!status && status.type !== 'idle');
@@ -235,22 +262,17 @@ export function useChatViewController() {
   // The provider scopes promptError to the active session tree, so a failing
   // subagent is already surfaced here; no local session gate is needed.
   const visiblePromptError = promptError?.message;
-  const sendErrorMessage = sendFeedback || visiblePromptError || (hasFailedInput ? t('chat:view.couldNotSendRetry') : undefined);
-  const buildSendErrorDetails = useCallback(() => {
-    if (!sendErrorMessage) {
-      return '';
-    }
-
-    return [
-      t('chat:view.sendError.title'),
-      t('chat:view.sendError.error', { message: sendErrorMessage }),
-      t('chat:view.sendError.time', { time: new Date(promptError?.occurredAt || Date.now()).toISOString() }),
-      t('chat:view.sendError.session', { session: currentSessionId || t('chat:view.sendError.unknown') }),
-      t('chat:view.sendError.server', { server: settings.serverUrl }),
-      t('chat:view.sendError.model', { model: selectedModelId || t('chat:view.sendError.unknown') }),
-      t('chat:view.sendError.attachments', { attachments: lastSentAttachmentsRef.current.map((attachment) => attachment.filename || attachment.mime || t('chat:view.sendError.unnamed')).join(', ') || t('chat:view.sendError.none') }),
-    ].join('\n');
-  }, [currentSessionId, lastSentAttachmentsRef, promptError?.occurredAt, selectedModelId, sendErrorMessage, settings.serverUrl, t]);
+  const sendErrorMessage = sendFeedback || visiblePromptError || (hasFailedInput ? t('chat:view.recoveredInputAvailable') : undefined);
+  const buildSendErrorDetails = useCallback(() => sendErrorMessage ? formatSendErrorDetails({
+    message: sendErrorMessage,
+    occurredAt: promptError?.occurredAt,
+    now: Date.now(),
+    sessionId: currentSessionId,
+    serverUrl: settings.serverUrl,
+    modelId: selectedModelId,
+    attachments: lastSentAttachmentsRef.current,
+    t,
+  }) : '', [currentSessionId, lastSentAttachmentsRef, promptError?.occurredAt, selectedModelId, sendErrorMessage, settings.serverUrl, t]);
 
   const applySharedDraft = useCallback((payload: Parameters<typeof mergeSharedDraft>[2]) => {
     const next = mergeSharedDraft(inputRef.current.draft, inputRef.current.attachments, payload);
@@ -278,6 +300,7 @@ export function useChatViewController() {
     chatPreferences,
     conversation: conversationContext,
     running,
+    submitting: isSubmittingPrompt,
     latestAssistantEntry,
     draft,
     setDraft,
@@ -298,14 +321,15 @@ export function useChatViewController() {
     speakingMessageId,
     abortSession,
     toggleConversationMode,
-    setAttachments,
+    composerOrigin: origin,
+    appendAttachments,
     setSendFeedback,
     setIsStoppingSession,
     setSpeakingMessageId,
     setVoiceFeedback,
   });
   useUpdateBlocker(Boolean(draft || attachments.length || context.length || isSpeechInputListening || speakingMessageId ||
-    copiedMessageId || sendFeedback || voiceFeedback || isStoppingSession || isUpdatingAutoApprove));
+    copiedMessageId || sendFeedback || voiceFeedback || isStoppingSession));
 
   const handleDraftChange = useCallback((value: string) => {
     setSendFeedback(undefined);
@@ -324,8 +348,13 @@ export function useChatViewController() {
   }, [setContext, setDraft]);
 
   const handleSuggestionSelect = useCallback((suggestion: ComposerSuggestion) => {
-    if (!trigger) return;
-    const next = replaceComposerTrigger(draft, trigger, suggestion.insert);
+    if (!trigger && !suggestion.replace) return;
+    const next = suggestion.replace
+      ? {
+          text: `${draft.slice(0, suggestion.replace.start)}${suggestion.insert}${draft.slice(suggestion.replace.end)}`,
+          cursor: suggestion.replace.start + suggestion.insert.length,
+        }
+      : replaceComposerTrigger(draft, trigger!, suggestion.insert);
     setDraft(next.text);
     setSelection({ start: next.cursor, end: next.cursor });
     if (suggestion.context) {
@@ -343,8 +372,9 @@ export function useChatViewController() {
     Keyboard.dismiss();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- session changes dismiss local review UI.
     setChangesVisible(false);
+    setSessionSheetVisible(false);
     closeSideQuestion();
-  }, [closeSideQuestion, currentSessionId]);
+  }, [closeSideQuestion, currentSessionId, mediaSource.lifecycleKey]);
 
   useEffect(() => {
     if (pendingInteractions > 0) {
@@ -361,6 +391,11 @@ export function useChatViewController() {
     const timer = setTimeout(() => setCopiedMessageId(undefined), 1800);
     return () => clearTimeout(timer);
   }, [copiedMessageId]);
+  useEffect(() => {
+    if (!copiedPromptId) return;
+    const timer = setTimeout(() => setCopiedPromptId(undefined), 1800);
+    return () => clearTimeout(timer);
+  }, [copiedPromptId]);
   async function handleCopyMessage(entry: TranscriptEntry) {
     const value = [entry.text.trim(), entry.error?.trim()].filter(Boolean).join('\n\n');
     if (!value) {
@@ -371,6 +406,23 @@ export function useChatViewController() {
     setCopiedMessageId(entry.id);
     copyHaptic();
   }
+  function handleCopyPendingPrompt(prompt: PendingPrompt) {
+    if (!prompt.text) return;
+    void Clipboard.setStringAsync(prompt.text).then(() => {
+      setCopiedPromptId(prompt.id);
+      copyHaptic();
+    }).catch(() => undefined);
+  }
+  const handleEditQueuedPrompt = useCallback(async (prompt: PendingPrompt) => {
+    try {
+      const result = await handleEditPendingPrompt(prompt);
+      if (result === 'blocked') setSendFeedback(t('chat:pendingPrompts.clearComposerToEdit'));
+      else if (result === 'retained') setSendFeedback(t('chat:pendingPrompts.savedToRecovery'));
+      else if (result === 'empty') setSendFeedback(t('chat:pendingPrompts.nothingToRestore'));
+    } catch (error) {
+      setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotCancelPending'));
+    }
+  }, [handleEditPendingPrompt, t]);
 
   const handleOpenSubagent = useCallback((sessionId: string) => {
     if (sessionId === currentSessionId) return;
@@ -388,12 +440,18 @@ export function useChatViewController() {
     sharedDraft: { connectionScope, projectPath: activeProject?.path, sessionId: currentSessionId, apply: applySharedDraft },
     header: {
       activeProject, connection, contextModel, contextTokens, conversation,
+      voiceTargetTitle: sessions.find(({ id }) => id === conversation.sessionId)?.title || t('chat:voiceSupervision.unknownTarget'),
       currentUsage, latestAssistantTurnUsage, selectedSession,
     },
     content: {
       workspaceId,
-      activeSession, activityRunning: (running || isSubmittingPrompt) && !awaitingUserInput, activityStatusLabel, awaitingUserInput, cancelingPromptId, changesVisible, completedTodoCount,
+      sessionIdentity: `${mediaSource.lifecycleKey}:${currentSessionId ?? ''}`,
+      mediaSource,
+      workspaceMismatch: Boolean(movedSession && movedSession.sessionId === currentSessionId),
+      movedSession: movedSession?.sessionId === currentSessionId ? movedSession : undefined,
+      activeSession, activityRunning: (running || isSubmittingPrompt) && !awaitingUserInput, activityStatusLabel, awaitingUserInput, cancelingPromptId, editingPromptId, copiedPromptId, promotingPromptId, changesVisible, completedTodoCount,
       copiedMessageId, currentDiffs, currentDiffScope,
+      currentMessages,
       currentPendingPermissions, currentPendingQuestions, currentSessionId, currentTodos,
       diffAdditions, diffCount, diffDeletions, diffDetails, diffTurns, transcriptRows,
       expandedDiffId, hasTranscriptMessages, isBootstrappingChat, isCancelingRevert, isRefreshingDiffs, isRefreshingMessages,
@@ -401,9 +459,11 @@ export function useChatViewController() {
       retryTranscript, selectedDiffMessageId, speakingMessageId, transcriptPaging, transcriptReadError,
     },
     composer: {
-      attachments, availableAgents, chatPreferences, commands, draft,
+      attachments, availableAgents, chatPreferences, commands, draft, quotes: quotes ?? [], onRemoveQuote: removeQuote,
+      composerOrigin: origin,
+      onReplaceAttachment: replaceAttachment,
       isSpeechInputAvailable, isSpeechInputListening, isSpeechInputStarting,
-      isStoppingSession, isUpdatingAutoApprove, selectedAgent, selectedAgentLabel, serverCapabilities,
+      isStoppingSession, selectedAgent, selectedAgentLabel, serverCapabilities,
       agentsLoading: currentConfig === undefined,
       selectedVariant: selectedModelVariant,
       selectedModelId,
@@ -421,20 +481,19 @@ export function useChatViewController() {
     },
     overlay: {
       approvals, hasFailedInput, sendErrorMessage,
-      sessionMenuVisible, sideQuestion, voiceFeedback, voiceRecoveryAction,
+      sessionMenuVisible, sessionSheetVisible, sideQuestion, voiceFeedback, voiceRecoveryAction,
     },
     actions: {
       buildSendErrorDetails, clearConversationFeedback, clearPromptError, dismissFailedInput,
       closeSideQuestion,
-      forkSession, handleAbort, handleAttach, handleCancelPendingPrompt, handleCancelRevert,
-      handleStopConversation, handleCopyMessage,
+      forkSession, handleAbort, handleAttach, handleCancelPendingPrompt, handleCancelRevert, handlePromotePrompt,
+      handleStopConversation, handleCopyMessage, handleCopyPendingPrompt, handleEditQueuedPrompt,
       handleDraftChange, handleRevertMessage, handleSelectionChange: setSelection, handleSendPrompt,
-      handleSuggestionSelect, handleSpeakEntry, handleToggleRecording, handleModelSelect,
+      handleSuggestionSelect, handleSpeakEntry, handleToggleRecording, handleModelSelect, handleQuoteMessage, handleOpenMovedSession: openSessionInProject,
       handleVoiceRecovery, recoverFailedInput, refreshDiffs, rejectQuestion, replyToPermission,
-      replyToQuestion, selectDiffMessage, setAttachments, setAutoApprove, setChangesVisible,
-      setCopiedMessageId, setDiffScope, setDraft, setExpandedDiffId, setIsUpdatingAutoApprove,
-      setProgressVisible, setSendFeedback, setSessionMenuVisible, setVoiceFeedback,
-      switchSession, toggleConversationMode, updateChatPreferences,
+      replyToQuestion, revalidateSession, selectDiffMessage, setAttachments, setAutoApprove, setChangesVisible,
+      setCopiedMessageId, setDiffScope, setDraft, setExpandedDiffId,
+      setProgressVisible, setSendFeedback, setSessionMenuVisible, setSessionSheetVisible, setVoiceFeedback,      switchSession, toggleConversationMode, updateChatPreferences,
     },
   };
 }

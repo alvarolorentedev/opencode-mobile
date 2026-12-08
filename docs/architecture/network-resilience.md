@@ -177,6 +177,21 @@ degraded. Dashboard reconciliation uses the bounded connection catalog and
 does not request transcripts. Leaving Mission stops its fallback. Connection
 and foreground gates cancel Mission reads and reject stale responses.
 
+### Background work reconciliation
+
+Background jobs use one connection Query. `experimental.job.updated` updates
+the cached row in place; consumers never issue a full refetch per event.
+Reconnect (`server.connected`) and foreground return reconcile the authoritative
+inventory. From 2.4.0 the events update the cached row; an in-flight inventory
+read completes and reconciles its response with rows from events that arrived
+while it ran, and never regresses a terminal row to running. 2.3.0 has no job event, so one
+connection-owned, surface-gated 30-second fallback refreshes the inventory while
+chat or Mission Control is visible; it does not depend on foreground session
+execution and discovers a first job from an empty list. Both surfaces share the
+same Query and observer demand, so there is no second polling loop. Chat and
+Mission reconcile on mount, reconnect and foreground return. Shell output is read on demand only, in bounded pages,
+and is never polled by a background timer.
+
 ## Connect recovery
 
 `runtime/connections/create-connection.ts` runs the connection probe and Cloud
@@ -205,18 +220,36 @@ fallback project from retained device selection.
 `features/chat/services/prompt-inbox-commands.ts` admits and retries prompts
 from the app store's process-lifetime outbox. Confirmed server inbox and
 notice records live in the connection and project Query partition.
-See [ADR 0045](../adr/0045-queue-only-unsent-prompts.md).
+See [ADR 0045](../adr/0045-queue-only-unsent-prompts.md) and
+[ADR 0057](../adr/0057-stable-prompt-ids.md).
 
+- Every submission gets one server-schema `msg_` ID before its first request.
+  The same ID is reused for every preparation or admission attempt, so a retry
+  cannot create a second prompt.
 - When the app detects that it is offline, it queues the input before making a
-  request and shows `Queued — will send when connected`. Transport failures
-  while preparing the agent, model, or instructions can also queue the prompt
-  because its admission request has yet to start.
+  request and shows `Queued — will send when connected`. Online submissions and
+  offline flushes share one ordered admission path per session, so a newer
+  prompt cannot bypass an earlier queued one.
+- Preparation failures queue the prompt with bounded backoff. A retry reconciles
+  the session's current agent/model; matching state continues, a newer selection
+  rejects the prompt instead of overwriting it.
 - Inputs stay scoped to their connection and project across client rebuilds.
-  Reconnect attempts admission once per entry and can retry preparation.
-  Dismissing an entry before its attempt starts removes it from the queue.
-- A transport failure during prompt admission is marked `Delivery uncertain`.
-  It stays visible until dismissed. An older message with the same text is
-  insufficient to confirm delivery.
+  Reconnect attempts admission once per entry. Dismissing an entry before its
+  attempt starts removes it.
+- A transport failure, timeout, aborted request or gateway 502/503/504 during
+  admission is marked `Delivery uncertain`. It is never replayed automatically.
+  An older message with the same text is insufficient to confirm delivery.
+- A definite rejection marks the entry `Rejected`, keeps its text, attachments
+  and context, and surfaces the error. Restoring it refills an empty composer.
+  Later queue entries stay visibly blocked until that entry is restored.
+- `session.inbox.cancelled` IDs are matched to local entries and tombstoned.
+  A late admission for a cancelled ID is cancelled immediately; it cannot
+  reappear as a pending card.
+- A server cancellation failure keeps the authoritative pending item and
+  surfaces the error. A late admission after a failed cancellation is adopted
+  with a cancellation-failed notice.
+- A different server-returned ID is adopted but treated as a compatibility
+  anomaly and is never replayed automatically.
 - A delivery event keeps its prompt ID through refresh coalescing. The app
   promotes the prompt only after the server inbox no longer contains that ID.
 - The queue is in memory. Prepared attachments can be large or refer to
@@ -267,12 +300,19 @@ them behind a 50 ms paint throttle and overlays them when a page read lands
 mid-turn. A prompt this client admits is appended locally from the submitted
 parts, so the user message and its attachment bytes are not fetched back.
 
-Reconciliation is boundary-only: one `session.message.get` for the active
-assistant message when the turn finishes, and a full newest-page read on session
+Reconciliation is boundary-only: unresolved assistant messages are read
+individually at the turn boundary, and a full newest-page read runs on session
 open, reconnect, foreground return, compaction/revert, or an event the reducer
-cannot place (synthetic, shell, skill rows). While SSE is connected the safety
-poll refreshes status, interactions, diff and todos but never transcripts. Inbox
-events read only the inbox. Events for background sessions are ignored.
+cannot place (synthetic, shell, skill rows). A completed server record settles a
+live message only when its local revision did not change during the read; the
+same assistant ID can reopen for a retry. The number of targeted reads is
+bounded, with one newest-page fallback for unsupported single-message endpoints.
+Selecting a chat, or returning to a chat that stayed selected, also reads that
+session's summary, status, inbox, newest page, diff, todos and pending
+interactions once; the explicit open and the focus effect that follows it are
+deduplicated. While SSE is connected the safety poll refreshes status,
+interactions, diff and todos but never transcripts. Inbox events read only the
+inbox. Events for background sessions are ignored.
 
 The stream has no replay cursor, so a missed turn-end or reconnect always
 performs the authoritative read. Stock servers store attachment bytes inline in
@@ -288,6 +328,18 @@ Compression is best-effort; the original bytes remain valid if the native
 manipulator is unavailable. This avoids turning a 10 MB camera image into a
 13 MB JSON body on a cellular uplink. Query persistence bounds transcript data before serialization, strips inline
 and transient media, and keeps safe text from mixed prompts.
+
+`shared/platform/attachments.ts` reads remote attachment URLs through an optional
+trusted transport (`shared/protocol/opencode/client/trusted-attachment.ts`):
+the connection's headers, OIDC refresh and custom CA trust apply only when the
+URL's origin and normalized path remain inside the configured server mount, and
+the request always rejects redirects. Encoded separators and traversal are
+rejected; same-host sibling paths and third-party URLs stay credential-free.
+A trusted failure is never downgraded to an unauthenticated retry. Stored
+`media:` refs resolve through `experimental.media.get` only when a preview,
+save, share or playback needs them. Known `bytes` metadata above 25 MB prevents
+the request; the SDK's buffered response is checked again afterward. Tiles
+never resolve refs.
 
 ## Terminal
 

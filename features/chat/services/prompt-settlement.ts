@@ -2,6 +2,10 @@ import { clearPendingTaskFinishedNotification, listPendingTaskFinishedNotificati
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { Session, SessionStatus } from '@/shared/protocol/opencode/types';
 import { readSessionSettlement } from '@/shared/protocol/services/session-service';
+import {
+  notificationPolicyForSession,
+  type SessionNotificationPreference,
+} from '@/shared/preferences/session-notification-policy';
 
 type PromptSettlementInput = {
   client: ScopedOpencodeClient;
@@ -10,10 +14,11 @@ type PromptSettlementInput = {
   connectionScope: string;
   sessions: Session[];
   sessionStatuses: Record<string, SessionStatus>;
+  notificationPolicies?: readonly SessionNotificationPreference[];
 };
 
 export async function reconcilePromptSettlement(
-  { client, isCurrentClient, activeProjectPath, connectionScope, sessions, sessionStatuses }: PromptSettlementInput,
+  { client, isCurrentClient, activeProjectPath, connectionScope, sessions, sessionStatuses, notificationPolicies }: PromptSettlementInput,
   { busyNotifications, isSending, clock, signal }: {
     busyNotifications: Set<string>;
     isSending: (sessionId: string) => boolean;
@@ -85,12 +90,14 @@ export async function reconcilePromptSettlement(
 
     busyNotifications.delete(key);
     if (cleared) {
+      const policy = notificationPolicyForSession(notificationPolicies ?? [], connectionScope, sessions, sessionId);
       await notifyTaskFinished({
         sessionId,
         sessionTitle: session.title,
         projectPath: pending.projectPath,
         connectionScope,
         outcome: settlement.state === 'failed' ? 'failed' : 'finished',
+        ...(policy !== 'default' ? { policy } : {}),
       });
     }
   }

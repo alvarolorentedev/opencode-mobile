@@ -10,7 +10,7 @@ vi.mock('expo-router', () => ({ usePathname: () => '/' }));
 vi.mock('expo-constants', () => ({ default: {} }));
 vi.mock('expo-localization', () => ({ getLocales: () => [] }));
 vi.mock('expo/fetch', () => ({}));
-vi.mock('expo-crypto', () => ({}));
+vi.mock('expo-crypto', () => ({ getRandomBytes: (count: number) => new Uint8Array(count) }));
 vi.mock('expo-file-system', () => ({}));
 vi.mock('expo-secure-store', () => ({}));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
@@ -30,13 +30,16 @@ export function chatComposerProbe(overrides: Partial<Props> = {}) {
     connectionStatus: 'connected',
     conversation: { active: false, isListening: false, phase: 'off', readbackPhase: 'idle', wakePhrase: 'hey code', wakePhraseRequired: true },
     currentSessionId: 'session-1',
+    composerOrigin: { owner: 'test-workspace', sessionId: 'session-1' },
+    onReplaceAttachment: vi.fn(),
     draft: '',
+    quotes: [],
+    onRemoveQuote: vi.fn(),
     focusRequest: 0,
     isSpeechInputAvailable: false,
     isSpeechInputListening: false,
     isSpeechInputStarting: false,
     isStoppingSession: false,
-    isUpdatingAutoApprove: false,
     onAttach: vi.fn(),
     onDraftChange: vi.fn(),
     onModelSelect: vi.fn(),
@@ -44,7 +47,7 @@ export function chatComposerProbe(overrides: Partial<Props> = {}) {
     onSelectionChange: vi.fn(),
     onSend: vi.fn(),
     onSuggestionSelect: vi.fn(),
-    onToggleAutoApprove: async () => false,
+    onToggleAutoApprove: vi.fn(),
     onToggleConversationMode: vi.fn(),
     onToggleRecording: vi.fn(),
     palette: Colors.light,

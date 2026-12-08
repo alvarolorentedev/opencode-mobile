@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { useChatCommands, useChatTranscript } from '@/features/chat/runtime';
 import { useApprovalsCatalog, useSessionCatalog, useSessionState } from '@/features/sessions/runtime';
-import { useConversationState } from '@/features/voice/runtime';
+import { useConversationState } from '@/features/voice/context';
 import { useAppCore, useAppStore, useConnectionLifecycle, useProjectScope } from '@/runtime/core';
 import { idleConnection } from '@/runtime/connections/idle-connection';
 import { useWorkspacePreferences } from '@/runtime/workspace/workspace-context';
@@ -33,8 +33,17 @@ function FocusedConversation({ scope }: { scope: ReturnType<typeof useProjectSco
   const { sendPrompt } = useChatCommands(scope);
   const { ensureActiveSession } = useMemo(() => commands.session.navigation({ connectionId, projectPath: directory }, scopeKey, revision),
     [commands.session, connectionId, directory, revision, scopeKey]);
+  const runVoiceSupervision = useCallback((command: import('@/features/voice/runtime').VoiceSupervisionCommand, voiceTargetSessionId: string | undefined, translate: import('@/features/voice/runtime').VoiceSupervisionTranslate) =>
+    commands.voiceSupervision.execute({ connectionId, scopeKey, projectPath: directory, revision,
+      locale: chatPreferences.speechLocale, translate, command, voiceTargetSessionId }),
+  [chatPreferences.speechLocale, commands.voiceSupervision, connectionId, directory, revision, scopeKey]);
+  const sendVoicePrompt = useCallback((sessionId: string, prompt: string) =>
+    commands.voiceSupervision.sendPrompt({ connectionId, scopeKey, projectPath: directory, revision,
+      locale: chatPreferences.speechLocale }, sessionId, prompt),
+  [chatPreferences.speechLocale, commands.voiceSupervision, connectionId, directory, revision, scopeKey]);
   const state = useConversationState({ scopeKey, connection, chatPreferences, currentSessionId, setCurrentSessionId,
-    sessionStatuses, messagesBySession, readMessages, ...pending, sendingState, ensureActiveSession, sendPrompt });
+    sessionStatuses, messagesBySession, readMessages, ...pending, sendingState, ensureActiveSession, sendPrompt,
+    sendPromptWithOutcome: sendVoicePrompt, runVoiceSupervision });
   const latest = useRef(state);
   useLayoutEffect(() => { latest.current = state; });
   useLayoutEffect(() => voice.attach(connectionId, scopeKey, {

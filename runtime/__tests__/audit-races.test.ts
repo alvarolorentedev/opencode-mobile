@@ -18,7 +18,9 @@ import * as notificationRuntime from '@/features/notifications/runtime';
 import { PENDING_NOTIFICATION_SESSIONS_STORAGE_KEY } from '@/shared/storage/keys';
 import { deferred, settleReact } from '../../tests/helpers/controlled-clock';
 import { renderHook } from '../../tests/helpers/render-hook';
+import type { PromptContextItem, PromptQuote } from '@/shared/protocol/opencode/prompt-inbox';
 import { promptFixture } from './real-prompt-fixture';
+import type { PromptCommandInput } from '@/features/chat/services/prompt-submission';
 
 vi.mock('expo-router', () => ({ usePathname: () => '/' }));
 vi.mock('expo-clipboard', () => ({}));
@@ -108,6 +110,99 @@ describe('composer admission races', () => {
   });
 });
 
+describe('recovered input ownership', () => {
+  const owner = JSON.stringify(['conn', '/repo']);
+  const attachment = { uri: 'file:///a', filename: 'a.txt' };
+  const quote = { id: 'q1', text: 'quoted', createdAt: 1, sessionId: 'a' } as PromptQuote;
+  const context: PromptContextItem[] = [{ kind: 'file', path: '/src/a.ts', token: '@src/a.ts' }];
+  const recovered = { draft: 'queued text', attachments: [attachment], context, quotes: [quote] };
+  const input = (draft: string) => ({ draft, attachments: [], context: [], quotes: [] });
+
+  it('retains under the original session when the composer switches before cancellation settles', () => {
+    const runtime = mountDraft('a');
+    runtime.update({ owner });
+    const retain = runtime.value.retainFailedInput;
+    runtime.update({ sessionId: 'b' });
+    act(() => { retain(recovered); });
+    expect(runtime.value.hasFailedInput).toBe(false);
+    runtime.update({ sessionId: 'a' });
+    expect(runtime.value.hasFailedInput).toBe(true);
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('queued text');
+    expect(runtime.value.attachments).toEqual([attachment]);
+    expect(runtime.value.context).toEqual(context);
+    expect(runtime.value.quotes).toEqual([quote]);
+    runtime.unmount();
+  });
+
+  it('does not write a recovered prompt into another connection', () => {
+    const runtime = mountDraft('a');
+    const one = JSON.stringify(['one', '/repo']);
+    const two = JSON.stringify(['two', '/repo']);
+    runtime.update({ owner: one });
+    const retain = runtime.value.retainFailedInput;
+    runtime.update({ owner: two });
+    act(() => { retain(input('old connection')); });
+    expect(runtime.value.hasFailedInput).toBe(false);
+    runtime.update({ owner: one });
+    expect(runtime.value.hasFailedInput).toBe(true);
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('old connection');
+    runtime.unmount();
+  });
+
+  it('reuses the connection-scoped recovery when the project changes', () => {
+    const runtime = mountDraft('a');
+    const repo = JSON.stringify(['one', '/repo']);
+    runtime.update({ owner: repo });
+    const retain = runtime.value.retainFailedInput;
+    runtime.update({ owner: JSON.stringify(['one', '/other']) });
+    act(() => { retain(input('from repo')); });
+    expect(runtime.value.hasFailedInput).toBe(true);
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('from repo');
+    runtime.unmount();
+  });
+
+  it('does not overwrite another session recovery', () => {
+    const runtime = mountDraft('a');
+    runtime.update({ owner });
+    act(() => { runtime.value.retainFailedInput(input('session a recovery')); });
+    runtime.update({ sessionId: 'b' });
+    act(() => { runtime.value.retainFailedInput(input('session b recovery')); });
+    runtime.update({ sessionId: 'a' });
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('session a recovery');
+    runtime.update({ sessionId: 'b' });
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('session b recovery');
+    runtime.unmount();
+  });
+
+  it('retains without touching a newer draft and restores only on demand', () => {
+    const runtime = mountDraft('a');
+    runtime.update({ owner });
+    const retain = runtime.value.retainFailedInput;
+    act(() => { runtime.value.setDraft('newer text'); });
+    act(() => { retain(recovered); });
+    expect(runtime.value.draft).toBe('newer text');
+    expect(runtime.value.hasFailedInput).toBe(true);
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('newer text\n\nqueued text');
+    runtime.unmount();
+  });
+
+  it('keeps both prompts when the same chat recovers twice', () => {
+    const runtime = mountDraft('a');
+    runtime.update({ owner });
+    act(() => { runtime.value.retainFailedInput(input('first')); });
+    act(() => { runtime.value.retainFailedInput(input('second')); });
+    act(() => { runtime.value.recoverFailedInput(); });
+    expect(runtime.value.draft).toBe('first\n\nsecond');
+    runtime.unmount();
+  });
+});
+
 describe('partial interaction reads', () => {
   it('updates only successful provider surfaces and preserves both maps on total failure', async () => {
     const cache = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
@@ -150,12 +245,12 @@ describe('partial interaction reads', () => {
 
 describe('prompt submission ownership', () => {
   function mount() {
-    const a = deferred<undefined>(), b = deferred<undefined>();
+    const a = deferred<'accepted'>(), b = deferred<'accepted'>();
     const notifications = {
       clear: vi.spyOn(notificationRuntime, 'clearPendingTaskFinishedNotification'),
       track: vi.spyOn(notificationRuntime, 'trackPendingTaskFinishedNotification'),
     };
-    const submitPrompt = vi.fn().mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
+    const submitPrompt = vi.fn<PromptCommandInput['submitPrompt']>().mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
     const fixture = promptFixture({ submitPrompt, activeProjectPath: '/repo' });
     return { ...fixture, a, b, notifications, settle: settleReact };
   }
@@ -165,14 +260,14 @@ describe('prompt submission ownership', () => {
     await runtime.settle(); await runtime.value.abortSession('s'); await runtime.settle();
     const second = runtime.value.sendPrompt('s', 'B'); await runtime.settle();
     const newer = submission.current;
-    if (outcome === 'resolve') a.resolve(undefined); else a.reject(new Error('A rejected'));
+    if (outcome === 'resolve') a.resolve('accepted'); else a.reject(new Error('A rejected'));
     await handled; await runtime.settle();
     expect(submission.current).toBe(newer); expect(submission.current.active).toBe(true);
     expect(runtime.value.sendingState.active).toBe(true); expect(runtime.value.promptError).toBeUndefined();
     const stamps = notifications.track.mock.calls.map(([record]: any) => record.requestedAt);
     expect(stamps[1]).toBeGreaterThan(stamps[0]);
     if (outcome === 'reject') expect(notifications.clear).toHaveBeenLastCalledWith(input.connectionScope, 's', stamps[0]);
-    b.resolve(undefined); expect(await second).toBe(true); await runtime.settle();
+    b.resolve('accepted'); expect(await second).toBe(true); await runtime.settle();
     expect(input.submitPrompt).toHaveBeenCalledTimes(2); expect(runtime.value.sendingState.active).toBe(false); runtime.unmount();
   });
   it('does not show a late failure on a switched connection', async () => {
@@ -189,7 +284,7 @@ describe('prompt submission ownership', () => {
   });
   it('does not clear B when an abort of admitted A finishes late', async () => {
     const { runtime, a, b, notifications, submission, input } = mount();
-    const first = runtime.value.sendPrompt('s', 'A'); await runtime.settle(); a.resolve(undefined); await first; await runtime.settle();
+    const first = runtime.value.sendPrompt('s', 'A'); await runtime.settle(); a.resolve('accepted'); await first; await runtime.settle();
     const gate = deferred<void>();
     cloudLinkPlatform.beforePreferenceRead = async (key) => {
       if (key !== PENDING_NOTIFICATION_SESSIONS_STORAGE_KEY) return;
@@ -202,7 +297,7 @@ describe('prompt submission ownership', () => {
     expect(notifications.clear).toHaveBeenCalledWith(input.connectionScope, 's', stamps[0]);
     const newer = submission.current; gate.resolve(); await stop; await runtime.settle();
     expect(submission.current).toBe(newer); expect(runtime.value.sendingState.active).toBe(true);
-    b.resolve(undefined); await second; runtime.unmount();
+    b.resolve('accepted'); await second; runtime.unmount();
   });
   it('cleans a canceled submission after its notification record moves to a renewed Cloud Link scope', async () => {
     const { runtime, notifications, submission, input, currentClient, settingsRef } = mount();

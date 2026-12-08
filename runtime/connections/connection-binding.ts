@@ -1,7 +1,7 @@
 import { useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import type { OpencodeConnectionSettings } from '@/shared/protocol/opencode/client';
 import { createConnection } from '@/runtime/connections/create-connection';
@@ -26,7 +26,9 @@ export function useConnectionRegistryBinding(setup: ConnectSetup, updateSettings
     return () => { subscription.remove(); connections.dispose(); };
   }, [connections]);
   useLayoutEffect(() => {
-    connections.configure({ setup: { phase, prepareSettings }, translate: connectionTranslator(t), hydrated, updateSettings, createManager: createConnection });
+    connections.configure({ setup: { phase, prepareSettings }, translate: connectionTranslator(t), hydrated, updateSettings,
+      // Native builds request media references; the browser keeps inline bytes.
+      createManager: (options) => createConnection({ ...options, mediaRefs: Platform.OS !== 'web' }) });
   }, [connections, hydrated, phase, prepareSettings, t, updateSettings]);
 }
 

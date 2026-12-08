@@ -62,7 +62,7 @@ export function resolveNewSessionConfig(input: {
   recentModelIds?: string[];
   autoApprove: boolean;
 }): SessionChatConfig {
-  const latest = input.sessions.find((session) => !session.parentID);
+  const latest = input.sessions.find((session) => !session.parentID && !session.time.archived);
   const latestAgent = latest?.agent;
   const agent = latestAgent && getPrimaryAgents(input.agents).some((option) => option.id === latestAgent)
     ? latestAgent

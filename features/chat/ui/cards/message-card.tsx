@@ -11,6 +11,7 @@ import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { AttachmentStrip } from '@/features/sharing/index';
 import { MarkdownText } from '@/features/chat/ui/chat-markdown';
+import { QuoteStrip } from '@/features/chat/ui/quote-strip';
 import { getColors } from '@/shared/ui/theme/theme';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 import { useAppearance } from '@/shared/ui/theme/appearance-context';
@@ -25,6 +26,7 @@ type TranscriptMessageProps = {
   fontSize: number;
   modelLabel?: string;
   onCopy: (entry: TranscriptEntry) => void;
+  onQuote?: (entry: TranscriptEntry) => void;
   onFork?: (entry: TranscriptEntry) => void;
   onRevert?: (entry: TranscriptEntry) => void;
   onToggleSpeak: (entry: TranscriptEntry) => void;
@@ -39,6 +41,7 @@ function TranscriptMessageImpl({
   fontSize,
   modelLabel,
   onCopy,
+  onQuote,
   onFork,
   onRevert,
   onToggleSpeak,
@@ -56,7 +59,14 @@ function TranscriptMessageImpl({
   // User bubbles stay dark in both themes, so their token accent uses the dark
   // palette; flat and assistant bubbles follow the active theme.
   const tokenColor = flat ? palette.tint : isUser ? darkPalette.tint : palette.tint;
-  const attachments = entry.details.filter((detail) => detail.kind === 'file').map((detail) => ({ uri: detail.uri || '', mime: detail.mime, filename: detail.filename || detail.label }));
+  const attachments = entry.details.filter((detail) => detail.kind === 'file').map((detail) => ({
+    uri: detail.uri || '',
+    mime: detail.mime,
+    filename: detail.filename || detail.label,
+    ...(detail.bytes !== undefined ? { bytes: detail.bytes } : {}),
+    ...(detail.width !== undefined ? { width: detail.width } : {}),
+    ...(detail.height !== undefined ? { height: detail.height } : {}),
+  }));
   // Patches render as activity rows; the bubble keeps only file and retry chips.
   const summaryDetails = entry.details.filter((detail) => detail.kind === 'file' || detail.kind === 'retry');
   const detailSummary = summarizeTranscriptDetails(summaryDetails, { patches: (count) => t('chat:cards.updatedPatches', { count }), files: (count) => t('chat:cards.fileCount', { count }) });
@@ -76,6 +86,7 @@ function TranscriptMessageImpl({
             <Text className={cn(stylesClasses.messageMetaAuthor)} style={{ color: metaColor }} variant="description">{isUser ? t('chat:cards.you') : t('chat:cards.opencode')}</Text>
             <View className={cn(stylesClasses.messageMetaRight)}>
               <Button accessibilityLabel={t('common:actions.copy')} onPress={() => onCopy(entry)} variant="ghost" size="icon" className={cn(stylesClasses.messageActionButton)} ><Icon name={"content-copy"} size={14} color={palette.muted} /></Button>
+              {onQuote && entry.text.trim() ? <Button testID={`quote-message-${entry.id}`} accessibilityLabel={t('chat:quotes.quote')} onPress={() => onQuote(entry)} variant="ghost" size="icon" className={cn(stylesClasses.messageActionButton)} ><Icon name={"format-quote-close"} size={14} color={palette.muted} /></Button> : null}
               {copied ? (
                 <View className={cn(stylesClasses.copiedPill)} style={[{ backgroundColor: flat ? withAlpha(palette.tint, 0x18 / 255) : isUser ? withAlpha(palette.onBubbleUser, 0x20 / 255) : withAlpha(palette.tint, 0x18 / 255) }]}>
                   <MaterialCommunityIcons name="check" size={12} color={textColor} />
@@ -89,7 +100,7 @@ function TranscriptMessageImpl({
               {onRevert ? <Button accessibilityLabel={t('chat:cards.revert')} onPress={() => onRevert(entry)} variant="ghost" size="icon" className={cn(stylesClasses.messageActionButton)} ><Icon name={"undo-variant"} size={14} color={palette.muted} /></Button> : null}
               <Text style={{ color: metaColor, opacity: isUser && !flat ? 0.82 : 1 }} variant="label">{formatMessageTime(entry.createdAt)}</Text>
             </View>
-          </View>{attachments.length > 0 ? <AttachmentStrip attachments={attachments} /> : null}{entry.text ? (
+          </View>{entry.quotes?.length ? <QuoteStrip quotes={entry.quotes} testID={`message-quotes-${entry.id}`} /> : null}{attachments.length > 0 ? <AttachmentStrip attachments={attachments} /> : null}{entry.text ? (
             <MarkdownText
               codePalette={codePalette}
               text={entry.text}
@@ -122,6 +133,7 @@ function areTranscriptMessagePropsEqual(prev: TranscriptMessageProps, next: Tran
     prev.canSpeak === next.canSpeak &&
     prev.modelLabel === next.modelLabel &&
     prev.onCopy === next.onCopy &&
+    prev.onQuote === next.onQuote &&
     prev.onFork === next.onFork &&
     prev.onRevert === next.onRevert &&
     prev.onToggleSpeak === next.onToggleSpeak

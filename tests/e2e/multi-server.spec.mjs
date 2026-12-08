@@ -49,8 +49,8 @@ test('V2 mixes colliding chats, filters without navigation, and retains each dra
   const library = page.getByTestId('chat-library');
   await expect(library.getByText('MacBook Pro', { exact: true })).toBeVisible();
   await expect(library.getByText('Build server', { exact: true })).toBeVisible();
-  await expect(library.getByRole('switch')).toHaveCount(1);
-  await expect(library.getByRole('switch')).toBeChecked();
+  await expect(library.getByRole('switch')).toHaveCount(2);
+  await expect(library.getByTestId('chat-hide-subagents')).toBeChecked();
   await expect(library.getByText('Archived', { exact: true })).toHaveCount(0);
   await choose(page, 'chat-server-filter', 'Build server');
   await expect(library.getByRole('button', { name: /^Open Chat on MacBook/ })).toHaveCount(0);
@@ -96,7 +96,11 @@ test('V2 creates a chat on the selected server and project from the New chat she
   const history = await (await request.get(`${servers[1].serverUrl}/api/session/${created.id}/message`)).json();
   expect(history.data.some((entry) => (entry.content ?? []).some((part) => part.type === 'text' && part.text.startsWith('Finished: Created on Build server from New chat')))).toBe(true);
   await openChatLibrary(page);
-  await page.getByTestId('chat-library').getByRole('button', { name: 'New chat', exact: true }).click();
+  const library = page.getByTestId('chat-library');
+  await expect(library.getByRole('button', { name: 'New chat', exact: true })).toHaveCount(0);
+  await expect(library.getByTestId('chat-library-import')).toHaveCount(0);
+  await library.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('#root').getByRole('button', { name: 'New chat', exact: true }).click();
   await expect(page.getByTestId('new-chat-sheet')).toBeVisible();
   await expect(page.getByTestId('chat-library')).not.toBeVisible();
   await page.getByTestId('new-chat-sheet').getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -195,16 +199,41 @@ test('V2 replies to colliding approvals only on the Settings server', async ({ p
   await sendPrompt(page, 'B waits for approval');
   await expect.poll(async () => (await state(1)).pendingPermissions.length).toBe(1);
   expect((await state(0)).pendingPermissions[0].id).toBe((await state(1)).pendingPermissions[0].id);
+  const automation = ({ name, projectID, id = 'schedule', status = 'active' }) => ({
+    id, name, projectID, directory, status, tz: 'UTC', trigger: { type: 'every', every: '1 day' },
+    action: { type: 'prompt' }, runCount: 0, time: { created: 1, updated: 1 },
+  });
+  const automationFixtures = [
+    [automation({ name: 'Studio daily', projectID: servers[0].session.projectID })],
+    [
+      automation({ name: 'Build daily', projectID: servers[1].session.projectID }),
+      automation({ name: 'Separate project daily', projectID: 'other-project', id: 'outside' }),
+    ],
+  ];
+  for (const [index, server] of servers.entries()) {
+    const response = await request.post(`${server.serverUrl}/__control/background`, { data: { automations: automationFixtures[index] } });
+    expect(response.ok()).toBe(true);
+  }
   const missionTab = page.getByTestId('mission-tab');
   await expect(missionTab).toHaveAccessibleName('Mission. Conversations needing attention: 2');
   await missionTab.click();
   const mission = page.getByTestId('mission-control');
   const status = page.getByTestId('mission-status-overlay');
+  const automationTile = mission.getByTestId('mission-automations');
+  await expect(automationTile).toHaveAccessibleName('Active automations: 3');
+  await expect(mission.getByTestId('mission-usage')).toContainText('Select a server above');
+  await automationTile.click();
+  const automationSheet = page.getByTestId('mission-automations-sheet');
+  await expect(automationSheet.getByText('MacBook Pro', { exact: true })).toBeVisible();
+  await expect(automationSheet.getByText('Build server', { exact: true })).toBeVisible();
+  await expect(automationSheet.getByTestId('automation-row')).toHaveCount(3);
+  await automationSheet.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(mission.getByTestId('mission-session-row')).toHaveCount(0);
-  await mission.getByRole('button', { name: '2 Needs attention' }).click();
+  await mission.getByRole('button', { name: '2 Attention' }).click();
   await expect(status.getByTestId('mission-session-row').filter({ hasText: 'Permission needed' })).toHaveCount(2);
   await status.getByRole('button', { name: 'Close', exact: true }).click();
   await choose(page, 'mission-server-filter', 'Build server');
+  await expect(automationTile).toHaveAccessibleName('Active automations: 2');
   const projectStats = page.waitForRequest((request) => {
     const url = new URL(request.url());
     return url.origin === servers[1].serverUrl && url.pathname === '/api/experimental/session/stats'
@@ -212,10 +241,12 @@ test('V2 replies to colliding approvals only on the Settings server', async ({ p
   });
   await choose(page, 'mission-project-filter', /^demo-project/);
   await projectStats;
+  await expect(automationTile).toHaveAccessibleName('Active automations: 1');
   await expect(mission.getByTestId('mission-activity-total')).toBeVisible();
-  await expect(mission.getByRole('button', { name: '1 Needs attention' })).toBeVisible();
+  await expect(mission.getByTestId('mission-activity-chart')).toBeInViewport({ ratio: 1 });
+  await expect(mission.getByRole('button', { name: '1 Attention' })).toBeVisible();
   await expect(missionTab).toHaveAccessibleName('Mission. Conversations needing attention: 2');
-  await mission.getByRole('button', { name: '1 Needs attention' }).click();
+  await mission.getByRole('button', { name: '1 Attention' }).click();
   await expect(status.getByTestId('mission-session-row')).toHaveCount(1);
   await status.getByRole('button', { name: /^Chat on Build server, Needs attention/ }).click();
   await expect(page.getByRole('button', { name: /^Open chats/ })).toContainText('Chat on Build server');

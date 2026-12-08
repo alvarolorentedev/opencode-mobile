@@ -16,7 +16,7 @@ import { useAppHydration } from '@/runtime/persistence/use-app-hydration';
 import { useAppCore, useAppStore } from '@/runtime/core/context';
 import { workspaceReadTarget } from '@/runtime/core/project-scope';
 import { useShareState } from '@/features/sharing/runtime';
-import { useVoiceSetupTest, VoiceSetupTestContext } from '@/features/voice/runtime';
+import { useVoiceSetupTest, VoiceSetupTestContext } from '@/features/voice/context';
 import { useWorkspaceConnections } from '@/runtime/workspace/use-workspace-connections';
 import { serverPreferences, workspaceChatPreferences } from '@/runtime/core/commands/connection';
 import { useWorkspaceShellState } from '@/runtime/workspace/use-workspace-shell-state';
@@ -25,6 +25,7 @@ import { useLibrarySessions, useMissionOverview } from '@/features/sessions/runt
 import { MISSION_PATH } from '@/shared/contracts/mission-control';
 import { WorkspaceNative } from '@/runtime/shell/workspace-native';
 import { WorkspaceConversation } from '@/runtime/shell/workspace-conversation';
+import { ClientMcpRuntime } from '@/features/client-mcp/runtime';
 import { WorkspaceCatalogReads } from '@/runtime/shell/workspace-catalog-reads';
 import { useMissionWidget } from '@/features/widgets/runtime';
 import { clearWorkspacePresentation, hasWorkspaceDrafts } from '@/runtime/presentation/workspace-presentation';
@@ -174,12 +175,14 @@ export function WorkspaceProvider({ children }: PropsWithChildren) {
   useConnectionDemand(readTarget?.connectionId);
   return <VoiceSetupTestContext.Provider value={voiceSetupTest}>
     <WorkspaceContext.Provider value={registry}>
-    {connections.map((entry) => <ConnectionCatalog key={entry.id} entry={entry} demanded={readTarget?.connectionId === entry.id} online={network.online} libraryVisible={pathname === '/' && focus?.connectionId === entry.id && Boolean(selection?.activeSessionsVisible)} missionVisible={pathname === MISSION_PATH} onCatalog={publishCatalog} />)}
+    {connections.map((entry) => <ConnectionCatalog key={entry.id} entry={entry} demanded={readTarget?.connectionId === entry.id} online={network.online} libraryVisible={pathname === '/' && focus?.connectionId === entry.id && Boolean(selection?.activeSessionsVisible)} missionVisible={pathname === MISSION_PATH} chatVisible={pathname === '/' || pathname.startsWith('/session/')} onCatalog={publishCatalog} />)}
     <WorkspaceCatalogReads target={readTarget} hydrated={isHydrated} />
     {manager.ready && focus ? <UpdatesContext.Provider value={updates}>
-      <WorkspaceConversation />
-      <WorkspaceNative catalogs={catalogs} preferences={shell.chatPreferences} ready={isHydrated} busy={busy} />
-      {children}
+      <ClientMcpRuntime>
+        <WorkspaceConversation />
+        <WorkspaceNative catalogs={catalogs} preferences={shell.chatPreferences} ready={isHydrated} busy={busy} />
+        {children}
+      </ClientMcpRuntime>
     </UpdatesContext.Provider> : <View style={{ flex: 1, backgroundColor: '#101212', alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color="#C3CECB" /></View>}
     </WorkspaceContext.Provider>
   </VoiceSetupTestContext.Provider>;

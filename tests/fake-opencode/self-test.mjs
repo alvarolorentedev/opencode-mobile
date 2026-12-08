@@ -333,7 +333,7 @@ try {
   }
 
   const v2Info = await v2request('/api/info');
-  assert(v2Info.version === '2.0.0-fake', 'V2 server info missing');
+  assert(v2Info.version === '2.4.2', 'V2 server info missing');
   const classified = await v2request('/api/experimental/generate/text', json('POST', {
     prompt: 'What is 2 + 2?',
     model: { id: 'openai/gpt-4.1-nano', providerID: 'openai' },
@@ -344,7 +344,7 @@ try {
   const token = await v2request(`/auth/connect/${code.code}`, { headers: { Accept: 'application/json' } });
   assert(typeof token.token === 'string', 'Local pairing must return a session token');
   assert((await fetch(`${v2Origin}/auth/connect/${code.code}`)).status === 401, 'Local pairing codes must work only once');
-  assert((await v2request('/api/info', { headers: { Authorization: `Basic ${Buffer.from(`opencode:${token.token}`).toString('base64')}` } })).version === '2.0.0-fake', 'Pairing tokens must authenticate API requests');
+  assert((await v2request('/api/info', { headers: { Authorization: `Basic ${Buffer.from(`opencode:${token.token}`).toString('base64')}` } })).version === '2.4.2', 'Pairing tokens must authenticate API requests');
   const expired = await v2request('/__control/pairing', json('POST', { expired: true }));
   assert((await fetch(`${v2Origin}/auth/connect/${expired.code}`)).status === 401, 'Expired local codes must fail');
   await v2request('/__control/reset', json('POST', { scenario: 'happy-path' }));
@@ -374,6 +374,19 @@ try {
   const v2Session = (await v2request('/api/session', json('POST', { title: 'V2 smoke session', location: { directory: v2Directory } }))).data;
   assert(v2Session.model?.id === 'openai/gpt-4.1-mini' && v2Session.model.providerID === 'openai', 'V2 session did not expose a model');
   assert(v2Session.tokens?.input === 0 && v2Session.cost === 0, 'V2 session did not expose usage fields');
+  await v2request('/__control/background', json('POST', {
+    jobs: [{ kind: 'shell', id: 'job_1', sessionID: v2Session.id, status: 'running', time: { started: Date.now() }, shellID: 'sh_1', command: 'bun run build' }],
+    automations: [{ id: 'aut_1', name: 'Nightly audit', projectID: 'project-demo', directory: v2Directory, trigger: { type: 'every', every: '1 day' }, tz: 'UTC', action: { type: 'prompt' }, status: 'active', runCount: 2, nextDueAt: Date.now() + 86_400_000, lastRunAt: Date.now() - 86_400_000, lastOutcome: 'fired', time: { created: 1, updated: 2 } }],
+  }));
+  const jobs = await v2request(`/api/experimental/job?sessionID=${v2Session.id}&descendants=true`);
+  assert(jobs.data.length === 1 && jobs.data[0].kind === 'shell', 'V2 job list must return the seeded background job');
+  await v2request('/api/experimental/job/job_1/cancel', { method: 'POST' });
+  assert((await v2request(`/api/experimental/job?sessionID=${v2Session.id}`)).data[0].status === 'cancelled', 'V2 job cancel must settle the job');
+  const limits = await v2request('/api/experimental/usage/limits');
+  assert(limits.data.workspace.id === 'ws-fake' && limits.data.go && limits.data.budgets.length === 1, 'V2 usage limits must expose Go and Console budgets');
+  const automations = await v2request('/api/experimental/automation');
+  assert(automations.data.length === 1 && automations.data[0].id === 'aut_1', 'V2 automation list must return the seeded automation');
+  assert((await v2request('/api/experimental/automation/aut_1/pause', { method: 'POST' })).data.status === 'paused', 'V2 automation pause must return the paused automation');
   const missingPrompt = await fetch(`${v2Origin}/api/session/ses_missing/prompt`, json('POST', { text: 'Missing session' }));
   assert(missingPrompt.status === 404, 'V2 prompts must reject a missing session');
 
@@ -449,6 +462,16 @@ try {
   assert(admitted.type === 'user' && admitted.sessionID === v2Session.id && admitted.payload.text === 'Validate V2 contract', 'V2 prompt must return the admitted input through the SDK');
   assert((await v2RunningEvent).location.directory === v2Directory, 'V2 session events must use their session directory');
   v2EventsController.abort();
+  const idempotentId = 'msg_000000000000abcdefghijklmn';
+  const pendingFirst = await v2Api.session.prompt({ sessionID: v2Session.id, id: idempotentId, text: 'Idempotent probe', resume: false });
+  const pendingDuplicate = await v2Api.session.prompt({ sessionID: v2Session.id, id: idempotentId, text: 'Idempotent probe', resume: false });
+  assert(pendingFirst.id === idempotentId && pendingDuplicate.id === idempotentId, 'V2 prompt admission must return the same ID for a retry');
+  const pendingInbox = await v2Api.session.inbox.list({ sessionID: v2Session.id });
+  assert(pendingInbox.filter((item) => item.id === idempotentId).length === 1, 'V2 prompt retry must not add a second inbox item');
+  await v2Api.session.inbox.cancel({ sessionID: v2Session.id, inboxID: idempotentId });
+  const readmitted = await v2Api.session.prompt({ sessionID: v2Session.id, id: idempotentId, text: 'Idempotent probe', resume: false });
+  assert(readmitted.id === idempotentId, 'A cancelled ID is readmitted; the app must never replay it automatically');
+  await v2Api.session.inbox.cancel({ sessionID: v2Session.id, inboxID: idempotentId });
   await sleep(900);
   const v2Messages = (await v2request(`/api/session/${v2Session.id}/message`)).data;
   assert(v2Messages.some((message) => message.id === admitted.id && message.type === 'user'), 'V2 prompt admission must identify the stored user message');
@@ -570,6 +593,16 @@ try {
   assert((await v2Api.session.inbox.list({ sessionID: inboxSession.id }))[0].delivery === 'steer', 'Inbox update must change delivery');
   await v2Api.session.inbox.cancel({ sessionID: inboxSession.id, inboxID: cancelled.id });
   assert((await v2Api.session.inbox.list({ sessionID: inboxSession.id })).length === 0, 'Cancellation must remove the pending item');
+  const quoted = await v2Api.session.prompt({ sessionID: inboxSession.id, text: 'Quoted contract', metadata: { displayText: 'Quoted contract', comments: [{ type: 'quote', text: 'earlier' }] } });
+  assert(quoted.payload.metadata?.comments?.[0]?.text === 'earlier', 'Prompt metadata must round-trip');
+  await v2Api.session.update({ sessionID: inboxSession.id, archived: true });
+  assert((await v2Api.session.get({ sessionID: inboxSession.id })).time.archived, 'Archive must set time.archived');
+  assert(!(await v2Api.session.list({ archived: false })).data.some((item) => item.id === inboxSession.id), 'Active list must exclude archived sessions');
+  assert((await v2Api.session.list({ archived: true, parentID: null })).data.some((item) => item.id === inboxSession.id), 'Archived list must include archived roots');
+  await v2Api.session.update({ sessionID: inboxSession.id, archived: false });
+  const movedSession = await v2Api.session.create({ title: 'Move contract', location: { directory: '/workspace/demo' } });
+  await v2Api.session.move({ sessionID: movedSession.id, directory: '/workspace/secondary-project' });
+  assert((await v2Api.session.get({ sessionID: movedSession.id })).location.directory === '/workspace/secondary-project', 'Move must update the session location');
 
   // --- Device-authenticated connector management ---------------------------
   await v2request('/__control/device', json('POST', { device_id: 'device-smoke', device_secret: 'device-secret-smoke' }));

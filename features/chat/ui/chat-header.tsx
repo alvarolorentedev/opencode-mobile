@@ -18,7 +18,6 @@ import type { Session } from '@/shared/protocol/opencode/types';
 import { formatEstimatedCost, formatTokenCount, type SessionUsage } from '@/shared/presentation/usage';
 
 import { ConversationOverlay } from '@/features/chat/ui/chat-overlay';
-import { PluginGuiLauncher } from '@/features/extensions/index';
 import { ChatWorkspaceContext } from '@/features/chat/ui/chat-workspace-context';
 import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
 import type { SessionSwipeDirection } from '@/features/chat/model/session-swipe';
@@ -39,10 +38,12 @@ type ChatHeaderProps = {
     readbackPhase: ConversationReadbackPhase;
     wakePhrase: string;
   };
+  voiceTargetTitle: string;
   insetsTop: number;
   onStopConversation: () => void;
   onCreateSession: () => void;
   onOpenSessionMenu: () => void;
+  onOpenSessionSheet: () => void;
   onSwitchSession: (direction: SessionSwipeDirection) => void;
   palette: Palette;
   selectedSession?: Session;
@@ -55,12 +56,14 @@ type ChatHeaderProps = {
 export function ChatHeader({
   connectionStatus,
   conversation,
+  voiceTargetTitle,
   contextLimit,
   contextTokens,
   insetsTop,
   onStopConversation,
   onCreateSession,
   onOpenSessionMenu,
+  onOpenSessionSheet,
   onSwitchSession,
   palette,
   selectedSession,
@@ -112,8 +115,8 @@ export function ChatHeader({
           </View>
         </View><View className={cn(stylesClasses.headerActions)}>
           <Button accessibilityLabel={t('chat:header.newChat')} onPress={onCreateSession} variant="ghost" size="icon"><Icon name={"plus"} size={24} /></Button>
-          <PluginGuiLauncher session={selectedSession} />
           <Button onPress={() => setUsageVisible(true)} accessibilityLabel={t('chat:header.showUsage')} variant="ghost" size="icon"><Icon name={usageIcon} size={24} /></Button>
+          <Button testID="chat-session-sheet-button" onPress={onOpenSessionSheet} accessibilityLabel={t('chat:header.sessionActions')} variant="ghost" size="icon"><Icon name={"dots-horizontal"} size={24} /></Button>
         </View></ScreenHeader>
       <Portal>{conversation.active ? (
           <ConversationOverlay
@@ -127,7 +130,7 @@ export function ChatHeader({
             onStop={onStopConversation}
             phase={conversation.phase}
             readbackPhase={conversation.readbackPhase}
-            sessionTitle={selectedSession?.title || t('chat:header.untitledChat')}
+            sessionTitle={voiceTargetTitle}
             wakePhrase={conversation.wakePhrase}
           />
         ) : null}</Portal>

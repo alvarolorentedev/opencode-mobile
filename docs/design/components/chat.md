@@ -9,10 +9,20 @@ pending stack and message cards, above each message's text. Images fill the tile
 audio and documents use icons. Filename labels remain available to assistive
 technology. Composer removal is a separate 44 px action.
 
+The composer's attach action offers Take Photo, Photo Library and Choose Files on
+native iOS (action sheet) and Android (house sheet); web keeps the file picker.
+Camera capture uses `expo-image-picker`'s OS camera, is hidden in FOSS builds
+where `app.config.ts` removes the camera permission, and passes through the same
+10 MB admission, compression, preview and submission path. A picker or capture
+that resolves after the composer changed still writes into the chat that started
+it (`useChatDraft.appendAttachments`), and the editor/attachment identity is the
+URI, never the current array index.
+
 `attachment-preview.tsx` uses the existing overlay sheet for text, audio, video,
 and documents. Images open a dedicated full-screen viewer instead:
 `attachment-image-viewer.tsx` provides pinch zoom (1–4×), panning while zoomed,
-double-tap zoom toggle, explicit Android sizing, a close action, and a save/share action.
+double-tap zoom toggle, explicit Android sizing, a close action, a save/share action,
+and optional previous/next paging for the session media gallery.
 Text, audio, and video sheet previews expose the same save/share action in the
 header. Save uses the system share sheet on native and browser download/open on
 web. Closing or backgrounding stops media and aborts pending reads; temporary
@@ -25,6 +35,37 @@ never deleted. Image tiles and the full image viewer use contain fit; the viewer
 fills the screen. The audio and video players live in
 `shared/ui/media-preview.tsx` and are shared with project file previews. Image
 tiles carry an expand affordance and dismiss the keyboard before opening.
+
+Composer images also expose Annotate (`features/sharing/ui/image-annotation-editor.tsx`).
+Strokes are normalized to the upright image, rendered over the fitted picture, and
+flattened by the SVG renderer into a bounded 2048 px JPEG copy. Before SVG
+rendering, `expo-image-manipulator` bakes EXIF orientation and caps decode size
+with `maxWidth`/`maxHeight`; the final JPEG reuses the existing compression path.
+The original file and attachment are untouched; the annotated copy replaces that
+attachment only after a successful save. Cancel, Back and backgrounding abort
+export, and a ten-second timeout releases temporary files. The editor is lazily
+loaded and hidden on web. Saved media references (`media:<hash>`) render a
+placeholder tile until someone opens them, then resolve through the connection.
+Optional `bytes`, `width` and `height` metadata stays with the attachment;
+known oversized blobs are rejected before retrieval.
+
+The chat header's Session actions menu (`chat-session-sheet.tsx`) holds Files
+changed, Plugin GUIs when available, Background work when jobs are running,
+Session media, Artifacts, Export session, and Import session on V2. Files changed
+shows the selected scope's file count and structured line totals before opening
+the existing diff sheet. All rows use the shared list-row presentation; actions
+that open a screen, submenu or modal show a trailing right chevron. Import uses
+an arrow into a tray and export an arrow out. Its lifecycle key includes connection, credential revision, project and
+session; changing any of them closes the parent sheet and remounts open media,
+artifact and export surfaces so stale selections and reads cannot survive.
+Session media
+(`features/chat/ui/session-media-sheet.tsx`) derives images, audio and video from
+the loaded transcript only, dedupes stored blobs by hash while keeping later
+mentions, groups them by localized calendar month, shows filename/origin/time on
+every tile, pages images in the existing viewer, and offers the existing
+`loadOlder` read for older history. After three consecutive pages with no new
+media it stops automatically loading older history. It creates no gallery store
+and downloads nothing to populate itself.
 
 `pending-prompts.tsx` renders provider-derived OpenCode 2 sending/waiting entries
 in a bounded, scrollable stack directly above the composer. It does not own
@@ -48,6 +89,19 @@ Chat & responses, alongside timeline detail, chat text size, and flat
 conversation. Appearance holds the theme mode and color theme; language is its
 own category and Reset onboarding sits under Support, reopening the existing
 setup review without clearing settings.
+
+## Quotes, session mentions and unread divider
+
+`quote-strip.tsx` is shared by the composer, pending stack and user message
+cards. It renders plain quoted text (optional client comment) and an optional
+remove action; the transcript never re-parses quote text for mentions.
+`composer-suggestions.tsx` adds the Sessions group; session suggestions can
+replace a multi-word `@` query, and the selected token is shown as `@Title` in
+the draft before transport serializes it to `@session:<id>`.
+
+`features/chat/ui/content/new-messages-divider.tsx` is a single keyed transcript row. Its boundary
+comes from the existing in-memory presentation map's seen row key; there is no
+timestamp read receipt, extra fetch or persisted divider state.
 
 ## Chat Components
 
@@ -83,7 +137,7 @@ setup review without clearing settings.
 - filter transcript into display entries
 - coordinate copy-to-clipboard and TTS playback
 - coordinate draft speech recognition
-- attach files through the current platform picker; iOS offers Photo Library or Choose Files, while Android and web keep the document picker
+- attach files through the current platform picker; native offers Take Photo, Photo Library and Choose Files, while web keeps the file picker
 - route prompt send / abort actions
 - provide the complete filtered transcript to the virtualized chat list, ending at the server-provided revert boundary while a revert is staged
 - switch to the adjacent session on a two-finger horizontal swipe through `use-session-swipe.ts`; the gesture is mounted only on the chat screen so one-finger transcript, code/table scrolling and OS edge-back keep their native behavior ([ADR 0056](../../adr/0056-two-finger-session-switching.md))
@@ -107,6 +161,7 @@ setup review without clearing settings.
 #### Responsibility
 
 - `transcript-list.tsx`: render the transcript area, empty states, connection issues, and load older history on scroll-up; running progress lives on the newest activity header (including after its tools complete) and the active child row instead of a separate footer. When no activity row exists yet, it appends one transient non-interactive activity row in the same position; this is also the only activity visible at `Messages only` while a turn is working. Subagent calls render as top-level `SubagentRow` chips that open the child session. Plugin notices (`entry.noticeKind === 'plugin'`) render with `NoticeCard`; all other messages use `TranscriptMessage`. Revert status and cancellation live in the composer notice
+- the current blocking shell's compact `Background` button is rendered inside its activity header, with busy and failure feedback on that row; it follows the exact shell detail in the current turn and falls back to the current activity row while details are filtered
 - `changes-overlay.tsx`: render the Files changed overlay with refresh, scope selection, and diff accordions
 - `diff-file-list.tsx`: render the diff as one flat virtualized list of file headers, diff lines and collapsed-context rows; file headers stick to the top of the list and are pushed away by the next file header
 - `side-question-overlay.tsx`: render a transient `/btw` answer without adding it to the transcript
@@ -123,11 +178,11 @@ declared once, at the leaves.
 - Chat keeps its transcript and pending cards mounted while changes are reviewed.
 - On Android, a change to the visible transcript height keeps the latest content in view when the reader is already following it. Opening the keyboard or growing the composer preserves the reader's place in older messages.
 - transcript messages use FlashList virtualization; it starts at the bottom, follows additions only from the bottom, and preserves the visible position otherwise. Because FlashList measures progressively, the tail is re-asserted across a few frames on a session switch or data change, and the list re-applies its tail/offset when the Chat tab regains focus or the app returns to the foreground, so an Android detach or background/lock cannot leave it at the top or undrawn. A starter-prompt card is shown only for a session with no transcript content (native model/agent switch markers do not count); the skeleton is shown for target bootstrap or a cold fetch with no held records. The initial pull is one newest window of up to 200 records, and each scroll-to-top loads one older 200-record batch without a backfill loop.
-- The visible V2 transcript paints from stream events (text, reasoning, tool, step and retry) with a 50 ms throttle. A prompt sent from this client appears immediately from its submitted parts; the assistant message is reconciled once when the turn ends. Page reads happen only on open, reconnect, foreground return and history rewrites, so a sent attachment's bytes are not re-downloaded while the turn streams. Background sessions update their status row only until opened. See [ADR 0050](../../adr/0050-live-v2-transcript-with-reconciliation.md).
+- The visible V2 transcript paints from stream events (text, reasoning, tool, step and retry) with a 50 ms throttle. A prompt sent from this client appears immediately from its submitted parts; each unresolved assistant message is reconciled at the turn boundary rather than only the latest one. A server read settles a live message only when the record is completed and no live event changed it while the read was in flight; retries can reopen the same assistant ID. Page reads happen only on open, reconnect, foreground return and history rewrites, so a sent attachment's bytes are not re-downloaded while the turn streams. Background sessions update their status row only until opened. Selecting a chat or returning to it while it stays selected also reads that session's summary, status, inbox, newest page, diff, todos and pending interactions once; the immediate open/focus pair is deduplicated. See [ADR 0050](../../adr/0050-live-v2-transcript-with-reconciliation.md).
 - The transcript renders the selected timeline detail: `Messages only` keeps message bubbles, attachments, and errors; `Reasoning` adds reasoning activity; `Everything` (the default) renders the full native timeline. Independent of that filter, a live non-expandable activity row appears while work is running and the transcript has no real activity row to carry the progress spinner. It shows `Sending…`, `Waiting for OpenCode…`, `OpenCode is working…`, or `OpenCode is retrying…`, coexists with the pending-prompt stack, and disappears when the session settles or a real activity row can show the spinner. Details are first-class activity rows (`features/chat/ui/cards/activity-group.tsx` + `features/chat/ui/cards/activity-item.tsx`): at full detail, contiguous reasoning, tool, and patch details merge into one two-level run whose content grows as streamed details arrive, and a message bubble breaks the run. The level-one header keeps the total tool-call count and lists every rendered type once, including `Thought` when reasoning is present, or `Thought · N` for a reasoning-only run; runs start collapsed, active work only shows the progress affordance, and an explicit manual toggle is the only thing that expands them. While an expanded run covers the viewport top, its level-one header stays pinned there until the run ends; tapping the pinned header collapses the run and returns the list to that run's header. Level-two rows: thoughts expand markdown; shells show the command collapsed and a selectable, copyable code block expanded; grep stays a one-line pattern plus match count; consecutive reads collapse to one non-expandable comma-separated filename list; edit/write/patch tools render per-file diff cards with `+N −N` and an expandable unified diff. Subagent calls render as top-level chips outside the run: the task description, the agent, and a running spinner or a settled check/error/cancel icon; tapping a chip opens the child session, and a completion notice updates it in place instead of adding a row. Background shell completion folds into the matching shell row by `shellID`; a native user-shell record suppresses its synthetic echo. Run rows use the assistant bubble width. V1-only subtask/step/agent details and the `step-finish` usage marker are never rendered.
 - A compaction record renders as a centered session divider (`features/chat/ui/cards/compaction-divider.tsx`) between message and activity rows, not as a bubble or activity run: `Session compaction started`, `Session compacted · 97.3K in · 858 out` when the summary usage is reported, or `Session compaction failed`. The divider stays visible at every timeline-detail setting because it explains a context boundary.
 - An assistant bubble's header row centers the `OpenCode` author label with its actions and timestamp. The model recorded on that message, plus the reasoning variant used for that reply when the server reports one, renders on a full-width line at the bottom of the bubble so it does not push the reply body down; it resolves from the model catalog and falls back to the raw model ID. The label makes auto-routed turns identifiable after the session model changes. User bubbles and messages without a recorded model (shell/compaction) show only the author label.
-- A centered changes chip above the composer shows file count and green additions/red deletions for the selected scope. It hides at zero files and omits line totals for filename-only patches. Tapping opens the Files changed overlay with diff accordions and a three-dot source button. The sheet opens at 55% of the viewport where safe areas permit. Its height button sits in the sheet header and switches between compact and tall sizes, and the file headers, expanded diff and collapsed context share one flat virtualized list; each file header stays pinned under the sheet header while its diff scrolls and is pushed away by the next file.
+- Files changed lives in Session actions and shows the selected scope's file count with green additions/red deletions when structured diff data exists. The row stays available when the selected scope is empty. Tapping opens the existing Files changed overlay with diff accordions and a source button. The sheet opens at 55% of the viewport where safe areas permit. Its height button sits in the sheet header and switches between compact and tall sizes, and the file headers, expanded diff and collapsed context share one flat virtualized list; each file header stays pinned under the sheet header while its diff scrolls and is pushed away by the next file.
 - Changes overlay scopes: `Turn` (per-turn snapshot diff, with a picker when multiple turns have diffs), `Uncommitted`, and `Branch` (VCS working tree / default-branch diffs)
 - displays starter prompts only when the selected session has no transcript content at all; native model/agent switch markers are not content
 
@@ -144,6 +199,7 @@ declared once, at the leaves.
   draft, keyboard, and Back behavior stay local to the composer
 - open the model picker from the selected model/reasoning summary, with a reasoning slider above model search for the chosen model
 - reflect the active session's model and variant; the sheet stages model and effort choices and applies them together when dismissed, and switching sessions restores each server-owned choice
+- paint the model, variant and agent choices immediately from the project session list; a rejected switch restores the previous value only if that choice is still selected, matching the shared optimistic path
 - use OpenCode's agent/config defaults for sessions without explicit configuration, except that a newly created session inherits the newest same-project session's agent, model/variant and (when auto-approve is off) V2 permission rules; model selection is available on OpenCode 2, which exposes `session.switchModel`
 - when a classifier is available, the picker exposes the Auto-routing switch;
   the trigger reads `Auto-routing` while it is enabled, and explicit model
@@ -227,7 +283,7 @@ type ChatComposerProps = {
 
 - renders the agent-mode overlay sheet opened from the composer mode icon
 - lists eligible server-provided agents with descriptions, the effective selection, and a check mark; see [ADR 0026](../../adr/0026-metadata-driven-agent-selection.md)
-- selecting a mode updates the session through `session.switchAgent` on OpenCode 2 (falling back to `updateChatPreferences({ mode })` on V1), stores the preference, and closes the sheet without clearing the draft
+- selecting a mode updates the session through `session.switchAgent` on OpenCode 2 (falling back to `updateChatPreferences({ mode })` on V1), stores the preference, and closes the sheet without clearing the draft; the composer and picker show the new mode immediately and a rejected switch restores the previous one
 - Back/Escape, backdrop, header swipe and Close all dismiss the sheet through the shared OverlaySheet
 
 ### `features/chat/ui/composer-suggestions.tsx` and `use-composer-suggestions.ts`
@@ -311,7 +367,7 @@ that workspace.
 - "Active across projects" group above Favorites listing up to four running/recent sessions from the whole connection; listed IDs are removed from the Chat list below, and tapping one switches project and opens it through the workspace navigation action (`navigate`), not the external deep-link resolver. Project-scoped actions (rename/delete) appear only on the current-project rows
 - re-seeds the cross-project snapshot when the overlay opens
 - derives cross-project rows only while visible, and mounts the shared project picker only while its nested overlay is open, so a closed library does no per-publish catalog work
-- keeps the Hide subagents switch alongside the Active filter
+- keeps Show archived and Hide subagents visible and independent; selected chats appear first, favorites next, then remaining chats, preserving the existing running and last-activity order within each group
 - the server filter, server chips and rows include only connected servers; disconnected profiles stay in Connection management and their cached chats reappear after reconnect
 - header action opening the shared project picker overlay
 - uses provider actions for switching projects, opening chats, and persistence
@@ -416,6 +472,7 @@ V2 mapper and never render as transcript text.
 
 - Transcript Markdown text and line spacing follow the persisted chat text-size preference.
 - GitHub-flavored Markdown, including tables, ordered and unordered lists, links, emphasis, blockquotes, and fenced code blocks
+- LaTeX math (`$…$` inline and `$$…$$` blocks) through the renderer's native RaTeX engine. Block math follows the theme's code surface and text color instead of the renderer's light defaults; `md4cFlags` pins math parsing so a library default change cannot silently disable it. Malformed expressions fall back to the source text.
 - native text selection and link handling on iOS/Android, plus semantic HTML rendering on web
 
 ### `features/chat/ui/chat-overlay.tsx`

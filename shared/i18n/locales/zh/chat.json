@@ -37,7 +37,8 @@
       "none": "无",
       "unnamed": "未命名"
     },
-    "restoreFailedInput": "恢复发送失败的消息"
+    "restoreFailedInput": "恢复发送失败的消息",
+    "recoveredInputAvailable": "有可恢复的提示。"
   },
   "content": {
     "connectionIssue": "连接问题",
@@ -88,6 +89,7 @@
     "assistantQuestion": "助手提问",
     "stepOfTotal": "{{current}}/{{total}}",
     "waitingForAnswerBanner": "OpenCode 正在等待你的回答",
+    "missingOperationPreview": "由于缺少操作预览，无法提交此确认。你仍可以拒绝。",
     "questionOfTotal": "第 {{current}} 个问题，共 {{total}} 个",
     "yes": "是",
     "no": "否",
@@ -178,12 +180,16 @@
       "files": "文件",
       "references": "引用",
       "searching": "正在搜索项目文件…",
-      "empty": "没有匹配结果"
+      "empty": "没有匹配结果",
+      "sessions": "Sessions"
     },
     "readingReply": "正在朗读回复。朗读结束后会继续聆听。",
     "confirming": "确认中",
     "confirmHint": "查看识别出的命令，然后发送、重试、编辑或取消。",
-    "noWakeHint": "正在聆听你的命令。确认步骤会保护发送的内容。"
+    "noWakeHint": "正在聆听你的命令。确认步骤会保护发送的内容。",
+    "quotesWithCommands": "Remove the quotes before running a command.",
+    "takePhoto": "拍照",
+    "cameraUnavailable": "相机访问已关闭。请在系统设置中开启，或改选照片或文件。"
   },
   "newChat": {
     "title": "新建聊天",
@@ -228,12 +234,12 @@
     "partialBreakdown": "模型明细和调用次数仅包含已加载的历史记录。",
     "nextChat": "下一个聊天",
     "previousChat": "上一个聊天",
-    "switchFailed": "无法打开该聊天。"
+    "switchFailed": "无法打开该聊天。",
+    "sessionActions": "会话操作"
   },
   "library": {
     "title": "聊天",
     "searchPlaceholder": "搜索聊天",
-    "swipeHint": " · 左滑查看操作",
     "hideSubagents": "隐藏子代理",
     "hideSubagentChats": "隐藏子代理聊天",
     "couldNotUpdate": "无法更新聊天。",
@@ -249,7 +255,12 @@
     "newChat": "新建聊天",
     "running": "运行中",
     "unread": "未读",
-    "noMatchingChats": "没有与搜索匹配的聊天。"
+    "noMatchingChats": "没有与搜索匹配的聊天。",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedAt": "Archived {{time}}",
+    "showArchived": "Show archived",
+    "noArchivedChats": "No archived chats."
   },
   "overlay": {
     "conversationMode": "对话模式",
@@ -351,14 +362,27 @@
     "saveOrShare": "保存或分享",
     "download": "下载",
     "saveFailed": "无法保存文件。",
-    "previewFailed": "无法预览或打开此文件。它可能不可用或不受支持。"
+    "previewFailed": "无法预览或打开此文件。它可能不可用或不受支持。",
+    "previous": "上一张",
+    "next": "下一张"
   },
   "pendingPrompts": {
     "sending": "正在发送…",
     "waiting": "等待处理…",
     "cancel": "丢弃待处理消息",
     "queued": "已排队 — 连接后将发送",
-    "uncertain": "发送状态不确定 — 重试前请检查"
+    "uncertain": "发送状态不确定 — 重试前请检查",
+    "rejected": "已拒绝 — 请检查消息后重试",
+    "restore": "恢复",
+    "blocked": "正在等待较早的消息",
+    "sendNow": "Send now",
+    "copy": "复制排队消息",
+    "copied": "已复制",
+    "edit": "编辑排队消息",
+    "clearComposerToEdit": "清空输入框以编辑此排队消息。",
+    "savedToDraft": "恢复的消息已保存到其对话的草稿中。",
+    "nothingToRestore": "该消息没有可恢复的文本或附件。",
+    "savedToRecovery": "恢复的提示可在“恢复失败的消息”中使用。"
   },
   "compaction": {
     "started": "会话压缩已开始",
@@ -424,6 +448,8 @@
   "mission": {
     "currentJobs": "当前任务",
     "activity": "活动",
+    "metricTitle": "指标",
+    "rangeTitle": "时间范围",
     "metric": {
       "tokens": "令牌",
       "cost": "费用"
@@ -466,6 +492,406 @@
     "contributions": "贡献",
     "contributionsCaption": "30 天",
     "contributionsSummary": "最近 30 天：{{days}} 个活跃日共 {{steps}} 步",
-    "attentionShort": "需注意"
+    "attentionShort": "需注意",
+    "done": "已完成",
+    "more": "更多",
+    "activeChats": "正在运行的聊天",
+    "reviewAll": "全部标记为已查看",
+    "reviewing": "正在标记为已查看",
+    "reviewFailed": "无法将此聊天标记为已查看。",
+    "reviewUnavailable": "查看回执暂不可用。",
+    "allReviewed": "全部已查看",
+    "openChat": "打开聊天"
+  },
+  "archivedNotice": {
+    "title": "This chat is archived",
+    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
+    "restore": "Restore",
+    "restoreFailed": "Could not restore this chat."
+  },
+  "sessionMore": {
+    "notifications": "Notifications",
+    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "policies": {
+      "default": {
+        "title": "Default",
+        "description": "Follow the app’s notification settings."
+      },
+      "all": {
+        "title": "All activity",
+        "description": "Completions, failures and requests that need you."
+      },
+      "attention": {
+        "title": "Attention only",
+        "description": "Requests that need you and failed runs."
+      },
+      "muted": {
+        "title": "Muted",
+        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+      }
+    },
+    "more": "More"
+  },
+  "quotes": {
+    "remove": "Remove quote",
+    "tooLong": "That message is too long to quote.",
+    "tooMany": "You can quote up to five messages.",
+    "quote": "Quote"
+  },
+  "sessionMove": {
+    "title": "Move chat",
+    "current": "Current folder",
+    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
+    "knownProjects": "Known projects",
+    "selectFolder": "Select this folder",
+    "destination": "Destination",
+    "confirm": "Move here",
+    "failed": "Could not move this chat.",
+    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
+    "action": "Move to folder…"
+  },
+  "movedNotice": {
+    "title": "This chat moved",
+    "hint": "Open it in {{directory}} before sending or using project files.",
+    "open": "Open",
+    "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "后台工作",
+    "runningCount": "{{count}} 个运行中",
+    "missionSummary": "{{count}} 个运行中 · {{sessions}} 个对话",
+    "blockingShell": "一个 shell 正在阻塞此会话",
+    "move": "移到后台",
+    "moveShort": "后台运行",
+    "openLabel": "打开后台工作。{{count}} 个运行中",
+    "output": "查看输出",
+    "outputTitle": "Shell 输出",
+    "outputEmpty": "Shell 尚未产生输出。",
+    "outputUnavailable": "此输出已不可用。",
+    "outputFailed": "无法读取 shell 输出。",
+    "loadEarlier": "加载更早",
+    "unknownSession": "会话不可用",
+    "unconfirmed": "取消尚未确认。重试前请检查。",
+    "cancelUnsupported": "取消需要 OpenCode 2.4 或更高版本。",
+    "listError": "无法加载后台工作。",
+    "openFailed": "无法打开此后台会话。",
+    "empty": "没有后台工作。",
+    "status": {
+      "running": "运行中",
+      "completed": "已完成",
+      "failed": "失败",
+      "cancelled": "已取消"
+    },
+    "kind": {
+      "shell": "Shell",
+      "subagent": "子代理",
+      "image": "图像",
+      "video": "视频",
+      "codemode": "代码模式"
+    },
+    "errors": {
+      "failed": "无法连接服务器。",
+      "unsupported": "此服务器不支持该操作。",
+      "auth": "请登录或检查此服务器的权限。",
+      "unconfirmed": "服务器未确认该更改。"
+    },
+    "recentJobs": "最近的任务"
+  },
+  "catchUp": {
+    "title": "补看",
+    "summary": "{{count}} 个会话待查看",
+    "hint": "跳过会让本次运行保持未读。",
+    "markReviewed": "标记为已查看",
+    "markFailed": "无法将本次运行标记为已查看。",
+    "skip": "跳过",
+    "empty": "全部看完。"
+  },
+  "usage": {
+    "title": "使用限制",
+    "description": "OpenCode Go 与 Console 预算",
+    "selectServer": "请在上方选择服务器以查看用量限制。",
+    "rolling": "5 小时",
+    "weekly": "每周",
+    "monthly": "每月",
+    "used": "已使用 {{percent}}%",
+    "remaining": "剩余 {{percent}}%",
+    "resets": "重置于 {{time}}",
+    "limited": "已达上限",
+    "go": "OpenCode Go",
+    "budgets": "Console 预算",
+    "yourBudget": "你的每月预算",
+    "sharedBudget": "共享每月预算",
+    "perModel": "每模型限制",
+    "allUsage": "全部用量",
+    "modelsCovered": "选定模型",
+    "vendors": "供应商：{{vendors}}",
+    "account": "工作区：{{name}}",
+    "signedOut": "服务器未登录 OpenCode Console。",
+    "unavailable": "使用限制暂时不可用。",
+    "unsupported": "此服务器不提供使用限制。",
+    "auth": "请登录或检查此服务器的权限。",
+    "failed": "无法加载使用限制。",
+    "noLimits": "此账户未设置 Go 配额或 Console 预算。"
+  },
+  "automations": {
+    "title": "自动化",
+    "description": "定时提示、脚本和命令",
+    "activeCount": "运行中的自动化：{{value}}",
+    "noActive": "当前范围内没有启用的自动化。",
+    "inactive": "已暂停和已完成",
+    "empty": "此服务器上没有自动化。",
+    "status": {
+      "active": "运行中",
+      "paused": "已暂停",
+      "done": "已完成"
+    },
+    "outcome": {
+      "fired": "已运行",
+      "late": "延迟运行",
+      "skipped": "已跳过",
+      "disabled": "已停用",
+      "failed": "失败",
+      "expired": "已过期"
+    },
+    "triggerAt": "在 {{time}}",
+    "triggerEvery": "每 {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "在 {{server}}/{{event}}",
+    "tz": "时区：{{tz}}",
+    "next": "下次 {{time}}",
+    "last": "上次 {{time}}",
+    "runs": "运行次数：{{count}}",
+    "pause": "暂停",
+    "resume": "继续",
+    "openSession": "打开会话",
+    "openFailed": "无法打开自动化会话。",
+    "pauseFailed": "无法更改此自动化。",
+    "unsupported": "此服务器不提供自动化。",
+    "disabled": "此服务器或项目已禁用自动化。",
+    "auth": "请登录或检查此服务器的权限。",
+    "unavailable": "自动化暂时不可用。",
+    "failed": "无法加载自动化。",
+    "newTitle": "新建自动化",
+    "name": "名称",
+    "action": "操作",
+    "prompt": "提示词",
+    "shell": "Shell 命令",
+    "code": "Code Mode",
+    "delivery": "提示词发送到",
+    "creatingSession": "创建会话",
+    "targetSession": "目标会话",
+    "subagent": "子代理",
+    "promptText": "指令",
+    "promptHint": "OpenCode 会在所选会话中使用已配置的模型执行提示词。可能产生正常的模型用量。",
+    "sessionUnavailable": "请选择此项目中的可用会话。",
+    "create": "创建自动化",
+    "creating": "正在创建…",
+    "createFailed": "无法创建自动化。",
+    "destinationUnavailable": "请选择可用的服务器和项目。",
+    "actionFailed": "无法完成此操作。",
+    "reviewCommand": "检查命令",
+    "scheduleCommand": "安排命令",
+    "command": "命令",
+    "shellReview": "此命令将在 {{server}} 的 {{directory}} 中运行。请确认你信任此服务器和命令。",
+    "loadAgents": "加载代理",
+    "program": "JavaScript 程序",
+    "codeHint": "通过 OpenCode 原生 Code Mode 运行，并遵循其工具授权。",
+    "arguments": "参数（高级）",
+    "argumentsJson": "参数（JSON）",
+    "trigger": "计划",
+    "once": "一次性",
+    "interval": "间隔",
+    "cron": "日历计划",
+    "date": "日期",
+    "time": "时间",
+    "timezone": "时区",
+    "intervalValue": "每隔",
+    "intervalUnit": "单位",
+    "cronPreset": "重复",
+    "cronExpression": "Cron 表达式",
+    "weekday": "星期",
+    "addExpiration": "添加到期时间",
+    "schedule": "计划",
+    "nextRun": "下次执行",
+    "expiration": "到期时间",
+    "none": "永不到期",
+    "lastExecution": "上次执行",
+    "noRuns": "暂无执行记录",
+    "outcomeLabel": "上次结果",
+    "output": "上次输出",
+    "state": "Code Mode 状态",
+    "eventArguments": "事件参数",
+    "created": "创建时间",
+    "updated": "更新时间",
+    "advanced": "高级详情",
+    "loadingDetails": "正在加载详情…",
+    "detailsFailed": "无法加载自动化详情。",
+    "manage": "管理",
+    "deleteConfirm": "删除 {{server}} 上的“{{name}}”？",
+    "deleteRunningHint": "此操作会移除计划。已提交或正在运行的任务可能会继续。",
+    "delete": "删除自动化",
+    "units": {
+      "seconds": "秒",
+      "minutes": "分钟",
+      "hours": "小时",
+      "days": "天"
+    },
+    "presets": {
+      "daily": "每天",
+      "weekdays": "工作日",
+      "weekly": "每周",
+      "custom": "自定义 Cron"
+    },
+    "weekdays": [
+      "星期日",
+      "星期一",
+      "星期二",
+      "星期三",
+      "星期四",
+      "星期五",
+      "星期六"
+    ],
+    "validation": {
+      "required": "此字段为必填项。",
+      "positiveInteger": "请输入正整数。",
+      "invalidJson": "请输入有效的 JSON。"
+    },
+    "pauseHint": "暂停会停止之后的自动化提交。已提交或正在运行的任务可能会继续。",
+    "resumeOnceHint": "如果暂停期间已过计划时间，OpenCode 会在恢复后执行这项一次性任务（除非已过期）。",
+    "resumeRepeatHint": "OpenCode 会从下一个计划时段恢复重复任务，并跳过错过的间隔。",
+    "creationUncertain": "OpenCode 未确认操作结果。列表正在刷新；请先检查，再决定是否重试。",
+    "authorizationHint": "OpenCode 未授权此操作。请检查服务器的自动化和操作权限；应用无法替你授予权限。"
+  },
+  "sessionMedia": {
+    "action": "会话媒体",
+    "actionHint": "此对话中分享的图片、音频和视频。",
+    "title": "会话媒体",
+    "empty": "此对话中还没有图片、音频或视频。",
+    "loadEarlier": "加载更早内容",
+    "historyHint": "更早的历史记录可能包含更多媒体。",
+    "onlyLoaded": "仅显示已加载对话中的媒体。",
+    "fromYou": "来自你",
+    "fromAgent": "来自 OpenCode",
+    "unknownDate": "日期未知",
+    "historyLimit": "额外三页没有发现新媒体。已停止继续自动加载更早的媒体。"
+  },
+  "sessionExport": {
+    "action": "导出会话",
+    "actionHint": "将此对话保存或分享为 OpenCode 会话文件。",
+    "title": "导出会话",
+    "hint": "该文件使用服务器原生的会话传输格式。",
+    "redacted": "脱敏",
+    "redactedHint": "用占位符替换对话文本、文件数据、路径和工具输出。脱敏是服务器的净化行为，并不保证不残留任何可识别信息。",
+    "fullHint": "包含完整对话、源代码、文件数据和路径。",
+    "warning": "完整导出可能包含敏感代码、路径和对话内容。请只与你信任的人分享。",
+    "export": "导出",
+    "failed": "无法导出此会话。",
+    "unavailable": "此连接已无法导出该会话。",
+    "confirmFullTitle": "确认未脱敏导出",
+    "confirmFullAction": "未脱敏导出"
+  },
+  "sessionImport": {
+    "action": "导入会话",
+    "confirmTitle": "导入会话",
+    "destination": "目标：{{path}}",
+    "hint": "对话将作为新聊天加入此项目。现有聊天绝不会被替换，在你发送消息前不会运行任何内容。",
+    "import": "导入",
+    "errors": {
+      "auth": "此连接已不再获得授权。请重新登录后再尝试导入。",
+      "unsupported": "此服务器不支持原生会话导入。",
+      "uncertain": "服务器可能已完成导入，但响应丢失。请先检查聊天列表，再尝试导入。"
+    },
+    "importedElsewhere": "导入已在原服务器上完成。请切回该连接以打开聊天。"
+  },
+  "annotation": {
+    "action": "标注",
+    "title": "在图片上绘制",
+    "undo": "撤销笔画",
+    "clear": "清除绘制",
+    "save": "添加到提示",
+    "failed": "无法创建标注副本。原图未更改。",
+    "color": "颜色",
+    "size": "粗细",
+    "width": "笔画宽度 {{percent}}%",
+    "inks": {
+      "red": "红色",
+      "yellow": "黄色",
+      "green": "绿色",
+      "blue": "蓝色",
+      "white": "白色",
+      "black": "黑色"
+    }
+  },
+  "artifacts": {
+    "action": "产物",
+    "actionHint": "此聊天发布的结果。",
+    "title": "产物",
+    "empty": "此聊天尚未发布任何产物。",
+    "hint": "产物在此处为只读。此应用不会发布、编辑或删除任何内容。",
+    "localProvider": "本地",
+    "readOnlyHint": "文件以纯文本显示。生成的 HTML 和脚本绝不会在应用中执行。",
+    "htmlDeferred": "此产物是 HTML。嵌入式查看将推迟到能够与应用及其凭据隔离时。",
+    "openExternal": "打开提供方链接",
+    "readFailed": "无法读取此产物。",
+    "files": "{{files}} 个文件",
+    "selectFile": "选择要检查的文件。",
+    "binary": "此文件为二进制，不予显示。",
+    "tooLarge": "此文件过大，无法显示。",
+    "openFailed": "无法打开链接。",
+    "disabled": "此服务器已关闭产物。请在其位置配置中启用 experimental.artifacts。",
+    "unsupported": "此服务器不支持产物。",
+    "auth": "此连接已不再获得授权。请重新连接以读取产物。",
+    "missing": "此产物已不存在。",
+    "failed": "无法加载产物。",
+    "forbidden": "服务器拒绝访问产物。请检查此连接的权限。",
+    "openExternalWarningTitle": "打开外部链接？",
+    "openExternalWarning": "此链接来自产物，尚未验证为可信。它将在浏览器中打开，且不会携带 OpenCode 凭据。",
+    "openExternalConfirm": "在浏览器中打开"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "列出活动会话",
+      "whichWorking": "哪些会话正在工作",
+      "switchSession": "将语音会话切换到{{session}}",
+      "delegate": "告诉{{session}}去{{instruction}}",
+      "readLatest": "朗读{{session}}的最新回复",
+      "status": "{{session}}的状态是什么",
+      "returnToTarget": "返回当前语音目标",
+      "delegateSession": "告诉{{session}}会话去{{instruction}}"
+    },
+    "targetLabel": "语音目标",
+    "unknownTarget": "未知会话",
+    "help": "可以说“列出活动会话”、“将语音会话切换到[名称]”、“告诉[名称]去[指令]”、“[名称]的状态是什么”、“朗读[名称]的最新回复”或“返回当前语音目标”。",
+    "confirmTarget": "指令将发送给{{session}}",
+    "confirmReadback": "发送给{{session}}：{{command}}",
+    "catalogUnavailable": "会话列表尚未就绪，请稍后重试。",
+    "sessionMissing": "找不到与“{{name}}”匹配的活动会话。",
+    "sessionAmbiguous": "“{{name}}”匹配多个会话：{{matches}}。请说出更具体的名称。",
+    "currentProject": "当前项目",
+    "activeItem": "{{session}}：{{status}}",
+    "activeSessions": "当前正在工作的会话：{{sessions}}",
+    "noActiveSessions": "当前没有会话显示为正在工作。",
+    "noVoiceTarget": "当前没有语音目标。",
+    "targetUnavailable": "该会话在当前服务器和工作区中不可用。",
+    "returned": "已返回到{{session}}。",
+    "switchProjectOnly": "语音切换仅限当前项目。{{session}}位于其他项目。",
+    "switched": "语音指令现在发送给{{session}}。",
+    "sessionIdle": "{{session}}当前处于空闲状态。这并不能确认其工作已完成。",
+    "sessionNeedsAttention": "{{session}}需要你的关注。",
+    "sessionStatus": "{{session}}的状态为{{status}}。",
+    "statusLabels": {
+      "working": "正在工作",
+      "retrying": "正在重试",
+      "needs-attention": "等待你的输入",
+      "unknown": "未知"
+    },
+    "readFailed": "无法加载{{session}}的最新回复。",
+    "noResponse": "{{session}}暂时没有可朗读的回复。",
+    "readLatest": "{{session}}回复：{{response}}",
+    "admissionAccepted": "{{session}}已接受该指令。",
+    "admissionQueued": "已将指令加入{{session}}的队列。",
+    "admissionUncertain": "服务器可能已接受发送给{{session}}的指令，但响应丢失了。请先检查该会话，再决定是否重试。",
+    "admissionFailed": "未能向{{session}}提交该指令。",
+    "commandFailed": "无法完成语音命令。"
   }
 }

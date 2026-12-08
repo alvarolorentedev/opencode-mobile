@@ -4,8 +4,23 @@ import { describe, it } from 'vitest';
 import { FAVORITE_SESSIONS_MAX as MAX, type FavoriteSession } from '@/features/sessions/model/types';
 import { parseFavoriteSessions, serializeFavoriteSessions } from '@/features/sessions/services/favorites-storage';
 import { getConnectionScope } from '@/shared/contracts/connection-scope';
+import { moveFavoriteSession } from '../model/favorite-sessions';
 
 describe('favorite session storage', () => {
+  it('moves a favorite project path without touching other servers or sessions', () => {
+    const scope = getConnectionScope({ serverUrl: 'https://a.example', username: 'alice' });
+    const other = getConnectionScope({ serverUrl: 'https://b.example', username: 'alice' });
+    const favorites: FavoriteSession[] = [
+      { sessionId: 's1', connectionScope: scope, projectPath: '/old', favoritedAt: 1 },
+      { sessionId: 's2', connectionScope: scope, projectPath: '/keep', favoritedAt: 2 },
+      { sessionId: 's1', connectionScope: other, projectPath: '/old', favoritedAt: 3 },
+    ];
+    const next = moveFavoriteSession(favorites, scope, 's1', '/new');
+    assert.equal(next[0].projectPath, '/new');
+    assert.equal(next[2].projectPath, '/old');
+    assert.equal(moveFavoriteSession(favorites, scope, 's1', '/old'), favorites);
+  });
+
   it('validates, scopes, caps, and strips secrets from persisted favorites', async () => {
     const scopeA = getConnectionScope({ serverUrl: 'https://a.example', username: 'alice' });
     const scopeB = getConnectionScope({ serverUrl: 'https://b.example', username: 'alice' });

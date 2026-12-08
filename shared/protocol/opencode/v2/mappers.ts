@@ -2,21 +2,11 @@ import type { SessionMessageRecord } from '@/shared/presentation/format/types';
 import type { Part, ToolPart } from '@/shared/protocol/opencode/types';
 import type { PendingQuestionPrompt, PendingQuestionRequest } from '@/shared/protocol/opencode/client';
 import { extractErrorMessage, numberField, stringField } from '@/shared/protocol/opencode/v2/fields';
+import { metadataForDisplay, parseQuoteComments } from '@/shared/protocol/opencode/prompt-composition';
 import type { V2Context, V2Form, V2Message, V2Permission } from '@/shared/protocol/opencode/v2/shared';
 
-export function toFileDetail(file: unknown) {
-  const record = (file ?? {}) as Record<string, unknown>;
-  const source = (record.source ?? {}) as Record<string, unknown>;
-  const mime = stringField(record.mime, 'application/octet-stream');
-  return {
-    type: 'file' as const,
-    mime,
-    filename: stringField(record.name, 'Attachment'),
-    url: typeof record.data === 'string'
-      ? `data:${mime};base64,${record.data}`
-      : stringField(record.uri, stringField(source.uri)),
-  };
-}
+import { toFileDetail } from '@/shared/protocol/opencode/v2/file-detail';
+export { toFileDetail } from '@/shared/protocol/opencode/v2/file-detail';
 
 function toolContentToText(content: unknown): string {
   if (!Array.isArray(content)) return '';
@@ -183,12 +173,17 @@ function subagentNoticePart(message: V2Message, sessionID: string, text: string,
 
 export function toMessageRecord(message: V2Message, sessionID: string): SessionMessageRecord | undefined {
   const type = stringField(message.type);
-  const created = numberField((message.time as Record<string, unknown> | undefined)?.created);
-  const baseInfo = { id: message.id, sessionID, time: { created } };
+  const time = message.time as Record<string, unknown> | undefined;
+  const created = numberField(time?.created);
+  const baseInfo = { id: message.id, sessionID, time: { created, ...(typeof time?.completed === 'number' ? { completed: time.completed } : {}) } };
 
   if (type === 'user') {
     const parts: Part[] = [];
-    const text = stringField((message as Record<string, unknown>).text);
+    const metadata = (message as Record<string, unknown>).metadata as Record<string, unknown> | undefined;
+    const quotes = parseQuoteComments(metadata);
+    const text = quotes.length
+      ? metadataForDisplay(metadata, stringField((message as Record<string, unknown>).text))
+      : stringField((message as Record<string, unknown>).text);
     if (text) {
       parts.push({ id: `${message.id}-text-0`, sessionID, messageID: message.id, type: 'text', text });
     }
@@ -206,11 +201,10 @@ export function toMessageRecord(message: V2Message, sessionID: string): SessionM
         });
       });
     }
-    const metadata = (message as Record<string, unknown>).metadata as Record<string, unknown> | undefined;
     if (isServerNoticeMetadata(metadata)) {
       return { info: { ...baseInfo, role: 'assistant', providerID: '', modelID: '', synthetic: true, noticeKind: 'plugin' }, parts };
     }
-    return { info: { ...baseInfo, role: 'user' }, parts };
+    return { info: { ...baseInfo, role: 'user' }, parts, ...(quotes.length ? { quotes } : {}) };
   }
 
   if (type === 'assistant') {
@@ -393,6 +387,8 @@ export function formToQuestion(form: V2Form, ctx?: V2Context): PendingQuestionRe
     id: form.id,
     sessionID: form.sessionID,
     title: stringField(form.title) || undefined,
+    message: typeof form.metadata?.message === 'string' && form.metadata.message.trim() ? form.metadata.message : undefined,
+    requiresMessage: form.metadata?.kind === 'mcp-elicitation',
     questions: fields.map((field) => {
       const record = field as Record<string, unknown>;
       const options = Array.isArray(record.options) ? record.options : [];
@@ -477,7 +473,6 @@ export function toAnswer(form: V2Form, answers: unknown): Record<string, string 
       ? value.length > 0 ? String(value[0]) : ''
       : value === undefined || value === null ? '' : String(value);
     const resolved = resolveOptionValue(record, raw);
-
     if (type === 'number' || type === 'integer') {
       const numeric = Number(resolved);
       answer[key] = resolved !== '' && Number.isFinite(numeric) ? numeric : resolved;

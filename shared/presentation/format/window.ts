@@ -43,9 +43,21 @@ function sessionMessageRecordsEqual(prior: SessionMessageRecord, record: Session
 type MergeSessionMessageWindowOptions = {
   applyUpdates?: boolean;
   adoptUnknownWindow?: boolean;
+  // V2 only: never replace a completed assistant with an older or incomplete
+  // snapshot. V1 and intentional window rewrites keep their existing behavior.
+  protectCompleted?: boolean;
 };
 
-function mergeKnownRecordUpdates(previous: SessionMessageRecord[], fetched: SessionMessageRecord[]) {
+// A read can race the stream. Keep a completed record unless the fetched one
+// starts a later attempt or carries an equal/newer completion.
+export function isOlderMessageRecord(prior: SessionMessageRecord, next: SessionMessageRecord) {
+  if (next.info.time.created < prior.info.time.created) return true;
+  if (next.info.time.created > prior.info.time.created) return false;
+  return prior.info.time.completed !== undefined
+    && (next.info.time.completed === undefined || next.info.time.completed < prior.info.time.completed);
+}
+
+function mergeKnownRecordUpdates(previous: SessionMessageRecord[], fetched: SessionMessageRecord[], protectCompleted: boolean) {
   const previousIndexById = new Map<string, number>();
   for (let index = 0; index < previous.length; index += 1) {
     previousIndexById.set(previous[index].info.id, index);
@@ -56,6 +68,7 @@ function mergeKnownRecordUpdates(previous: SessionMessageRecord[], fetched: Sess
     const index = previousIndexById.get(record.info.id);
     if (index === undefined) continue;
     const prior = (merged ?? previous)[index];
+    if (protectCompleted && isOlderMessageRecord(prior, record)) continue;
     if (!sessionMessageRecordsEqual(prior, record)) {
       if (!merged) merged = previous.slice();
       merged[index] = record;
@@ -83,7 +96,7 @@ export function mergeSessionMessageWindow(
     return previous;
   }
 
-  const { applyUpdates = true, adoptUnknownWindow = true } = options;
+  const { applyUpdates = true, adoptUnknownWindow = true, protectCompleted = false } = options;
   const previousIndexById = new Map<string, number>();
   for (let index = 0; index < previous.length; index += 1) {
     previousIndexById.set(previous[index].info.id, index);
@@ -131,7 +144,7 @@ export function mergeSessionMessageWindow(
     if (previousIndex < lastAnchorIndex) {
       // The page is not a contiguous slice of the held window. Keep held order
       // and only apply updates that can be placed unambiguously.
-      return applyUpdates ? mergeKnownRecordUpdates(previous, fetched) : previous;
+      return applyUpdates ? mergeKnownRecordUpdates(previous, fetched, protectCompleted) : previous;
     }
 
     flushPending(previousIndex);
@@ -140,6 +153,7 @@ export function mergeSessionMessageWindow(
 
     const currentIndex = previousIndex + inserted;
     const prior = merged[currentIndex];
+    if (protectCompleted && isOlderMessageRecord(prior, record)) continue;
     if (!sessionMessageRecordsEqual(prior, record)) {
       merged[currentIndex] = record;
       changed = true;

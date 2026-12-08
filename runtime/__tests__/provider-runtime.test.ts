@@ -153,7 +153,7 @@ const fileSdk = {
   write: async ({ payload }: { payload: Uint8Array }) => writeSave(new TextDecoder().decode(payload)),
 };
 const client = { __opencode: { contract: 'v2', directory: '/repo' },
-  api: { file: fileSdk, session: { interrupt: async () => { aborted = true; } } } } as unknown as ScopedOpencodeClient;
+  api: { file: fileSdk, experimental: { file: { write: fileSdk.write } }, session: { interrupt: async () => { aborted = true; } } } } as unknown as ScopedOpencodeClient;
 let active = client;
 const isCurrentClient = (candidate: object) => candidate === active;
 function Providers({ children }: PropsWithChildren) {
@@ -576,6 +576,8 @@ let voiceInput: VoiceInput = {
   sessionStatuses: { s: { type: 'busy' } }, messagesBySession: {}, pendingPermissionsBySession: {}, pendingQuestionsBySession: {},
   sendingState: { active: false }, ensureActiveSession: async () => 's',
   sendPrompt: async (_sessionId, prompt) => { sends++; lastPrompt = prompt; await sendGate.promise; return true; },
+  sendPromptWithOutcome: async (_sessionId, prompt) => { sends++; lastPrompt = prompt; await sendGate.promise; return 'accepted'; },
+  runVoiceSupervision: async () => ({ kind: 'unavailable', text: 'Not available.' }),
 };
 const voice = renderHook(useConversationState, voiceInput, Providers);
 const voiceRuntime = {
@@ -1064,7 +1066,7 @@ assert.equal((await canceledOpen).ok, false);
 assert.equal(selectedLinkSession(), 'second', 'cancelled links preserve the selected session');
 
 findLinkedSession = async () => ({ id: 'target', time: {}, directory: '/other' });
-assert.match((await bootstrap.openDeepLinkSession({ sessionId: 'target', projectPath: '/repo' })).error ?? '', /was not found/);
+assert.match((await bootstrap.openDeepLinkSession({ sessionId: 'target', projectPath: '/repo' })).error ?? '', /moved to \/other/);
 findLinkedSession = async () => ({ id: 'target', time: {}, directory: '/repo' });
 assert.equal((await bootstrap.openDeepLinkSession({ sessionId: 'target', projectPath: '/repo' })).ok, true);
 

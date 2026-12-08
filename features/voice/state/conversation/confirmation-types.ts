@@ -19,6 +19,8 @@ export type PendingConfirmation = {
   text: string;
   source: ConfirmationSource;
   sessionId?: string;
+  targetSessionId?: string;
+  targetTitle?: string;
   phase: ConversationConfirmationPhase;
   heard?: string;
   error?: string;
@@ -39,5 +41,5 @@ export type ConfirmationOptions = {
   startSystemConfirmation: () => Promise<boolean>;
   stopLocalConfirmation: () => Promise<void>;
   stopSystemInput: () => void;
-  submitCommand: (text: string) => void;
+  submitCommand: (text: string, target?: { sessionId: string; title: string }) => void;
 };

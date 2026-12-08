@@ -49,7 +49,7 @@ test('connects to an OpenCode 2 server and completes a prompt @smoke', async ({ 
     await expect(page.getByRole('button', { name: 'Archived', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Rename / }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: /Share / })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Archive / })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Archive / })).toHaveCount(1);
     await page.goto('/settings', { waitUntil: 'domcontentloaded' });
     await page.getByTestId('settings-category-advanced').click();
     await expect(page.getByText(/LSP/)).toHaveCount(0);

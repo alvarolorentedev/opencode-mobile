@@ -28,6 +28,9 @@ export function viewSession(client: ScopedOpencodeClient, sessionID: string, idl
 export function getSessionInbox(client: ScopedOpencodeClient, sessionId: string) {
   return coalesceRead(client, `inbox:${sessionId}`, () => client.promptInbox!.list(sessionId));
 }
+export function getSessionInboxItems(client: ScopedOpencodeClient, sessionId: string) {
+  return coalesceRead(client, `inbox-all:${sessionId}`, () => client.promptInbox!.listAll(sessionId));
+}
 export function getSessionNotices(client: ScopedOpencodeClient, sessionId: string) {
   if (!client.promptInbox?.listNotices) return Promise.resolve([]);
   return coalesceRead(client, `inbox-notices:${sessionId}`, () => client.promptInbox!.listNotices(sessionId));
@@ -46,6 +49,44 @@ export function getActiveSessionStatuses(client: ScopedOpencodeClient) {
 }
 export function listSessions(client: ScopedOpencodeClient) {
   return createSessionAdapter(client).list();
+}
+export function listArchivedSessions(client: ScopedOpencodeClient) {
+  return createSessionAdapter(client).listArchived();
+}
+export function setSessionArchived(client: ScopedOpencodeClient, sessionId: string, archived: boolean) {
+  return createSessionAdapter(client).setArchived(sessionId, archived);
+}
+export function moveSession(client: ScopedOpencodeClient, sessionId: string, directory: string) {
+  return createSessionAdapter(client).move(sessionId, directory);
+}
+
+/** Targeted family discovery. V2 2.3.0+ defines an omitted `archived` filter
+ * as including both active and archived sessions. */
+export async function listSessionChildren(client: ScopedOpencodeClient, parentID: string) {
+  if (!client.api) return [];
+  const records: ReturnType<typeof toSessionView>[] = [];
+  const seen = new Set<string>();
+  const cursors = new Set<string>();
+  let cursor: string | undefined;
+  for (;;) {
+    const response = await client.api.session.list({ parentID, limit: 200, ...(cursor ? { cursor } : {}) });
+    if (!Array.isArray(response?.data)) throw new Error('MalformedResponse: OpenCode did not return its session list.');
+    const fresh = response.data.filter((session) => !seen.has(session.id));
+    if (fresh.length === 0) {
+      if (response.cursor?.next) throw new Error('MalformedResponse: OpenCode paginated a session list without progress.');
+      break;
+    }
+    for (const session of fresh) {
+      seen.add(session.id);
+      records.push(toSessionView(session));
+    }
+    const next = response.cursor?.next;
+    if (!next) break;
+    if (cursors.has(next)) throw new Error('MalformedResponse: OpenCode repeated a session cursor.');
+    cursors.add(next);
+    cursor = next;
+  }
+  return records;
 }
 
 export async function listV2RunningSessionIds(client: ScopedOpencodeClient) {
@@ -128,7 +169,13 @@ export async function readSessionSettlement(
   notBefore?: number,
 ): Promise<SessionSettlement> {
   try {
-    const status = knownStatus ?? (await listSessions(client)).statuses[sessionID];
+    let status = knownStatus ?? (await listSessions(client)).statuses[sessionID];
+    // An archived running session is absent from the active list. Read the
+    // targeted running set instead of treating the missing status as idle.
+    if (!status && client.api) {
+      const active = await client.api.session.active().catch(() => undefined);
+      if (active?.[sessionID]?.type === 'running') status = { type: 'busy' };
+    }
     const [inbox, permissions, questions, page] = await Promise.all([
       client.promptInbox ? client.promptInbox.list(sessionID).catch(() => []) : Promise.resolve([]),
       listPendingPermissions(client),

@@ -1,4 +1,5 @@
-import { toTranscriptEntry, type SessionMessageRecord } from '@/shared/presentation/format';
+import { toTranscriptEntry } from '@/shared/presentation/format/transcript';
+import type { SessionMessageRecord } from '@/shared/presentation/format/types';
 import { isTranscriptDisplayMessage } from '@/shared/presentation/transcript';
 import type { ConversationReadbackEntry } from '@/features/voice/model/types';
 

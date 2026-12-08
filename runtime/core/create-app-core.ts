@@ -10,6 +10,7 @@ import { createSessionCommands } from './commands/session';
 import { createPromptCommands } from './commands/prompt';
 import { createConnectionCommands } from './commands/connection';
 import { createAutoApproval } from './commands/auto-approval';
+import { createVoiceSupervisionCommands } from './commands/voice-supervision';
 import { createTerminalRuntime } from './commands/terminal';
 import { createCoreEvents } from './events';
 import { createVoiceControls } from './voice-controls';
@@ -34,6 +35,7 @@ export type AppCore = CommandContext & {
     session: ReturnType<typeof createSessionCommands>;
     prompt: ReturnType<typeof createPromptCommands>;
     connection: ReturnType<typeof createConnectionCommands>;
+    voiceSupervision: ReturnType<typeof createVoiceSupervisionCommands>;
   };
 };
 
@@ -65,6 +67,7 @@ export function createAppCore(defaults: AppStoreDefaults): AppCore {
   const events = createCoreEvents(context);
   const terminal = createTerminalRuntime(context);
   const voice = createVoiceControls();
+  const voiceSupervision = createVoiceSupervisionCommands(context, session, (identity, client) => cachedTranscriptView(queryClient, identity, client));
   const workspace = createWorkspaceCommands(context, session, voice.pause);
   const clipboard = createFileClipboard(store, async (id, root) => {
     const access = context.connections.get(id)?.getProjectAccess(root);
@@ -78,7 +81,7 @@ export function createAppCore(defaults: AppStoreDefaults): AppCore {
   }
   return { ...context, dispose, events, autoApproval: createAutoApproval(context, session.interactions), terminal,
     clipboard, voice, projects, persistence, transcripts: (identity, client) => cachedTranscriptView(queryClient, identity, client), commands: {
-    workspace, session, prompt,
+    workspace, session, prompt, voiceSupervision,
     connection: createConnectionCommands(context, workspace),
   } };
 }

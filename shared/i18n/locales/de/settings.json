@@ -14,7 +14,8 @@
       "responses": "Antworten",
       "appearance": "Darstellung",
       "chat": "Chat und Antworten",
-      "about": "Info und Hilfe"
+      "about": "Info und Hilfe",
+      "clientMcp": "Client-MCP"
     },
     "summaries": {
       "configuredCount": "{{value}} konfiguriert",
@@ -29,7 +30,8 @@
       "responsesOn": "{{scope}} · nächste Schritte an",
       "responsesOff": "{{scope}} · nächste Schritte aus",
       "appearance": "Design, Farbe und Oberflächendichte",
-      "diagnostics": "Verbindungsstatus und Fehlerbehebung"
+      "diagnostics": "Verbindungsstatus und Fehlerbehebung",
+      "clientMcp": "Ausgewählte mobile Werkzeuge für Agents"
     },
     "groups": {
       "app": "App-Einstellungen",
@@ -55,7 +57,8 @@
       "ai": "KI Anbieter Konten Modelle Anmeldung Klassifikator Routing",
       "extensions": "Erweiterungen MCP Plugins Fähigkeiten Befehle",
       "permissions": "Berechtigungen Freigaben gespeicherte Regeln automatisch erlauben",
-      "advanced": "Diagnose Netzwerk Verbindung Echtzeit Abfragen Fehler Nutzung"
+      "advanced": "Diagnose Netzwerk Verbindung Echtzeit Abfragen Fehler Nutzung",
+      "client-mcp": "MCP Werkzeuge Client Mobil Screenshot Sprache Mitteilung"
     }
   },
   "support": {
@@ -986,7 +989,13 @@
       "add": "Plugin hinzufügen",
       "empty": "Keine Plugins in diesem Bereich.",
       "outdated": "Update verfügbar",
-      "removeMessage": "Plugin „{{name}}“ aus diesem Bereich entfernen?"
+      "removeMessage": "Plugin „{{name}}“ aus diesem Bereich entfernen?",
+      "check": "Auf Updates prüfen",
+      "checkHint": "Der Server prüft Paket-Plugins gegen seine Paketregistrierung.",
+      "upToDate": "Alle Paket-Plugins sind aktuell.",
+      "updatesAvailable": "{{count}} Paket-Updates verfügbar.",
+      "update": "Aktualisieren",
+      "updated": "Update abgeschlossen. Der Server lädt das Plugin neu."
     },
     "skills": {
       "addTitle": "Fähigkeit hinzufügen",
@@ -1193,6 +1202,57 @@
     "protect": {
       "title": "Lange Chats schützen",
       "description": "Vermeide das Herabstufen von Modellen in langen Unterhaltungen, in denen die Prompt-Cache-Ersparnis größer sein kann."
+    }
+  },
+  "clientMcp": {
+    "description": "Erlaube Agents auf diesem Server, die Funktionen zu nutzen, die du auf diesem Gerät aktivierst.",
+    "enabled": {
+      "title": "Client-MCP aktivieren",
+      "description": "Teile nur die ausgewählten Werkzeuge mit Agents auf diesem Server."
+    },
+    "screenshot": {
+      "title": "Bildschirmfotos",
+      "description": "Jedes Mal ist deine Zustimmung erforderlich. Nur normale App-Bildschirme können geteilt werden."
+    },
+    "speak": {
+      "title": "Text vorlesen",
+      "description": "Lies bis zu 500 Zeichen mit der ausgewählten Stimme vor."
+    },
+    "notify": {
+      "title": "Lokale Mitteilungen",
+      "description": "Plane eine Mitteilung auf diesem Gerät; Berechtigungen und Sitzungseinstellungen gelten."
+    },
+    "status": {
+      "off": "Aus",
+      "offline": "Offline",
+      "unknown": "Version unbekannt",
+      "unsupported": "Server nicht unterstützt",
+      "connecting": "Verbindung wird hergestellt…",
+      "available": "Verfügbar",
+      "unavailable": "Nicht verfügbar",
+      "auth-required": "Authentifizierung erforderlich"
+    },
+    "approval": {
+      "title": "Bildschirmfoto teilen",
+      "description": "Darf {{title}} den aktuellen App-Bildschirm sehen?",
+      "unknownSession": "Unbekannte Sitzung",
+      "approve": "Bildschirm teilen",
+      "reject": "Abbrechen"
+    },
+    "errors": {
+      "unavailable": "Client-MCP ist nicht verfügbar.",
+      "screenUnavailable": "Auf diesem Bildschirm sind keine Bildschirmfotos verfügbar.",
+      "rejected": "Das Teilen des Bildschirmfotos wurde abgelehnt.",
+      "imageTooLarge": "Das Bildschirmfoto ist zu groß zum Teilen.",
+      "audioBusy": "Audio ist belegt. Versuche es nach Ende der Wiedergabe erneut.",
+      "cancelled": "Die Anfrage wurde abgebrochen.",
+      "speechTimeout": "Die Sprachausgabe startete nicht rechtzeitig.",
+      "speechUnavailable": "Sprachausgabe ist nicht verfügbar."
+    },
+    "results": {
+      "screenshot": "Bildschirmfoto des aktuellen Bildschirms",
+      "speechStarted": "Sprachausgabe gestartet.",
+      "notificationScheduled": "Mitteilung geplant."
     }
   }
 }

@@ -3,8 +3,9 @@ import { createStore, type Mutate, type StateCreator, type StoreApi } from 'zust
 import { DEFAULT_NETWORK_STATUS, type NetworkStatus } from '@/shared/network/network-status';
 
 import type { OpencodeConnectionSettings } from '@/shared/protocol/opencode/client/types';
-import type { PendingPrompt, PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PendingPrompt, PromptInput, PromptPreparation } from '@/shared/protocol/opencode/prompt-inbox';
 import type { ChatPreferences } from '@/shared/preferences/opencode-preferences';
+import type { SessionNotificationPreference } from '@/shared/preferences/session-notification-policy';
 import type { FavoriteSession, SessionDeepLinkTarget } from '@/features/sessions/index';
 import type { DiffScope, HiddenProjectsByConnection } from '@/features/projects/index';
 import type { ConnectionRecord, WorkspaceTarget, WorkspaceCatalog } from '@/shared/contracts/workspace';
@@ -25,6 +26,7 @@ export type ShellState = {
   onboardingActive: boolean;
   chatPreferences: ChatPreferences;
   favoriteSessions: FavoriteSession[];
+  sessionNotificationPolicies: SessionNotificationPreference[];
   hiddenProjects: HiddenProjectsByConnection;
   profiles: ConnectionProfile[];
 };
@@ -61,6 +63,7 @@ export type ChatUiState = {
   isRefreshingMessages: boolean;
   isRefreshingDiffs: boolean;
   readErrors: Record<string, string>;
+  movedSession?: { sessionId: string; directory: string };
 };
 
 export type PromptUiState = {
@@ -71,7 +74,16 @@ export type PromptUiState = {
 
 export type PromptOutbox = {
   sequence: number;
-  bySession: Record<string, { prompt: PendingPrompt; queued?: { input: PromptInput; sequence: number } }[]>;
+  bySession: Record<string, {
+    prompt: PendingPrompt;
+    input: PromptInput;
+    sequence: number;
+    prepared: PromptPreparation;
+    attempted: boolean;
+    attempts: number;
+    nextAttemptAt?: number;
+    error?: string;
+  }[]>;
 };
 
 type ConversationRuntimeState = {
@@ -81,6 +93,7 @@ type ConversationRuntimeState = {
   turnSequence: number;
   sessionId?: string;
   queuedPrompt?: string;
+  queuedPromptTarget?: { sessionId: string; title: string };
   pendingTurn?: string;
   feedback?: string;
   feedbackAction: VoiceRecoveryAction;
@@ -212,6 +225,7 @@ export function createAppStore<T>(defaults: AppStoreDefaults, options?: PersistO
       onboardingVersion: 0,
       onboardingActive: false,
       favoriteSessions: [],
+      sessionNotificationPolicies: [],
       hiddenProjects: {},
       profiles: [],
     },

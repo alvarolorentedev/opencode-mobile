@@ -8,6 +8,10 @@ import { accentTranscriptMarkdown } from '@/features/chat/model/composer-accent'
 
 const allowedLinkProtocols = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 
+// The renderer parses LaTeX by default; pin it so a future library default
+// cannot silently turn agent-authored math back into literal dollar signs.
+const MD4C_FLAGS = { latexMath: true } as const;
+
 function openMarkdownLink(url: string) {
   try {
     if (!allowedLinkProtocols.has(new URL(url).protocol.toLowerCase())) {
@@ -63,6 +67,10 @@ function MarkdownTextImpl({ text, color, fontSize, mutedColor, codePalette, toke
     // Clear the renderer's light default so dark-theme blockquotes and the
     // nested code spans drawn over them stay dark.
     blockquote: { color, fontSize: 15 * scale, borderColor: mutedColor, borderWidth: 3, backgroundColor: 'transparent' },
+    // Block math default is a light gray panel with a fixed text color; follow
+    // the active theme instead. Inline math inherits the paragraph color.
+    math: { fontSize: 18 * scale, color, backgroundColor: codePalette.background, padding: 12, marginTop: 4, marginBottom: 12, textAlign: 'center' },
+    inlineMath: { color },
     table: {
       fontSize: 15 * scale,
       lineHeight: 20 * scale,
@@ -83,6 +91,7 @@ function MarkdownTextImpl({ text, color, fontSize, mutedColor, codePalette, toke
     <EnrichedMarkdownText
       markdown={markdown}
       flavor="github"
+      md4cFlags={MD4C_FLAGS}
       selectable
       containerStyle={{ alignSelf: 'stretch', minWidth: 0 }}
       markdownStyle={markdownStyle}

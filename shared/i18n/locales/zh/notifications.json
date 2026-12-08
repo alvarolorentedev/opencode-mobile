@@ -19,9 +19,13 @@
     "stopMonitoring": "停止监控",
     "channel": "任务活动",
     "untitled": "无标题任务",
-    "tasks": "{{count}} 个任务正在运行"
+    "tasks": "{{count}} 个任务正在运行",
+    "monitoring": "正在监控活动任务"
   },
   "attention": {
     "channel": "任务需要处理"
+  },
+  "mobileAgent": {
+    "channel": "代理通知"
   }
 }

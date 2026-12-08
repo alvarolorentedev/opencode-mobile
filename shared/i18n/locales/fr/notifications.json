@@ -19,9 +19,13 @@
     "stopMonitoring": "Arrêter le suivi",
     "channel": "Activité des tâches",
     "untitled": "Tâche sans titre",
-    "tasks": "{{count}} tâches en cours"
+    "tasks": "{{count}} tâches en cours",
+    "monitoring": "Surveillance des tâches actives"
   },
   "attention": {
     "channel": "Tâche nécessitant votre attention"
+  },
+  "mobileAgent": {
+    "channel": "Notifications des agents"
   }
 }

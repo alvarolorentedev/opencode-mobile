@@ -38,7 +38,7 @@ export function isDetailShown(detail: TranscriptDetail) {
 }
 
 // Bubble content for a message row. Patch-only assistant messages become
-// activity rows; the changes chip above the composer remains the review entry.
+// activity rows; the Session actions menu remains the review entry.
 export function hasMessageBubble(entry: TranscriptEntry) {
   return entry.role === 'user'
     || Boolean(entry.text.trim() || entry.error)

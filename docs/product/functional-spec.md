@@ -84,9 +84,10 @@ A stale deep-link target that does not match any session returns a not-found err
 
 Manual behavior:
 
-- user opens `New chat` from the Chat header or the Chats overlay; the sheet mirrors `New terminal`, preselects the current server/project and lets the user choose another before confirming. The server selector is hidden with one configured connection. New worktree is listed first, followed by Local (main) and the remaining worktrees; the option list scrolls while Cancel and the confirm action stay pinned.
+- user opens `New chat` from the Chat header's plus button; the sheet mirrors `New terminal`, preselects the current server/project and lets the user choose another before confirming. The server selector is hidden with one configured connection. New worktree is listed first, followed by Local (main) and the remaining worktrees; the option list scrolls while Cancel and the confirm action stay pinned.
 - creating a chat switches chat focus to the selected server/project and opens the new session there. The sheet closes once the server returns the new session ID; transcript content hydrates in the background.
-- user can open the Chats overlay from the Chat title to search, switch, favorite, and manage sessions; its header opens a second overlay to change project. Opening a chat commits the selection immediately and closes the overlay; transcript, diff, todo, and pending-interaction reads continue behind the chat skeleton.
+- user can open the Chats overlay from the Chat title to search, switch, favorite, and manage sessions; its header opens a second overlay to change project. The overlay has no create or import actions. Opening a chat commits the selection immediately and closes the overlay; transcript, diff, todo, and pending-interaction reads continue behind the chat skeleton.
+- the three-dot Session actions menu contains Files changed, Plugin GUIs when available, Background work when jobs are running, Session media, Artifacts, Export session, and Import session on V2. Import and export use distinct incoming and outgoing tray icons.
 
 ### 3b. Open a Session via Deep Link
 
@@ -165,7 +166,7 @@ The Chat screen shows:
 - transcript messages
 - a progress circle on the active activity header and active child row while OpenCode is active; when no activity row can show it yet (the first moments of a turn or `Messages only`), a live activity row carries the current state
 - a floating permission panel with pinned approval actions, or a full-screen question flow, if OpenCode is blocked waiting for the user
-- a changes tab with current file diffs
+- a Files changed entry in Session actions with the selected scope's file and line totals
 - todos when provided by the server
 
 Behavior details:
@@ -177,6 +178,7 @@ Behavior details:
 - background shell and subagent completion records are model-facing synthetic messages; the app parses their metadata and never renders the `<shell>`/`<subagent>` wrapper. A shell completion folds into the matching shell row by `shellID`, a native user-shell record suppresses its synthetic echo, and a subagent completion only updates its chip
 - no separate `OpenCode is ...` running footer is reserved; while the session runs, the newest activity header keeps the progress circle even after its own tools complete, and the active child row carries it only while that row is running. If the transcript has no activity row to carry it (including `Messages only`), a transient non-expandable activity row shows `Sending…`, `Waiting for OpenCode…`, `OpenCode is working…`, or `OpenCode is retrying…` in the same activity-row position; it coexists with the pending-prompt stack and disappears when the session settles or a real activity row takes over
 - a small floating progress view shows the current step and completed count; tapping it opens a content-sized overlay with the task list; pending permission actions replace it while blocked. Only the first pending permission is shown at a time; its details scroll while the approval buttons stay pinned, and resolving it surfaces the next request
+- a blocking foreground shell exposes a compact `Background` button on its current activity header. The action follows that shell within the current turn and has inline busy/error feedback. It does not reserve a banner row above the composer. The session-wide Background work sheet remains available from Session actions when jobs are running
 - a pending question opens a full-screen answer flow immediately; dismissal leaves an `Answer needed` card above the composer and does not reject the request
 
 ### 6. Resolve Pending Interactions
@@ -201,7 +203,7 @@ The full-screen question flow shows one visible question at a time with Back and
 
 ### 7. Inspect File Changes
 
-The `Files Changed` chip above the Chat composer opens a compact sheet. Use the height button in the sheet header to expand or collapse that sheet and the source button to choose the scope and, when applicable, the turn.
+The `Files changed` row in Session actions shows the selected scope's file count and, when structured diff data exists, additions and deletions. Selecting it opens the compact diff sheet. Use the height button in the sheet header to expand or collapse that sheet and the source button to choose the scope and, when applicable, the turn.
 
 Behavior:
 
@@ -216,18 +218,21 @@ Behavior:
 
 ### 8. Manage Sessions in the Chat Library
 
-The Chats overlay opened from the Chat title provides lifecycle operations through swipe-left row actions:
+The Chats overlay opened from the Chat title provides session operations. Its header menu creates a new chat or imports a V2 session; swipe-left row actions provide:
 
 - open a session
-- create a new session
 - rename a session
 - permanently delete a session immediately; the row disappears on the tap and returns if the server rejects the delete
+- archive an idle root session on OpenCode 2; the row leaves the active list and can be restored from the `Show archived` view. Archiving follows the server family links for both active and archived descendants and verifies their authoritative active status, raw inbox, pending interactions and local outbox; missing information blocks it, and another client can still win a race. This archives the chat, not the project
+- move an idle root session to another folder on the same OpenCode 2 server; files, Git changes and worktrees do not move. A non-empty draft blocks the move, and an unconfirmed move cannot be repeated from a reopened sheet or another request until an authoritative location or deletion resolves it; navigation and favorites follow the server-returned destination
+- choose per-session notifications: Default, All activity, Attention only or Muted. Muting suppresses optional alerts only; pending completion tracking, running-task monitoring, the required Android foreground service, in-app requests and Mission Control remain available, and unmuting before settlement restores the optional alert
 
 Session list behavior:
 
 - search filters the active or favorite list
 - the library lists only connected servers; a disconnected, connecting or unavailable server's cached chats and server-filter entry stay hidden until it reconnects, and its saved favorites return with it
-- favorites remain accessible across projects; choosing one switches to its project
+- favorites remain accessible across projects; choosing one switches to its project, and a favorite the complete active catalog no longer contains is hidden instead of opening a missing chat
+- Chats orders the selected conversation first when it matches the filters, followed by favorites and then remaining conversations; each group keeps its existing running and last-activity order across project, search, archive, subagent and refresh changes
 - the Active tab opens with an "Active across projects" group above Favorites listing up to four sessions from the whole connected server: running (busy/retry) sessions first, then the most recently updated idle ones. It is connection-wide, so it stays the same while switching projects. Subagent chats are hidden by the same switch as the rest of the library, and listed sessions are removed from the Chat list below so they never appear twice
 - picking a session from that group switches to its project and opens it in one tap through the workspace navigation action; the group is refreshed when the library opens and polled while a session is running
 - project-scoped row actions (rename, delete) are offered only for sessions in the active project, where the scoped client can act on them; other-project rows offer open and favorite
@@ -242,7 +247,11 @@ Additional session actions are available in Chat:
 - revert a session from a user message; an in-flight reply is stopped and settled first, then the selected message and every later message and activity row are hidden while the reverted prompt and its attachments are placed in the composer for editing
 - send the edited prompt to commit the staged revert and continue from that point
 - discard the current revert from the composer notice; an unchanged reverted prompt and its attachments are cleared from the composer
-- discard a waiting steer/queue prompt; when the composer is empty, its text is restored for editing
+- discard a waiting steer/queue prompt; when the composer is empty, its text, attachments, quotes and session mentions are restored for editing
+- copy a queued prompt’s text
+- edit a queued prompt by cancelling it first and restoring text, attachments, quotes and mention context only when the composer is empty. If the composer or session changes while the cancellation runs, the recovered input is kept under the original chat’s failed-input restore action, even when another session or connection is active; it is never merged into or appended to a newer draft. Uncertain submissions keep their existing handling and are never replayed; queue order is never changed by cancel-and-resubmit
+- move a running model shell tool to the background from a compact row above the composer. The native operation is session-wide, preserves the process, and is offered only while a shell blocks the turn; the server adds a synthetic note telling the model to continue. Foreground shell records, PTY terminals and ordinary tools are not offered
+- open the session’s background work to inspect a subagent chat or bounded shell output, or to stop one native job without interrupting the parent or siblings. A stop stays pending until the server reports a terminal state; a timeout is shown as unconfirmed, never as success
 - switch to the adjacent session with a two-finger horizontal swipe anywhere on the chat screen: sessions in the current project are ordered by most recently updated, archived and subagent chats are skipped, and the ends have no wrap. One-finger scrolling, text selection, code/table horizontal scrolling and OS edge-back are unchanged; the gesture has no visible affordance. Screen readers use the title's `Previous chat` and `Next chat` actions
 
 ### 9. Inspect And Edit Project Files
@@ -298,27 +307,91 @@ and clears as requests resolve. Sessionless server requests appear separately.
 Choose Chat or Mission Control as the opening screen in Settings → Appearance or
 in onboarding. Chat is the default. Direct links open their own destinations.
 
-The server and project selectors scope the current jobs and activity chart.
-Tap Needs attention, Running, or Failed to open its conversation list in a
-bottom sheet. Sessionless requests are shown separately in the Needs attention
-sheet at server scope. Opening a row switches to the exact server,
-project/worktree and conversation in Chat, where existing permission,
-question, stop and review controls are available.
+Mission Control puts server and project selectors first, followed by Attention,
+Running, Failed, Done and Automations in one joined row. The row shows icons and
+counts when labels would wrap. All five controls keep their full accessible
+names. Each opens a sheet with the rows represented by its count. A count that
+is zero but not yet verifiable is shown as a dash. Sheets explain incomplete
+server coverage.
 
-The usage chart shows tokens used or recorded USD cost. Ranges are 1h, 12h,
-24h (the default), 5d, 7d, 15d and 30d. The range affects only the usage chart,
-which keeps a stable layout and shows a loading skeleton while it loads. A
-separate contributions card shows the last 30 days of daily activity steps as a
-compact full-width grid. The usage chart does not display server coverage
-counters. The last successful all-projects default view is cached on the device
-for 24 hours, so reopening or relaunching Mission paints the charts immediately
-and reconciles them in the background; project-filtered, non-default ranges and
-pending approvals are not cached.
+Attention counts each chat with a pending permission or question once, plus
+sessionless server requests when the project scope allows them. Running counts
+active chat rows and native jobs, counting a subagent chat once when its active
+job already represents it. The Running sheet groups active chats and jobs and
+keeps per-job Stop and output actions. Settled jobs remain under a collapsed
+Recent jobs group while the sheet is open.
+
+Failed counts unread failed chats and failures whose idle receipt is not yet
+available. Done counts unread completed or idle root chats with a known idle
+watermark, including muted chats and chats finished more than 24 hours ago.
+Attention and Failed take precedence. Failed and Done share a review sheet.
+Mark reviewed writes the native `session.view` receipt. Mark all reviewed
+sequentially writes the exact idle watermarks captured from the current scoped
+list. Failed writes remain available to retry; later activity remains unread.
+
+Usage Limits sits below the status strip. The standalone Contributions card
+shows the last 30 days of daily activity in a 3 × 10 grid. The Activity card
+shows a bar chart with axes and tap details. Its header selector changes the
+metric (tokens or recorded USD cost) and range (1h, 12h, 24h by default, 5d, 7d,
+15d or 30d). Choices apply immediately and the selector remains open until
+dismissed. Activity grows to fill spare space, and the dashboard scrolls when
+the content needs more room. Existing successful all-projects default chart
+data is cached on the device for 24 hours and reconciled in the background.
+Project-filtered and non-default chart ranges and pending approvals are not cached.
 
 The Android Mission Control widget shows dated counts and server coverage.
 Tapping its heading opens the dashboard. Tapping Needs attention opens that
 sheet. Widget completion totals cover the past 24 hours and require confirmed
 settlement times. The widget snapshot contains counts and timestamps.
+
+### Catch Up
+
+The former Catch Up entry is represented by the Done status. It contains unread
+completed or idle root chats with known idle watermarks, including muted chats
+and results older than 24 hours. Failed chats appear in Failed, where each
+status sheet supports individual and bulk review.
+
+### Background Work
+
+The Running sheet lists native subagent, shell, image, video and Code Mode
+jobs, their owner chat and elapsed time. Subagents open their exact child chat;
+shell jobs open a bounded, paged output sheet. Stop cancels only that job and
+remains pending until the server reports completed, failed, cancelled or absent.
+Shell output after a stop is best-effort; the server may evict it. Jobs from
+archived owners remain stoppable and inspectable; opening them needs the existing
+archived-session path when the folder is known.
+
+### Usage Limits
+
+The Usage Limits card loads for one eligible server while Mission is in the
+foreground. It shows the OpenCode Go 5-hour, weekly and monthly allowance, or a
+status explaining missing data. With multiple servers in scope it asks the user
+to select a server. Tap the card for reset times, any Console budgets and
+refresh. See [ADR 0069](../adr/0069-foreground-mission-usage-and-automations.md).
+
+### Automations
+
+The Automations tile counts active schedules across the selected servers and
+project. Its sheet groups active schedules by server when more than one server
+is in scope. Paused and completed schedules are under a collapsed disclosure.
+The sheet supports Pause, Resume, refresh and opening a linked session.
+The header also opens a creation sheet for native one-time, fixed-interval and
+cron schedules. It supports prompt, shell and Code Mode actions, using the
+selected server, project/worktree and available session or subagent. OpenCode
+validates authorization and schedules execution; a rejected request leaves the
+form available with the server error. Shell commands require a second review
+step that names the server and execution directory. Event-based automations
+remain visible and manageable, but are created through an authorized local
+agent because stateless HTTP cannot grant their event-watch permissions.
+
+Selecting an automation opens an on-demand details sheet with its server
+configuration, schedule, execution summary and available output. Users can
+pause, resume and delete it from that sheet. A missed one-time task runs once
+after resume unless expired; recurring schedules resume at their next native
+slot. Pausing or deleting does not promise to stop work already submitted or
+running. OpenCode remains authoritative for inventory, timing, execution and
+authorization. The inventory refreshes while Mission is in the foreground.
+See [ADR 0070](../adr/0070-native-automation-management.md).
 
 ## Chat Screen Detailed Behavior
 
@@ -345,6 +418,7 @@ Overlay sheets also dismiss on a downward drag of their header (the grabber/titl
 - tail reconcile fetches at most the newest 20 records and never scans or refreshes the whole transcript
 - automatic scroll-to-end happens for new content unless the view is currently paginating older items or the user is dragging; a drag detaches immediately so a streaming update cannot cancel it
 - when the user is away from the tail, a floating `Jump to latest` control appears and changes to `New messages` when rows arrive; tapping it restores tail-follow mode
+- returning to a session with content that arrived while the app observed the previous tail shows a subtle `New messages` divider before the first unseen row. It uses the local seen row identity only; if that boundary is unavailable (cold start, history rewrite) the existing unread indicators remain and no divider is guessed
 - long-pressing a message copies its text/error content
 - `@` references and line-start `/` commands render bold in the accent color;
   code spans, fenced blocks, and existing links are left unchanged
@@ -363,9 +437,10 @@ The composer includes:
 - reasoning picker
 - auto-approve toggle
 - optional conversation mode banner
-- server-backed suggestions when the draft starts with `/` (commands) or contains an `@` context token
+- server-backed suggestions when the draft starts with `/` (commands) or contains an `@` context token; the sessions group searches active root chats across the same server, including multi-word titles, and sends `@session:<id>`
 - shell mode when the draft starts with `!`
 - attachment chips
+- removable whole-message quotes. Quotes are included in the model-visible prompt and rendered distinctly in the transcript. Quotes cannot be combined with slash or shell commands
 - text input; on iOS and Android, `@` mentions and leading `/` commands are bold
   in the accent color while typing. Web keeps the plain input.
 
@@ -381,7 +456,9 @@ Secondary action rules:
 
 - with content present, the secondary button attaches files
 - without content, the secondary button toggles microphone dictation
-- on iOS, an attach action offers Photo Library for images or Choose Files; Android and web keep their existing picker flow
+- on native, an attach action offers Take Photo, Photo Library and Choose Files (an action sheet on iOS, a bottom sheet on Android). FOSS builds hide capture because `app.config.ts` removes the camera permission; web keeps the file picker.
+- captured and picked images pass through the same size check, compression, preview and submission path, are never sent automatically, and land in the chat that started the pick even if the composer changed meanwhile
+- a composer image can be annotated: draw with six inks and three widths, undo, clear, then add the flattened copy. The original stays untouched, and the annotated copy replaces that attachment only after a successful save.
 
 Slash command behavior:
 
@@ -417,6 +494,48 @@ Shell behavior:
 - attachments prevent shell interpretation and use normal prompt submission
 - OpenCode 2 only. V1 keeps its existing slash-command chips and attachment flow.
 
+## Session Actions, Media And Results
+
+The chat header's actions menu gathers the surfaces that need the open
+transcript. Connection, credential, project or session changes close the menu
+and reset open media/artifact/export state:
+
+- **Session media** lists images, audio and video from the loaded conversation,
+  grouped by localized month and newest first. Every tile shows filename,
+  origin and timestamp. Stored media references show a placeholder tile until
+  opened; images page in the existing full-screen viewer, and audio/video use
+  the existing players. A `Load earlier` action reuses the transcript's
+  older-page read and stops after three consecutive pages with no new media.
+  No gallery database or background sync exists, and project files and
+  artifacts are not mixed in.
+- **Artifacts** (V2 and only when the server location enables
+  `experimental.artifacts`) lists published results with title, provider, entry
+  kind and update time. Opening one inspects files as plain text; generated HTML
+  and scripts never run in the app. Artifact URLs have no upstream
+  provider-ownership guarantee, so absolute HTTP(S) links are treated as
+  untrusted, require confirmation, and open in a browser without OpenCode
+  credentials. The app never publishes, edits or deletes artifacts and never
+  enables the server flag.
+- **Export session** (V2) writes the server's native transfer JSON through the
+  system save/share sheet. Redacted is the default and explains that it is the
+  server's placeholder redaction, not anonymization; a full export carries a
+  warning and requires a second explicit confirmation. Sanitized exports use a
+  neutral filename.
+- **Plugin GUIs** opens the active plugin panel whenever the connection has at
+  least one installed plugin advertising a GUI. It is not gated on the open
+  session, is hidden on web, and opens above the actions menu.
+
+Session actions adds **Import session** only on V2: choose a JSON transfer,
+review the parsed title and destination, then import. Existing chats are never
+replaced, permission rules, session metadata and staged reverts are not
+restored, subagent chats are refused in this phase, and nothing runs until the
+user sends a message. The imported chat opens only after the server returns its
+identity and the original destination is still active. An uncertain import is
+never retried automatically.
+
+Transcript Markdown renders LaTeX math natively and follows the theme. Mermaid
+diagrams remain fenced code with copy.
+
 ## Abort Behavior
 
 When a session is running and there is no draft content, the main composer action aborts the active session.
@@ -431,8 +550,9 @@ Abort behavior:
 
 On OpenCode 2, Chat and the server's Approvals settings change the same
 device-local policy for that connection. When enabled, the app approves pending
-requests once. Changing the toggle leaves server configuration and saved
-permission grants intact.
+requests once. The composer toggle updates the policy immediately instead of
+blocking on profile persistence. Changing the toggle leaves server configuration
+and saved permission grants intact.
 
 ## Provider / Model / Reasoning Selection
 
@@ -445,6 +565,7 @@ Behavior:
 - the picker shows the provider alongside the selected model, groups results by provider, and searches provider/model names and IDs
 - the picker pins the currently selected model and the recently used models at the top; these sections hide while a search query is active
 - the picker reflects the active session's model and variant. Choosing a model keeps the sheet open so its reasoning level stays reachable; the staged model and variant are applied together through `session.switchModel` once the sheet is dismissed, and the chosen model is recorded in the recent list. The session row shows the new model and variant immediately and restores the previous choice if the server rejects the switch
+- the agent control shows the chosen mode immediately and restores the previous mode if the server rejects `session.switchAgent`; model, variant and agent selections share the same optimistic path
 - when the session has no explicit model, the picker reflects the server's effective agent/config default. New sessions inherit the newest same-project session's agent, model/variant and (unless auto-approve is on) permission rules; otherwise they keep the server default
 - legacy app-level model defaults are ignored; they are not copied into a session because they cannot be assigned safely across existing sessions
 - OpenCode 1 does not expose the supported session model-switch operation, so manual model and variant selection is available on OpenCode 2 only
@@ -470,7 +591,7 @@ If summarization fails, the session simply remains untitled.
 
 Settings follows the [design system](../design/design-system.md). Home shows App preferences
 (Appearance, Chat & responses, Voice & audio, Notifications, Language, About &
-support), Connections (Connection and eligible Cloud Link), then Selected server
+support), Connections (Connection, eligible native Client MCP, and eligible Cloud Link), then Selected server
 (AI & providers, Extensions, Approvals, Diagnostics). Every category opens
 in the existing content-sized sheet; longer content scrolls below its fixed
 Close header. Connection and provider forms retain their keyboard-safe surfaces.
@@ -517,9 +638,38 @@ Behavior:
 - if the focused connection errors or is disconnected while another enabled connection is healthy, chat focus moves automatically to the last healthy server (or the next connected server) and is persisted; the failed connection remains available in Connection management for Reconnect, but disconnected, connecting and unavailable servers are omitted from server and project selectors
 - retryable connect failures retry automatically (1/2/5/10/20 s) while the workspace is visible and online; auth, entitlement, and incompatible-server failures require the user's action
 - the Chat header shows a compact offline/reconnecting/polling/slow-link notice. Offline pauses SSE retries and polling; connectivity restoration reopens the stream and runs a critical reconcile
-- a prompt attempted while offline stays visible as queued and is admitted once after reconnect. A timeout with an unknown server outcome is marked delivery-uncertain and is never replayed automatically
+- a prompt attempted while offline stays visible as queued and is admitted once after reconnect. A timeout, transport failure or gateway 502/503/504 with an unknown server outcome is marked delivery-uncertain and is never replayed automatically; a definite rejection stays visible as rejected with its input retained
 - values are persisted locally; passwords and custom gateway headers stay in SecureStore while name, URL, and username live in AsyncStorage; OpenID Connect access and refresh tokens are AES-256-GCM encrypted with their key in SecureStore
 - Settings shows Connection in the Connections group; its content-sized overlay contains the server message, last checked timestamp, labeled Reconnect action, and saved connection rows
+
+### Client MCP Section
+
+Native V2 connections on OpenCode 2.1.4 or newer can expose selected mobile
+tools to agents on that server. The section appears in Connections for native
+builds and reports off, offline, unknown-version, unsupported, connecting,
+available, unavailable, or authentication-required status. Client MCP and all
+three capabilities start off for each connection. Changes are saved with the
+connection's workspace preferences. Editing a manual server identity or its
+credentials clears consent; renewal of the same Cloud Link machine credentials
+preserves it.
+
+- **Screenshots** asks for approval on every call, names the requesting
+  session when available, and shares only the current screen on regular app
+  routes. Settings, onboarding, pairing, sharing, and service routes cannot be
+  captured. The approval sheet is excluded from the image. Captures are JPEG,
+  at most 1280 pixels on the longest edge and 512 KiB.
+- **Speak text** reads up to 500 characters using the selected speech engine,
+  voice, and rate. It does not interrupt conversation or active readback and
+  does not switch engines if the selected one is unavailable. The tool reports
+  when speech starts.
+- **Local notifications** schedule a device notification only when the app
+  already has notification permission. It does not request permission and
+  respects the session's local attention-alert preference. Titles are limited
+  to 80 characters and messages to 240.
+
+The socket is opened only for an enabled, foreground, connected V2 workspace
+with a known supported server version. It closes when the connection or app
+leaves that state. Client MCP is not available on web.
 
 ### Cloud Link Section
 
@@ -649,6 +799,7 @@ Related decision: [ADR 0023](../adr/0023-focused-extension-editors.md).
 - disables mutations for system-managed config, symlinks, Windows servers, ambiguous global roots, unreadable/invalid JSONC or frontmatter, and servers without the required shell support
 - adds/removes MCP config entries while retaining runtime connect, disconnect, and OAuth controls
 - adds/removes plugin package or local targets; warns that plugins execute code on the server
+- shows a package plugin’s installed version and an update badge when the server reports one. Check for updates is explicit; Update applies to the installed package server-wide and the server reloads it. Local, built-in and SDK plugins have no package update action, and the app never checks on startup, auto-updates, or installs/removes through shell workarounds
 - creates skills under the selected scope, edits local `SKILL.md` content, and moves removed skills to `.opencode-mobile-trash`
 - creates agents as `.opencode/agents/*.md` (or global `agents/*.md`) by default; lists, views, edits, renames, and removes Markdown and JSONC agents, exposing description, mode, model, permissions, and instructions
 - creates slash commands as `.opencode/commands/*.md` by default; discovers and edits existing Markdown commands in canonical and legacy directories; keeps JSONC commands editable in place
@@ -828,6 +979,46 @@ Loop behavior:
 9. Resume listening when readback finishes. Conversation mode stays active until
    the user stops it.
 
+While conversation mode is active, the user can supervise sessions on the
+active OpenCode server using a small set of exact, localized command forms:
+This behavior follows [ADR 0068](../adr/0068-local-voice-session-supervision.md).
+
+- “List active sessions” or “Which sessions are working” reads sessions whose
+  server status is working or retrying.
+- “Switch voice session to [session]” navigates to a uniquely named session in
+  the current project and makes it the voice target.
+- “Tell [session] to [instruction]” (also “Tell the [session] session to
+  [instruction]”) sends the instruction to that session through the existing
+  prompt admission path.
+- “Read the latest response from [session]” reads the latest assistant reply
+  and names its session first.
+- “What is the status of [session]” reports the server-provided working,
+  retrying or idle state and any pending permission or question. Idle is not
+  reported as proof that work is complete.
+- “Return to my voice target” returns the displayed chat to the session already
+  receiving voice instructions.
+
+Only a complete command form is treated as an application command. Other
+utterances retain the existing confirmation and submission path as coding
+prompts. Session names match an active session ID or exact normalized title;
+the current project disambiguates duplicate titles. Archived or missing names
+are reported as unavailable. Ambiguous names are listed for clarification and
+never receive a prompt. Voice switching is limited to the current project;
+status and readback can reference another project on the active server when its
+existing project data is available. Voice supervision does not select another
+server or create a session.
+
+Delegated instructions use the same confirmation preference and prompt
+admission safeguards as ordinary voice input. The app reports whether the
+instruction was accepted, queued, uncertain or not submitted. An uncertain
+admission tells the user to check the target session before retrying. Existing
+steering or queue delivery preference applies unchanged. Conversation mode
+remains attached to its voice target while delegated work runs, so the user can
+continue issuing commands. External replies are not announced automatically;
+the user asks for them explicitly. Session transcripts remain the only durable
+chat history, while application command feedback uses the existing readback
+queue.
+
 Submitting a new command drops queued progress readback and starts a fresh
 baseline for the new reply. A wake that times out without a command keeps the
 pending readback queue so a false start does not swallow the reply. The
@@ -912,6 +1103,7 @@ The app attempts to notify when an OpenCode task completes.
 Behavior:
 
 - when a prompt is sent, a pending notification tracker is stored locally with a non-secret connection reference (server URL, username, connection scope) and project path; passwords stay in SecureStore
+- session notification policy filters optional alerts only. Muted sessions still create and keep pending records, stay monitored and counted by the foreground service, and remain visible in Mission Control; the mandatory service notification shows only a generic monitoring label. Attention only suppresses successful completion alerts, never failures or needs-input alerts. Unmuting while a task is still running resumes its optional presentation
 - pending records are keyed by connection scope + session ID, so a task started on one server survives switching to another
 - while the app is active, completion can be detected by local app state and trigger a local notification
 - completion is confirmed against the server before alerting: the shared settlement read classifies the task as running, retrying, blocked, failed, aborted, finished, or unknown, and only a terminal finished/failed result clears the record and notifies. A terminal result also requires an assistant response created after the tracked request, so an accepted prompt that has not started answering (or was never delivered) stays unknown and is retried instead of alerting. A record created in a previous app session waits for that confirmation instead of trusting a cached idle status.

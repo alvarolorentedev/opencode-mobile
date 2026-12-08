@@ -24,6 +24,7 @@ checking whether a platform-specific gap is intentional.
 | Area | Primary implementation |
 | --- | --- |
 | Chat, sessions, prompts, approvals | `runtime/` + `features/chat/ui/` |
+| Native Client MCP tools | `features/client-mcp/` |
 | Projects, worktrees, files | `runtime/` + `features/projects/ui/` + `features/projects/ui/projects-screen.tsx` |
 | Settings, providers, extensions, voice | `runtime/` + `features/settings/ui/` |
 | Terminal | `features/terminal/services/project-terminal.ts` + `features/terminal/ui/` |

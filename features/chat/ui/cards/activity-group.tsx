@@ -11,6 +11,7 @@ import { ActivityItemRow, ActivityReadGroupRow } from '@/features/chat/ui/cards/
 import { Colors } from '@/shared/ui/theme/theme';
 import { getToolLabel } from '@/shared/presentation/format/tool-label';
 import { buildActivityChildRows, type ActivityGroup } from '@/shared/presentation/transcript';
+import type { BackgroundActionError } from '@/features/sessions/index';
 
 type Palette = typeof Colors.light;
 
@@ -32,6 +33,7 @@ export function ActivityGroupRow({
   pinned = false,
   sessionRunning = false,
   statusLabel,
+  backgroundAction,
 }: {
   expanded: boolean;
   flat?: boolean;
@@ -43,6 +45,7 @@ export function ActivityGroupRow({
   pinned?: boolean;
   sessionRunning?: boolean;
   statusLabel?: string;
+  backgroundAction?: { busy: boolean; error?: BackgroundActionError; onPress: () => void };
 }) {
   const { t } = useTranslation();
   const statusOnly = statusLabel !== undefined;
@@ -78,7 +81,7 @@ export function ActivityGroupRow({
       : types.join(', '));
   const actionLabel = t(expanded ? 'chat:activity.collapseActivity' : 'chat:activity.expandActivity');
   const testID = pinned ? `transcript-sticky-activity-${group.key}` : `transcript-activity-${group.key}`;
-  const header = (
+  const contents = (
     <>
       <Text numberOfLines={2} className={cn(stylesClasses.label, "text-muted-foreground")} variant="description">{label}</Text>
       <View className={cn(stylesClasses.spacer)} />
@@ -87,32 +90,46 @@ export function ActivityGroupRow({
       {statusOnly ? null : <Icon name={expanded ? 'chevron-down' : 'chevron-right'} size={16} color={palette.muted} />}
     </>
   );
+  const moveButton = backgroundAction ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('chat:background.move')}
+      disabled={backgroundAction.busy}
+      onPress={backgroundAction.onPress}
+      style={({ pressed }) => [styles.moveButton, { borderColor: palette.border, backgroundColor: pressed ? palette.surfaceAlt : palette.background }]}
+      testID={pinned ? 'chat-background-move-pinned' : 'chat-background-move'}>
+      {backgroundAction.busy ? <Spinner size={14} color={palette.muted} /> : <Icon name="progress-clock" size={15} color={palette.muted} />}
+      <Text className={cn('text-foreground')} variant="label">{t('chat:background.moveShort')}</Text>
+    </Pressable>
+  ) : null;
+  const errorMessage = backgroundAction?.error ? t(`chat:background.errors.${backgroundAction.error}`) : undefined;
 
   return (
     <View className={cn(stylesClasses.container, !flat && stylesClasses.containerAssistant)}>
       {statusOnly ? (
-        <View
-          accessible
-          accessibilityLabel={label}
-          accessibilityLiveRegion="polite"
-          className={cn(stylesClasses.header)}
-          testID={testID}>
-          {header}
-        </View>
+        <>
+          <View accessible={!backgroundAction} accessibilityLabel={backgroundAction ? undefined : label} accessibilityLiveRegion="polite" className={cn(stylesClasses.header)} testID={testID}>
+            {contents}
+            {moveButton}
+          </View>
+          {errorMessage ? <Text accessibilityRole="alert" className={cn('text-destructive')} variant="label">{errorMessage}</Text> : null}
+        </>
       ) : (
-        <Pressable
-          accessibilityLabel={`${label}. ${actionLabel}`}
-          accessibilityRole="button"
-          accessibilityState={{ expanded }}
-          onPress={() => onExpandedChange(!expanded)}
-          style={({ pressed }) => [
-            styles.header,
-            pinned ? { backgroundColor: palette.background } : null,
-            pressed ? { backgroundColor: palette.surfaceAlt } : null,
-          ]}
-          testID={testID}>
-          {header}
-        </Pressable>
+        <>
+          <View className={cn(stylesClasses.header)}>
+            <Pressable
+              accessibilityLabel={`${label}. ${actionLabel}`}
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              onPress={() => onExpandedChange(!expanded)}
+              style={({ pressed }) => [styles.headerButton, pinned ? { backgroundColor: palette.background } : null, pressed ? { backgroundColor: palette.surfaceAlt } : null]}
+              testID={testID}>
+              {contents}
+            </Pressable>
+            {moveButton}
+          </View>
+          {errorMessage ? <Text accessibilityRole="alert" className={cn('text-destructive')} variant="label">{errorMessage}</Text> : null}
+        </>
       )}
       {!statusOnly && expanded && !headerOnly ? (
         <View className={cn(stylesClasses.items)}>
@@ -128,7 +145,9 @@ export function ActivityGroupRow({
 }
 
 const styles = StyleSheet.create({
-  header: { alignItems: 'center', borderRadius: 8, flexDirection: 'row', gap: 8, minHeight: 34, paddingHorizontal: 2, paddingVertical: 3 }
+  header: { alignItems: 'center', borderRadius: 8, flexDirection: 'row', gap: 8, minHeight: 34, paddingHorizontal: 2, paddingVertical: 3 },
+  headerButton: { alignItems: 'center', borderRadius: 8, flex: 1, flexDirection: 'row', gap: 8, minHeight: 34, paddingHorizontal: 2, paddingVertical: 3 },
+  moveButton: { alignItems: 'center', borderRadius: 9, borderWidth: 1, flexDirection: 'row', gap: 4, minHeight: 44, paddingHorizontal: 8 },
 });
 
 const stylesClasses = {

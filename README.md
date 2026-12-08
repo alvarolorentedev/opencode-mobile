@@ -55,6 +55,16 @@ It is designed around the things that actually matter on mobile.
 - **Shape your setup** — providers, models, MCP servers, agents, commands, plugins, and visualizations like [Flowgraph](https://github.com/alvarolorentedev/opencode-flowgraph).
 - **Manage and personalize** — multiple saved servers, projects, and sessions; themes, languages, text size, and widgets.
 
+## Build your agentic coding workflow
+
+OpenCode Mobile is part of an independent ecosystem of developer tools:
+
+- **[Taskfeed](https://github.com/alvarolorentedev/opencode-taskfeed)** — turn GitHub issues into OpenCode agent jobs and reviewed draft PRs.
+- **[Flowgraph](https://github.com/alvarolorentedev/opencode-flowgraph)** — define repeatable multi-agent workflows with review loops and human gates.
+- **[CloudLink](https://opencodecloud.link/)** — share your locally running apps through HTTPS links. Optional subscription service.
+
+Use these tools alongside your existing OpenCode setup; none is required to use the mobile app.
+
 ## How it works
 
 Your code stays on the machine running OpenCode.

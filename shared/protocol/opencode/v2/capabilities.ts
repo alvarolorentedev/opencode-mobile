@@ -2,13 +2,35 @@ import type { ProviderAccountsApi, ProviderOAuthApi } from '@/shared/protocol/op
 import type { ProviderAuthValues } from '@/shared/protocol/opencode/types';
 import { findIntegration, type V2Context } from '@/shared/protocol/opencode/v2/shared';
 
+function errorStatus(error: unknown) {
+  const record = error as { status?: unknown; cause?: { status?: unknown } } | undefined;
+  const status = record?.status ?? record?.cause?.status;
+  return typeof status === 'number' ? status : undefined;
+}
+
 export function buildProviderAuth(ctx: V2Context): { accounts: ProviderAccountsApi; providerOAuth: ProviderOAuthApi } {
   const { api, directory } = ctx;
   const location = directory ? { location: { directory } } : {};
   const oauth = createIntegrationOAuth(ctx);
   return {
     accounts: {
-      list: async () => (await ctx.listCredentials()).map((credential) => ({ id: credential.id, providerId: credential.integrationID, label: credential.label, method: credential.value?.type === 'oauth' ? 'oauth' : 'key', active: Boolean(credential.active) })),
+      list: async () => {
+        try {
+          return (await api.credential.list()).map((credential) => ({
+            id: credential.id,
+            providerId: credential.integrationID,
+            label: credential.label,
+            method: credential.value.type === 'oauth' ? 'oauth' : 'key',
+            active: Boolean(credential.active),
+          }));
+        } catch (error) {
+          const status = errorStatus(error);
+          if (status === 404 || status === 405) return [];
+          // Credential records carry secrets. Keep only the status so no
+          // response body can reach a cache, log or telemetry sink.
+          throw Object.assign(new Error('Could not load provider accounts.'), { status });
+        }
+      },
       add: async (providerId, values, label) => {
         const integration = await findIntegration(api, providerId, location, true);
         if (!integration) throw new Error('This provider is not available on OpenCode 2.');

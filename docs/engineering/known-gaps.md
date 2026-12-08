@@ -16,6 +16,42 @@ app starts, renders or initializes native modules on a device. Google Play
 internal testing and TestFlight are the real-device validation environments.
 There is no emulator, self-hosted device runner or paid device farm in CI.
 
+## Session archive, move and notification limits
+
+- Archived chats are fetched only from the archived view. A remote archive of a
+  session that is already running or blocked keeps Mission Control visible and
+  the background completion monitor uses a targeted `session.get`; the ordinary
+  active library still hides it. No archived-catalog polling is added.
+- Move is restricted to idle root sessions with a verified family, empty native
+  inbox, no pending interactions and an empty retained draft. Running-session
+  move scheduling remains deferred; background work is inspected from Mission
+  Control and the chat instead of the move sheet.
+- Background job owners are supervisable by job ID. Opening an archived owner
+  reuses the existing archived/chat navigation when its directory is known; when
+  it is not, the row remains stop/inspect-only. There is no new archived-job
+  navigation path.
+- A remote move of the open chat disables prompt submission and project-scoped
+  interactions until the destination workspace is bound. The moved notice uses
+  the existing workspace navigation; it does not auto-switch.
+- Session mentions are model-visible `@session:<id>` text. The server does not
+  inject the referenced transcript; the downstream agent can read it only when
+  the optional session tools are available. Transcripts show the native token,
+  not a live title chip.
+- Selected-text quoting is deferred; only whole-message quoting is supported.
+- Notification policies are local. There is no push relay, cross-device policy
+  sync, or server-side per-session policy.
+
+## Native push and live activities
+
+Deferred by [ADR 0064](../adr/0064-native-push-and-live-activities-deferred.md).
+`experimental.push.*` first appears in server 2.4.2 and requires a publicly
+reachable phone callback plus device key registration; the official Android app
+uses Firebase and a vendor relay that this project does not own. FOSS builds
+cannot depend on Google services. Android keeps its well-known aggregate ongoing
+notification, promoted-ongoing support and home widgets; iOS still has no widget
+or Live Activity. Revisiting push needs an approved relay architecture, cost and
+operational ownership, and a FOSS-compatible path.
+
 ## Remote crash reporting
 
 Implemented for sanitized JavaScript errors and performance data through the
@@ -88,12 +124,17 @@ Per-connection custom headers cover probes, REST, SSE, terminal connect-token
 requests and native terminal WebSocket upgrades, and values live in SecureStore.
 Two direct paths remain outside that guarantee by design:
 
-- **Attachment previews.** `shared/platform/attachments.ts` fetches attachment `uri`
-  values directly, and those URLs may be arbitrary hosts. Attaching a
-  connection's gateway headers there could leak service-token secrets to a third
-  party, so previews stay header-free until the app can restrict them to the
-  exact server origin. Server-hosted attachments behind Access will fail to
-  preview/open.
+- **Attachment previews.** `shared/platform/attachments.ts` reads attachment
+  `uri` values directly. A URI whose origin **and normalized mount path** stay
+  inside the configured server goes through `createTrustedAttachmentTransport`
+  (`fetchConnection` with `redirect: 'error'`), so gateway headers, OIDC refresh,
+  custom CA trust and Cloud Link credentials apply again. Encoded separators,
+  dot-segment traversal and prefix collisions are rejected before credentials
+  are selected. Other HTTP(S) hosts and sibling paths use the credential-free
+  transport; a trusted authentication failure is never retried without
+  credentials. Non-image tiles still render remote URLs through `expo-image`,
+  which has no credential path, so a protected image may show its failed state
+  in a tile and succeed once opened in the preview.
 - **WebSocket upgrades on web.** Browser `WebSocket` has no API for custom
   headers. The terminal still authenticates its ticket request over HTTP with
   the connection's headers; only the upgrade is header-free. Native builds send
@@ -345,19 +386,120 @@ Exit plan:
 A V2 server stores prompt attachments inline in the user message
 (`FilePart.url` is the data URL), so a message read returns their bytes. The live
 transcript ([ADR 0050](../adr/0050-live-v2-transcript-with-reconciliation.md))
-no longer re-reads that message per event, but the bytes are still transferred
+no longer re-reads that message per event, but those bytes are still transferred
 when a session opens, on reconnect/foreground, and after a history rewrite.
 
-The client supports the server's experimental media mode only when the server
-enables it: `experimental.media_blob` stores media as blobs and returns
-`media:<hash>` refs, which `experimental.media.get` resolves. That flag is a
-server-side opt-in users control and is off in release builds; the app must not
-enable it on their behalf.
+The client now opts into the server's experimental media mode on native
+(`withMediaRefs`, see [ADR 0065](../adr/0065-native-media-references-and-trusted-attachments.md)).
+When the location enables `experimental.media_blob`, `session.message.get`,
+`message.list` and `session.inbox.list` return `media:<hash>` refs. References
+stay in transcript, inbox, drafts and prompt admission; tiles show a placeholder,
+and bytes are resolved only for a preview, save, share or playback. Optional
+upstream `bytes`, `width` and `height` metadata survives mapping and preview
+preparation. A known `bytes` value above 25 MB is rejected before `media.get`;
+missing metadata triggers no estimate. The SDK still buffers the whole blob, so
+the post-read 25 MB check is a hard safeguard, not a transport-memory bound.
+Ordinary attachment admission and local/data-URL reads keep their separate
+10 MB limit. That flag remains a server-side opt-in users control; the app must
+not enable it on their behalf, and browsers keep inline bytes because the
+capability header forces a CORS preflight.
 
-Exit plan:
+Upstream releases a blob when its last reference disappears: cancelling an inbox
+item calls `SessionBlob.releaseMessage`, and a committed revert deletes the
+boundary message and calls `SessionBlob.releaseFrom`. Edit and explicit Restore
+therefore resolve only the recovered prompt's `media:` refs through
+`experimental.media.get` and inline them as data URLs before `inbox.cancel`.
+Revert does the same after staging but before prefilling the composer. A failed
+or oversized retrieval aborts the destructive step and leaves the prompt or
+revert intact. Ordinary cancellation performs no reads. The preserved data URLs
+keep text, filename, MIME type, quotes and context, and may be inspected or
+resubmitted after the server blob is gone.
 
-- If media refs become available without a server flag, read messages and inbox
-  items with refs, resolve `media:` only when the user previews or downloads,
-  and keep inline bytes out of transcript state and the cache.
-- Keep the current live transcript and boundary reconciliation regardless: they
-  remove the recurring reads, not just the attachment variant.
+Third-party attachment URLs use the credential-free transport; on native that is
+`expo/fetch`, because React Native's ordinary fetch does not guarantee a
+readable response stream. Trusted same-origin attachments keep the connection
+transport, redirect rejection and authentication behaviour.
+
+Remaining limits:
+
+- Sessions on a server without the flag still transfer inline bytes as before.
+- A media blob above the preview bound cannot be previewed; the message still
+  renders and the rest of the attachment actions remain. The same bound blocks a
+  recoverable cancellation rather than returning an unusable attachment.
+- Imported or forwarded `media:` refs that the destination server no longer
+  stores fail prompt admission visibly instead of being inlined silently.
+
+## Deferred generated content
+
+- **Mermaid diagrams.** The installed Markdown renderer parses LaTeX math but has
+  no diagram renderer. Rendering Mermaid would require a bundled runtime executed
+  per fenced block inside an isolated web view during streaming; fenced code with
+  copy remains the fallback until that is justified.
+- **Embedded artifact HTML.** Artifacts are discovered and inspected as plain
+  text only. Running generated HTML/JS inside the authenticated app needs a
+  demonstrated isolation and authenticated-subresource story first.
+- **Web math.** The renderer's MathML path expects the optional `katex` peer,
+  which is not installed. Web is the development/E2E harness; native renders via
+  RaTeX.
+
+## Artifacts and session transfer limits
+
+Artifacts require `experimental.artifacts` in the server location, and this app
+never enables it. Discovery, inspection and transfer are read-only:
+
+- The list carries no description or status; the sheet shows title, provider,
+  entry kind and update time.
+- `experimental.artifacts.get` decodes every file as UTF-8, so inspection is
+  plain text only. Binary assets are listed but not displayed, and content is
+  read only when someone opens an artifact. The 200-file and 200,000-character
+  limits apply **after** the SDK has buffered and decoded the response; they do
+  not bound its peak memory.
+- `ArtifactInfo.url` is an opaque provider result with no upstream ownership or
+  provider-origin field. Absolute HTTP(S) links are treated as untrusted
+  external destinations, require an explicit browser-open confirmation, and are
+  opened without connection credentials. Relative local-provider URLs are not
+  opened externally.
+- Only the explicit upstream "Artifacts are disabled; set
+  experimental.artifacts in config" response means disabled. Generic `403`
+  responses are permission failures, `401` is authentication, a structured
+  missing session/artifact is distinct, and an unstructured missing list route
+  means unsupported.
+- Session import is V2-only and admits the current native transfer format only,
+  root sessions only, up to 25 MB and 5000 messages. Imported permission rules,
+  session metadata and a staged revert are stripped; no prompt is replayed and
+  nothing resumes. A duplicate ID reports as already existing rather than
+  replacing. An uncertain admission is never retried automatically.
+- If the active connection changes during import, a successful import is
+  reported as completed on the original server and never opens through the new
+  connection.
+- Export uses the server's `sanitize` option; it is placeholder redaction, not a
+  guarantee of anonymization. A sanitized export uses a neutral filename.
+  Disabling sanitization requires a second explicit confirmation.
+- Embedded HTML viewing and Mermaid rendering remain deferred (see above).
+
+## Phase 3 external validation status
+
+Automated coverage verifies transport policy, metadata mapping, lifecycle
+resets, import/export safety and gallery rules. The following have **not** been
+run on physical devices or real servers in this environment:
+
+- Android and iOS camera capture, permission denial, cancellation and captured
+  photo orientation through prompt admission.
+- Annotation of a real camera photograph: SVG image/stroke composition, EXIF
+  orientations 1–8, portrait/landscape aspect ratios, stroke placement, JPEG
+  quality, cancel/timeout behavior, temporary-file cleanup and peak memory on a
+  large image. Initialization now uses attachment metadata or the Expo image
+  loader for upright dimensions before the canvas mounts, and both intermediate
+  PNG and generated JPEG files are released; those native behaviours still need
+  device confirmation.
+- A server with `experimental.media_blob` enabled, including metadata-based
+  oversize rejection, expired blobs, Edit/Restore after inbox cancellation, and
+  revert/resubmit after the boundary message is deleted, plus audio/video
+  playback from resolved files.
+- Protected same-origin attachment previews with Basic auth, gateway headers,
+  OIDC and a custom CA, plus an external CDN attachment proving no credential
+  leakage and native streaming through `expo/fetch`.
+- Artifact discovery/inspection and session export/import round-trips against
+  real OpenCode 2.3.0 and 2.4.2 servers.
+
+These are release checks, not claims of completed device validation.

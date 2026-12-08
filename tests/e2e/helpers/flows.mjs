@@ -63,6 +63,12 @@ export async function openChatLibrary(page) {
   await expect(page.getByTestId('chat-library')).toBeVisible();
 }
 
+export async function openFilesChanged(page) {
+  await page.getByTestId('chat-session-sheet-button').click();
+  await page.getByTestId('chat-session-files-changed').click();
+  await expect(page.getByTestId('changes-overlay')).toBeVisible();
+}
+
 // Drag a bottom sheet's header straight down until it dismisses. The transparent
 // modal sheets slide in over ~250ms, so wait for the measured top to settle
 // before starting the drag; otherwise the pointer lands mid-sheet.

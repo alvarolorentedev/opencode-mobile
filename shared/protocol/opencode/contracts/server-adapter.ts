@@ -59,6 +59,8 @@ export type ServerAdapter = {
   extensions: {
     configEntries: () => Promise<ConfigEntry[]>;
     plugins: () => Promise<RawPluginInfo[]>;
+    checkPlugins: (target?: string) => Promise<RawPluginInfo[]>;
+    updatePlugins: (targets: string[]) => Promise<void>;
     skills: () => Promise<RawSkillInfo[]>;
     commands: () => Promise<{ name: string; description?: string }[]>;
     agents: () => Promise<import('@/shared/protocol/opencode/extensions/types').RawAgentInfo[]>;
@@ -110,18 +112,18 @@ export function createServerAdapter(client: ScopedOpencodeClient): ServerAdapter
     },
     add: async (name: string, config: McpLocalConfig | McpRemoteConfig) => {
       if (compatibility) return v1Mcp.addMcpServer(compatibility, name, config);
-      await client.api!.mcp.add({ ...location, server: name, config: mcpConfigToV2(config) });
+      await client.api!.experimental.mcp.add({ ...location, server: name, config: mcpConfigToV2(config) });
     },
     remove: (name: string) => {
       if (compatibility) throw new Error('MCP runtime removal requires OpenCode 2.');
-      return client.api!.mcp.remove({ ...location, server: name });
+      return client.api!.experimental.mcp.remove({ ...location, server: name });
     },
     connect: (name: string) => compatibility
       ? v1Mcp.connectMcpServer(compatibility, name)
-      : client.api!.mcp.connect({ ...location, server: name }),
+      : client.api!.experimental.mcp.connect({ ...location, server: name }),
     disconnect: (name: string) => compatibility
       ? v1Mcp.disconnectMcpServer(compatibility, name)
-      : client.api!.mcp.disconnect({ ...location, server: name }),
+      : client.api!.experimental.mcp.disconnect({ ...location, server: name }),
     startOAuth: (name: string) => {
       if (!compatibility) throw new Error('MCP OAuth is unavailable.');
       return v1Mcp.startMcpOAuth(compatibility, name) as Promise<{ authorizationUrl: string; instructions?: string; method?: 'auto' | 'code' }>;
@@ -146,6 +148,14 @@ export function createServerAdapter(client: ScopedOpencodeClient): ServerAdapter
     plugins: async () => {
       if (compatibility) throw new Error('Extensions management requires OpenCode 2.');
       return (await client.api!.plugin.list(location)).data as RawPluginInfo[];
+    },
+    checkPlugins: async (target?: string) => {
+      if (compatibility) throw new Error('Extensions management requires OpenCode 2.');
+      return (await client.api!.plugin.check({ ...location, ...(target ? { target } : {}) })).data as RawPluginInfo[];
+    },
+    updatePlugins: async (targets: string[]) => {
+      if (compatibility) throw new Error('Extensions management requires OpenCode 2.');
+      await client.api!.plugin.update({ ...location, targets });
     },
     skills: async () => {
       if (compatibility) throw new Error('Extensions management requires OpenCode 2.');
@@ -180,7 +190,7 @@ export function createServerAdapter(client: ScopedOpencodeClient): ServerAdapter
     },
     writeText: async (path: string, content: string) => {
       if (compatibility) throw new Error('Extensions management requires OpenCode 2.');
-      await client.api!.file.write({ ...location, path, payload: new TextEncoder().encode(content) });
+      await client.api!.experimental.file.write({ ...location, path, payload: new TextEncoder().encode(content) });
     },
     runShell: (root: string, command: string) => runShellCommand(client, location, root, command),
   };
@@ -321,7 +331,7 @@ export function createServerAdapter(client: ScopedOpencodeClient): ServerAdapter
         : client.api!.vcs.diff({ ...location, mode: mode === 'git' ? 'working' : 'branch', ...(context !== undefined ? { context } : {}) }).then((result) => result.data),
       saveFile: async (path: string, content: string, patch: string) => {
         if (compatibility) return v1Project.applyVcsPatch(compatibility, patch);
-        await client.api!.file.write({ ...location, path, payload: new TextEncoder().encode(content) });
+        await client.api!.experimental.file.write({ ...location, path, payload: new TextEncoder().encode(content) });
       },
       listWorktrees: async (knownProjectId?: string) => compatibility
         ? v1Project.listWorktrees(compatibility)

@@ -80,13 +80,16 @@ const buildPropertiesPlugin: [string, {
 // scanning) and expo-iap (Google Play Billing) plugins. Typed constants keep
 // the tuple shape so `plugins` stays assignable to ExpoConfig.
 type PluginList = NonNullable<ExpoConfig['plugins']>;
+// Both camera plugins write the same usage string; one constant means whichever
+// config plugin runs last cannot leave a QR-only description behind for photos.
+const cameraUsage = 'Allow $(PRODUCT_NAME) to take photos you attach to a message and to scan a pairing QR code.';
 const cameraPlugin: PluginList = [['expo-camera', {
-  cameraPermission: 'Allow $(PRODUCT_NAME) to scan an OpenCode pairing QR code.',
+  cameraPermission: cameraUsage,
   recordAudioAndroid: false,
 }]];
 const imagePickerPlugin: PluginList = [['expo-image-picker', {
   photosPermission: 'Allow OpenCode Mobile to access photos you choose to attach to chat messages.',
-  cameraPermission: isFossVariant ? false : 'Allow $(PRODUCT_NAME) to scan an OpenCode pairing QR code.',
+  cameraPermission: isFossVariant ? false : cameraUsage,
   microphonePermission: 'Allow $(PRODUCT_NAME) to access the microphone for voice input.',
 }]];
 const iapPlugin: PluginList = ['expo-iap'];
@@ -94,14 +97,14 @@ const iapPlugin: PluginList = ['expo-iap'];
 const config: ExpoConfig = {
   name: isDevelopmentVariant ? 'OpenCode Mobile Dev' : 'OpenCode Mobile',
   slug: 'opencode-mobile',
-  version: '1.0.178',
+  version: '1.0.190',
   orientation: 'default',
   icon: './assets/images/icon.png',
   scheme: 'opencodemobile',
   userInterfaceStyle: 'automatic',
   android: {
     package: androidPackage,
-    versionCode: 178,
+    versionCode: 190,
     ...(isDevelopmentVariant ? {} : { blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'] }),
     intentFilters: [{
       action: 'VIEW',
@@ -121,7 +124,7 @@ const config: ExpoConfig = {
   },
   ios: {
     bundleIdentifier: iosBundleIdentifierOverride ?? (isDevelopmentVariant ? 'app.getopencode.mobile.dev' : 'app.getopencode.mobile'),
-    buildNumber: '178',
+    buildNumber: '190',
     scheme: 'opencode',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,

@@ -37,7 +37,8 @@
       "none": "אף אחד",
       "unnamed": "ללא שם"
     },
-    "restoreFailedInput": "שחזור ההודעה נכשלה"
+    "restoreFailedInput": "שחזור ההודעה נכשלה",
+    "recoveredInputAvailable": "הודעה משוחזרת מוכנה לשחזור."
   },
   "content": {
     "connectionIssue": "בעיית חיבור",
@@ -89,6 +90,7 @@
     "assistantQuestion": "שאלה של עוזר",
     "stepOfTotal": "{{current}} של {{total}}",
     "waitingForAnswerBanner": "OpenCode מחכה לתשובתך",
+    "missingOperationPreview": "לא ניתן לשלוח אישור זה מכיוון שתצוגת הפעולה חסרה. עדיין ניתן לדחות אותו.",
     "questionOfTotal": "שאלה {{current}} של {{total}}",
     "yes": "כן",
     "no": "לא",
@@ -182,12 +184,16 @@
       "files": "קבצים",
       "references": "הפניות",
       "searching": "מחפש קבצי פרויקט...",
-      "empty": "אין תוצאות תואמות"
+      "empty": "אין תוצאות תואמות",
+      "sessions": "Sessions"
     },
     "readingReply": "קריאת התשובה בקול רם. ההאזנה מתחדשת כאשר היא מסתיימת.",
     "confirming": "אשר את הפקודה",
     "confirmHint": "עיין בפקודה המזוהה ולאחר מכן שלח, נסה שוב, ערוך או בטל.",
-    "noWakeHint": "מקשיב לפקודה שלך. אישור מגן על מה שנשלח."
+    "noWakeHint": "מקשיב לפקודה שלך. אישור מגן על מה שנשלח.",
+    "quotesWithCommands": "Remove the quotes before running a command.",
+    "takePhoto": "צילום תמונה",
+    "cameraUnavailable": "הגישה למצלמה כבויה. הפעילו אותה בהגדרות המערכת, או בחרו תמונה או קובץ."
   },
   "newChat": {
     "title": "צ'אט חדש",
@@ -232,12 +238,12 @@
     "partialBreakdown": "פירוט דגמים וספירת שיחות מכסים רק את ההיסטוריה הטעונה.",
     "nextChat": "הצ׳אט הבא",
     "previousChat": "הצ׳אט הקודם",
-    "switchFailed": "לא ניתן לפתוח את הצ׳אט הזה."
+    "switchFailed": "לא ניתן לפתוח את הצ׳אט הזה.",
+    "sessionActions": "פעולות הסשן"
   },
   "library": {
     "title": "צ'אטים",
     "searchPlaceholder": "חפש בצ'אטים",
-    "swipeHint": " · החלק שמאלה לפעולות",
     "hideSubagents": "הסתר סוכני משנה",
     "hideSubagentChats": "הסתר צ'אטים של סוכן משנה",
     "couldNotUpdate": "לא ניתן היה לעדכן את הצ'אט.",
@@ -253,7 +259,12 @@
     "newChat": "צ'אט חדש",
     "running": "ריצה",
     "unread": "לא נקרא",
-    "noMatchingChats": "אין צ'אטים שתואמים לחיפוש שלך."
+    "noMatchingChats": "אין צ'אטים שתואמים לחיפוש שלך.",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archivedAt": "Archived {{time}}",
+    "showArchived": "Show archived",
+    "noArchivedChats": "No archived chats."
   },
   "overlay": {
     "conversationMode": "מצב שיחה",
@@ -357,14 +368,27 @@
     "saveOrShare": "שמור או שתף",
     "download": "הורד",
     "saveFailed": "לא ניתן לשמור את הקובץ.",
-    "previewFailed": "לא ניתן היה להציג קובץ זה בתצוגה מקדימה או לפתוח. ייתכן שהוא לא זמין או לא נתמך."
+    "previewFailed": "לא ניתן היה להציג קובץ זה בתצוגה מקדימה או לפתוח. ייתכן שהוא לא זמין או לא נתמך.",
+    "previous": "הקודם",
+    "next": "הבא"
   },
   "pendingPrompts": {
     "sending": "שולח...",
     "waiting": "מחכה לשימוש…",
     "cancel": "מחק הודעה ממתינה",
     "queued": "בתור - ישלח כאשר מחובר",
-    "uncertain": "משלוח לא בטוח - בדוק לפני ניסיון חוזר"
+    "uncertain": "משלוח לא בטוח - בדוק לפני ניסיון חוזר",
+    "rejected": "נדחה — בדוק את ההודעה ונסה שוב",
+    "restore": "שחזר",
+    "blocked": "ממתין להודעה קודמת",
+    "sendNow": "Send now",
+    "copy": "העתק הודעה ממתינה",
+    "copied": "הועתק",
+    "edit": "ערוך הודעה ממתינה",
+    "clearComposerToEdit": "רוקן את תיבת הכתיבה כדי לערוך את ההודעה הממתינה.",
+    "savedToDraft": "ההודעה ששוחזרה נשמרה בטיוטה של הצ׳אט שלה.",
+    "nothingToRestore": "לא היו בהודעה הזו טקסט או קבצים לשחזור.",
+    "savedToRecovery": "ההודעה המשוחזרת זמינה ב״שחזר הודעה שנכשלה״."
   },
   "compaction": {
     "started": "כיווץ הסשן החל",
@@ -430,6 +454,8 @@
   "mission": {
     "currentJobs": "משימות נוכחיות",
     "activity": "פעילות",
+    "metricTitle": "מדד",
+    "rangeTitle": "טווח",
     "metric": {
       "tokens": "טוקנים",
       "cost": "עלות"
@@ -472,6 +498,406 @@
     "contributions": "תרומות",
     "contributionsCaption": "30 ימים",
     "contributionsSummary": "30 הימים האחרונים: {{steps}} צעדים ב-{{days}} ימים פעילים",
-    "attentionShort": "תשומת לב"
+    "attentionShort": "תשומת לב",
+    "done": "הסתיים",
+    "more": "עוד",
+    "activeChats": "צ׳אטים פעילים",
+    "reviewAll": "סימון הכול כנבדק",
+    "reviewing": "מסמן כנבדק",
+    "reviewFailed": "לא ניתן לסמן את הצ׳אט כנבדק.",
+    "reviewUnavailable": "אישור הקריאה עדיין לא זמין.",
+    "allReviewed": "הכול נבדק",
+    "openChat": "פתיחת צ׳אט"
+  },
+  "archivedNotice": {
+    "title": "This chat is archived",
+    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
+    "restore": "Restore",
+    "restoreFailed": "Could not restore this chat."
+  },
+  "sessionMore": {
+    "notifications": "Notifications",
+    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "policies": {
+      "default": {
+        "title": "Default",
+        "description": "Follow the app’s notification settings."
+      },
+      "all": {
+        "title": "All activity",
+        "description": "Completions, failures and requests that need you."
+      },
+      "attention": {
+        "title": "Attention only",
+        "description": "Requests that need you and failed runs."
+      },
+      "muted": {
+        "title": "Muted",
+        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+      }
+    },
+    "more": "More"
+  },
+  "quotes": {
+    "remove": "Remove quote",
+    "tooLong": "That message is too long to quote.",
+    "tooMany": "You can quote up to five messages.",
+    "quote": "Quote"
+  },
+  "sessionMove": {
+    "title": "Move chat",
+    "current": "Current folder",
+    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
+    "knownProjects": "Known projects",
+    "selectFolder": "Select this folder",
+    "destination": "Destination",
+    "confirm": "Move here",
+    "failed": "Could not move this chat.",
+    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
+    "action": "Move to folder…"
+  },
+  "movedNotice": {
+    "title": "This chat moved",
+    "hint": "Open it in {{directory}} before sending or using project files.",
+    "open": "Open",
+    "openFailed": "Could not open this chat in its new folder."
+  },
+  "background": {
+    "title": "עבודה ברקע",
+    "runningCount": "{{count}} פועלים",
+    "missionSummary": "{{count}} פועלים · {{sessions}} צ׳אטים",
+    "blockingShell": "מעטפת חוסמת את הסשן הזה",
+    "move": "העבר לרקע",
+    "moveShort": "לרקע",
+    "openLabel": "פתח עבודה ברקע. {{count}} פועלים",
+    "output": "הצג פלט",
+    "outputTitle": "פלט המעטפת",
+    "outputEmpty": "המעטפת עדיין לא הפיקה פלט.",
+    "outputUnavailable": "הפלט הזה כבר לא זמין.",
+    "outputFailed": "לא ניתן לקרוא את פלט המעטפת.",
+    "loadEarlier": "טען קודם",
+    "unknownSession": "הסשן לא זמין",
+    "unconfirmed": "הביטול לא אושר. בדוק לפני ניסיון נוסף.",
+    "cancelUnsupported": "ביטול דורש OpenCode 2.4 ואילך.",
+    "listError": "לא ניתן לטעון עבודה ברקע.",
+    "openFailed": "לא ניתן לפתוח את סשן הרקע הזה.",
+    "empty": "אין עבודה ברקע.",
+    "status": {
+      "running": "פועל",
+      "completed": "הושלם",
+      "failed": "נכשל",
+      "cancelled": "בוטל"
+    },
+    "kind": {
+      "shell": "מעטפת",
+      "subagent": "תת-סוכן",
+      "image": "תמונה",
+      "video": "וידאו",
+      "codemode": "מצב קוד"
+    },
+    "errors": {
+      "failed": "לא ניתן להגיע לשרת.",
+      "unsupported": "השרת הזה לא תומך בפעולה.",
+      "auth": "התחבר או בדוק את הרשאות השרת.",
+      "unconfirmed": "השרת לא אישר את השינוי."
+    },
+    "recentJobs": "משימות אחרונות"
+  },
+  "catchUp": {
+    "title": "השלמת פערים",
+    "summary": "{{count}} סשנים לבדיקה",
+    "hint": "דילוג משאיר את ההרצה לא נקראה.",
+    "markReviewed": "סמן כנבדק",
+    "markFailed": "לא ניתן לסמן את ההרצה הזו כנבדקה.",
+    "skip": "דלג",
+    "empty": "הכול נבדק."
+  },
+  "usage": {
+    "title": "מגבלות שימוש",
+    "description": "OpenCode Go ותקציבי Console",
+    "selectServer": "בחרו שרת למעלה כדי לראות את מגבלות השימוש.",
+    "rolling": "5 שעות",
+    "weekly": "שבועי",
+    "monthly": "חודשי",
+    "used": "{{percent}}% נוצלו",
+    "remaining": "{{percent}}% נותרו",
+    "resets": "מתאפס {{time}}",
+    "limited": "ההקצאה נוצלה",
+    "go": "OpenCode Go",
+    "budgets": "תקציבי Console",
+    "yourBudget": "התקציב החודשי שלך",
+    "sharedBudget": "תקציב חודשי משותף",
+    "perModel": "מגבלה לכל מודל",
+    "allUsage": "כל השימוש",
+    "modelsCovered": "מודלים נבחרים",
+    "vendors": "ספקים: {{vendors}}",
+    "account": "סביבת עבודה: {{name}}",
+    "signedOut": "השרת אינו מחובר ל-OpenCode Console.",
+    "unavailable": "מגבלות השימוש אינן זמינות כעת.",
+    "unsupported": "השרת הזה אינו מספק מגבלות שימוש.",
+    "auth": "התחבר או בדוק את הרשאות השרת.",
+    "failed": "לא ניתן לטעון את מגבלות השימוש.",
+    "noLimits": "לא הוגדרו מכסת Go או תקציב Console לחשבון הזה."
+  },
+  "automations": {
+    "title": "אוטומציות",
+    "description": "הנחיות, סקריפטים ופקודות מתוזמנים",
+    "activeCount": "אוטומציות פעילות: {{value}}",
+    "noActive": "אין אוטומציות פעילות בטווח זה.",
+    "inactive": "מושהות והושלמו",
+    "empty": "אין אוטומציות בשרת הזה.",
+    "status": {
+      "active": "פעילה",
+      "paused": "מושהית",
+      "done": "הושלמה"
+    },
+    "outcome": {
+      "fired": "הורצה",
+      "late": "הורצה באיחור",
+      "skipped": "דולגה",
+      "disabled": "מושבתת",
+      "failed": "נכשלה",
+      "expired": "פגה"
+    },
+    "triggerAt": "בשעה {{time}}",
+    "triggerEvery": "כל {{every}}",
+    "triggerCron": "Cron {{cron}}",
+    "triggerEvent": "ב-{{server}}/{{event}}",
+    "tz": "אזור זמן: {{tz}}",
+    "next": "הבא {{time}}",
+    "last": "הקודם {{time}}",
+    "runs": "הרצות: {{count}}",
+    "pause": "השהה",
+    "resume": "המשך",
+    "openSession": "פתח סשן",
+    "openFailed": "לא ניתן לפתוח את סשן האוטומציה.",
+    "pauseFailed": "לא ניתן לשנות את האוטומציה הזו.",
+    "unsupported": "השרת הזה אינו מספק אוטומציות.",
+    "disabled": "אוטומציות מושבתות בשרת או בפרויקט הזה.",
+    "auth": "התחבר או בדוק את הרשאות השרת.",
+    "unavailable": "אוטומציות אינן זמינות כעת.",
+    "failed": "לא ניתן לטעון אוטומציות.",
+    "newTitle": "אוטומציה חדשה",
+    "name": "שם",
+    "action": "פעולה",
+    "prompt": "הנחיה",
+    "shell": "פקודת Shell",
+    "code": "מצב קוד",
+    "delivery": "שליחת ההנחיה אל",
+    "creatingSession": "הסשן היוצר",
+    "targetSession": "סשן יעד",
+    "subagent": "תת־סוכן",
+    "promptText": "הוראות",
+    "promptHint": "OpenCode יפעיל את ההנחיה בסשן שנבחר עם המודל שהוגדר. ייתכן שימוש רגיל במודל.",
+    "sessionUnavailable": "יש לבחור סשן זמין בפרויקט הזה.",
+    "create": "יצירת אוטומציה",
+    "creating": "יוצר…",
+    "createFailed": "לא ניתן ליצור את האוטומציה.",
+    "destinationUnavailable": "יש לבחור שרת ופרויקט זמינים.",
+    "actionFailed": "לא ניתן להשלים את הפעולה.",
+    "reviewCommand": "בדיקת הפקודה",
+    "scheduleCommand": "תזמון הפקודה",
+    "command": "פקודה",
+    "shellReview": "הפקודה תרוץ ב־{{server}} בתוך {{directory}}. יש לאשר רק אם השרת והפקודה מהימנים.",
+    "loadAgents": "טעינת סוכנים",
+    "program": "תוכנית JavaScript",
+    "codeHint": "רץ במצב הקוד המקורי של OpenCode וכפוף להרשאות הכלים שלו.",
+    "arguments": "ארגומנטים (מתקדם)",
+    "argumentsJson": "ארגומנטים (JSON)",
+    "trigger": "תזמון",
+    "once": "פעם אחת",
+    "interval": "מרווח",
+    "cron": "תזמון לפי לוח שנה",
+    "date": "תאריך",
+    "time": "שעה",
+    "timezone": "אזור זמן",
+    "intervalValue": "כל",
+    "intervalUnit": "יחידה",
+    "cronPreset": "חזרה",
+    "cronExpression": "ביטוי Cron",
+    "weekday": "יום בשבוע",
+    "addExpiration": "הוספת תאריך תפוגה",
+    "schedule": "תזמון",
+    "nextRun": "ההרצה הבאה",
+    "expiration": "תפוגה",
+    "none": "ללא תפוגה",
+    "lastExecution": "ההרצה האחרונה",
+    "noRuns": "אין הרצות רשומות",
+    "outcomeLabel": "תוצאה אחרונה",
+    "output": "פלט אחרון",
+    "state": "מצב Code Mode",
+    "eventArguments": "ארגומנטים של אירוע",
+    "created": "נוצרה",
+    "updated": "עודכנה",
+    "advanced": "פרטים מתקדמים",
+    "loadingDetails": "הפרטים נטענים…",
+    "detailsFailed": "לא ניתן לטעון את הפרטים.",
+    "manage": "ניהול",
+    "deleteConfirm": "למחוק את “{{name}}” ב־{{server}}?",
+    "deleteRunningHint": "התזמון יוסר. עבודה שכבר נשלחה או רצה עשויה להמשיך.",
+    "delete": "מחיקת אוטומציה",
+    "units": {
+      "seconds": "שניות",
+      "minutes": "דקות",
+      "hours": "שעות",
+      "days": "ימים"
+    },
+    "presets": {
+      "daily": "כל יום",
+      "weekdays": "ימי חול",
+      "weekly": "כל שבוע",
+      "custom": "Cron מותאם אישית"
+    },
+    "weekdays": [
+      "יום ראשון",
+      "יום שני",
+      "יום שלישי",
+      "יום רביעי",
+      "יום חמישי",
+      "יום שישי",
+      "יום שבת"
+    ],
+    "validation": {
+      "required": "שדה חובה.",
+      "positiveInteger": "יש להזין מספר שלם וחיובי.",
+      "invalidJson": "יש להזין JSON תקין."
+    },
+    "pauseHint": "השהיה עוצרת הפעלות עתידיות של האוטומציה. עבודה שכבר נשלחה או רצה עשויה להמשיך.",
+    "resumeOnceHint": "אם מועד ההרצה עבר בזמן ההשהיה, OpenCode יריץ את המשימה החד־פעמית פעם אחת לאחר החידוש, אלא אם פג תוקפה.",
+    "resumeRepeatHint": "OpenCode מחדש משימות חוזרות במועד הבא ומדלג על מרווחים שהוחמצו.",
+    "creationUncertain": "OpenCode לא אישר את התוצאה. הרשימה מתרעננת; יש לבדוק אותה לפני ניסיון נוסף.",
+    "authorizationHint": "OpenCode לא אישר את הפעולה. יש לבדוק את הרשאות האוטומציה והפעולה בשרת; האפליקציה אינה יכולה לאשר אותן."
+  },
+  "sessionMedia": {
+    "action": "מדיה של השיחה",
+    "actionHint": "תמונות, שמע ווידאו ששותפו בשיחה זו.",
+    "title": "מדיה של השיחה",
+    "empty": "אין עדיין תמונות, שמע או וידאו בשיחה הזו.",
+    "loadEarlier": "טעינת ישנים יותר",
+    "historyHint": "היסטוריה ישנה יותר עשויה להכיל מדיה נוספת.",
+    "onlyLoaded": "מוצגת רק מדיה מהשיחה שנטענה.",
+    "fromYou": "ממך",
+    "fromAgent": "מ-OpenCode",
+    "unknownDate": "תאריך לא ידוע",
+    "historyLimit": "שלוש דפים נוספים לא גילו מדיה חדשה. הטעינה האוטומטית של מדיה ישנה נעצרת כאן."
+  },
+  "sessionExport": {
+    "action": "ייצוא שיחה",
+    "actionHint": "שמירה או שיתוף של השיחה כקובץ שיחה של OpenCode.",
+    "title": "ייצוא שיחה",
+    "hint": "הקובץ משתמש בפורמט העברת השיחה המקורי של השרת.",
+    "redacted": "מוסתר",
+    "redactedHint": "מחליף טקסט שיחה, נתוני קבצים, נתיבים ופלט כלים במצייני מקום. ההסתרה היא התנהגות הניקוי של השרת, ולא ערובה שלא נותר מידע מזהה.",
+    "fullHint": "כולל את השיחה המלאה, קוד מקור, נתוני קבצים ונתיבים.",
+    "warning": "ייצוא מלא עלול להכיל קוד, נתיבים ותוכן רגישים. שתפו אותו רק עם אנשים שאתם סומכים עליהם.",
+    "export": "ייצוא",
+    "failed": "לא ניתן היה לייצא את השיחה.",
+    "unavailable": "החיבור הזה אינו יכול עוד לייצא את השיחה.",
+    "confirmFullTitle": "אישור ייצוא ללא הסתרה",
+    "confirmFullAction": "ייצוא ללא הסתרה"
+  },
+  "sessionImport": {
+    "action": "ייבוא שיחה",
+    "confirmTitle": "ייבוא שיחה",
+    "destination": "יעד: {{path}}",
+    "hint": "השיחה מתווספת כשיחה חדשה בפרויקט הזה. שיחות קיימות לעולם אינן מוחלפות, ושום דבר לא פועל עד שתשלחו הודעה.",
+    "import": "ייבוא",
+    "errors": {
+      "auth": "החיבור הזה כבר אינו מורשה. יש להתחבר מחדש לפני ניסיון ייבוא נוסף.",
+      "unsupported": "השרת הזה אינו תומך בייבוא מובנה של שיחות.",
+      "uncertain": "ייתכן שהשרת השלים את הייבוא, אך התגובה אבדה. בדקו את רשימת השיחות לפני ניסיון נוסף."
+    },
+    "importedElsewhere": "הייבוא הושלם בשרת המקורי. חזרו לחיבור הזה כדי לפתוח את השיחה."
+  },
+  "annotation": {
+    "action": "סימון",
+    "title": "ציור על התמונה",
+    "undo": "ביטול קו",
+    "clear": "ניקוי הציור",
+    "save": "הוספה לפרומפט",
+    "failed": "לא ניתן היה ליצור עותק מסומן. התמונה המקורית לא שונתה.",
+    "color": "צבע",
+    "size": "עובי",
+    "width": "עובי קו {{percent}} אחוז",
+    "inks": {
+      "red": "אדום",
+      "yellow": "צהוב",
+      "green": "ירוק",
+      "blue": "כחול",
+      "white": "לבן",
+      "black": "שחור"
+    }
+  },
+  "artifacts": {
+    "action": "פריטים מפורסמים",
+    "actionHint": "תוצאות שפורסמו מהשיחה הזו.",
+    "title": "פריטים מפורסמים",
+    "empty": "לא פורסמו פריטים לשיחה הזו.",
+    "hint": "הפריטים כאן לקריאה בלבד. אין פרסום, עריכה או מחיקה מהאפליקציה.",
+    "localProvider": "מקומי",
+    "readOnlyHint": "הקבצים מוצגים כטקסט רגיל. HTML וסקריפטים שנוצרו אינם מורצים באפליקציה לעולם.",
+    "htmlDeferred": "הפריט הזה הוא HTML. התצוגה המוטמעת נדחתה עד שניתן יהיה לבודד אותה מהאפליקציה ומהאישורים שלה.",
+    "openExternal": "פתיחת קישור הספק",
+    "readFailed": "לא ניתן היה לקרוא את הפריט.",
+    "files": "{{files}} קבצים",
+    "selectFile": "בחרו קובץ לבדיקה.",
+    "binary": "הקובץ הזה בינארי ואינו מוצג.",
+    "tooLarge": "הקובץ גדול מדי להצגה.",
+    "openFailed": "לא ניתן היה לפתוח את הקישור.",
+    "disabled": "הפריטים המפורסמים כבויים בשרת הזה. הפעילו experimental.artifacts בהגדרות המיקום.",
+    "unsupported": "השרת הזה אינו תומך בפריטים מפורסמים.",
+    "auth": "החיבור הזה כבר אינו מורשה. התחברו מחדש כדי לקרוא פריטים.",
+    "missing": "הפריט הזה כבר אינו זמין.",
+    "failed": "לא ניתן היה לטעון את הפריטים.",
+    "forbidden": "השרת דחה את הגישה לפריטים המפורסמים. בדקו את הרשאות החיבור הזה.",
+    "openExternalWarningTitle": "לפתוח קישור חיצוני?",
+    "openExternalWarning": "הקישור מגיע מפריט מפורסם ואימות כמהימן לא בוצע. הוא ייפתח בדפדפן ללא פרטי התחברות של OpenCode.",
+    "openExternalConfirm": "פתיחה בדפדפן"
+  },
+  "voiceSupervision": {
+    "grammar": {
+      "listActive": "הצג את הסשנים הפעילים",
+      "whichWorking": "אילו סשנים עובדים",
+      "switchSession": "העבר את סשן הקול אל {{session}}",
+      "delegate": "בקש מ־{{session}} {{instruction}}",
+      "readLatest": "קרא את התשובה האחרונה של {{session}}",
+      "status": "מה המצב של {{session}}",
+      "returnToTarget": "חזור ליעד הקולי שלי",
+      "delegateSession": "בקש מהסשן {{session}} {{instruction}}"
+    },
+    "targetLabel": "יעד קולי",
+    "unknownTarget": "הפעלה לא ידועה",
+    "help": "אפשר לומר: „הצג את הסשנים הפעילים”, „העבר את סשן הקול אל [שם]”, „בקש מ־[שם] [הוראה]”, „מה המצב של [שם]”, „קרא את התשובה האחרונה של [שם]” או „חזור ליעד הקולי שלי”.",
+    "confirmTarget": "ההוראה תישלח אל {{session}}",
+    "confirmReadback": "לשלוח אל {{session}}: {{command}}",
+    "catalogUnavailable": "רשימת הפעילויות עדיין לא מוכנה. נסה שוב בעוד רגע.",
+    "sessionMissing": "לא נמצאה פעילות פעילה בשם „{{name}}”.",
+    "sessionAmbiguous": "„{{name}}” תואם לכמה פעילויות: {{matches}}. אמור שם מדויק יותר.",
+    "currentProject": "הפרויקט הנוכחי",
+    "activeItem": "{{session}}: {{status}}",
+    "activeSessions": "פעילויות שעובדות כרגע: {{sessions}}",
+    "noActiveSessions": "כרגע לא מופיעה פעילות שעובדת.",
+    "noVoiceTarget": "אין כרגע יעד קולי.",
+    "targetUnavailable": "הפעילות הזו אינה זמינה בשרת ובסביבת העבודה הפעילים.",
+    "returned": "חזרת אל הפעילות {{session}}.",
+    "switchProjectOnly": "מעבר קולי מוגבל לפרויקט הנוכחי. {{session}} נמצא בפרויקט אחר.",
+    "switched": "הוראות קוליות יישלחו כעת אל {{session}}.",
+    "sessionIdle": "הפעילות {{session}} במצב המתנה. אין בכך אישור שהעבודה הסתיימה.",
+    "sessionNeedsAttention": "הפעילות {{session}} זקוקה לתשומת לבך.",
+    "sessionStatus": "המצב של {{session}} הוא {{status}}.",
+    "statusLabels": {
+      "working": "עובדת",
+      "retrying": "מנסה שוב",
+      "needs-attention": "ממתינה לתשובתך",
+      "unknown": "לא ידוע"
+    },
+    "readFailed": "לא ניתן לטעון את התשובה האחרונה של {{session}}.",
+    "noResponse": "עדיין אין ל־{{session}} תשובה שניתן להקריא.",
+    "readLatest": "הפעילות {{session}} אומרת: {{response}}",
+    "admissionAccepted": "הפעילות {{session}} קיבלה את ההוראה.",
+    "admissionQueued": "ההוראה הוכנסה לתור של {{session}}.",
+    "admissionUncertain": "ייתכן שהשרת קיבל את ההוראה עבור {{session}}, אך התשובה אבדה. בדוק את הפעילות לפני ניסיון חוזר.",
+    "admissionFailed": "ההוראה לא נשלחה אל {{session}}.",
+    "commandFailed": "לא ניתן להשלים את הפקודה הקולית."
   }
 }

@@ -6,6 +6,8 @@ import { act, createElement, type PropsWithChildren } from 'react';
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { ToolPart } from '@/shared/protocol/opencode/types';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
+import { toTranscriptEntry } from '@/shared/presentation/format/transcript';
+import { accentTranscriptMarkdown } from '@/features/chat/model/composer-accent';
 import { createAppStore } from '@/runtime/core/store';
 import { AppCoreProvider } from '@/runtime/core/context';
 import type { AppCore } from '@/runtime/core/create-app-core';
@@ -13,6 +15,7 @@ import { createLiveTranscript } from '@/features/chat/services/live-transcript-c
 import { useLiveTranscriptView } from '@/features/chat/state/use-live-transcript';
 import { renderHook } from '../../../tests/helpers/render-hook';
 import {
+  getLiveTranscriptBuffer,
   liveTranscriptRecord,
   overlayLiveRecords,
   reduceLiveEvent,
@@ -73,6 +76,122 @@ it('paints a batch at 50 ms without writing the live reply or local media to the
   }
 });
 
+function controller(scopeKey: string, canonical: Record<string, SessionMessageRecord[]> = {}) {
+  const actions = createLiveTranscript({
+    store, clock: Date.now, scopeKey, client: {} as ScopedOpencodeClient, isCurrentClient: () => true,
+    readCanonicalSession: (id: string) => canonical[id] ?? [], recordUsageAndTodos: vi.fn(),
+  });
+  actions.appendUserMessage('s', { id: 'u', createdAt: 1, text: 'prompt', attachments: [] });
+  return actions;
+}
+
+function liveMessage(scopeKey: string, id = 'a') {
+  return getLiveTranscriptBuffer(store.getState().transcriptLive, scopeKey).messages.get('s')?.get(id);
+}
+
+const startedEvent = (id: string, seq: number, started = 10) => ({
+  id, created: started, durable: { seq }, type: 'session.step.started',
+  data: { sessionID: 's', assistantMessageID: 'a', started, model: { providerID: 'p', id: 'm' } },
+});
+
+describe('live V2 transcript controller', () => {
+  it('does not let duplicate terminal events double usage', () => {
+    const scopeKey = 'controller-terminal';
+    const actions = controller(scopeKey);
+    actions.applyEvent(startedEvent('e1', 1) as never);
+    const ended = {
+      id: 'e2', created: 11, durable: { seq: 2 }, type: 'session.step.ended',
+      data: { sessionID: 's', assistantMessageID: 'a', cost: 0.5, finish: 'stop',
+        tokens: { input: 10, output: 2, reasoning: 1, cache: { read: 3, write: 4 } }, files: ['a.ts'] },
+    };
+    expect(actions.applyEvent(ended as never)).toBe(true);
+    expect(actions.applyEvent(ended as never)).toBe(true);
+    const record = liveTranscriptRecord(liveMessage(scopeKey)!);
+    expect(record.parts.find((part) => part.type === 'step-finish')).toMatchObject({
+      cost: 0.5, tokens: { input: 10, output: 2, reasoning: 1, cache: { read: 3, write: 4 } },
+    });
+    actions.settle('s', 'a');
+    expect(actions.applyEvent(ended as never)).toBe(true);
+    expect(liveMessage(scopeKey)).toBeUndefined();
+  });
+
+  it('applies a same-ID retry only when a higher sequence establishes it', () => {
+    const scopeKey = 'controller-retry';
+    const actions = controller(scopeKey);
+    actions.applyEvent(startedEvent('e1', 1) as never);
+    actions.applyEvent({
+      id: 'e2', created: 11, durable: { seq: 2 }, type: 'session.step.failed',
+      data: { sessionID: 's', assistantMessageID: 'a', error: { type: 'SessionError', message: 'boom' } },
+    } as never);
+    actions.applyEvent({
+      id: 'e3', created: 12, durable: { seq: 3 }, type: 'session.retry.scheduled',
+      data: { sessionID: 's', assistantMessageID: 'a', attempt: 2, at: 20, error: { message: 'boom' } },
+    } as never);
+    expect(liveMessage(scopeKey)?.retry?.attempt).toBe(2);
+
+    actions.applyEvent(startedEvent('e1', 1) as never);
+    expect(liveMessage(scopeKey)?.retry?.attempt).toBe(2);
+
+    actions.applyEvent(startedEvent('e4', 4, 20) as never);
+    expect(liveMessage(scopeKey)?.retry).toBeUndefined();
+    actions.applyEvent({
+      id: 'e5', created: 21, durable: { seq: 5 }, type: 'session.text.started',
+      data: { sessionID: 's', assistantMessageID: 'a', ordinal: 0 },
+    } as never);
+    actions.applyEvent({
+      id: 'e6', created: 22, durable: { seq: 6 }, type: 'session.text.ended',
+      data: { sessionID: 's', assistantMessageID: 'a', ordinal: 0, text: 'retried' },
+    } as never);
+    expect(liveTranscriptRecord(liveMessage(scopeKey)!).parts[0]).toMatchObject({ type: 'text', text: 'retried' });
+  });
+
+  it('distinguishes a retry start on servers without durable sequence metadata', () => {
+    const scopeKey = 'controller-no-seq';
+    const actions = controller(scopeKey);
+    actions.applyEvent({
+      type: 'session.step.started',
+      data: { sessionID: 's', assistantMessageID: 'a', started: 10, model: { providerID: 'p', id: 'm' } },
+    } as never);
+    actions.applyEvent({
+      type: 'session.step.failed',
+      data: { sessionID: 's', assistantMessageID: 'a', error: { message: 'boom' } },
+    } as never);
+    actions.applyEvent({
+      type: 'session.retry.scheduled',
+      data: { sessionID: 's', assistantMessageID: 'a', attempt: 2, at: 20, error: { message: 'boom' } },
+    } as never);
+    expect(liveMessage(scopeKey)?.retry?.attempt).toBe(2);
+
+    actions.applyEvent({
+      type: 'session.step.started',
+      data: { sessionID: 's', assistantMessageID: 'a', started: 10, model: { providerID: 'p', id: 'm' } },
+    } as never);
+    expect(liveMessage(scopeKey)?.retry?.attempt).toBe(2);
+
+    actions.applyEvent({
+      type: 'session.step.started',
+      data: { sessionID: 's', assistantMessageID: 'a', started: 20, model: { providerID: 'p', id: 'm' } },
+    } as never);
+    expect(liveMessage(scopeKey)?.retry).toBeUndefined();
+  });
+
+  it('keeps ended text protection when no tombstone is available', () => {
+    const canonical: Record<string, SessionMessageRecord[]> = {
+      s: [{
+        info: { id: 'a', sessionID: 's', role: 'assistant', time: { created: 10, completed: 11 }, providerID: 'p', modelID: 'm' },
+        parts: [{ id: 'a-text-0', sessionID: 's', messageID: 'a', type: 'text', text: 'final' }],
+      }],
+    };
+    const scopeKey = 'controller-ended';
+    const actions = controller(scopeKey, canonical);
+    expect(actions.applyEvent({
+      id: 'late', created: 12, type: 'session.text.delta',
+      data: { sessionID: 's', assistantMessageID: 'a', ordinal: 0, delta: ' duplicate' },
+    } as never)).toBe(true);
+    expect(liveMessage(scopeKey)).toBeUndefined();
+  });
+});
+
 describe('live V2 transcript reducer', () => {
   it('accumulates text deltas and replaces them with the ended text', () => {
     let state = message(undefined, { type: 'session.step.started', created: 10, data: { sessionID: 's', assistantMessageID: 'a', started: 10, model: { providerID: 'p', id: 'm' } } });
@@ -103,15 +222,15 @@ describe('live V2 transcript reducer', () => {
     expect(completed.state.status === 'completed' ? completed.state.attachments?.[0].url : undefined).toBe(DATA_URL);
   });
 
-  it('accumulates step usage and emits one patch and step-finish part', () => {
+  it('replaces step usage and emits one patch and step-finish part', () => {
     let state = message(undefined, { type: 'session.step.started', data: { sessionID: 's', assistantMessageID: 'a', model: { providerID: 'p', id: 'm' } } });
     state = message(state, { type: 'session.step.ended', data: { sessionID: 's', assistantMessageID: 'a', finish: 'stop', cost: 0.5, tokens: { input: 10, output: 2, reasoning: 1, cache: { read: 3, write: 4 } }, files: ['src/a.ts'] } });
     state = message(state, { type: 'session.step.ended', data: { sessionID: 's', assistantMessageID: 'a', cost: 0.25, tokens: { input: 5, output: 1, reasoning: 0, cache: { read: 0, write: 0 } }, files: ['src/b.ts'] } });
     const record = liveTranscriptRecord(state);
     expect(record.parts.find((part) => part.type === 'patch')).toMatchObject({ files: ['src/a.ts', 'src/b.ts'] });
     expect(record.parts.find((part) => part.type === 'step-finish')).toMatchObject({
-      cost: 0.75,
-      tokens: { input: 15, output: 3, reasoning: 1, cache: { read: 3, write: 4 } },
+      cost: 0.25,
+      tokens: { input: 5, output: 1, reasoning: 0, cache: { read: 0, write: 0 } },
     });
   });
 
@@ -140,6 +259,56 @@ describe('live V2 transcript reducer', () => {
     let state = seedLiveMessage(painted);
     state = message(state, { type: 'session.text.delta', data: { sessionID: 's', assistantMessageID: 'a', ordinal: 0, delta: 'world' } });
     expect(liveTranscriptRecord(state).parts[0]).toMatchObject({ type: 'text', text: 'Hello world' });
+  });
+
+  it('does not reopen a finalized text part without a new attempt', () => {
+    const painted = {
+      info: { id: 'a', sessionID: 's', role: 'assistant' as const, time: { created: 5, completed: 6 }, providerID: 'p', modelID: 'm' },
+      parts: [{ id: 'a-text-0', sessionID: 's', messageID: 'a', type: 'text' as const, text: 'final' }],
+    };
+    const state = seedLiveMessage(painted);
+    expect(apply(state, { type: 'session.text.started', data: { sessionID: 's', assistantMessageID: 'a', ordinal: 0 } }).kind).toBe('consumed');
+    expect(apply(state, { type: 'session.text.delta', data: { sessionID: 's', assistantMessageID: 'a', ordinal: 0, delta: ' late' } }).kind).toBe('consumed');
+  });
+
+  it('seeds text ordinals independently of tools and reasoning', () => {
+    const tool: ToolPart = {
+      id: 'a-tool', sessionID: 's', messageID: 'a', type: 'tool', callID: 't1', tool: 'bash',
+      state: { status: 'running', input: { command: 'ls' }, title: 'bash' },
+    };
+    const painted = {
+      info: { id: 'a', sessionID: 's', role: 'assistant' as const, time: { created: 5 }, providerID: 'p', modelID: 'm' },
+      parts: [
+        { id: 'a-text-0', sessionID: 's', messageID: 'a', type: 'text' as const, text: 'first' },
+        tool,
+        { id: 'a-text-1', sessionID: 's', messageID: 'a', type: 'text' as const, text: 'second' },
+      ],
+    };
+    let state = seedLiveMessage(painted);
+    state = message(state, { type: 'session.text.delta', data: { sessionID: 's', assistantMessageID: 'a', ordinal: 1, delta: ' updated' } });
+    const parts = liveTranscriptRecord(state).parts;
+    expect(parts.filter((part) => part.type === 'text').map((part) => part.text)).toEqual(['first', 'second updated']);
+    expect(parts.map((part) => part.type === 'tool' ? 'tool' : part.type === 'text' ? part.text : part.type)).toEqual(['first', 'tool', 'second updated']);
+  });
+
+  it('preserves tables, inline code and multiple text parts exactly', () => {
+    const table = '| API | Path |\n| --- | --- |\n| `mcp.disconnect` | `POST /api/experimental/mcp/:server/disconnect` |';
+    const tail = 'Use `npm run typecheck` and @general';
+    const record = {
+      info: { id: 'a', sessionID: 's', role: 'assistant' as const, time: { created: 1 }, providerID: 'p', modelID: 'm' },
+      parts: [
+        { id: 'a-text-0', sessionID: 's', messageID: 'a', type: 'text' as const, text: table },
+        {
+          id: 'a-tool', sessionID: 's', messageID: 'a', type: 'tool' as const, callID: 't1', tool: 'bash',
+          state: { status: 'running' as const, input: { command: 'ls' }, title: 'bash' },
+        },
+        { id: 'a-text-1', sessionID: 's', messageID: 'a', type: 'text' as const, text: tail },
+      ],
+    };
+    const entry = toTranscriptEntry(record);
+    expect(entry.text).toBe(`${table}\n\n${tail}`);
+    expect(accentTranscriptMarkdown(entry.text)).toContain('`mcp.disconnect`');
+    expect(accentTranscriptMarkdown(entry.text)).toContain('[@general](mention://x)');
   });
 
   it('consumes usage updates and rejects unmodelled rows', () => {

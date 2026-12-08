@@ -12,9 +12,18 @@ import { AudioPreview, VideoPreview } from '@/shared/ui/media-preview';
 import { attachmentKind, openAttachmentExternally, prepareAttachmentFile, readAttachmentText, validateAttachmentUri } from '@/shared/platform/attachments';
 import type { PromptAttachment } from '@/shared/protocol/opencode/prompt-inbox';
 import { AttachmentImageViewer } from '@/features/sharing/ui/attachment-image-viewer';
+import { useMediaSource } from '@/features/sharing/context';
 
-export function AttachmentPreview({ attachment, onClose }: { attachment: PromptAttachment; onClose: () => void }) {
+export function AttachmentPreview({ attachment, onClose, onPrevious, onNext, position, onAnnotate }: {
+  attachment: PromptAttachment;
+  onClose: () => void;
+  onPrevious?: () => void;
+  onNext?: () => void;
+  position?: { index: number; total: number };
+  onAnnotate?: () => void;
+}) {
   const { t } = useTranslation();
+  const media = useMediaSource();
 
   const kind = attachmentKind(attachment);
   const filename = attachment.filename || t('chat:composer.attachment');
@@ -35,17 +44,17 @@ export function AttachmentPreview({ attachment, onClose }: { attachment: PromptA
     void (async () => {
       validateAttachmentUri(attachment.uri);
       if (kind === 'text') {
-        const contents = await readAttachmentText(attachment, controller.signal);
+        const contents = await readAttachmentText(attachment, { ...media, signal: controller.signal });
         if (!cancelled) setText(contents);
       } else if (kind === 'audio' || kind === 'video' || kind === 'image') {
-        const file = await prepareAttachmentFile(attachment, controller.signal);
+        const file = await prepareAttachmentFile(attachment, { ...media, signal: controller.signal });
         release = file.release;
         if (cancelled) release();
         else setMediaUri(file.uri);
       }
     })().catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; controller.abort(); actionController.current?.abort(); subscription.remove(); release?.(); };
-  }, [attachment, kind]);
+  }, [attachment, kind, media]);
 
   const save = useCallback(() => {
     if (busy) return;
@@ -53,13 +62,13 @@ export function AttachmentPreview({ attachment, onClose }: { attachment: PromptA
     setActionError(false);
     const controller = new AbortController();
     actionController.current = controller;
-    void openAttachmentExternally(attachment, controller.signal)
+    void openAttachmentExternally(attachment, { ...media, signal: controller.signal })
       .catch(() => { if (!controller.signal.aborted) setActionError(true); })
       .finally(() => setBusy(false));
-  }, [attachment, busy]);
+  }, [attachment, busy, media]);
 
   if (kind === 'image') {
-    return <AttachmentImageViewer failed={failed} filename={filename} mediaUri={mediaUri} onClose={onClose} onImageError={fail} onSave={save} saveError={actionError} saving={busy} />;
+    return <AttachmentImageViewer failed={failed} filename={filename} mediaUri={mediaUri} onClose={onClose} onImageError={fail} onSave={save} saveError={actionError} saving={busy} onPrevious={onPrevious} onNext={onNext} position={position} onAnnotate={onAnnotate} />;
   }
 
   const saveLabel = t(Platform.OS === 'web' ? 'chat:attachments.download' : 'chat:attachments.saveOrShare');

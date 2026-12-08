@@ -17,9 +17,12 @@ function testFiles(dir: string): string[] {
 
 describe('test discovery', () => {
   it('collects and typechecks every existing Vitest suite, including colocated tests', () => {
-    const pluginIntegration = 'tests/integration/server-plugin-commands.test.ts';
+    const pluginIntegration = new Set([
+      'tests/integration/server-plugin-commands.test.ts',
+      'tests/integration/prompt-idempotency.test.ts',
+    ]);
     const typedFiles = ['tests/vitest', 'tests/integration', 'features', 'shared', 'runtime'].flatMap(testFiles);
-    const files = typedFiles.filter((file) => file !== pluginIntegration || process.env.OPENCODE_REAL_SERVER_TEST === '1');
+    const files = typedFiles.filter((file) => !pluginIntegration.has(file) || process.env.OPENCODE_REAL_SERVER_TEST === '1');
     const includes = config.test?.include ?? [];
     const excludes = config.test?.exclude ?? [];
     assert.ok(files.some((file) => file.includes('/__tests__/')), 'Colocated suites must exist.');

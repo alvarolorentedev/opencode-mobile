@@ -11,9 +11,10 @@ generic.
 ## Transport and loading
 
 1. The Extensions plugin tab lists active plugins whose `features.gui` is true.
-2. `GET /api/plugin/gui?id=<id>&location[directory]=…` returns
-   `{ code, revision, options }`. The app uses the connection's authenticated
-   fetch pipeline (`features/extensions/services/plugin-gui-service.ts`).
+2. `plugin.gui({ id, location })` returns `{ code, revision, options }` through
+   the scoped SDK client (`features/extensions/services/plugin-gui-service.ts`).
+   The app validates the response defensively, caps the bundle at 8 MB and
+   forwards the view's abort signal to the request.
 3. `features/extensions/ui/plugin-gui-loader.ts` evaluates the bundle with a
    local `require` map. `plugin-gui-modules.ts` provides `solid-js`,
    `solid-js/web`, `solid-js/store`, the local SDK shim, RPC tokens and file,
@@ -80,15 +81,15 @@ in the app page on web, where the native WebView boundary is absent.
 
 ## UI
 
-- A puzzle button appears in the chat header, between New chat and Usage,
-  whenever the connection has at least one active plugin advertising a GUI
-  (`features.gui`). It is not gated on the selected session, so it shows on
-  every chat — including a brand-new empty one — on that connection. Pressing it
+- A `Plugin GUIs` row appears in the chat header's actions menu (the three-dot
+  button), whenever the connection has at least one active plugin advertising a
+  GUI (`features.gui`). It is not gated on the selected session, so it shows on
+  every chat — including a brand-new empty one — on that connection. Selecting it
   opens the active plugin GUI directly; there is no separate chooser sheet. The
-  button is absent while the list is loading or empty. The list stays observed
-  for the active workspace and is refetched on plugin/config/command updates, so
-  a location that is still booting cannot leave an empty list cached and hide
-  the button.
+  row is absent while the list is loading or empty. The list stays observed for
+  the active workspace and is refetched on plugin/config/command updates, so a
+  location that is still booting cannot leave an empty list cached and hide the
+  row.
 - When several plugins contribute GUIs, a dropdown at the top of the overlay
   selects the active plugin. The selection is remembered in the workspace
   runtime for the app session, so navigating between chats keeps it; it resets
@@ -100,7 +101,7 @@ in the app page on web, where the native WebView boundary is absent.
 - When a plugin contributes more than one panel, a dropdown at the top of the
   overlay selects the visualization; the first panel is the default.
 - Settings → Extensions still owns plugin installation and removal. GUI launch
-  is intentionally in the chat header, not Settings. The standalone
+  is intentionally in the chat actions menu, not Settings. The standalone
   `/plugin?id=<id>&session=<id>` route remains a deep-link fallback.
 - `ctx.tabs.open` and the panel session button use in-app workspace navigation
   (`openSessionInProject`) with the current session directory, not the external

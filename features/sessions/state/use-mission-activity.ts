@@ -1,18 +1,33 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { MissionApprovals, MissionConnectionActivity, MissionExecution } from '@/shared/contracts/mission-control';
 import type { ConnectionRecord, WorkspaceCatalog } from '@/shared/contracts/workspace';
+import { serverVersionSupport } from '@/shared/contracts/server-version';
 import type { EventObservation } from '@/shared/network/shared-event-stream';
-import { buildClient, type ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
+import type { BackgroundJob } from '@/shared/protocol/opencode/background-work';
+import { buildClient, withReadSignal, type ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import { listPendingInteractions } from '@/shared/protocol/opencode/client/interactions';
 import { getEventSessionStatus, type OpencodeEvent } from '@/shared/protocol/opencode/events';
 import { isServerConnectedEvent } from '@/shared/protocol/opencode/server-data-events';
 import type { Project, Session } from '@/shared/protocol/opencode/types';
+import { readShellOutput } from '@/shared/protocol/services/background-work-service';
 import { getV2SessionSummary, listV2RunningSessionIds } from '@/shared/protocol/services/session-service';
+import type { UsageLimits } from '@/shared/protocol/services/usage-limits-service';
+import { readUsageLimits } from '@/shared/protocol/services/usage-limits-service';
+import { createAutomation, deleteAutomation, getAutomation, listAutomations, setAutomationPaused, type AutomationSummary } from '@/shared/protocol/services/automation-service';
+import { useConnectionQueryIdentity } from '@/shared/server-data/client';
+import { usageLimitsKey } from '@/shared/server-data/usage-limits';
+
+import { backgroundJobsOptions } from '../services/jobs';
+import { automationsKey } from '../services/automations';
+import { sessionCatalogAccess } from '../services/session-catalog-access';
+import { useJobActions } from './use-job-actions';
 
 const POLL_MS = 30_000;
 const MAX_DIRECTORIES_PER_PASS = 12;
 const MAX_SUMMARIES_PER_PASS = 16;
+const EMPTY_JOBS: BackgroundJob[] = [];
 const terminal = { 'session.execution.succeeded': 'succeeded', 'session.execution.failed': 'failed',
   'session.execution.interrupted': 'interrupted' } as const;
 
@@ -51,14 +66,16 @@ export function useMissionActivity(input: {
   online: boolean;
   foreground: boolean;
   visible: boolean;
+  backgroundVisible: boolean;
   catalog: WorkspaceCatalog;
   catalogCheckedAt?: number;
   catalogError?: boolean;
   knownDirectories: readonly string[];
   projects: Project[];
+  version?: string;
   reconnect: () => void;
 }): MissionConnectionActivity {
-  const { entry, events, client, connected, connectionFailed, authorized, online, foreground, visible, catalog, catalogCheckedAt, catalogError, knownDirectories, projects } = input;
+  const { entry, events, client, connected, connectionFailed, authorized, online, foreground, visible, backgroundVisible, catalog, catalogCheckedAt, catalogError, knownDirectories, projects } = input;
   const supported = client.__opencode.contract === 'v2';
   const eligible = entry.enabled && connected && authorized && online && supported;
   const [observation, setObservation] = useState<Observation>(EMPTY);
@@ -67,6 +84,46 @@ export function useMissionActivity(input: {
   const enqueue = useRef<(scope?: string, catalog?: boolean) => void>(() => undefined);
   const dashboardSignal = useRef<AbortSignal | undefined>(undefined);
   useLayoutEffect(() => { latest.current = input; });
+  const cache = useQueryClient();
+  const identity = useConnectionQueryIdentity(entry);
+  const jobsQuery = useQuery({ ...backgroundJobsOptions(identity, client, cache), enabled: eligible && foreground && backgroundVisible });
+  const jobs = jobsQuery.data ?? EMPTY_JOBS;
+  const { isFetching: jobsFetching, isError: jobsError, refetch } = jobsQuery;
+  // Let an in-flight inventory read finish; a concurrent event is reconciled by
+  // the query function instead of being replaced by a second request.
+  const refetchJobs = useCallback(() => refetch({ cancelRefetch: false }), [refetch]);
+  const jobActions = useJobActions({
+    client,
+    identity,
+    isCurrent: () => latest.current.client === client,
+    jobs,
+  });
+  const readOutput = useCallback((job: BackgroundJob, directory: string | undefined, options?: { cursor?: number; limit?: number }, signal?: AbortSignal) =>
+    readShellOutput(client, job.shellId ?? job.id, directory, options, signal), [client]);
+  const markViewed = useCallback(async (sessionId: string, idle: number) => {
+    try {
+      return await sessionCatalogAccess(cache, identity, client).reportSessionViewed(sessionId, idle,
+        () => latest.current.client === client);
+    } catch {
+      return false;
+    }
+  }, [cache, client, identity]);
+  const usageKey = useMemo(() => usageLimitsKey(identity, client.__opencode.contract, client.__opencode.directory), [client, identity]);
+  const readUsage = useCallback((signal: AbortSignal): Promise<UsageLimits | null> =>
+    readUsageLimits(withReadSignal(client, signal), client.__opencode.directory, signal), [client]);
+  const usage = useMemo(() => ({ key: usageKey, read: readUsage }), [readUsage, usageKey]);
+  const automationKey = useMemo(() => automationsKey(identity, client.__opencode.contract), [client, identity]);
+  const readAutomations = useCallback((signal: AbortSignal): Promise<AutomationSummary[]> =>
+    listAutomations(withReadSignal(client, signal), signal), [client]);
+  const pauseAutomation = useCallback((id: string, paused: boolean) => setAutomationPaused(client, id, paused), [client]);
+  const createAutomationForServer = useCallback((input: Parameters<typeof createAutomation>[1]) => createAutomation(client, input), [client]);
+  const getAutomationForServer = useCallback((id: string, signal?: AbortSignal) => getAutomation(signal ? withReadSignal(client, signal) : client, id, signal), [client]);
+  const deleteAutomationForServer = useCallback((id: string) => deleteAutomation(client, id), [client]);
+  const automationSupported = serverVersionSupport(input.version, '2.4.0') !== 'no';
+  const automations = useMemo(() => automationSupported
+    ? { key: automationKey, read: readAutomations, setPaused: pauseAutomation, create: createAutomationForServer,
+      get: getAutomationForServer, remove: deleteAutomationForServer } : undefined,
+    [automationKey, automationSupported, createAutomationForServer, deleteAutomationForServer, getAutomationForServer, pauseAutomation, readAutomations]);
 
   const refresh = useCallback(() => {
     const state = latest.current;
@@ -157,7 +214,10 @@ export function useMissionActivity(input: {
           while (current() && lookup < count) {
             const id = due[lookup++];
             const session = await getV2SessionSummary(unscoped, id).catch(() => undefined);
-            if (session?.id === id && session.directory && !session.time.archived) supplemental.push(session);
+            // Archived sessions remain eligible while they are candidates
+            // (pending approvals or running). Their interaction must stay
+            // visible even though the active library hides them.
+            if (session?.id === id && session.directory) supplemental.push(session);
             else unavailableSummaries.set(id, Date.now() + POLL_MS);
           }
         }
@@ -199,12 +259,16 @@ export function useMissionActivity(input: {
           return { ...previous, execution: { ...previous.execution, [activity.id]: activity.execution } };
         });
       }
-      if (event.type === 'session.deleted' || event.type === 'session.archived') {
+      if (event.type === 'session.deleted') {
         const id = event.data?.sessionID;
         if (!id) return;
         update((previous) => ({ ...previous, removed: new Set([...previous.removed, id]),
           supplemental: previous.supplemental.filter((session) => session.id !== id) }));
       }
+      // Archived sessions are not removed from supplemental here: selectMission
+      // keeps them only while they still need attention, so pending
+      // permissions/questions are never stranded by a remote archive.
+
       if (event.type === 'session.unarchived') {
         update((previous) => ({ ...previous, removed: new Set([...previous.removed].filter((id) => id !== event.data.sessionID)) }));
       }
@@ -279,6 +343,16 @@ export function useMissionActivity(input: {
     return () => { controller.abort(); dashboardSignal.current = undefined; clearInterval(interval); };
   }, [client, eligible, events, entry.settings, foreground, refresh, visible]);
 
+  // 2.3.0 has no job events. One connection-owned, surface-gated fallback keeps
+  // the inventory current for chat and Mission Control, including an initially
+  // empty inventory and jobs started by another client.
+  useEffect(() => {
+    if (!eligible || !foreground || !backgroundVisible || serverVersionSupport(input.version, '2.4.0') !== 'no') return;
+    void refetchJobs();
+    const timer = setInterval(() => { void refetchJobs(); }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [backgroundVisible, eligible, foreground, input.version, refetchJobs]);
+
   return useMemo(() => {
     const dirs = directories([...catalog.sessions, ...current.supplemental], knownDirectories, catalog.statuses);
     const incomplete = dirs.some((directory) => !current.approvals[directory]?.permissions || !current.approvals[directory]?.questions);
@@ -289,7 +363,20 @@ export function useMissionActivity(input: {
       : !catalogCheckedAt && !catalogError ? 'checking'
       : catalogError && !current.checkedAt ? 'offline'
       : catalogError || catalogStale || incomplete || current.partial || current.statusFailed ? 'partial' : 'ready';
-    return { ...current, phase, authorized, projects, revision: entry.revision,
+    const background = {
+      jobs,
+      loading: jobsFetching && !jobsQuery.data,
+      error: jobsError,
+      cancelling: jobActions.cancelling,
+      unconfirmed: jobActions.unconfirmed,
+      unsupported: jobActions.unsupported,
+      ...(jobActions.cancelError ? { cancelError: jobActions.cancelError } : {}),
+      cancelSupported: eligible && !jobsError && serverVersionSupport(input.version, '2.4.0') !== 'no',
+      cancel: jobActions.cancel,
+      readOutput,
+      refresh: () => { void refetchJobs(); },
+    };
+    return { ...current, phase, authorized, projects, revision: entry.revision, background, markViewed, usage, automations,
       catalogAt: catalogError || current.statusFailed || catalogStale ? undefined : catalogCheckedAt };
-  }, [authorized, catalog.sessions, catalog.statuses, catalogCheckedAt, catalogError, connected, connectionFailed, current, entry.enabled, entry.revision, knownDirectories, online, projects, supported]);
+  }, [authorized, catalog.sessions, catalog.statuses, catalogCheckedAt, catalogError, connected, connectionFailed, current, eligible, entry.enabled, entry.revision, input.version, jobActions.cancel, jobActions.cancelError, jobActions.cancelling, jobActions.unconfirmed, jobActions.unsupported, jobs, jobsError, jobsFetching, jobsQuery.data, knownDirectories, markViewed, online, projects, readOutput, refetchJobs, supported, usage, automations]);
 }

@@ -7,18 +7,20 @@ import { getConnectionScope, getConnectionUiScope } from '@/shared/contracts/con
 import type { AgentOption, ModelOption } from '@/shared/contracts/model-options';
 import { i18n } from '@/shared/i18n/index';
 import type { ChatPreferences } from '@/shared/preferences/opencode-preferences';
+import { familyRootId } from '@/shared/preferences/session-notification-policy';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
 import { prepareAttachment } from '@/shared/protocol/opencode/attachment';
 import type { OpencodeConnectionSettings, ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { SessionRefreshOptions } from '@/shared/protocol/opencode/event-dispatch';
-import type { PendingPrompt, PromptContextItem, PromptDelivery, PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PromptAdmissionOutcome } from '@/shared/contracts/prompt-actions';
+import type { PromptAttachment, PromptContextItem, PromptDelivery, PromptInput } from '@/shared/protocol/opencode/prompt-inbox';
 import type { Config, FilePartInput, Session, SessionStatus, TextPartInput } from '@/shared/protocol/opencode/types';
 import { interruptSession, switchSessionAgent as switchSessionAgentService, switchSessionModel as switchSessionModelService } from '@/shared/protocol/services/session-service';
 
 export type PromptSubmission = { active: true; sessionId: string; requestedAt: number; owner: string };
 
 export type PromptCommandInput = {
-  submitPrompt: (input: PromptInput, delivery: PromptDelivery) => Promise<PendingPrompt | undefined>;
+  submitPrompt: (input: PromptInput, delivery: PromptDelivery) => Promise<PromptAdmissionOutcome>;
   client: ScopedOpencodeClient;
   isCurrentClient: (candidate: object) => boolean;
   activeProjectPath?: string;
@@ -40,6 +42,7 @@ export type PromptCommandInput = {
 };
 
 type PromptOperations = {
+  assertWritable: (sessionId: string) => void;
   begin: (sessionId: string, owner: string) => PromptSubmission | undefined;
   owns: (submission: PromptSubmission) => boolean;
   latest: () => PromptSubmission | undefined;
@@ -57,37 +60,40 @@ export function createPromptSubmissionActions({
   currentConfig, availableModels, availableProviders, chatPreferences, readSettings, sessionStatuses, messagesBySession,
   refreshSessions, setSessions, refreshSessionDiff, refreshSessionTodos, scheduleSessionRefresh,
 }: PromptCommandInput, operations: PromptOperations) {
-  async function sendPrompt(
+  async function sendPromptWithOutcome(
     sessionId: string,
     prompt: string,
-    attachments?: { uri: string; mime?: string; filename?: string }[],
+    attachments?: PromptAttachment[],
     context?: PromptContextItem[],
-  ) {
+    quotes?: import('@/shared/protocol/opencode/prompt-inbox').PromptQuote[],
+  ): Promise<PromptAdmissionOutcome> {
     const trimmedPrompt = prompt.trim();
     if (!trimmedPrompt && (!attachments || attachments.length === 0)) {
-      return false;
+      return 'not-submitted';
     }
 
     if (!isCurrentClient(client)) {
-      return false;
+      return 'not-submitted';
     }
+    operations.assertWritable(sessionId);
 
     const submission = operations.begin(sessionId, getConnectionUiScope(readSettings()));
-    if (!submission) return false;
+    if (!submission) return 'not-submitted';
     const { requestedAt } = submission;
     const ownsSubmission = () => operations.owns(submission) && isCurrentClient(client);
 
     const currentSession = sessions.find((session) => session.id === sessionId);
     const isV2 = client.__opencode?.contract === 'v2';
     let promptAccepted = false;
+    let admission: PromptAdmissionOutcome = 'not-submitted';
     const trackingKey = pendingNotificationKey(connectionScope, sessionId);
-    const canceled = async () => {
+    const canceled = async (): Promise<PromptAdmissionOutcome> => {
       await clearPendingTaskFinishedNotification(connectionScope, sessionId, requestedAt).catch(() => undefined);
       if (submission.owner === getConnectionUiScope(readSettings())) {
         const currentScope = getConnectionScope(readSettings());
         if (currentScope !== connectionScope) await clearPendingTaskFinishedNotification(currentScope, sessionId, requestedAt).catch(() => undefined);
       }
-      return false;
+      return 'not-submitted';
     };
 
     try {
@@ -100,8 +106,12 @@ export function createPromptSubmissionActions({
       }).catch(() => undefined);
       operations.clearBusyNotification(trackingKey);
       if (activeProjectPath) {
+        // Only persist ownership we actually know; an unknown parent is looked
+        // up again by the background monitor instead of being trusted as a root.
+        const root = familyRootId(sessions, sessionId);
         await trackPendingTaskFinishedNotification({
           sessionId,
+          ...(root ? { rootSessionId: root } : {}),
           sessionTitle: currentSession?.title,
           projectPath: activeProjectPath,
           connectionScope,
@@ -118,13 +128,19 @@ export function createPromptSubmissionActions({
       // Prepare file parts. For local URIs (file://, content://, asset://) read the
       // file and convert it to a data URL so the server receives the attachment bytes.
       // Mobile-local URIs are not reachable from the OpenCode server.
-      const preparedFileParts: { type: 'file'; mime: string; filename?: string; url: string }[] = [];
+      const preparedFileParts: { type: 'file'; mime: string; filename?: string; url: string; bytes?: number; width?: number; height?: number }[] = [];
 
       if (attachments && attachments.length > 0) {
         for (const att of attachments) {
           const filename = att.filename || att.uri.split('/').pop();
           try {
-            preparedFileParts.push(await prepareAttachment(att));
+            const prepared = await prepareAttachment(att);
+            preparedFileParts.push({
+              ...prepared,
+              ...(att.bytes !== undefined ? { bytes: att.bytes } : {}),
+              ...(att.width !== undefined ? { width: att.width } : {}),
+              ...(att.height !== undefined ? { height: att.height } : {}),
+            });
           } catch (error) {
             const reason = error instanceof Error ? error.message : 'unknown error';
             throw new Error(`Could not read attachment${filename ? ` \"${filename}\"` : ''}: ${reason}`);
@@ -176,8 +192,11 @@ export function createPromptSubmissionActions({
       const resolvedContext = context?.map((item) => item.kind === 'file' && root && !item.path.startsWith('/')
         ? { ...item, path: `${root}/${item.path}` }
         : item);
+      // Attachment packing and routing are asynchronous. Check the move guard
+      // again at the final admission boundary.
+      operations.assertWritable(sessionId);
       operations.markLocalSend(sessionId);
-      await submitPrompt({
+      admission = await submitPrompt({
         sessionID: sessionId,
         agent,
         model: routed && !routed.sameAsCurrent ? getSelectedModelParts(routed.model.id) : undefined,
@@ -185,12 +204,14 @@ export function createPromptSubmissionActions({
         variant,
         parts,
         ...(resolvedContext?.length ? { context: resolvedContext } : {}),
+        ...(quotes?.length ? { quotes } : {}),
       }, chatPreferences.promptDelivery ?? 'steer');
-      promptAccepted = true;
+      promptAccepted = admission !== 'not-submitted';
+      if (!promptAccepted) return canceled();
       const owned = ownsSubmission();
       if (owned) operations.release(submission);
       if (!isCurrentClient(client)) {
-        return true;
+        return admission;
       }
       // Delayed safety refresh for title/diff/todos. The transcript paints from
       // live V2 events and reconciles its assistant message at idle, so this
@@ -199,13 +220,13 @@ export function createPromptSubmissionActions({
 
       // A new user turn supersedes any earlier turn the diff surface was pinned to.
       if (owned) operations.clearDiffPin(sessionId);
-      return true;
+      return admission;
     } catch (error) {
       const owned = ownsSubmission();
       if (owned) operations.release(submission);
       if (promptAccepted) {
         if (isCurrentClient(client)) scheduleSessionRefresh(sessionId, { sessions: true, diff: true, todos: true, delayMs: 1000 });
-        return true;
+        return admission;
       }
       if (owned) operations.setError({
         message: error instanceof Error ? error.message : 'OpenCode could not send that message.',
@@ -221,6 +242,16 @@ export function createPromptSubmissionActions({
       operations.release(submission);
       operations.finish(submission);
     }
+  }
+
+  async function sendPrompt(
+    sessionId: string,
+    prompt: string,
+    attachments?: PromptAttachment[],
+    context?: PromptContextItem[],
+    quotes?: import('@/shared/protocol/opencode/prompt-inbox').PromptQuote[],
+  ) {
+    return (await sendPromptWithOutcome(sessionId, prompt, attachments, context, quotes)) !== 'not-submitted';
   }
 
   async function abortSession(sessionId: string) {
@@ -244,33 +275,42 @@ export function createPromptSubmissionActions({
     ]);
   }
 
-  async function switchSessionModel(sessionId: string, model: NonNullable<Session['model']>) {
-    if (!isCurrentClient(client)) throw new Error('The connection changed before updating the session model.');
-    // Echo the model and reasoning variant immediately; a rejected switch
-    // restores the previous choice only if it is still the selected one.
-    const previous = sessions.find((session) => session.id === sessionId)?.model;
-    const isSelected = (current: Session['model']) =>
-      current?.providerID === model.providerID && current.id === model.id && current.variant === model.variant;
-    setSessions((current) => current.map((session) => session.id === sessionId ? { ...session, model } : session));
+  // Echo a server-owned session choice immediately; a rejected switch restores
+  // the previous value only if the choice is still the selected one.
+  async function applySessionSelection<K extends 'agent' | 'model'>(
+    sessionId: string,
+    field: K,
+    value: Session[K],
+    isSelected: (current: Session[K]) => boolean,
+    write: () => Promise<unknown>,
+  ) {
+    if (!isCurrentClient(client)) throw new Error(`The connection changed before updating the session ${field}.`);
+    const previous = sessions.find((session) => session.id === sessionId)?.[field];
+    setSessions((current) => current.map((session) => session.id === sessionId ? { ...session, [field]: value } : session));
     try {
-      await switchSessionModelService(client, sessionId, model);
+      await write();
     } catch (error) {
       if (isCurrentClient(client)) {
-        setSessions((current) => current.map((session) => session.id === sessionId && isSelected(session.model)
-          ? { ...session, model: previous } : session));
+        setSessions((current) => current.map((session) => session.id === sessionId && isSelected(session[field])
+          ? { ...session, [field]: previous } : session));
       }
       throw error;
     }
-    if (!isCurrentClient(client)) throw new Error('The connection changed before refreshing the session model.');
+    if (!isCurrentClient(client)) throw new Error(`The connection changed before refreshing the session ${field}.`);
     await refreshSessions().catch(() => undefined);
+  }
+
+  async function switchSessionModel(sessionId: string, model: NonNullable<Session['model']>) {
+    await applySessionSelection(sessionId, 'model', model,
+      (current) => current?.providerID === model.providerID && current.id === model.id && current.variant === model.variant,
+      () => switchSessionModelService(client, sessionId, model));
   }
 
   async function switchSessionAgent(sessionId: string, agent: string) {
-    if (!isCurrentClient(client)) throw new Error('The connection changed before updating the session agent.');
-    await switchSessionAgentService(client, sessionId, agent);
-    if (!isCurrentClient(client)) throw new Error('The connection changed before refreshing the session agent.');
-    await refreshSessions().catch(() => undefined);
+    await applySessionSelection(sessionId, 'agent', agent,
+      (current) => current === agent,
+      () => switchSessionAgentService(client, sessionId, agent));
   }
 
-  return { sendPrompt, abortSession, switchSessionModel, switchSessionAgent };
+  return { sendPrompt, sendPromptWithOutcome, abortSession, switchSessionModel, switchSessionAgent };
 }

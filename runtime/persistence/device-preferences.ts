@@ -4,19 +4,20 @@ import type { PersistOptions } from 'zustand/middleware';
 import { loadOnboardingStatus, serializeOnboardingVersion } from '@/features/onboarding/runtime';
 import { parseHiddenProjects, serializeHiddenProjects } from '@/features/projects/runtime';
 import { parseFavoriteSessions, serializeFavoriteSessions } from '@/features/sessions/runtime';
+import { parseSessionNotificationPolicies, serializeSessionNotificationPolicies } from '@/shared/preferences/session-notification-policy';
 import type { AppState, ShellState } from '@/runtime/core/store';
 import { normalizeTrustedControlPlaneUrl } from '@/shared/contracts/cloud-link';
 import {
   CHAT_PREFERENCES_STORAGE_KEY, CONNECT_CONTROL_PLANE_STORAGE_KEY, DEVICE_PREFERENCES_VERSION_KEY,
   FAVORITE_SESSIONS_STORAGE_KEY, HIDDEN_PROJECTS_STORAGE_KEY, LAST_SESSION_BY_PROJECT_STORAGE_KEY,
-  ONBOARDING_VERSION_STORAGE_KEY, PROJECTS_STORAGE_KEY,
+  ONBOARDING_VERSION_STORAGE_KEY, PROJECTS_STORAGE_KEY, SESSION_NOTIFICATION_POLICIES_STORAGE_KEY,
 } from '@/shared/storage/keys';
 import { createPersistenceWriter, loadPersistedValue } from '@/shared/storage/persistence-hydration';
 import { parseChatPreferences } from '@/shared/storage/persisted-preferences';
 
 type PersistedPreferences = {
   chatPreferences?: Partial<ShellState['chatPreferences']>;
-} & Partial<Pick<ShellState, 'favoriteSessions' | 'hiddenProjects' | 'controlPlaneUrl' | 'onboardingVersion'>>;
+} & Partial<Pick<ShellState, 'favoriteSessions' | 'sessionNotificationPolicies' | 'hiddenProjects' | 'controlPlaneUrl' | 'onboardingVersion'>>;
 type DeviceStorage = Pick<typeof AsyncStorage, 'getItem' | 'setItem' | 'removeItem'>;
 const VERSION = 1;
 
@@ -27,11 +28,12 @@ export function createDevicePreferences(storage: DeviceStorage = AsyncStorage) {
   let pending = Promise.resolve();
   let writable = false;
 
-  function partialize({ shell: { chatPreferences, controlPlaneUrl, favoriteSessions, hiddenProjects, onboardingVersion } }: AppState) {
+  function partialize({ shell: { chatPreferences, controlPlaneUrl, favoriteSessions, sessionNotificationPolicies, hiddenProjects, onboardingVersion } }: AppState) {
     if (selected?.chatPreferences === chatPreferences && selected.controlPlaneUrl === controlPlaneUrl
-      && selected.favoriteSessions === favoriteSessions && selected.hiddenProjects === hiddenProjects
+      && selected.favoriteSessions === favoriteSessions && selected.sessionNotificationPolicies === sessionNotificationPolicies
+      && selected.hiddenProjects === hiddenProjects
       && selected.onboardingVersion === onboardingVersion) return selected;
-    return selected = { chatPreferences, controlPlaneUrl, favoriteSessions, hiddenProjects, onboardingVersion };
+    return selected = { chatPreferences, controlPlaneUrl, favoriteSessions, sessionNotificationPolicies, hiddenProjects, onboardingVersion };
   }
 
   const options: PersistOptions<AppState, PersistedPreferences> = {
@@ -63,6 +65,7 @@ export function createDevicePreferences(storage: DeviceStorage = AsyncStorage) {
           load(CHAT_PREFERENCES_STORAGE_KEY, parseChatPreferences, (value) => { state.chatPreferences = value; }),
           load(CONNECT_CONTROL_PLANE_STORAGE_KEY, normalizeTrustedControlPlaneUrl, (value) => { state.controlPlaneUrl = value; }),
           load(FAVORITE_SESSIONS_STORAGE_KEY, parseFavoriteSessions, (value) => { state.favoriteSessions = value; }),
+          load(SESSION_NOTIFICATION_POLICIES_STORAGE_KEY, parseSessionNotificationPolicies, (value) => { state.sessionNotificationPolicies = value; }),
           load(HIDDEN_PROJECTS_STORAGE_KEY, parseHiddenProjects, (value) => { state.hiddenProjects = value; }),
           loadOnboardingStatus(source).then(({ version }) => { state.onboardingVersion = version; }),
           ...[PROJECTS_STORAGE_KEY, LAST_SESSION_BY_PROJECT_STORAGE_KEY].map((key) => source.removeItem(key)
@@ -78,6 +81,7 @@ export function createDevicePreferences(storage: DeviceStorage = AsyncStorage) {
           [CHAT_PREFERENCES_STORAGE_KEY, state.chatPreferences && JSON.stringify(parseChatPreferences(JSON.stringify(state.chatPreferences)))],
           [CONNECT_CONTROL_PLANE_STORAGE_KEY, state.controlPlaneUrl || undefined],
           [FAVORITE_SESSIONS_STORAGE_KEY, state.favoriteSessions && serializeFavoriteSessions(state.favoriteSessions)],
+          [SESSION_NOTIFICATION_POLICIES_STORAGE_KEY, state.sessionNotificationPolicies && serializeSessionNotificationPolicies(state.sessionNotificationPolicies)],
           [HIDDEN_PROJECTS_STORAGE_KEY, state.hiddenProjects && serializeHiddenProjects(state.hiddenProjects)],
           [ONBOARDING_VERSION_STORAGE_KEY, state.onboardingVersion !== undefined ? serializeOnboardingVersion(state.onboardingVersion) : undefined],
         ] as const;
@@ -92,7 +96,8 @@ export function createDevicePreferences(storage: DeviceStorage = AsyncStorage) {
       },
       async removeItem(name) {
         await Promise.all([name, CHAT_PREFERENCES_STORAGE_KEY, CONNECT_CONTROL_PLANE_STORAGE_KEY, FAVORITE_SESSIONS_STORAGE_KEY,
-          HIDDEN_PROJECTS_STORAGE_KEY, ONBOARDING_VERSION_STORAGE_KEY].map((key) => write(key, null, () => storage.removeItem(key))));
+          SESSION_NOTIFICATION_POLICIES_STORAGE_KEY, HIDDEN_PROJECTS_STORAGE_KEY, ONBOARDING_VERSION_STORAGE_KEY]
+          .map((key) => write(key, null, () => storage.removeItem(key))));
         written = undefined;
       },
     },

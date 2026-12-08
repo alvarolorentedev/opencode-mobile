@@ -1,9 +1,10 @@
 import type { QueryIdentity } from '@/shared/server-data/keys';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useAppCore, useAppStore } from '@/runtime/core';
 import { getErrorMessage } from '@/shared/utilities/error-message';
-import type { OpencodeConnectionSettings, ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
+import { createServerAdapter } from '@/shared/protocol/opencode/contracts/server-adapter';
+import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { ExtensionAgentDraft, ExtensionAgentRow, ExtensionCommandDraft, ExtensionCommandRow, ExtensionScope, ExtensionSkillDraft, ExtensionSkillRow, ExtensionSnapshot } from '@/shared/protocol/opencode/extensions/types';
 import type { McpLocalConfig, McpRemoteConfig } from '@/shared/protocol/opencode/types';
 import { configurationOptions, skillsOptions } from '@/shared/server-data/catalogs';
@@ -21,7 +22,6 @@ type ExtensionsInput = {
   scopeKey: string;
   client: ScopedOpencodeClient;
   isCurrentClient: (candidate: object) => boolean;
-  settings: OpencodeConnectionSettings;
 };
 
 export function useExtensionsState({
@@ -30,7 +30,6 @@ export function useExtensionsState({
   scopeKey,
   client,
   isCurrentClient,
-  settings,
 }: ExtensionsInput) {
   const cache = useQueryClient();
   const { store } = useAppCore();
@@ -71,16 +70,17 @@ export function useExtensionsState({
     ]);
     await cache.fetchQuery(extensionInspectionOptions(identity, client));
   }, [active, cache, client, identity, isCurrentClient, scopeKey, store]);
-  const run = useCallback(async (key: string, action: (current: ExtensionSnapshot) => Promise<void>) => {
+  const run = useCallback(async (key: string, action: (current: ExtensionSnapshot) => Promise<void>, options?: { snapshot?: boolean }) => {
     if (store.getState().workspaceUi[scopeKey]?.extensionMutation) throw new Error('Another extension change is already in progress.');
     const current = snapshot;
-    if (!current || !isCurrentClient(client)) throw new Error('Refresh extensions before making a change.');
+    if (options?.snapshot !== false && (!current || !isCurrentClient(client))) throw new Error('Refresh extensions before making a change.');
+    if (!isCurrentClient(client)) throw new Error('Refresh extensions before making a change.');
     const mutation = { name: key };
     store.getState().setWorkspaceUi(scopeKey, { extensionMutation: mutation, extensionError: undefined });
     try {
       await cache.cancelQueries({ queryKey: ['opencode', identity.connectionId] });
       if (!isCurrentClient(client)) throw new Error('Refresh extensions before making a change.');
-      await action(current);
+      await action(current as ExtensionSnapshot);
       if (!isCurrentClient(client)) return;
       await cache.invalidateQueries({ predicate: (query) => query.queryKey[0] === 'opencode' && query.queryKey[1] === identity.connectionId
         && ['capabilities', 'configuration', 'agents', 'skills', 'references', 'commands', 'plugins', 'mcp', 'extension-inspection'].includes(String(query.queryKey[7])) });
@@ -95,6 +95,44 @@ export function useExtensionsState({
       }
     }
   }, [cache, client, identity, isCurrentClient, scopeKey, snapshot, store]);
+
+  const [checkingPlugins, setCheckingPlugins] = useState(false);
+  const [pluginUpdateError, setPluginUpdateError] = useState<string>();
+  const [pluginOutcome, setPluginOutcome] = useState<{ kind: 'checked'; outdated: number } | { kind: 'updated' }>();
+
+  const checkPluginUpdates = useCallback(async () => {
+    if (client.__opencode.contract !== 'v2' || !active || !isCurrentClient(client) || checkingPlugins) return;
+    setCheckingPlugins(true);
+    setPluginUpdateError(undefined);
+    setPluginOutcome(undefined);
+    try {
+      const checked = await createServerAdapter(client).extensions.checkPlugins();
+      if (!isCurrentClient(client)) return;
+      // The check response is the refreshed inventory for this connection; keep
+      // the existing plugins query as the single owner.
+      cache.setQueryData(pluginsOptions(identity, client).queryKey, checked);
+      setPluginOutcome({ kind: 'checked', outdated: checked.filter((plugin) => plugin.source.type === 'package' && plugin.source.outdated).length });
+    } catch (failure) {
+      if (isCurrentClient(client)) setPluginUpdateError(getErrorMessage(failure));
+    } finally {
+      if (isCurrentClient(client)) setCheckingPlugins(false);
+    }
+  }, [active, cache, checkingPlugins, client, identity, isCurrentClient]);
+
+  const updatePluginPackages = useCallback(async (targets: string[]) => {
+    if (!targets.length) return;
+    setPluginUpdateError(undefined);
+    setPluginOutcome(undefined);
+    try {
+      await run('update-plugins', async () => {
+        await createServerAdapter(client).extensions.updatePlugins(targets);
+      }, { snapshot: false });
+      setPluginOutcome({ kind: 'updated' });
+    } catch (failure) {
+      setPluginUpdateError(getErrorMessage(failure));
+      throw failure;
+    }
+  }, [client, run]);
 
   const extensions = useMemo(() => ({
     snapshot,
@@ -112,6 +150,13 @@ export function useExtensionsState({
       run('add-plugin', (current) => addPlugin(client, current, scope, target)),
     removePlugin: (scope: ExtensionScope, target: string) =>
       run('remove-plugin', (current) => removePlugin(client, current, scope, target)),
+    pluginUpdates: {
+      checking: checkingPlugins,
+      error: pluginUpdateError,
+      ...(pluginOutcome ? { outcome: pluginOutcome } : {}),
+      check: checkPluginUpdates,
+      update: updatePluginPackages,
+    },
     pluginGui: {
       plugins: guiPlugins,
       selectedPluginId,
@@ -126,11 +171,11 @@ export function useExtensionsState({
         // button for the default stale window after returning from Settings.
         await cache.fetchQuery({ ...pluginsOptions(identity, client), staleTime: 0 });
       },
-      read: (id: string) => {
+      read: (id: string, signal?: AbortSignal) => {
         if (client.__opencode.contract !== 'v2' || !isCurrentClient(client)) {
           return Promise.reject(new Error('Plugin GUIs require OpenCode 2.'));
         }
-        return readPluginGui({ ...settings, directory: client.__opencode.directory || settings.directory }, id);
+        return readPluginGui(client, id, signal);
       },
       rpc: async (request: { rpcID: string; method: string; input?: unknown; directory?: string }) => {
         if (client.__opencode.contract !== 'v2' || !isCurrentClient(client) || !client.api?.rpc) {
@@ -167,7 +212,7 @@ export function useExtensionsState({
       run('remove-skill', (current) => removeSkill(client, current, scope, row)),
     restoreBackup: (scope: ExtensionScope) =>
       run('restore-backup', (current) => restoreConfig(client, current, scope)),
-  }), [busy, client, error, guiPlugins, selectedPluginId, selectPlugin, inspection?.isFetching, inspection?.error, configuration?.isFetching, configuration?.error, skills?.isFetching, plugins?.isFetching, active, cache, identity, isCurrentClient, refresh, run, scopeKey, settings, snapshot, store]);
+  }), [busy, checkingPlugins, client, error, guiPlugins, pluginOutcome, pluginUpdateError, selectedPluginId, selectPlugin, inspection?.isFetching, inspection?.error, configuration?.isFetching, configuration?.error, skills?.isFetching, plugins?.isFetching, active, cache, checkPluginUpdates, identity, isCurrentClient, refresh, run, scopeKey, snapshot, store, updatePluginPackages]);
 
   return { extensions };
 }

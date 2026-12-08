@@ -7,6 +7,7 @@ import type { Command, Config, Session } from '@/shared/protocol/opencode/types'
 export type SessionExecutionInput = {
   client: ScopedOpencodeClient;
   isCurrentClient: (candidate: object) => boolean;
+  assertWritable?: (sessionId: string) => void;
   commands: Command[];
   availableAgents: AgentOption[];
   currentConfig?: Config;

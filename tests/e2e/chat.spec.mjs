@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { expect, test } from './helpers/fixtures.mjs';
 
-import { attachFile, backendOrigin, chooseDiffSource, connectToServer, ensureConnectionSection, getFreePort, goToTab, openChatLibrary, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV1Server, spawnV2Server, swipeSheetHeaderDown, waitForServer, workspaceProjectButton } from './helpers/flows.mjs';
+import { attachFile, backendOrigin, chooseDiffSource, connectToServer, ensureConnectionSection, getFreePort, goToTab, openChatLibrary, openFilesChanged, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV1Server, spawnV2Server, swipeSheetHeaderDown, waitForServer, workspaceProjectButton } from './helpers/flows.mjs';
 
 test.beforeEach(async ({ page }, info) => {
   await seedOnboarding(page, info);
@@ -186,8 +186,14 @@ test('happy path keeps the main chat flow stable @smoke', async ({ page, request
   await expect(page.getByText(/Flow stayed stable against the fake OpenCode server/).first()).toBeVisible();
   const assistantMessage = page.locator('[data-testid^="transcript-message-"]').filter({ hasText: 'Flow stayed stable against the fake OpenCode server' });
   await expect(assistantMessage.getByText('GPT-4.1 mini', { exact: true })).toBeVisible();
-  await expect(page.getByTestId('chat-changes-chip')).toHaveAccessibleName('Review changes. 1 file changed, +6 / -1');
-  await page.getByTestId('chat-changes-chip').click();
+  await page.getByTestId('chat-session-sheet-button').click();
+  const filesChanged = page.getByTestId('chat-session-files-changed');
+  await expect(filesChanged).toHaveAccessibleName('Review changes. 1 file changed, +6 / -1');
+  await expect(filesChanged).toContainText('1 file changed');
+  await expect(filesChanged.getByText('+6', { exact: true })).toBeVisible();
+  await expect(filesChanged.getByText('−1', { exact: true })).toBeVisible();
+  await filesChanged.click();
+  await expect(page.getByTestId('changes-overlay')).toBeVisible();
   await page.getByText('app/(tabs)/index.tsx', { exact: true }).click();
   await expect(page.getByText(/export default function ChatLandingScreen/)).toBeVisible();
   await goToTab(page, 'Projects');
@@ -278,34 +284,35 @@ test('chat renders GFM tables, ordered lists, and tappable links', async ({ page
   await expect(inlineCode).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.08)');
 });
 
-test('changes chip preserves the composer and hides for an empty scope', async ({ page, request }) => {
+test('files changed menu preserves the composer and remains available for an empty scope', async ({ page, request }) => {
   await resetScenario(request, 'happy-path');
   await openReadyChat(page);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const chip = page.getByTestId('chat-changes-chip');
-  await expect(chip).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'Session', exact: true })).toHaveCount(0);
   await sendPrompt(page, 'Review changes without losing my draft');
-  await expect(chip).toHaveAccessibleName('Review changes. 1 file changed, +6 / -1');
-  await expect(chip.getByText('+6', { exact: true })).toBeVisible();
-  await expect(chip.getByText('−1', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Finished:/).first()).toBeVisible({ timeout: 20_000 });
   const input = page.getByPlaceholder('Ask anything...');
   await input.fill('Keep this draft while reviewing');
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(chip).toBeVisible();
-  const chipBounds = await chip.boundingBox();
-  const inputBounds = await input.boundingBox();
-  expect(chipBounds.y + chipBounds.height).toBeLessThanOrEqual(inputBounds.y);
-  expect(chipBounds.x).toBeGreaterThanOrEqual(0);
-  expect(chipBounds.x + chipBounds.width).toBeLessThanOrEqual(390);
+  await page.getByTestId('chat-session-sheet-button').click();
+  const filesChanged = page.getByTestId('chat-session-files-changed');
+  await expect(filesChanged).toHaveAccessibleName('Review changes. 1 file changed, +6 / -1');
+  await expect(filesChanged).toContainText('1 file changed');
+  await expect(filesChanged.getByText('+6', { exact: true })).toBeVisible();
+  await expect(filesChanged.getByText('−1', { exact: true })).toBeVisible();
+  const rowBounds = await filesChanged.boundingBox();
+  expect(rowBounds.x).toBeGreaterThanOrEqual(0);
+  expect(rowBounds.x + rowBounds.width).toBeLessThanOrEqual(390);
+  await page.getByTestId('chat-session-sheet').getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByTestId('chat-progress-button')).toBeVisible();
   const progressBounds = await page.getByTestId('chat-progress-button').boundingBox();
-  expect(Math.abs(progressBounds.y + progressBounds.height / 2 - (chipBounds.y + chipBounds.height / 2))).toBeLessThanOrEqual(1);
-  expect(progressBounds.x).toBeGreaterThanOrEqual(chipBounds.x + chipBounds.width);
+  const inputBounds = await input.boundingBox();
+  expect(progressBounds.y + progressBounds.height).toBeLessThanOrEqual(inputBounds.y);
   await page.getByTestId('chat-progress-button').click();
   await expect(page.getByTestId('progress-overlay')).toBeVisible();
   await page.getByTestId('progress-overlay').getByRole('button', { name: 'Close', exact: true }).click();
-  await chip.click();
+  await openFilesChanged(page);
   const overlay = page.getByTestId('changes-overlay');
   await expect(overlay).toBeVisible();
   await expect(overlay.getByText('1 file changed', { exact: true })).toBeVisible();
@@ -323,11 +330,13 @@ test('changes chip preserves the composer and hides for an empty scope', async (
   expect(await sheet.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBeTruthy();
   await overlay.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(input).toHaveValue('Keep this draft while reviewing');
-  await chip.click();
+  await openFilesChanged(page);
   await chooseDiffSource(page, 'Uncommitted');
   await expect(overlay.getByText('No uncommitted changes.', { exact: true })).toBeVisible();
   await overlay.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(chip).toHaveCount(0);
+  await page.getByTestId('chat-session-sheet-button').click();
+  await expect(page.getByTestId('chat-session-files-changed')).toContainText('No file changes yet.');
+  await page.getByTestId('chat-session-sheet').getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByTestId('chat-progress-button')).toBeVisible();
   await expect(input).toHaveValue('Keep this draft while reviewing');
   expect(errors).toEqual([]);
@@ -574,13 +583,13 @@ test('completed progress stays compact and activity patches keep their turn afte
     await page.getByTestId('progress-overlay').getByRole('button', { name: 'Close', exact: true }).click();
     await sendPrompt(page, 'Review second turn');
     await expect(page.getByText(/Finished: Review second turn/).first()).toBeVisible({ timeout: 20_000 });
-    await page.getByTestId(/transcript-activity-/).last().click();
-    await page.getByRole('button', { name: /1 file changed/ }).last().click();
+    await openFilesChanged(page);
     // The default is the latest turn that recorded a change.
     await expect(page.getByText('src/feature.ts', { exact: true })).toBeVisible();
     // Earlier turns keep their own files behind the source picker.
     await page.getByRole('button', { name: /Change files changed source/ }).click();
     await page.getByTestId('diff-source-overlay').getByRole('button', { name: 'Turn 1' }).click();
+    await expect(page.getByTestId('diff-source-overlay')).toHaveCount(0);
     await expect(page.getByText('app/(tabs)/index.tsx', { exact: true })).toBeVisible();
     await expect(page.getByText('src/feature.ts', { exact: true })).toHaveCount(0);
   } finally { server.kill('SIGTERM'); }
@@ -671,6 +680,19 @@ test('V2 built-ins compact the session and answer side questions transiently', a
 
   const state = await (await request.get(`${backendOrigin()}/__control/state`)).json();
   expect(Object.values(state.messagesBySession).flat().some((message) => message.type === 'user' && message.text === '/btw what changed?')).toBe(false);
+});
+
+test('quotes stay in the composer and render in the transcript', async ({ page, request }) => {
+  await resetScenario(request, 'happy-path');
+  await openReadyChat(page);
+  await sendPrompt(page, 'Quote this reply');
+  await expect(page.getByText(/Finished:/).first()).toBeVisible({ timeout: 20_000 });
+
+  await page.getByTestId(/^quote-message-/).last().click();
+  await expect(page.getByTestId('composer-quotes')).toContainText('Finished:');
+  await page.getByTestId('chat-prompt-input').fill('Explain the quoted reply');
+  await page.getByTestId('chat-primary-button').click();
+  await expect(page.locator('[data-testid^="message-quotes-"]').last()).toContainText('Finished:', { timeout: 20_000 });
 });
 
 test('V2 composer suggestions insert commands, context, and shell commands', async ({ page, request }) => {

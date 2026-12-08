@@ -1,6 +1,6 @@
 import { expect, test } from './helpers/fixtures.mjs';
 
-import { connectToServer, getFreePort, openChatLibrary, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV1Server, spawnV2Server, waitForServer } from './helpers/flows.mjs';
+import { connectToServer, getFreePort, openChatLibrary, openFilesChanged, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV1Server, spawnV2Server, waitForServer } from './helpers/flows.mjs';
 
 test.beforeEach(async ({ page }, info) => {
   await seedOnboarding(page, info);
@@ -13,7 +13,7 @@ test('polling fallback still finishes the flow when SSE is unavailable @smoke', 
   await sendPrompt(page, 'Finish through polling fallback');
 
   await expect(page.getByText(/Finished: Finish through polling fallback/).first()).toBeVisible({ timeout: 40_000 });
-  await page.getByTestId('chat-changes-chip').click();
+  await openFilesChanged(page);
   await expect(page.getByText('app/(tabs)/index.tsx', { exact: true })).toBeVisible({ timeout: 40_000 });
 });
 
@@ -92,7 +92,7 @@ for (const protocol of ['v1', 'v2']) {
         const mission = page.getByTestId('mission-tab');
         await expect(mission).toHaveAccessibleName('Mission. Conversations needing attention: 1');
         await mission.click();
-        await page.getByRole('button', { name: '1 Needs attention' }).click();
+        await page.getByRole('button', { name: '1 Attention' }).click();
         await page.getByRole('button', { name: /^Missed question, Needs attention/ }).click();
       } else {
         await openChatLibrary(page);
@@ -104,7 +104,7 @@ for (const protocol of ['v1', 'v2']) {
       await expect(page.getByText(/question resolved|selected Minimal/).first()).toBeVisible({ timeout: 20_000 });
       if (protocol === 'v2') {
         await page.getByTestId('mission-tab').click();
-        await expect(page.getByRole('button', { name: '0 Needs attention' })).toBeVisible();
+        await expect(page.getByRole('button', { name: '0 Attention' })).toBeVisible();
         await expect(page.getByRole('button', { name: '0 Running' })).toBeVisible();
       }
     } finally {
@@ -174,6 +174,72 @@ test('v2 network drop recovers the retained session without replaying the prompt
     const prompts = Object.values(state.messagesBySession).flat()
       .filter((record) => record.type === 'user' && record.text === 'Network drop recovery');
     expect(prompts).toHaveLength(1);
+  } finally {
+    server.kill('SIGTERM');
+  }
+});
+
+test('Mission surfaces background work, usage limits and automations', async ({ page, request }) => {
+  const port = await getFreePort();
+  const server = spawnV2Server(port, 'happy-path');
+  const origin = `http://127.0.0.1:${port}`;
+  try {
+    await resetScenario(request, 'happy-path');
+    await waitForServer(request, `${origin}/api/info`);
+    await openReadyChat(page);
+    await connectToServer(page, origin);
+    await sendPrompt(page, 'Mission supervision');
+    await expect(page.getByText(/Finished: Mission supervision/).first()).toBeVisible({ timeout: 20_000 });
+    const sessions = await (await request.get(`${origin}/api/session?limit=1`)).json();
+    const sessionID = sessions.data[0].id;
+    await request.post(`${origin}/__control/background`, {
+      data: {
+        jobs: [{ kind: 'shell', id: 'job_e2e', sessionID, status: 'running', time: { started: Date.now() }, shellID: 'sh_e2e', command: 'bun run dev' }],
+        automations: [{ id: 'aut_e2e', name: 'Nightly audit', projectID: 'project-demo', directory: '/workspace/demo-project', trigger: { type: 'every', every: '1 day' }, tz: 'UTC', action: { type: 'prompt' }, status: 'active', runCount: 2, nextDueAt: Date.now() + 86_400_000, lastRunAt: Date.now() - 86_400_000, lastOutcome: 'fired', time: { created: 1, updated: 2 } }],
+      },
+    });
+    await page.getByTestId('mission-tab').click();
+    await expect(page.getByRole('button', { name: '0 Attention' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '1 Running' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '0 Failed' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '0 Done' })).toBeVisible();
+    await expect(page.getByTestId('mission-background')).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId('mission-background').click();
+    await expect(page.getByTestId('background-job')).toContainText('bun run dev');
+    await page.getByTestId('mission-background-sheet').getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(page.getByTestId('background-job')).toHaveCount(0, { timeout: 15_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: '0 Running' })).toBeVisible();
+    const usage = page.getByTestId('mission-usage');
+    await expect(usage.getByTestId('mission-go-meter-rolling')).toContainText('12.5%');
+    await usage.click();
+    const usageSheet = page.getByTestId('mission-usage-sheet');
+    await expect(usageSheet.getByText('OpenCode Go', { exact: true })).toBeVisible();
+    await expect(usageSheet.getByText('5 hours', { exact: true })).toBeVisible();
+    const { usageLimits } = await (await request.get(`${origin}/__control/state`)).json();
+    usageLimits.go.weekly = { ...usageLimits.go.weekly, percent: 100, limited: true };
+    const changed = await request.post(`${origin}/__control/background`, { data: { usageLimits } });
+    expect(changed.ok()).toBe(true);
+    await usageSheet.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(usageSheet.getByText('100% used', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(usageSheet).toHaveCount(0);
+    await expect(usage.getByTestId('mission-go-meter-weekly')).toContainText('Limit reached');
+    const tile = page.getByTestId('mission-automations');
+    await expect(tile).toHaveAccessibleName('Active automations: 1');
+    await tile.click();
+    const automations = page.getByTestId('mission-automations-sheet');
+    await expect(automations.getByText('Nightly audit', { exact: true })).toBeVisible();
+    await expect(automations.getByText(/Every 1 day/)).toBeVisible();
+    await automations.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(automations.getByText('No active automations in this scope.')).toBeVisible();
+    await expect(tile).toHaveAttribute('aria-label', 'Active automations: 0');
+    await automations.getByRole('button', { name: 'Paused and completed' }).click();
+    await automations.getByRole('button', { name: 'Resume', exact: true }).click();
+    await expect(automations.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+    await automations.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(tile).toHaveAccessibleName('Active automations: 1');
+
   } finally {
     server.kill('SIGTERM');
   }

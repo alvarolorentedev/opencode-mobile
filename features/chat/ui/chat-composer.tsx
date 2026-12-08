@@ -4,18 +4,23 @@ import { Badge } from '@/shared/ui/badge';
 import { Icon } from '@/shared/ui/icon';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner';
+import { ListRow } from '@/shared/ui/list-row';
+import { OverlaySheet } from '@/shared/ui/overlay-sheet';
 import { withAlpha } from '@/shared/ui/theme/color';
-import { useState } from 'react';
+import Constants from 'expo-constants';
+import { Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Platform, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 
 import { Colors } from '@/shared/ui/theme/theme';
 
-import { AttachmentStrip } from '@/features/sharing/index';
+import { AttachmentStrip, ImageAnnotationEditor } from '@/features/sharing/index';
 import { AgentPicker } from '@/features/chat/ui/agent-picker';
 import { ChatPromptInput } from '@/features/chat/ui/chat-prompt-input';
 import { ComposerSuggestions } from '@/features/chat/ui/composer-suggestions';
+import { QuoteStrip } from '@/features/chat/ui/quote-strip';
 import type { ComposerSuggestion, ComposerSuggestionGroup } from '@/features/chat/ui/composer-suggestion-types';
+import { ATTACHMENT_SOURCE_LABEL, attachmentSources, type AttachmentSource } from '@/features/chat/model/attachment-source';
 import { ModelPicker , getModelVariantLabel } from '@/features/ai/index';
 import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
 import { getAutoApproveIcon } from '@/features/chat/ui/chat-view-utils';
@@ -31,21 +36,25 @@ type ChatComposerProps = {
   attachments: Attachment[];
   availableAgents: AgentOption[];
   chatPreferences: ChatPreferences;
+  composerOrigin: import('@/features/chat/ui/use-chat-draft').ComposerOrigin;
+  onReplaceAttachment: (origin: import('@/features/chat/ui/use-chat-draft').ComposerOrigin, previousUri: string, next: Attachment) => void;
   connectionStatus: 'idle' | 'connecting' | 'connected' | 'error';
   conversation: { active: boolean; confirmation?: import('@/features/voice/index').ConversationConfirmationState; isListening: boolean; phase: string; readbackPhase: 'idle' | 'waiting' | 'speaking'; statusLabel?: string; wakePhrase: string; wakePhraseRequired: boolean };
   draft: string;
+  quotes: import('@/shared/protocol/opencode/prompt-inbox').PromptQuote[];
+  onRemoveQuote: (id: string) => void;
+  workspaceMismatch?: boolean;
   isSpeechInputAvailable: boolean;
   isSpeechInputListening: boolean;
   isSpeechInputStarting: boolean;
   isStoppingSession: boolean;
-  isUpdatingAutoApprove: boolean;
   autoApproveAvailable?: boolean;
-  onAttach: (anchor?: number) => void;
+  onAttach: (source?: AttachmentSource, anchor?: number) => void;
   onAgentSelect: (agent: string) => void;
   onDraftChange: (value: string) => void;
   onRemoveAttachment: (index: number) => void;
   onSend: () => void;
-  onToggleAutoApprove: () => Promise<boolean>;
+  onToggleAutoApprove: () => void;
   onToggleRecording: () => void;
   onToggleConversationMode: () => void;
   palette: Palette;
@@ -78,16 +87,20 @@ export function ChatComposer({
   attachments,
   availableAgents,
   chatPreferences,
+  composerOrigin,
+  onReplaceAttachment,
   connectionStatus,
   conversation,
   currentSessionId,
   commands,
   draft,
+  quotes,
+  onRemoveQuote,
+  workspaceMismatch = false,
   isSpeechInputAvailable,
   isSpeechInputListening,
   isSpeechInputStarting,
   isStoppingSession,
-  isUpdatingAutoApprove,
   autoApproveAvailable = true,
   onAttach,
   onDraftChange,
@@ -132,7 +145,7 @@ export function ChatComposer({
   const primaryDisabled = primaryAction === 'stop'
     ? !currentSessionId || isStoppingSession
     : primaryAction === 'send'
-      ? connectionStatus !== 'connected' || isSpeechInputListening
+      ? connectionStatus !== 'connected' || isSpeechInputListening || workspaceMismatch
       : connectionStatus !== 'connected' || !voiceActionAvailable;
   const autoRoutingActive = autoRoutingEnabled && autoRoutingAvailable;
   const selectedModel = visibleModels.find((model) => model.id === selectedModelId);
@@ -143,6 +156,18 @@ export function ChatComposer({
   // copy, which lagged a layout pass behind the text on device.
   const [inputHeight, setInputHeight] = useState(minInputHeight);
   const [agentPickerVisible, setAgentPickerVisible] = useState(false);
+  const [attachmentSourcesVisible, setAttachmentSourcesVisible] = useState(false);
+  // The attachment identity is captured with the editor: the array may change
+  // behind the modal, and the original file must not be replaced by index.
+  const [annotating, setAnnotating] = useState<{ attachment: (typeof attachments)[number]; origin: typeof composerOrigin }>();
+  const attachmentSourceOptions = attachmentSources({ platform: Platform.OS, foss: Constants.expoConfig?.extra?.foss === true });
+  // Android has no action sheet primitive; the house sheet lists the same
+  // sources. iOS keeps its platform sheet, and web has only the file picker.
+  const openAttachmentSources = (event: GestureResponderEvent) => {
+    Keyboard.dismiss();
+    if (Platform.OS !== 'android') onAttach(undefined, event.nativeEvent.target);
+    else setAttachmentSourcesVisible(true);
+  };
   const displayedInputHeight = draft ? Math.min(maxInputHeight, Math.max(minInputHeight, inputHeight)) : minInputHeight;
   // iOS sizes the multiline input itself, but it can keep the last tall frame
   // after the draft is cleared (send, delete-all), so the empty state pins the
@@ -187,7 +212,10 @@ export function ChatComposer({
                   ? t('chat:composer.conversationHint', { phrase: conversation.wakePhrase })
                   : t('chat:composer.noWakeHint')}</Text>
         </View>
-      ) : null}{attachments.length > 0 ? <AttachmentStrip attachments={attachments} onRemove={onRemoveAttachment} /> : null}{isV2 && suggestionsActive ? (
+      ) : null}{quotes.length > 0 ? <QuoteStrip quotes={quotes} onRemove={onRemoveQuote} testID="composer-quotes" /> : null}{attachments.length > 0 ? <AttachmentStrip attachments={attachments} onRemove={onRemoveAttachment} onAnnotate={Platform.OS === 'web' ? undefined : (index) => {
+        const target = attachments[index];
+        if (target) setAnnotating({ attachment: target, origin: composerOrigin });
+      }} /> : null}{isV2 && suggestionsActive ? (
         <ComposerSuggestions
           error={suggestionsError}
           groups={suggestions}
@@ -231,9 +259,9 @@ export function ChatComposer({
         />
         {fontScale > 1.3 ? <View>{modelPicker}</View> : null}
         <View className={cn(stylesClasses.composerToolbar)}>
-          <Button testID="chat-attach-button" accessibilityLabel={t('chat:composer.attachFiles')} onPress={(event: GestureResponderEvent) => { Keyboard.dismiss(); onAttach(event.nativeEvent.target); }} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} ><Icon name={"plus"} size={24} color={palette.text} /></Button>
+          <Button testID="chat-attach-button" accessibilityLabel={t('chat:composer.attachFiles')} onPress={openAttachmentSources} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} ><Icon name={"plus"} size={24} color={palette.text} /></Button>
           {autoApproveAvailable ? (
-            <Button testID="chat-approve-button" accessibilityLabel={`${t('chat:composer.approvals')}: ${chatPreferences.autoApprove ? t('chat:composer.autoApproveEnabled') : t('chat:composer.askPermission')}`} accessibilityState={{ checked: chatPreferences.autoApprove }} disabled={isUpdatingAutoApprove} onPress={() => { void onToggleAutoApprove(); }} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} >{isUpdatingAutoApprove ? <Spinner size="small" /> : <Icon name={getAutoApproveIcon(chatPreferences.autoApprove)} size={22} color={palette.text} />}</Button>
+            <Button testID="chat-approve-button" accessibilityLabel={`${t('chat:composer.approvals')}: ${chatPreferences.autoApprove ? t('chat:composer.autoApproveEnabled') : t('chat:composer.askPermission')}`} accessibilityState={{ checked: chatPreferences.autoApprove }} onPress={onToggleAutoApprove} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} ><Icon name={getAutoApproveIcon(chatPreferences.autoApprove)} size={22} color={palette.text} /></Button>
           ) : null}
           <Button testID="chat-agent-button" accessibilityLabel={`${t('chat:composer.agent')}: ${selectedAgentLabel}`} onPress={() => { Keyboard.dismiss(); setAgentPickerVisible(true); }} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} ><Icon name={selectedAgent === 'build' ? 'hammer-wrench' : selectedAgent === 'plan' ? 'clipboard-text-outline' : 'robot-outline'} size={22} color={palette.text} /></Button>
           <View className={cn(stylesClasses.composerModelSummary)}>
@@ -253,6 +281,42 @@ export function ChatComposer({
         selectedValue={selectedAgent}
         loading={agentsLoading}
         visible={agentPickerVisible}
-      /></View>
+      />
+      <OverlaySheet
+        fitContent
+        scrollable={false}
+        testID="attachment-source-sheet"
+        title={t('chat:composer.attachFiles')}
+        visible={attachmentSourcesVisible}
+        onClose={() => setAttachmentSourcesVisible(false)}
+      >
+        <View className={cn("gap-2")}>
+          {attachmentSourceOptions.map((source) => (
+            <ListRow
+              key={source}
+              testID={`attachment-source-${source}`}
+              title={t(ATTACHMENT_SOURCE_LABEL[source])}
+              onPress={() => {
+                setAttachmentSourcesVisible(false);
+                onAttach(source);
+              }}
+            />
+          ))}
+        </View>
+      </OverlaySheet>
+      {annotating ? (
+        <Suspense fallback={null}>
+          <ImageAnnotationEditor
+            key={annotating.attachment.uri}
+            attachment={annotating.attachment}
+            onCancel={() => setAnnotating(undefined)}
+            onSaved={(annotation) => {
+              onReplaceAttachment(annotating.origin, annotating.attachment.uri, annotation);
+              setAnnotating(undefined);
+            }}
+          />
+        </Suspense>
+      ) : null}
+    </View>
   );
 }

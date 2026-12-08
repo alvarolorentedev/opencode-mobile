@@ -11,6 +11,13 @@ function record(id: string, text: string, error?: string) {
   } as never;
 }
 
+function completedRecord(id: string, text: string, completed = 2) {
+  return {
+    info: { id, role: 'assistant', sessionID: 'session-1', time: { created: Number(id.split('-')[1]) * 1000, completed } },
+    parts: [{ type: 'text', text }],
+  } as never;
+}
+
 const before = [record('m-1', 'first'), record('m-2', 'second')];
 
 describe('mergeSessionMessageWindow', () => {
@@ -93,6 +100,18 @@ describe('mergeSessionMessageWindow', () => {
   it('adopts the fetched array when the previous window is empty', () => {
     const fresh = [record('m-1', 'first')];
     expect(mergeSessionMessageWindow([], fresh)).toBe(fresh);
+  });
+
+  it('can protect a completed V2 record without changing default/V1 behavior', () => {
+    const held = [completedRecord('m-1', 'final')];
+    const older = [record('m-1', 'older')];
+    expect(mergeSessionMessageWindow(held, older, { protectCompleted: true })).toBe(held);
+    expect(mergeSessionMessageWindow(held, older)).not.toBe(held);
+    const retry = [{
+      info: { id: 'm-1', role: 'assistant', sessionID: 'session-1', time: { created: 2_000 } },
+      parts: [{ type: 'text', text: 'retry' }],
+    } as never];
+    expect(mergeSessionMessageWindow(held, retry, { protectCompleted: true })[0]).toBe(retry[0]);
   });
 });
 
