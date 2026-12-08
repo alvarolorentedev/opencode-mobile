@@ -179,6 +179,8 @@ export function useConversationConfirmation({
       await stopCapture();
       return;
     }
+    // A pending request cancels the awaited start; treat it as paused, not unavailable.
+    if (interactionPendingRef.current) { listeningActiveRef.current = false; return; }
     if (!started) {
       listeningActiveRef.current = false;
       expire(id, i18n.t('chat:confirmation.unavailable'));
