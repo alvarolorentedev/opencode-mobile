@@ -89,6 +89,7 @@
     "assistantQuestion": "Question de l'assistant",
     "stepOfTotal": "{{current}} sur {{total}}",
     "waitingForAnswerBanner": "OpenCode attend votre réponse",
+    "missingOperationPreview": "Cette confirmation ne peut pas être envoyée car son aperçu de l'opération est manquant. Vous pouvez toujours la rejeter.",
     "questionOfTotal": "Question {{current}} sur {{total}}",
     "yes": "Oui",
     "no": "Non",

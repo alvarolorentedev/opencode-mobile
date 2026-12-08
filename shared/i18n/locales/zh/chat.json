@@ -89,6 +89,7 @@
     "assistantQuestion": "助手提问",
     "stepOfTotal": "{{current}}/{{total}}",
     "waitingForAnswerBanner": "OpenCode 正在等待你的回答",
+    "missingOperationPreview": "由于缺少操作预览，无法提交此确认。你仍可以拒绝。",
     "questionOfTotal": "第 {{current}} 个问题，共 {{total}} 个",
     "yes": "是",
     "no": "否",

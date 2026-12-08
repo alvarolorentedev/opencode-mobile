@@ -125,6 +125,7 @@ export function QuestionFlow({
         {sourceTitle ? <Text className={cn("text-muted-foreground")} variant="label">{t('chat:cards.requestedBy', { name: sourceTitle })}</Text> : null}
         {request.title ? <Text className={cn("text-muted-foreground")} variant="label">{request.title}</Text> : null}
         {request.message ? <Text selectable className={cn("text-foreground")} variant="description">{request.message}</Text> : null}
+        {request.requiresMessage && !request.message?.trim() ? <Text className={cn("text-destructive")} variant="description">{t('chat:cards.missingOperationPreview')}</Text> : null}
         {request.questions.map((prompt, questionIndex) => {
           if (questionIndex !== currentIndex) {
             return null;

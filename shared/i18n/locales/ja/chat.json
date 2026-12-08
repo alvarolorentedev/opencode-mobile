@@ -89,6 +89,7 @@
     "assistantQuestion": "アシスタントからの質問",
     "stepOfTotal": "{{current}} / {{total}}",
     "waitingForAnswerBanner": "OpenCode はあなたの回答を待っています",
+    "missingOperationPreview": "操作のプレビューがないため、この確認を送信できません。拒否は引き続き可能です。",
     "questionOfTotal": "質問 {{current}} / {{total}}",
     "yes": "はい",
     "no": "いいえ",
