@@ -609,12 +609,16 @@ cd android && EXPO_APP_VARIANT=development ./gradlew :opencode-tls:connectedDebu
 
 These exercise the trust store and client wiring, not the full app matrix.
 
-Recorded app-flow check (2026-12-08, candidate `74f7962`, Android 10 / API 29
-arm64 emulator, development build `app.getopencode.dev`): the instrumented
-suite passed 2/2; a Manual profile over a private-CA HTTPS fixture (`adb
-reverse` to the fake OpenCode 2 server, leaf signed by a test CA) reported
-"OpenCode 2 detected" and connected once the CA was imported, showed "The
-server certificate is not trusted" with `certificate unknown` (alert 46) at the
-fixture after the CA was removed, and still advanced past the trust probe for
-`https://github.com` while the CA stayed installed. SSE, terminal WebSocket and
-background reads over that private CA are not yet part of this record.
+Recorded app-flow check (2026-12-08, Android 10 / API 29 arm64 emulator,
+development build `app.getopencode.dev` 1.0.190, CA absent from the device
+trust store): at candidate `74f7962` the instrumented suite passed 2/2 and a
+Manual profile over a private-CA HTTPS fixture (`adb reverse` to the fake
+OpenCode 2 server, leaf signed by a test CA) reported "OpenCode 2 detected" and
+connected once the CA was imported; removing the CA restored rejection with
+"The server certificate is not trusted" and `certificate unknown` (alert 46) at
+the fixture. At candidate `905c0eb7`, with that CA imported again and the
+profile connected, a second Manual profile for `https://github.com` advanced
+past the trust probe to its credentials step with no certificate error, and
+the imported CA was still listed on the first profile afterward. SSE, terminal
+WebSocket and background reads over that private CA are not yet part of this
+record.
