@@ -82,4 +82,12 @@ describe('subagent row', () => {
     const { runtime } = mount(detail({ description: undefined, agent: undefined }));
     expect(textContent(runtime.result.current)).toContain('Subagent');
   });
+
+  it('renders a non-interactive status chip without navigation when no handler is supplied', () => {
+    const runtime = renderHook(SubagentRow, { detail: detail(), palette });
+    expect(find(runtime.result.current, 'Pressable')).toHaveLength(0);
+    expect(find(runtime.result.current, Icon).concat(find(runtime.result.current, MaterialCommunityIcons)).map((node) => node.props.name)).not.toContain('chevron-right');
+    expect(textContent(runtime.result.current)).toContain('Audit chat rendering');
+    expect(find(runtime.result.current, 'View')[0].props.accessibilityLabel).toContain('Working');
+  });
 });
