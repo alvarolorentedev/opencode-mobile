@@ -113,7 +113,10 @@ export function useConversationArming({
         if (interactionPendingRef.current) {
           void stopLocalWakeRef.current().catch(() => undefined);
           localWakeModeActiveRef.current = false;
-          return false;
+          // The logical phase is already armed/listening; keep the target and
+          // let the pending gate resume input instead of treating this as a
+          // failed start.
+          return true;
         }
         if (localStarted) {
           return true;
@@ -138,7 +141,7 @@ export function useConversationArming({
     // A permission/question can arrive while the native recognizer is starting.
     if (interactionPendingRef.current) {
       abortSpeechInput();
-      return false;
+      return true;
     }
     if (!started) {
       setConversationPhase('off');

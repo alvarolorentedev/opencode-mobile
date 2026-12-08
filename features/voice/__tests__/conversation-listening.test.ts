@@ -100,7 +100,7 @@ describe('conversation listening during pending interactions', () => {
     expect(startSpeechInput).not.toHaveBeenCalled();
   });
 
-  it('aborts a native start that completes after the request arrives', async () => {
+  it('aborts native capture but keeps the logical start when the request arrives', async () => {
     let resolveStart: (started: boolean) => void = () => undefined;
     const startSpeechInput = vi.fn(() => new Promise<boolean>((resolve) => { resolveStart = resolve; }));
     const abortSpeechInput = vi.fn();
@@ -114,7 +114,7 @@ describe('conversation listening during pending interactions', () => {
     view.rerender(armingProps(1, startSpeechInput, abortSpeechInput));
     resolveStart(true);
 
-    await expect(starting).resolves.toBe(false);
+    await expect(starting).resolves.toBe(true);
     expect(abortSpeechInput).toHaveBeenCalled();
   });
 });
