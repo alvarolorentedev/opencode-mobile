@@ -328,22 +328,18 @@ export function useConversationConfirmation({
   }, [cancelInternal, clearTimers, readPending, setConversationFeedback, setConversationFeedbackAction, setPending, setSpeaking, stopCapture, submitRef, update]);
   const retry = useCallback(() => {
     const current = readPending();
-    if (!current) {
-      return;
-    }
+    if (!current || interactionPendingRef.current) return;
     clearTimers();
     listeningActiveRef.current = false;
-
-    if (mountedRef.current) {
-      setPending(undefined);
-      setSpeaking(false);
-    }
     void stopSpeaking().catch(() => undefined);
     void (async () => {
       await stopCapture();
+      // A request that appeared while capture stopped keeps the record until it settles.
+      if (!isCurrent(current.id) || interactionPendingRef.current) return;
+      if (mountedRef.current) { setPending(undefined); setSpeaking(false); }
       await retryCommandRef.current().catch(() => false);
     })();
-  }, [clearTimers, readPending, retryCommandRef, setPending, setSpeaking, stopCapture]);
+  }, [clearTimers, isCurrent, readPending, retryCommandRef, setPending, setSpeaking, stopCapture]);
 
   const edit = useCallback(() => {
     const current = readPending();

@@ -259,8 +259,10 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     wakePhraseSessionRef,
   });
   const { rearmConversation, retryCommandCapture } = useConversationConfirmationActions({
+    abortSpeechInput,
     clearPendingConversationResult,
     getConversationPhase,
+    interactionPending: pendingInteractionCount > 0,
     localWakeModeActiveRef,
     rearmConversationListening: startConversationListening,
     setConversationFeedback,
@@ -271,6 +273,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     startLocalCommandRef,
     startLocalWakeRef,
     startSpeechInput,
+    stopLocalCommandRef,
     wakePhraseRequired: chatPreferences.wakePhraseRequired,
     wakePhraseSessionRef,
   });
@@ -468,12 +471,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
   });
   useLayoutEffect(() => { enqueueReadbackRef.current = enqueueReadback; }, [enqueueReadback]);
 
-  useConversationConnectionFeedback({
-    connection,
-    conversationPhase,
-    setConversationFeedback,
-    setConversationFeedbackAction,
-  });
+  useConversationConnectionFeedback({ connection, conversationPhase, setConversationFeedback, setConversationFeedbackAction });
 
   const conversation = useConversationSnapshot({
     conversationConfirmation: confirmation.confirmation,

@@ -211,6 +211,29 @@ describe('voice command confirmation', () => {
     expect(cancelView.submitCommand).not.toHaveBeenCalled();
   });
 
+  it('keeps the retained confirmation when retry is tapped during a pending request', async () => {
+    for (const source of ['system', 'local'] as const) {
+      const view = await confirmationHarness();
+      await view.beginToListening(source);
+      view.rerender(true);
+      await settleReact();
+
+      act(() => { view.value.confirmation?.actions.retry(); });
+      await settleReact();
+      expect(view.value.confirmation?.text).toBe('Refactor the login component');
+      expect(view.retryCommand).not.toHaveBeenCalled();
+
+      // Once the request settles the same prompt can retry normally.
+      view.rerender(false);
+      await settleReact();
+      act(() => { view.value.confirmation?.actions.retry(); });
+      await settleReact();
+      expect(view.value.confirmation).toBeUndefined();
+      expect(view.retryCommand).toHaveBeenCalledOnce();
+      view.unmount();
+    }
+  });
+
   it('expires the listening window without submitting, then dismisses safely', async () => {
     const view = await confirmationHarness();
     await view.beginToListening();
