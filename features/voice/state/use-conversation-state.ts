@@ -284,7 +284,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     setConversationFeedback,
     setConversationFeedbackAction,
     setConversationLatestHeardText,
-    setConversationPhase,
+    setConversationPhase, interactionPending: pendingInteractionCount > 0,
     startLocalConfirmation: () => startLocalConfirmationRef.current(),
     startSystemConfirmation: () => startSpeechInput({
       contextualStrings: confirmationContextualStrings(chatPreferences.speechLocale),

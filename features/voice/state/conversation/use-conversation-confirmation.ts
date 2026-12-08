@@ -8,6 +8,7 @@ import { speakText, stopSpeaking } from '@/shared/platform/voice/speech-output';
 import type { ConversationConfirmationState } from '@/features/voice/model/types';
 import { CONFIRMATION_DISMISS_TIMEOUT_MS, CONFIRMATION_ECHO_GUARD_MS, CONFIRMATION_LISTEN_TIMEOUT_MS, CONFIRMATION_PROMPT_SETTLE_MS, CONFIRMATION_RETRY_DELAY_MS, MAX_CONFIRMATION_ATTEMPTS, type ConfirmationOptions, type ConfirmationSource, type PendingConfirmation } from '@/features/voice/state/conversation/confirmation-types';
 import { applyConversationFeedback } from '@/features/voice/state/conversation/feedback';
+import { useConfirmationInteractionPause } from '@/features/voice/state/conversation/use-confirmation-interaction-pause';
 import { useLatest } from '@/features/voice/state/conversation/use-latest';
 /**
  * Owns the optional pre-submission confirmation step. It is deliberately a
@@ -19,6 +20,7 @@ export function useConversationConfirmation({
   chatPreferences,
   connectionStatus,
   conversationSessionId,
+  interactionPending,
   rearmConversation,
   retryCommand,
   setConversationFeedback,
@@ -54,6 +56,7 @@ export function useConversationConfirmation({
   const stopLocalRef = useLatest(stopLocalConfirmation);
   const stopSystemRef = useLatest(stopSystemInput);
   const submitRef = useLatest(submitCommand);
+  const interactionPendingRef = useLatest(interactionPending);
   const localeRef = useLatest(chatPreferences.speechLocale);
   const playback = useMemo(() => getSpeechPlayback({
     localTtsPackId: chatPreferences.localTtsPackId,
@@ -162,7 +165,7 @@ export function useConversationConfirmation({
   }, [expire]);
   const startListening = useCallback(async (id: number) => {
     const current = readPending();
-    if (!current || current.id !== id || !mountedRef.current) {
+    if (!current || current.id !== id || !mountedRef.current || interactionPendingRef.current) {
       return;
     }
     attemptRef.current += 1;
@@ -189,7 +192,7 @@ export function useConversationConfirmation({
     }
     echoTimerRef.current = setTimeout(() => {
       echoTimerRef.current = undefined;
-      if (isCurrent(id) && readPending()?.phase === 'prompting') {
+      if (isCurrent(id) && readPending()?.phase === 'prompting' && !interactionPendingRef.current) {
         void startListening(id);
       }
     }, CONFIRMATION_ECHO_GUARD_MS);
@@ -239,9 +242,10 @@ export function useConversationConfirmation({
       scheduleListening(record.id);
     }
   }, [chatPreferences.speechLocale, chatPreferences.speechRate, isCurrent, localeRef, playback, readPending, scheduleListening, setConversationFeedback, setConversationFeedbackAction, setSpeaking]);
+  useConfirmationInteractionPause({ interactionPending, clearTimers, readPending, setSpeaking, speakPrompt, startListening, stopCapture, update });
   const begin = useCallback((text: string, source: ConfirmationSource, target?: { sessionId: string; title: string }) => {
     const trimmed = text.trim();
-    if (!trimmed || !chatPreferences.confirmVoiceCommands) {
+    if (!trimmed || !chatPreferences.confirmVoiceCommands || interactionPendingRef.current) {
       return false;
     }
     if (connectionStatusRef.current !== 'connected') {
@@ -374,7 +378,7 @@ export function useConversationConfirmation({
     );
     retryTimerRef.current = setTimeout(() => {
       retryTimerRef.current = undefined;
-      if (isCurrent(id)) {
+      if (isCurrent(id) && !interactionPendingRef.current) {
         void startListening(id);
       }
     }, CONFIRMATION_RETRY_DELAY_MS);
@@ -382,7 +386,7 @@ export function useConversationConfirmation({
 
   const handleResult = useCallback((text: string, isFinal: boolean) => {
     const current = readPending();
-    if (!current || current.phase !== 'listening' || !listeningActiveRef.current) {
+    if (!current || current.phase !== 'listening' || !listeningActiveRef.current || interactionPendingRef.current) {
       return;
     }
     if (!isFinal) {
@@ -426,7 +430,7 @@ export function useConversationConfirmation({
     }
     retryTimerRef.current = setTimeout(() => {
       retryTimerRef.current = undefined;
-      if (isCurrent(current.id)) {
+      if (isCurrent(current.id) && !interactionPendingRef.current) {
         void startListening(current.id);
       }
     }, CONFIRMATION_RETRY_DELAY_MS);
