@@ -276,12 +276,14 @@ export function buildTranscriptRows(entries: TranscriptEntry[], timelineDetail: 
 }
 
 // File-mutating tools stay out of chat rows until a diff resolves, but a running
-// mutation is still real activity the conversation overlay must show.
+// mutation without a diff is still real activity the conversation overlay must
+// show. Resolved mutations already have their own row.
 export function getUnresolvedFileMutationActivity(entries: TranscriptEntry[]): ActivityGroup | undefined {
   const items = entries.flatMap((entry) => entry.details.filter(
     (detail): detail is ToolDetail => detail.kind === 'tool'
       && HIDDEN_TOOL_NAMES.has(detail.tool)
-      && (detail.status === 'running' || detail.status === 'pending'),
+      && (detail.status === 'running' || detail.status === 'pending')
+      && !detail.files?.length,
   ));
   if (items.length === 0) return undefined;
   return { key: `unresolved:${items[0].id}`, kind: 'activity', items, tools: [], callCount: 0, status: 'running' };

@@ -16,6 +16,7 @@ export function useConversationListeningEffects({
   conversationCancelRequestedRef,
   conversationSubmittingRef,
   conversationListeningRestartTimeoutRef,
+  interactionPending,
   localWakeModeRef,
   readbackPhase,
   shouldRestartConversation,
@@ -36,6 +37,7 @@ export function useConversationListeningEffects({
   conversationCancelRequestedRef: { current: boolean };
   conversationSubmittingRef: { current: boolean };
   conversationListeningRestartTimeoutRef: { current: ReturnType<typeof setTimeout> | undefined };
+  interactionPending: boolean;
   localWakeModeRef: { current: boolean };
   readbackPhase: ConversationReadbackPhase;
   shouldRestartConversation: () => boolean;
@@ -65,6 +67,15 @@ export function useConversationListeningEffects({
   }, [abortSpeechInput, getConversationPhase, stopConversationMode]);
 
   useEffect(() => {
+    // A pending permission/question pauses the microphone without changing the
+    // logical phase. Do not let the restart timer reopen it behind the dialog.
+    if (interactionPending) {
+      if (conversationListeningRestartTimeoutRef.current) {
+        clearTimeout(conversationListeningRestartTimeoutRef.current);
+        conversationListeningRestartTimeoutRef.current = undefined;
+      }
+      return;
+    }
     // Readback briefly owns the audio session. The logical input stays armed,
     // but the detector restarts only after speaking finishes.
     if (readbackPhase === 'speaking') {
@@ -114,7 +125,7 @@ export function useConversationListeningEffects({
         conversationListeningRestartTimeoutRef.current = undefined;
       }
     };
-  }, [conversationCancelRequestedRef, conversationListeningRestartTimeoutRef, conversationPhase, getConversationPhase, conversationSubmittingRef, isConversationListening, isConversationListeningStarting, localWakeModeRef, readbackPhase, shouldRestartConversation, startConversationListening]);
+  }, [conversationCancelRequestedRef, conversationListeningRestartTimeoutRef, conversationPhase, getConversationPhase, conversationSubmittingRef, interactionPending, isConversationListening, isConversationListeningStarting, localWakeModeRef, readbackPhase, shouldRestartConversation, startConversationListening]);
 
   useEffect(() => {
     if (!speechInputError && !speechInputStartFailed) {

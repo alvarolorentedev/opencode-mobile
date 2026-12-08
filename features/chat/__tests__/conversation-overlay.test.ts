@@ -353,6 +353,12 @@ describe('pending interaction ownership and flow', () => {
     expect(descendants(visible.result.current).filter((node) => node.type === QuestionFlow)).toHaveLength(1);
   });
 
+  it('keeps the question flow mounted while only the permission card is hidden', () => {
+    const question = { id: 'q1', sessionID: 's', questions: [] };
+    const hidden = renderHook(PendingInteractions, { ...baseProps, currentPendingQuestions: [question], permissionVisible: false, inline: true });
+    expect(descendants(hidden.result.current).filter((node) => node.type === QuestionFlow)).toHaveLength(1);
+  });
+
   it('renders permission details in flow for the overlay and floating for chat', () => {
     const permission = { id: 'p1', sessionID: 's', permission: 'bash', patterns: [], always: [], metadata: {} };
     const inline = renderHook(PendingInteractions, { ...baseProps, currentPendingPermissions: [permission], inline: true });

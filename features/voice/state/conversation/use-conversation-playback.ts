@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, type Dispatch, type SetStateAction } from 'react';
 
 import { useAppCore, useAppStore } from '@/runtime/core';
-import type { PendingPermissionRequest, PendingQuestionRequest } from '@/shared/protocol/opencode/client';
 import type { SessionStatus } from '@/shared/protocol/opencode/types';
 import type { VoiceRecoveryAction } from '@/shared/platform/voice/speech-errors';
 import { speakText, stopSpeaking } from '@/shared/platform/voice/speech-output';
@@ -22,8 +21,7 @@ export function useConversationPlayback({
   conversationSessionId,
   inputPhase,
   readbackPhase,
-  pendingPermissionsBySession,
-  pendingQuestionsBySession,
+  pendingInteractionCount,
   sessionStatuses,
   sendingState,
   getConversationAssistantEntries,
@@ -44,8 +42,7 @@ export function useConversationPlayback({
   conversationSessionId?: string;
   inputPhase: ConversationInputPhase;
   readbackPhase: ConversationReadbackPhase;
-  pendingPermissionsBySession: Record<string, PendingPermissionRequest[]>;
-  pendingQuestionsBySession: Record<string, PendingQuestionRequest[]>;
+  pendingInteractionCount: number;
   sessionStatuses: Record<string, SessionStatus>;
   sendingState: { sessionId?: string; active: boolean };
   getConversationAssistantEntries: (sessionId?: string) => ConversationReadbackEntry[];
@@ -91,9 +88,6 @@ export function useConversationPlayback({
     ? sendingState.sessionId === conversationSessionId || sendingState.active || (!!sessionStatus && sessionStatus.type !== 'idle')
     : false;
   const sessionRunningRef = useRef(isSessionRunning);
-  const pendingInteractionCount = conversationSessionId
-    ? (pendingPermissionsBySession[conversationSessionId] || []).length + (pendingQuestionsBySession[conversationSessionId] || []).length
-    : 0;
   const interactionPauseRef = useRef(false);
 
   // A pending permission or question owns the screen while it is answered. Pause

@@ -486,7 +486,7 @@ V2 mapper and never render as transcript text.
 - pauses recognition and readback while a permission or question needs attention, then resumes after it settles; conversation mode stays active throughout
 - keeps a failed permission/question reply visible beside the in-flow interaction card while the request remains available to retry
 - Android Back collapses a visible expanded activity group, then closes the details panel, then stops the conversation; expansions are cleared when the panel closes and stale groups never consume Back
-- owns the permission and question dialogs while active, so the chat surface does not mount a second copy
+- owns the permission and question dialogs while active, so the chat surface does not mount a second copy; the question flow stays mounted while the permission card and activity details collapse
 - uses a three-line sine ribbon (`conversation-wave.tsx`) in the selected dark
   accent palette; the existing system microphone meter drives listening
   amplitude, while local capture and readback use phase-based motion
