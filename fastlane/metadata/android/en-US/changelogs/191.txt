@@ -1,0 +1,3 @@
+- Voice conversations show tool and subagent activity and keep listening through pending confirmations.
+- Voice replies no longer replay or cut off when speech restarts.
+- MCP confirmation prompts explain missing previews and reply in the right project.
