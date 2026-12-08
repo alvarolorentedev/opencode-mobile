@@ -4,7 +4,7 @@
 // This is a development build, not a release artifact: the production variant
 // (embedded JS bundle, no Metro server), signed with the generated debug
 // keystore, targeting the emulator's ABI. Release artifacts remain
-// arm64-v8a-only (ADR 0019); see ADR 0057 for the emulator build.
+// arm64-v8a-only (ADR 0019); see ADR 0071 for the emulator build.
 //
 // The ABI defaults to the host architecture (x86_64 on Intel/AMD, arm64-v8a on
 // Apple Silicon). Override it with a comma-separated list:
@@ -49,6 +49,9 @@ try {
   });
 } catch (error) {
   fail(error instanceof Error ? error.message : String(error));
+}
+if (architectures.length === 0) {
+  fail('No Android architecture selected; refusing to build an APK without native libraries.');
 }
 
 const abiList = formatArchitectures(architectures);

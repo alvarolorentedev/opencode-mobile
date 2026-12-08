@@ -24,6 +24,11 @@ function parseArchitectures(value, options = {}) {
   if (!raw) return [...fallback];
 
   const requested = raw.split(/[,\s]+/).filter(Boolean);
+  if (requested.length === 0) {
+    throw new Error(
+      `No Android architecture specified. Supported: ${ANDROID_ARCHITECTURES.join(', ')}`,
+    );
+  }
   const unsupported = requested.filter((abi) => !ANDROID_ARCHITECTURES.includes(abi));
   if (unsupported.length > 0) {
     throw new Error(

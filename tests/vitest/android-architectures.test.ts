@@ -35,6 +35,15 @@ describe('Android emulator architectures', () => {
     expect(parseArchitectures('', { fallback: ['x86_64'] })).toEqual(['x86_64']);
   });
 
+  it('rejects separator-only lists instead of returning no architectures', () => {
+    for (const value of [',', ',,,', ' , ', '\n,\t']) {
+      expect(() => parseArchitectures(value)).toThrow(/No Android architecture/);
+      expect(() => parseArchitectures(value, { fallback: ['x86_64'] })).toThrow(
+        /No Android architecture/,
+      );
+    }
+  });
+
   it('rejects unsupported architectures', () => {
     expect(() => parseArchitectures('mips')).toThrow(/Unsupported Android architecture/);
     expect(() => parseArchitectures('arm64-v8a,mips64')).toThrow(/mips64/);
