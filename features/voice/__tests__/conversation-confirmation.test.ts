@@ -26,7 +26,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }));
 let clock: ReturnType<typeof controlledClock>;
 beforeEach(() => { clock = controlledClock(); });
 
-async function confirmationHarness(overrides: Partial<ChatPreferences> = {}) {
+async function confirmationHarness(overrides: Partial<ChatPreferences> = {}, interactionPending = false) {
   let speechOptions: any;
   const submitCommand = vi.fn();
   const retryCommand = vi.fn(async () => true);
@@ -54,12 +54,12 @@ async function confirmationHarness(overrides: Partial<ChatPreferences> = {}) {
     ...overrides,
   };
 
-  const runtime = renderHook(useConversationConfirmation, {
+  const options = {
     scopeKey: 'confirmation-test-workspace',
     chatPreferences: preferences,
-    connectionStatus: 'connected',
+    connectionStatus: 'connected' as const,
     conversationSessionId: 'session-1',
-    interactionPending: false,
+    interactionPending,
     rearmConversation,
     retryCommand,
     setConversationFeedback: vi.fn(),
@@ -71,7 +71,8 @@ async function confirmationHarness(overrides: Partial<ChatPreferences> = {}) {
     stopLocalConfirmation,
     stopSystemInput,
     submitCommand,
-  }, connectionViewProbe({} as never));
+  };
+  const runtime = renderHook(useConversationConfirmation, options, connectionViewProbe({} as never));
   await settleReact();
 
   const beginToListening = async (source: 'system' | 'local' = 'system') => {
@@ -92,6 +93,7 @@ async function confirmationHarness(overrides: Partial<ChatPreferences> = {}) {
 
   return {
     unmount: runtime.unmount,
+    rerender: (pending: boolean) => runtime.rerender({ ...options, interactionPending: pending }),
     get value() { return runtime.result.current; },
     begin(command: string, source: 'system' | 'local', target?: { sessionId: string; title: string }) {
       let began = false;
@@ -131,6 +133,20 @@ describe('voice command confirmation', () => {
     act(() => { view.value.handleResult('yes', true); });
     await settleReact();
     expect(view.submitCommand).toHaveBeenCalledWith('Refactor the login component');
+  });
+
+  it('keeps the retained command when a pending request cancels recognition startup', async () => {
+    const view = await confirmationHarness();
+    let resolveStart: (started: boolean) => void = () => undefined;
+    view.startSystemConfirmation.mockImplementation(() => new Promise<boolean>((resolve) => { resolveStart = resolve; }));
+    await view.beginToListening();
+
+    view.rerender(true);
+    resolveStart(false);
+    await settleReact();
+
+    expect(view.value.confirmation).toBeDefined();
+    expect(view.value.confirmation?.phase).not.toBe('expired');
   });
 
   it('keeps the delegated session identity through confirmation', async () => {
