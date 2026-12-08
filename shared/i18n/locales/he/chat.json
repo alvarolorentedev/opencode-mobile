@@ -90,6 +90,7 @@
     "assistantQuestion": "שאלה של עוזר",
     "stepOfTotal": "{{current}} של {{total}}",
     "waitingForAnswerBanner": "OpenCode מחכה לתשובתך",
+    "missingOperationPreview": "לא ניתן לשלוח אישור זה מכיוון שתצוגת הפעולה חסרה. עדיין ניתן לדחות אותו.",
     "questionOfTotal": "שאלה {{current}} של {{total}}",
     "yes": "כן",
     "no": "לא",

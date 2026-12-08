@@ -269,7 +269,7 @@ after cancelling outstanding reads and before writing extension files.
 
 Native permission requests use `permission.request.list`, preserving session ID, action/resources/save, metadata and tool source. Replies use `permission.reply({ sessionID, requestID, decision })`. Saved always-allow rules use `permission.saved.list/remove`.
 
-Native forms use `form.list` and `session.form.reply/cancel`. The app question view preserves native keys, option values, conditional fields, custom answers, defaults and typed values; reply helpers convert UI answers into native `FormAnswer` values. Successful replies remove cached requests; failures retain answers for retry. Nested-session approvals retain provenance in the active chat. Activity completion requires both permission and form reads to succeed.
+Native forms use `form.list` and `session.form.reply/cancel`. Global forms use the scoped project's location for listing and an encoded `x-opencode-directory` request header for reply and cancellation, matching the SDK data layer; ordinary forms retain session routing. MCP elicitation messages are shown in the question view and submission is blocked if the message is unavailable. The app question view preserves native keys, option values, conditional fields, custom answers, defaults and typed values; reply helpers convert UI answers into native `FormAnswer` values. Successful replies remove cached requests; failures retain answers for retry. Nested-session approvals retain provenance in the active chat. Activity completion requires both permission and form reads to succeed. This reuses SDK methods and existing form events and adds no requests.
 
 ## File Editing And Worktrees
 

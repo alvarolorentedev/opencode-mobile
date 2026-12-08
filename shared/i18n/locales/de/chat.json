@@ -89,6 +89,7 @@
     "assistantQuestion": "Frage des Assistenten",
     "stepOfTotal": "{{current}} von {{total}}",
     "waitingForAnswerBanner": "OpenCode wartet auf deine Antwort",
+    "missingOperationPreview": "Diese Bestätigung kann nicht gesendet werden, weil ihre Vorschau der Operation fehlt. Du kannst sie weiterhin ablehnen.",
     "questionOfTotal": "Frage {{current}} von {{total}}",
     "yes": "Ja",
     "no": "Nein",
