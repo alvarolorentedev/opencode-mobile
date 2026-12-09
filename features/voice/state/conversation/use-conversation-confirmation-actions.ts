@@ -65,8 +65,9 @@ export function useConversationConfirmationActions({
       // abort the fresh capture and stay paused until it settles.
       if (interactionPendingRef.current) {
         await stopLocalCommandRef.current().catch(() => undefined);
-        // Stop during the teardown still wins; never re-arm past it.
-        if (getConversationPhase() === 'off') return false;
+        // Stop/cleanup or a settlement that already resumed no-wake listening is
+        // newer than this Retry; only a still-pending interaction may pause here.
+        if (getConversationPhase() === 'off' || !interactionPendingRef.current) return false;
         setConversationPhase('armed');
         return false;
       }
