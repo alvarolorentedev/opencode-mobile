@@ -254,6 +254,86 @@ describe('voice command confirmation', () => {
     expect(view.startSystemConfirmation).toHaveBeenCalledOnce();
   });
 
+  it.each(['system', 'local'] as const)(
+    'retries exactly once when a %s confirmation startup is superseded during teardown',
+    async (source) => {
+      const view = await confirmationHarness();
+      const startup = deferred<boolean>();
+      if (source === 'local') view.startLocalConfirmation.mockImplementation(() => startup.promise);
+      else view.startSystemConfirmation.mockImplementation(() => startup.promise);
+      await view.beginToListening(source);
+
+      const teardown = deferred<void>();
+      view.stopLocalConfirmation.mockImplementation(() => teardown.promise);
+      act(() => { view.value.confirmation?.actions.retry(); });
+      await settleReact();
+
+      // The old startup returns false while Retry still awaits teardown; it must
+      // not expire the record Retry owns.
+      startup.resolve(false);
+      await settleReact();
+      expect(view.value.confirmation?.phase).not.toBe('expired');
+      expect(view.retryCommand).not.toHaveBeenCalled();
+
+      teardown.resolve();
+      await settleReact();
+      expect(view.value.confirmation).toBeUndefined();
+      expect(view.retryCommand).toHaveBeenCalledOnce();
+      const starts = source === 'local' ? view.startLocalConfirmation : view.startSystemConfirmation;
+      expect(starts).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each(['system', 'local'] as const)(
+    'does not arm timers when a %s startup completes after Retry supersedes it',
+    async (source) => {
+      const view = await confirmationHarness();
+      const startup = deferred<boolean>();
+      if (source === 'local') view.startLocalConfirmation.mockImplementation(() => startup.promise);
+      else view.startSystemConfirmation.mockImplementation(() => startup.promise);
+      await view.beginToListening(source);
+
+      const teardown = deferred<void>();
+      view.stopLocalConfirmation.mockImplementation(() => teardown.promise);
+      act(() => { view.value.confirmation?.actions.retry(); });
+      await settleReact();
+
+      startup.resolve(true);
+      await settleReact();
+      expect(clock.countTimers(15000)).toBe(0);
+
+      teardown.resolve();
+      await settleReact();
+      expect(view.retryCommand).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each(['system', 'local'] as const)(
+    'does not stop the new capture when a %s startup completes after Retry',
+    async (source) => {
+      const view = await confirmationHarness();
+      const startup = deferred<boolean>();
+      if (source === 'local') view.startLocalConfirmation.mockImplementation(() => startup.promise);
+      else view.startSystemConfirmation.mockImplementation(() => startup.promise);
+      await view.beginToListening(source);
+
+      const teardown = deferred<void>();
+      view.stopLocalConfirmation.mockImplementation(() => teardown.promise);
+      act(() => { view.value.confirmation?.actions.retry(); });
+      await settleReact();
+      teardown.resolve();
+      await settleReact();
+      expect(view.retryCommand).toHaveBeenCalledOnce();
+
+      const localStops = view.stopLocalConfirmation.mock.calls.length;
+      startup.resolve(true);
+      await settleReact();
+
+      expect(view.stopLocalConfirmation).toHaveBeenCalledTimes(localStops);
+      expect(view.retryCommand).toHaveBeenCalledOnce();
+    },
+  );
+
   it('expires the listening window without submitting, then dismisses safely', async () => {
     const view = await confirmationHarness();
     await view.beginToListening();

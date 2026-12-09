@@ -41,6 +41,7 @@ export function useConversationConfirmation({
   const setSpeaking = useCallback((value: boolean) => store.getState().setConversationValue(scopeKey, 'confirmationSpeaking', value), [scopeKey, store]);
   const listeningActiveRef = useRef(false);
   const attemptRef = useRef(0);
+  const captureOwnerRef = useRef(0);
   const idRef = useRef(0);
   const mountedRef = useRef(true);
   const listenTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -89,6 +90,9 @@ export function useConversationConfirmation({
       retryTimerRef.current = undefined;
     }
   }, []);
+  // A newer capture owner supersedes stale async startups.
+  const claimCapture = useCallback(() => ++captureOwnerRef.current, []);
+  const ownsCapture = useCallback((owner: number) => captureOwnerRef.current === owner, []);
   const update = useCallback((patch: Partial<PendingConfirmation>) => {
     const current = readPending();
     if (!current) {
@@ -110,6 +114,7 @@ export function useConversationConfirmation({
   }, [stopLocalRef, stopSystemRef]);
   const cancelInternal = useCallback((options: { rearm: boolean }) => {
     const hadPending = Boolean(readPending());
+    claimCapture();
     clearTimers();
     listeningActiveRef.current = false;
 
@@ -124,7 +129,7 @@ export function useConversationConfirmation({
         await rearmRef.current().catch(() => undefined);
       }
     })();
-  }, [clearTimers, readPending, rearmRef, setPending, setSpeaking, stopCapture]);
+  }, [claimCapture, clearTimers, readPending, rearmRef, setPending, setSpeaking, stopCapture]);
   const startDismissTimer = useCallback((id: number) => {
     if (dismissTimerRef.current) {
       clearTimeout(dismissTimerRef.current);
@@ -146,6 +151,7 @@ export function useConversationConfirmation({
     if (!isCurrent(id)) {
       return;
     }
+    claimCapture();
     clearTimers();
     listeningActiveRef.current = false;
     update({ phase: 'expired', error: message });
@@ -153,7 +159,7 @@ export function useConversationConfirmation({
     applyConversationFeedback(setConversationFeedback, setConversationFeedbackAction, message);
     void stopCapture();
     startDismissTimer(id);
-  }, [clearTimers, isCurrent, setConversationFeedback, setConversationFeedbackAction, setSpeaking, startDismissTimer, stopCapture, update]);
+  }, [claimCapture, clearTimers, isCurrent, setConversationFeedback, setConversationFeedbackAction, setSpeaking, startDismissTimer, stopCapture, update]);
   const startListenTimer = useCallback((id: number) => {
     if (listenTimerRef.current) {
       clearTimeout(listenTimerRef.current);
@@ -168,18 +174,15 @@ export function useConversationConfirmation({
     if (!current || current.id !== id || !mountedRef.current || interactionPendingRef.current) {
       return;
     }
-    attemptRef.current += 1;
+    const owner = claimCapture(); attemptRef.current += 1;
     update({ phase: 'listening', error: undefined });
     listeningActiveRef.current = true;
     const started = current.source === 'local'
       ? await startLocalRef.current().catch(() => false)
       : await startSystemRef.current().catch(() => false);
-    if (!isCurrent(id)) {
-      listeningActiveRef.current = false;
-      await stopCapture();
-      return;
-    }
-    // A pending request cancels the awaited start; treat it as paused, not unavailable.
+    if (!ownsCapture(owner)) return; // a newer action owns the record and capture
+    if (!isCurrent(id)) { listeningActiveRef.current = false; await stopCapture(); return; }
+    // A pending request cancels the awaited start; treat it as paused not unavailable.
     if (interactionPendingRef.current) { listeningActiveRef.current = false; return; }
     if (!started) {
       listeningActiveRef.current = false;
@@ -187,7 +190,7 @@ export function useConversationConfirmation({
       return;
     }
     startListenTimer(id);
-  }, [expire, isCurrent, readPending, startListenTimer, startLocalRef, startSystemRef, stopCapture, update]);
+  }, [claimCapture, expire, isCurrent, ownsCapture, readPending, startListenTimer, startLocalRef, startSystemRef, stopCapture, update]);
   const scheduleListening = useCallback((id: number) => {
     if (echoTimerRef.current) {
       clearTimeout(echoTimerRef.current);
@@ -244,7 +247,7 @@ export function useConversationConfirmation({
       scheduleListening(record.id);
     }
   }, [chatPreferences.speechLocale, chatPreferences.speechRate, isCurrent, localeRef, playback, readPending, scheduleListening, setConversationFeedback, setConversationFeedbackAction, setSpeaking]);
-  useConfirmationInteractionPause({ interactionPending, clearTimers, readPending, setSpeaking, speakPrompt, startListening, stopCapture, update });
+  useConfirmationInteractionPause({ claimCapture, interactionPending, clearTimers, readPending, setSpeaking, speakPrompt, startListening, stopCapture, update });
   const begin = useCallback((text: string, source: ConfirmationSource, target?: { sessionId: string; title: string }) => {
     const trimmed = text.trim();
     if (!trimmed || !chatPreferences.confirmVoiceCommands || interactionPendingRef.current) {
@@ -258,6 +261,7 @@ export function useConversationConfirmation({
       );
       return false;
     }
+    const owner = claimCapture();
     clearTimers();
     listeningActiveRef.current = false;
     void stopSpeaking().catch(() => undefined);
@@ -284,13 +288,11 @@ export function useConversationConfirmation({
       // claims it, then read the command back and wait an echo guard.
       await stopCapture();
       await new Promise((resolve) => setTimeout(resolve, CONFIRMATION_PROMPT_SETTLE_MS));
-      if (!isCurrent(id)) {
-        return;
-      }
+      if (!ownsCapture(owner) || !isCurrent(id)) return;
       await speakPrompt(record);
     })();
     return true;
-  }, [chatPreferences.confirmVoiceCommands, clearTimers, isCurrent, setConversationFeedback, setConversationFeedbackAction, setConversationLatestHeardText, setConversationPhase, setPending, setSpeaking, speakPrompt, stopCapture]);
+  }, [chatPreferences.confirmVoiceCommands, claimCapture, clearTimers, isCurrent, ownsCapture, setConversationFeedback, setConversationFeedbackAction, setConversationLatestHeardText, setConversationPhase, setPending, setSpeaking, speakPrompt, stopCapture]);
   const confirm = useCallback((text?: string) => {
     const current = readPending();
     if (!current) {
@@ -311,7 +313,7 @@ export function useConversationConfirmation({
       update({ error: i18n.t('chat:confirmation.emptyEdit') });
       return;
     }
-    clearTimers();
+    claimCapture(); clearTimers();
     listeningActiveRef.current = false;
 
     if (mountedRef.current) {
@@ -325,36 +327,36 @@ export function useConversationConfirmation({
     } else {
       submitRef.current(value);
     }
-  }, [cancelInternal, clearTimers, readPending, setConversationFeedback, setConversationFeedbackAction, setPending, setSpeaking, stopCapture, submitRef, update]);
+  }, [cancelInternal, claimCapture, clearTimers, readPending, setConversationFeedback, setConversationFeedbackAction, setPending, setSpeaking, stopCapture, submitRef, update]);
   const retry = useCallback(() => {
     const current = readPending();
     if (!current || interactionPendingRef.current) return;
-    clearTimers();
+    const owner = claimCapture(); clearTimers();
     listeningActiveRef.current = false;
     void stopSpeaking().catch(() => undefined);
     void (async () => {
       await stopCapture();
       // A newer action (edit/cancel/confirm), a pending request, or unmount owns
       // the record now; a stale retry must not discard it or restart capture.
-      if (readPending() !== current || !isCurrent(current.id) || interactionPendingRef.current) return;
+      if (!ownsCapture(owner) || readPending() !== current || !isCurrent(current.id) || interactionPendingRef.current) return;
       if (mountedRef.current) { setPending(undefined); setSpeaking(false); }
       await retryCommandRef.current().catch(() => false);
     })();
-  }, [clearTimers, isCurrent, readPending, retryCommandRef, setPending, setSpeaking, stopCapture]);
+  }, [claimCapture, clearTimers, isCurrent, ownsCapture, readPending, retryCommandRef, setPending, setSpeaking, stopCapture]);
 
   const edit = useCallback(() => {
     const current = readPending();
     if (!current) {
       return;
     }
-    clearTimers();
+    claimCapture(); clearTimers();
     listeningActiveRef.current = false;
     update({ phase: 'editing', error: undefined });
     setSpeaking(false);
     applyConversationFeedback(setConversationFeedback, setConversationFeedbackAction, undefined);
     void stopSpeaking().catch(() => undefined);
     void stopCapture();
-  }, [clearTimers, readPending, setConversationFeedback, setConversationFeedbackAction, setSpeaking, stopCapture, update]);
+  }, [claimCapture, clearTimers, readPending, setConversationFeedback, setConversationFeedbackAction, setSpeaking, stopCapture, update]);
 
   const cancel = useCallback(() => {
     cancelInternal({ rearm: true });

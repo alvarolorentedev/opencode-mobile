@@ -15,6 +15,7 @@ describe('confirmation interaction pause', () => {
   it('suspends the prompt and resumes the same command after the request settles', () => {
     const state = { current: record };
     const options = {
+      claimCapture: vi.fn(),
       clearTimers: vi.fn(),
       readPending: () => state.current,
       setSpeaking: vi.fn(),
