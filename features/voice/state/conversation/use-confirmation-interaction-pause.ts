@@ -6,8 +6,9 @@ import type { PendingConfirmation } from '@/features/voice/state/conversation/co
 // A permission or question owns the screen while it is answered. Suspend the
 // confirmation prompt, capture and timers, then resume the same prompt.
 export function useConfirmationInteractionPause({
-  interactionPending, clearTimers, readPending, setSpeaking, speakPrompt, startListening, stopCapture, update,
+  claimCapture, interactionPending, clearTimers, readPending, setSpeaking, speakPrompt, startListening, stopCapture, update,
 }: {
+  claimCapture: () => number;
   interactionPending: boolean;
   clearTimers: () => void;
   readPending: () => PendingConfirmation | undefined;
@@ -24,6 +25,7 @@ export function useConfirmationInteractionPause({
       return;
     }
     pausedRef.current = true;
+    claimCapture();
     clearTimers();
     setSpeaking(false);
     const current = readPending();
@@ -32,7 +34,7 @@ export function useConfirmationInteractionPause({
     }
     void stopCapture();
     void stopSpeaking().catch(() => undefined);
-  }, [clearTimers, interactionPending, readPending, setSpeaking, stopCapture, update]);
+  }, [claimCapture, clearTimers, interactionPending, readPending, setSpeaking, stopCapture, update]);
 
   useEffect(() => {
     if (interactionPending || !pausedRef.current) {
