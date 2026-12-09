@@ -55,10 +55,18 @@ export function useConversationConfirmationActions({
     if (localWakeModeActiveRef.current) {
       setConversationPhase('listening');
       const started = await startLocalCommandRef.current().catch(() => false);
+      // Stop or background cleanup moved to off while capture started; discard
+      // this capture instead of resurrecting the conversation.
+      if (getConversationPhase() === 'off') {
+        await stopLocalCommandRef.current().catch(() => undefined);
+        return false;
+      }
       // A request that arrived while capture started owns the microphone;
       // abort the fresh capture and stay paused until it settles.
       if (interactionPendingRef.current) {
         await stopLocalCommandRef.current().catch(() => undefined);
+        // Stop during the teardown still wins; never re-arm past it.
+        if (getConversationPhase() === 'off') return false;
         setConversationPhase('armed');
         return false;
       }
@@ -81,6 +89,12 @@ export function useConversationConfirmationActions({
     wakePhraseSessionRef.current.markMatched();
     setConversationPhase('listening');
     const started = await startSpeechInput({ continuous: true }).catch(() => false);
+    // Stop or background cleanup moved to off while capture started; abort the
+    // capture and leave the conversation off.
+    if (getConversationPhase() === 'off') {
+      abortSpeechInput();
+      return false;
+    }
     if (interactionPendingRef.current) {
       abortSpeechInput();
       setConversationPhase('armed');

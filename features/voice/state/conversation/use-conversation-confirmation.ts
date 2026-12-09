@@ -334,8 +334,9 @@ export function useConversationConfirmation({
     void stopSpeaking().catch(() => undefined);
     void (async () => {
       await stopCapture();
-      // A request that appeared while capture stopped keeps the record until it settles.
-      if (!isCurrent(current.id) || interactionPendingRef.current) return;
+      // A newer action (edit/cancel/confirm), a pending request, or unmount owns
+      // the record now; a stale retry must not discard it or restart capture.
+      if (readPending() !== current || !isCurrent(current.id) || interactionPendingRef.current) return;
       if (mountedRef.current) { setPending(undefined); setSpeaking(false); }
       await retryCommandRef.current().catch(() => false);
     })();

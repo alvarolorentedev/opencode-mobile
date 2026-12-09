@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useConversationConfirmation } from '@/features/voice/state/conversation/use-conversation-confirmation';
 import { defaultChatPreferences, type ChatPreferences } from '@/shared/preferences/opencode-preferences';
 import { connectionViewProbe } from '../../../tests/helpers/connection-view-probe';
-import { controlledClock, settleReact } from '../../../tests/helpers/controlled-clock';
+import { controlledClock, deferred, settleReact } from '../../../tests/helpers/controlled-clock';
 import { renderHook } from '../../../tests/helpers/render-hook';
 
 const { speakText } = vi.hoisted(() => ({ speakText: vi.fn() }));
@@ -33,7 +33,7 @@ async function confirmationHarness(overrides: Partial<ChatPreferences> = {}, int
   const rearmConversation = vi.fn(async () => undefined);
   const startSystemConfirmation = vi.fn(async () => true);
   const startLocalConfirmation = vi.fn(async () => true);
-  const stopLocalConfirmation = vi.fn(async () => undefined);
+  const stopLocalConfirmation = vi.fn(async (): Promise<void> => undefined);
   const stopSystemInput = vi.fn();
   const phaseRef: { current: import('@/features/voice/model/types').ConversationPhase } = { current: 'off' };
   speakText.mockReset().mockImplementation(async (options: typeof speechOptions) => {
@@ -106,6 +106,7 @@ async function confirmationHarness(overrides: Partial<ChatPreferences> = {}, int
     speechOptions: () => speechOptions,
     startLocalConfirmation,
     startSystemConfirmation,
+    stopLocalConfirmation,
     submitCommand,
   };
 }
@@ -232,6 +233,25 @@ describe('voice command confirmation', () => {
       expect(view.retryCommand).toHaveBeenCalledOnce();
       view.unmount();
     }
+  });
+
+  it('keeps a deferred retry from discarding an edit and restarting capture', async () => {
+    const view = await confirmationHarness();
+    await view.beginToListening();
+    const stop = deferred<void>();
+    view.stopLocalConfirmation.mockImplementation(() => stop.promise);
+
+    act(() => { view.value.confirmation?.actions.retry(); });
+    await settleReact();
+    act(() => { view.value.confirmation?.actions.edit(); });
+    await settleReact();
+    stop.resolve();
+    await settleReact();
+
+    expect(view.value.confirmation?.phase).toBe('editing');
+    expect(view.value.confirmation?.text).toBe('Refactor the login component');
+    expect(view.retryCommand).not.toHaveBeenCalled();
+    expect(view.startSystemConfirmation).toHaveBeenCalledOnce();
   });
 
   it('expires the listening window without submitting, then dismisses safely', async () => {
