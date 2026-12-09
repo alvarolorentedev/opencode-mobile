@@ -1,0 +1,3 @@
+- Restored the new chat button in the chat library.
+- Voice confirmation Retry now stays reliable while a permission or question is pending.
+- Retry no longer loses the command during microphone startup or teardown races.
