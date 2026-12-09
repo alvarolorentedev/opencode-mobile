@@ -19,7 +19,7 @@ nodes:
       retryable: analyst
       ready: implementer
       no_change: complete
-      blocked: pause
+      blocked: fail
 
   implementer:
     agent: implementer
@@ -28,7 +28,7 @@ nodes:
       retryable: implementer
       ready: quality
       needs_definition: analyst
-      blocked: pause
+      blocked: fail
 
   quality:
     agent: quality
@@ -38,7 +38,7 @@ nodes:
       approved: commit
       changes_requested: implementer
       needs_definition: analyst
-      blocked: pause
+      blocked: fail
 
   commit:
     agent: commit
@@ -47,4 +47,4 @@ nodes:
       retryable: commit
       committed: complete
       failed: implementer
-      blocked: pause
+      blocked: fail
