@@ -1,6 +1,6 @@
 version: 1
 name: development
-description: Adaptive issue-driven development with independent quality assurance
+description: Issue-driven development with independent review of committed changes
 
 entry: analyst
 
@@ -35,16 +35,7 @@ nodes:
     retry_on: [retryable]
     routes:
       retryable: quality
-      approved: commit
+      approved: complete
       changes_requested: implementer
       needs_definition: analyst
-      blocked: fail
-
-  commit:
-    agent: commit
-    retry_on: [retryable]
-    routes:
-      retryable: commit
-      committed: complete
-      failed: implementer
       blocked: fail
