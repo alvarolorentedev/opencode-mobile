@@ -1,48 +1,29 @@
-version: 3
-
+version: 4
 source:
   repository: auto
   labels:
     - agent-ready
-  status_labels:
-    running: agent-running
-    review: agent-review
-    blocked: agent-blocked
-    completed: agent-completed
-
+  enqueue_users:
+    - alvarolorentedev
 execution:
   type: workflow
   name: development
-
 scheduler:
   enabled: false
   poll_interval_seconds: 300
   concurrency: 2
-
 workspace:
   base_branch: main
   local_only: false
-
+  remote: origin
+  branch_prefix: taskfeed/
 limits:
   max_attempts: 3
   max_feedback_iterations: 5
   execution_timeout_seconds: 172800
-  retry_backoff_seconds: 120
-
-approvals:
-  mode: human
-  authorized_users:
-    - alvarolorentedev
-  enqueue_users:
-    - alvarolorentedev
-
-delivery:
-  mode: autonomous
-  integration_agent: integration
-
 publication:
   enabled: true
-  remote: origin
-  base_branch: main
-  draft_pull_request: false
-  branch_prefix: taskfeed/
+delivery:
+  mode: manual
+  reviewers:
+    - alvarolorentedev
