@@ -22,6 +22,6 @@ publication:
   enabled: true
 
 delivery:
-  mode: automatic
+  mode: manual
   reviewers:
     - alvarolorentedev
