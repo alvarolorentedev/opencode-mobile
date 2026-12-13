@@ -1,28 +1,26 @@
 version: 4
+
 source:
-  repository: auto
-  labels:
-    - agent-ready
   enqueue_users:
     - alvarolorentedev
+
 execution:
   type: workflow
   name: development
+  conflict_agent: build
+
 scheduler:
-  enabled: false
+  enabled: true
   poll_interval_seconds: 300
   concurrency: 2
-workspace:
-  base_branch: main
-  local_only: false
-  remote: origin
-  branch_prefix: taskfeed/
+
 limits:
-  max_attempts: 3
-  max_feedback_iterations: 5
+  max_attempts: 5
   execution_timeout_seconds: 172800
+
 publication:
   enabled: true
+
 delivery:
   mode: manual
   reviewers:
