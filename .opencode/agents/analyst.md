@@ -1,7 +1,7 @@
 ---
 description: Investigates requests and defines the smallest actionable implementation
 mode: primary
-model: opencode-go/muse-spark-1.3-contributor#xhigh
+model: opencode-go/deepseek-v4.1-flash#high
 permissions:
   - action: shell
     resource: "*"
