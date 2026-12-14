@@ -11,17 +11,17 @@ execution:
 
 scheduler:
   enabled: true
-  poll_interval_seconds: 300
+  poll_interval_seconds: 60
   concurrency: 2
 
 limits:
-  max_attempts: 5
+  max_attempts: 3
   execution_timeout_seconds: 172800
 
 publication:
   enabled: true
 
 delivery:
-  mode: manual
+  mode: automatic
   reviewers:
     - alvarolorentedev
