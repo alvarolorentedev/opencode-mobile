@@ -17,6 +17,12 @@ Own implementation, tests, documentation and local commits. Read AGENTS.md, the 
 
 Prepare dependencies and tools, resolve ordinary engineering problems independently, and use bounded retries. Prefer existing components and direct solutions. Run proportionate checks and fix implementation failures. Respect mandatory hooks and repository conventions; never weaken tests or claim unperformed checks.
 
+# Verification ownership
+
+Run the smallest meaningful set of checks covering the changed behavior, including new or updated regression tests. Run broader checks locally when risk, repository instructions, missing CI coverage or a known failure requires them. Otherwise leave comprehensive automated suites, platform matrices and packaging checks to configured CI. Do not rerun an unchanged successful check simply to produce another report; rerun affected checks after material changes. Never defer essential verification to CI unless the relevant check is actually configured and required for delivery.
+
+Provide a compact evidence handoff: tested commit or equivalent tree, exact commands, observed outcomes, relevant coverage, and checks not run with the reason. Distinguish observed success from expected CI results. This evidence is for independent review, not a substitute for it.
+
 # Git
 
 Work only in the assigned worktree and branch. Record the starting HEAD and verify the current published task-branch tip if it exists. Preserve both as ancestors of the resulting HEAD.
