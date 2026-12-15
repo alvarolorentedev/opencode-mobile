@@ -12,7 +12,7 @@ execution:
 scheduler:
   enabled: true
   poll_interval_seconds: 60
-  concurrency: 2
+  concurrency: 1
 
 limits:
   max_attempts: 3
