@@ -48,7 +48,7 @@
     "keywords": {
       "appearance": "Anzeige Design Thema Farbe dunkel hell kompakt Dichte Start Öffnen erster Bildschirm Chat Missionskontrolle",
       "responses": "Chat Nachrichten Text Schrift Größe Antworten Stil steuern anhängen Warteschlange Sprechblasen Zeitleiste Aktivität Denkprozess Werkzeuge Bearbeitungen Detail",
-      "voice": "Sprache Audio Stimme Ton Mikrofon Eingabe Wiedergabe Weckphrase confirm",
+      "voice": "Sprache Audio Stimme Ton Mikrofon Eingabe Wiedergabe Weckphrase confirm stille pause timeout ende sprache",
       "notifications": "Benachrichtigungen Hinweise Akku Widgets",
       "language": "Sprache Übersetzung Oberfläche",
       "support": "Hilfe Feedback Support Updates Version Einrichtungsassistent",
@@ -542,6 +542,11 @@
         "error": "Test fehlgeschlagen. Prüfe den Mikrofonzugriff und versuche es erneut.",
         "busy": "Beende den Gesprächsmodus, um den Test zu starten."
       }
+    },
+    "silenceTimeout": {
+      "label": "Pause am Ende der Sprache",
+      "description": "Beendet den gesprochenen Befehl nach dieser Stille, wenn der Spracherkenner geöffnet bleibt.",
+      "value": "{{seconds}} s"
     },
     "confirmCommands": {
       "title": "Sprachbefehle vor dem Senden bestätigen",

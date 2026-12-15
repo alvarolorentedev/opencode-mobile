@@ -8,7 +8,7 @@ import { stripServerUrlCredentials } from '@/shared/contracts/server-url';
 import { normalizeWakePhrase } from '@/shared/platform/voice/wake-phrase';
 import { normalizeLocalCommandModel, normalizeLocalWakePhrase } from '@/shared/platform/voice/local-wake-word/types';
 import { normalizeAutoModelPreferences } from '@/shared/preferences/auto-model';
-import { normalizeTranscriptFontSize, OPENING_SCREENS, type ChatPreferences } from '@/shared/preferences/opencode-preferences';
+import { normalizeConversationSilenceTimeoutMs, normalizeTranscriptFontSize, OPENING_SCREENS, type ChatPreferences } from '@/shared/preferences/opencode-preferences';
 
 const ConnectionSettingsSchema = z.object({
   serverUrl: z.string().optional(),
@@ -87,6 +87,7 @@ const ChatPreferencesSchema = z.object({
   conversationWakePhrase: z.unknown().transform((value) => (
     typeof value === 'string' ? normalizeWakePhrase(value) : undefined
   )).optional(),
+  conversationSilenceTimeoutMs: optionalNumber(normalizeConversationSilenceTimeoutMs).optional(),
   wakePhraseRequired: optionalBoolean,
   voiceWakeMode: z.enum(['phrase', 'local']).optional().catch(undefined),
   localWakePhrase: z.unknown().transform((value) => (

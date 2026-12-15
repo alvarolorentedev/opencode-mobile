@@ -51,7 +51,7 @@ vi.mock('expo-clipboard', () => ({}));
 vi.mock('@expo/vector-icons', () => ({ MaterialCommunityIcons: 'MaterialCommunityIcons' }));
 vi.mock('expo-sharing', () => ({}));
 vi.mock('expo-application', () => ({}));
-vi.mock('expo-speech-recognition', () => ({ ExpoSpeechRecognitionModule: {} }));
+vi.mock('expo-speech-recognition', () => ({ ExpoSpeechRecognitionModule: {}, useSpeechRecognitionEvent: () => {} }));
 vi.mock('expo', () => ({ requireOptionalNativeModule: () => null }));
 vi.mock('expo-modules-core', () => ({ requireOptionalNativeModule: () => null }));
 vi.mock('@rn-primitives/progress', () => ({ Root: 'ProgressRoot', Indicator: 'ProgressIndicator' }));

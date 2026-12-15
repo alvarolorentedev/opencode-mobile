@@ -824,6 +824,7 @@ Behavior exposed today:
 - auto-play assistant replies
 - confirm voice commands before sending (on by default)
 - require a wake phrase (on by default; off enables immediate listening and re-arm)
+- end-of-speech pause for system conversation commands (default 3 s, adjustable 1.5–5 s) so an interim-only transcript settles without waiting for the recognizer limit; recognizers that report end-of-speech but finalize later get a longer grace period before a forced stop
 - read interim assistant progress updates in conversation mode (off by default)
 - working sound enable/disable
 - conversation wake phrase (default `hey code`) when System mode is active and required
@@ -896,6 +897,7 @@ Voice input degrades gracefully instead of failing outright:
 - recognition availability is re-checked when listening starts, not only on mount
 - an on-device attempt that fails because the language model is missing, or because Siri/Dictation is off, retries once through network recognition before surfacing an error
 - on Android, a recognizer that never reports a native start is retried once without continuous capture and punctuation, then once with a Google recognizer when one is available; only then is a retryable start error shown
+- Android 12 and older conversation recognition uses single-utterance sessions because segmented continuous capture is unavailable there; the app re-arms after each segment
 - when no OS recognizer exists, conversation mode still starts in On-device voice mode because its wake and command recognition are local; dictation stays unavailable
 - errors are classified so the UI can offer the right next step: retry (including re-prompting while the OS still allows it), open app settings after a denial, or no action when device policy restricts speech recognition
 - speech playback validates the selected voice and falls back to the system default when it no longer exists, and a watchdog reports an error if the synthesizer never starts or finishes

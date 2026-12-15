@@ -6,7 +6,8 @@ import { ensureVoiceInputPermissionAsync, isVoicePermissionPromptActive } from '
 import { canFallbackToNetwork, describeVoiceInputError, type VoiceRecoveryAction } from '@/shared/platform/voice/speech-errors';
 import { nextStartAttempt, readRecognitionServices, type StartAttempt } from '@/shared/platform/voice/recognition-service';
 import { drainRecognition } from '@/shared/platform/voice/recognition-teardown';
-import { IOS_RECOGNITION_CATEGORY, resolveSpeechInputLocale, resultTranscripts } from '@/shared/platform/voice/speech-input-config';
+import { IOS_RECOGNITION_CATEGORY, resolveContinuousRecognition, resolveSpeechInputLocale, resultTranscripts } from '@/shared/platform/voice/speech-input-config';
+import { armStopFallback, clearStopFallback } from '@/shared/platform/voice/stop-fallback';
 import { recognitionErrorReason, recordVoiceDiagnostic, recordWakeDiagnostic, type VoiceCancellation, type VoiceSource } from '@/shared/platform/voice/voice-diagnostics';
 import { readVoiceCapabilityFlags } from '@/shared/platform/voice/voice-capability-read';
 
@@ -267,6 +268,7 @@ export function useSpeechInput({
           clearStartWatchdog();
           recognitionReserved = startPendingRef.current || Boolean(fallbackTimeoutRef.current);
           acceptingResultsRef.current = false;
+          clearStopFallback();
           if (mountedRef.current) {
             setIsListening(false);
             setIsStarting(Boolean(fallbackTimeoutRef.current) || (startPendingRef.current && superseded));
@@ -297,7 +299,7 @@ export function useSpeechInput({
         }, START_WATCHDOG_MS);
         ExpoSpeechRecognitionModule.start({
           addsPunctuation: !effectiveAttempt.compatibility && !(Platform.OS === 'android' && options.wakeGate),
-          continuous: effectiveAttempt.compatibility ? false : options.continuous ?? Platform.OS !== 'ios',
+          continuous: resolveContinuousRecognition(Platform.OS, Platform.Version, source, effectiveAttempt.compatibility ? false : options.continuous ?? Platform.OS !== 'ios'),
           contextualStrings: startContextualStrings?.length ? startContextualStrings : undefined,
           interimResults: true,
           iosCategory: IOS_RECOGNITION_CATEGORY,
@@ -438,7 +440,7 @@ export function useSpeechInput({
     [startRecognition],
   );
   const stop = useCallback(() => {
-    wakeEndRef.current = undefined;
+    wakeEndRef.current = undefined; clearStopFallback();
     startRequestRef.current++;
     startPendingRef.current = false;
     clearPendingFallback();
@@ -451,10 +453,11 @@ export function useSpeechInput({
     ignoreErrorsUntilRef.current = Date.now() + 1500;
     try {
       ExpoSpeechRecognitionModule.stop();
+      armStopFallback(() => nativeSession?.owner === ownerId && nativeSession.stopping);
     } catch { /* transient native state */ }
   }, [clearPendingFallback, clearStartWatchdog, ownerId]);
   const abort = useCallback((reason: VoiceCancellation = 'user') => {
-    wakeEndRef.current = undefined;
+    wakeEndRef.current = undefined; clearStopFallback();
     if (activeOwner === ownerId && (acceptingResultsRef.current || fallbackTimeoutRef.current)) {
       recordVoiceDiagnostic('cancelled', { source, phase: 'recognition', reason });
     }
@@ -471,9 +474,7 @@ export function useSpeechInput({
     if (nativeSession.stopping) return;
     nativeSession.stopping = true;
     ignoreErrorsUntilRef.current = Date.now() + 1500;
-    try {
-      ExpoSpeechRecognitionModule.abort();
-    } catch { /* transient native state */ }
+    try { ExpoSpeechRecognitionModule.abort(); } catch { /* transient native state */ }
   }, [clearPendingFallback, clearStartWatchdog, ownerId, resetLevel, source]);
   useEffect(() => {
     mountedRef.current = true;

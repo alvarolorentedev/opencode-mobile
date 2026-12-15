@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
 import { it, vi } from 'vitest';
-import { resolveSpeechInputLocale, resultTranscripts } from '@/shared/platform/voice/speech-input-config';
+import { resolveContinuousRecognition, resolveSpeechInputLocale, resultTranscripts } from '@/shared/platform/voice/speech-input-config';
 
 const { getLocales } = vi.hoisted(() => ({ getLocales: vi.fn() }));
 vi.mock('expo-localization', () => ({ getLocales }));
+
+it('uses single-utterance recognition for Android 12 and older conversation only', () => {
+  assert.equal(resolveContinuousRecognition('android', 32, 'conversation', true), false);
+  assert.equal(resolveContinuousRecognition('android', 31, 'conversation', true), false);
+  assert.equal(resolveContinuousRecognition('android', 33, 'conversation', true), true);
+  assert.equal(resolveContinuousRecognition('android', 31, 'dictation', true), true);
+  assert.equal(resolveContinuousRecognition('ios', '17.0', 'conversation', true), true);
+  assert.equal(resolveContinuousRecognition('android', 33, 'conversation', false), false);
+});
 
 it('follows the system locale when the setting is empty and keeps an explicit override', async () => {
   getLocales.mockReturnValue([{ languageTag: 'de-DE' }]);

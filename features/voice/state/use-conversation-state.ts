@@ -84,6 +84,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
   const confirmationRef = useRef<ReturnType<typeof useConversationConfirmation> | undefined>(undefined);
   const handleCapturedCommandRef = useRef<(text: string, source: 'system' | 'local') => void>(() => undefined);
   const abortSpeechInputRef = useRef<() => void>(() => undefined);
+  const stopSpeechInputRef = useRef<() => void>(() => undefined);
   // Every arm starts a fresh session. The phrase used for that turn is fixed at
   // arm time, so editing the setting never rewrites an in-flight command.
   const wakePhraseSessionRef = useRef(createWakePhraseSession(conversationWakePhrase));
@@ -96,6 +97,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     clearResultTimeout: clearConversationResultTimeout,
     hasCommandTimeout,
     scheduleResult: scheduleConversationResult,
+    scheduleSilence: scheduleConversationSilenceTimeout,
     startCommandTimeout: startConversationCommandTimeout,
   } = useConversationTimers({
     abortSpeechInputRef,
@@ -106,7 +108,9 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     setConversationFeedbackAction,
     setConversationLatestHeardText,
     setConversationPhase,
+    silenceTimeoutMs: chatPreferences.conversationSilenceTimeoutMs,
     startLocalWakeRef,
+    stopSpeechInput: () => stopSpeechInputRef.current(),
     wakePhraseSessionRef,
   });
   const speechInput = useSpeechInput({
@@ -152,13 +156,10 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
       scheduleConversationResult();
     },
     onSpeechStart: () => {
-      if (getConversationPhase() === 'confirming') {
-        return;
-      }
+      if (getConversationPhase() === 'confirming') return;
       clearConversationResultTimeout();
-      if (getConversationPhase() === 'listening') {
-        clearCommandTimeout();
-      }
+      if (getConversationPhase() === 'listening') clearCommandTimeout();
+      scheduleConversationSilenceTimeout();
     },
     onResult: (transcript, isFinal, alternatives) => {
       const phase = getConversationPhase();
@@ -190,7 +191,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
       setConversationLatestHeardText(command);
       // A new interim is unfinished speech, even if an earlier segment was final.
       clearConversationResultTimeout();
-      if (isFinal) scheduleConversationResult();
+      if (isFinal) scheduleConversationResult(); else scheduleConversationSilenceTimeout();
     },
     preferOnDevice: chatPreferences.preferOnDeviceRecognition,
     volumeUpdateIntervalMillis: 400,
@@ -203,12 +204,10 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     isListening: isConversationListening,
     isStarting: isConversationListeningStarting,
     level: conversationListeningLevel,
-    start: startSpeechInput,
+    start: startSpeechInput, stop: stopSpeechInput,
     startFailed: speechInputStartFailed,
   } = speechInput;
-  useLayoutEffect(() => {
-    abortSpeechInputRef.current = abortSpeechInput;
-  }, [abortSpeechInput]);
+  useLayoutEffect(() => { abortSpeechInputRef.current = abortSpeechInput; stopSpeechInputRef.current = stopSpeechInput; }, [abortSpeechInput, stopSpeechInput]);
   const submitCommand = useCallback((text: string, target?: { sessionId: string; title: string }) => {
     const trimmed = text.trim();
     if (!trimmed || conversationSubmittingRef.current || getConversationPhase() === 'off') {

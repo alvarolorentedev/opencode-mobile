@@ -114,6 +114,10 @@ describe('persistence hydration and write-back', () => {
     assert.equal(parseChatPreferences(JSON.stringify({ confirmVoiceCommands: 'yes' })).confirmVoiceCommands, undefined);
     assert.equal(parseChatPreferences(JSON.stringify({ wakePhraseRequired: false })).wakePhraseRequired, false);
     assert.equal(parseChatPreferences(JSON.stringify({ wakePhraseRequired: 'no' })).wakePhraseRequired, undefined);
+    assert.equal(parseChatPreferences(JSON.stringify({ conversationSilenceTimeoutMs: 2000 })).conversationSilenceTimeoutMs, 2000);
+    assert.equal(parseChatPreferences(JSON.stringify({ conversationSilenceTimeoutMs: 100 })).conversationSilenceTimeoutMs, 1500);
+    assert.equal(parseChatPreferences(JSON.stringify({ conversationSilenceTimeoutMs: 9000 })).conversationSilenceTimeoutMs, 5000);
+    assert.equal(parseChatPreferences(JSON.stringify({ conversationSilenceTimeoutMs: 'fast' })).conversationSilenceTimeoutMs, undefined);
     assert.deepEqual(
       JSON.parse(JSON.stringify(parseChatPreferences(JSON.stringify({ ttsEngine: 'local', localTtsPackId: 'piper-es', localTtsSpeakerId: 2.8 })))),
       { ttsEngine: 'local', localTtsPackId: 'piper-es', localTtsSpeakerId: 2 },

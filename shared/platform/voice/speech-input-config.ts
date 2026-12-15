@@ -7,6 +7,18 @@ export const IOS_RECOGNITION_CATEGORY: SetCategoryOptions = {
   mode: 'measurement',
 };
 
+/** Avoid Android 12 and earlier's ten-minute minimum for continuous conversation. */
+export function resolveContinuousRecognition(
+  platform: string,
+  version: number | string,
+  source: string,
+  requested: boolean,
+) {
+  return platform === 'android' && Number(version) < 33 && source === 'conversation'
+    ? false
+    : requested;
+}
+
 /**
  * Resolve the recognizer locale. The empty preference means "follow the
  * system", matching the settings copy and the system-playback behavior.
