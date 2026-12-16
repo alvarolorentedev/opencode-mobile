@@ -3,10 +3,9 @@ import { cn } from '@/shared/ui/cn';
 import { Text } from '@/shared/ui/text';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
-import { APP_HEADER_TITLE_STYLE, ScreenHeader } from '@/shared/ui/screen-header';
+import { ScreenHeader } from '@/shared/ui/screen-header';
 import { Portal } from '@/shared/ui/portal';
 import { Progress } from '@/shared/ui/progress';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -100,34 +99,27 @@ export function ChatHeader({
     <>
       <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><View className={cn(stylesClasses.headerMain)}>
           <View className={cn(stylesClasses.headerSessionTextWrap)}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('chat:header.openChats', { title: selectedSession?.title || t('chat:header.untitledChat') })}
-              accessibilityActions={[
-                { name: 'decrement', label: t('chat:header.previousChat') },
-                { name: 'increment', label: t('chat:header.nextChat') },
-              ]}
-              hitSlop={{ top: 6, left: 6, right: 6 }}
-              onAccessibilityAction={(event) => {
-                if (event.nativeEvent.actionName === 'increment') onSwitchSession('next');
-                else if (event.nativeEvent.actionName === 'decrement') onSwitchSession('previous');
-              }}
-              onPress={onOpenSessionMenu}
-              style={({ pressed }) => [styles.headerSessionAnchor, pressed && styles.headerSessionAnchorPressed]}>
-              <View className={cn(stylesClasses.headerCopy)}>
-                <View className={cn(stylesClasses.headerTitleRow)}>
-                  <Text maxFontSizeMultiplier={1.5} numberOfLines={1} className={cn("text-foreground")} style={[styles.headerTitle, APP_HEADER_TITLE_STYLE]} variant="title">{selectedSession?.title || t('chat:header.untitledChat')}</Text>
-                  <MaterialCommunityIcons name="chevron-down" size={20} color={palette.muted} />
-                </View>
-                <ChatWorkspaceContext />
-              </View>
-            </Pressable>
+            <View className="flex-row items-center">
+              <Button variant="ghost" size="icon"
+                accessibilityLabel={t('chat:header.openChats', { title: selectedSession?.title || t('chat:header.untitledChat') })}
+                accessibilityActions={[
+                  { name: 'decrement', label: t('chat:header.previousChat') },
+                  { name: 'increment', label: t('chat:header.nextChat') },
+                ]}
+                onAccessibilityAction={(event) => {
+                  if (event.nativeEvent.actionName === 'increment') onSwitchSession('next');
+                  else if (event.nativeEvent.actionName === 'decrement') onSwitchSession('previous');
+                }}
+                onPress={onOpenSessionMenu}><Icon name="menu" size={24} /></Button>
+              <Text numberOfLines={1} variant="title" className="flex-1 px-2 text-foreground"
+                accessibilityRole="header">{selectedSession?.title || t('chat:header.untitledChat')}</Text>
+            </View>
           </View>
         </View><View className={cn(stylesClasses.headerActions)}>
           <Button accessibilityLabel={t('chat:header.newChat')} onPress={onCreateSession} variant="ghost" size="icon"><Icon name={"plus"} size={24} /></Button>
           <Button onPress={() => setUsageVisible(true)} accessibilityLabel={t('chat:header.showUsage')} variant="ghost" size="icon"><Icon name={usageIcon} size={24} /></Button>
           <Button testID="chat-session-sheet-button" onPress={onOpenSessionSheet} accessibilityLabel={t('chat:header.sessionActions')} variant="ghost" size="icon"><Icon name={"dots-horizontal"} size={24} /></Button>
-        </View></ScreenHeader>
+        </View></ScreenHeader><ChatWorkspaceContext />
       <Portal>{conversation.active ? (
           <ConversationOverlay
             confirmation={conversation.confirmation}

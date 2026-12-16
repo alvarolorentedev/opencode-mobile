@@ -2,6 +2,15 @@
 
 Chat transcript, composer, cards, and attachment presentation. Back to the [component inventory](../component-inventory.md).
 
+## Conversation layout
+
+The header provides a conversation drawer button, the current title, new chat
+and session actions. Its context line opens read-only server, project and
+workspace details. The transcript places user messages on a neutral surface,
+with assistant responses on the page canvas and actions below the response.
+The multiline composer keeps attachments, model selection, dictation and
+conversation mode available above the navigation bar.
+
 ## Chat attachments and pending messages
 
 `attachment-strip.tsx` renders shared 56 px square tiles in the composer,

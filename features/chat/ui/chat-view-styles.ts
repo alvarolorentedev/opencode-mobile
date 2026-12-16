@@ -32,14 +32,14 @@ export const styles = StyleSheet.create({
 });
 
 export const stylesClasses = {
-  "composer": "px-1.5 pt-1 pb-1 gap-1",
+  "composer": "px-3 pt-2 pb-2 gap-1",
   "conversationBanner": "border rounded-[18px] px-3.5 py-3 gap-2",
   "conversationBannerHeader": "flex-row justify-between gap-3 items-center",
   "attachmentRow": "flex-row flex-wrap gap-2 px-0.5",
   "shellBanner": "border rounded-[14px] px-3 py-2.25 gap-0.5",
   "voiceStatusRow": "px-0.5",
   "voiceStatusChip": "self-start",
-  "composerCard": "rounded-[22px] px-2 pt-2 pb-1",
+  "composerCard": "rounded-[24px] px-3 pt-2 pb-2",
   "composerToolbar": "flex-row items-center gap-0 mt-3",
   "composerActionButton": "m-0",
   "composerModelSummary": "flex-1 min-w-0",
