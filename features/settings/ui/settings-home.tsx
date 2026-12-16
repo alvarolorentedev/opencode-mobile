@@ -32,7 +32,7 @@ export function SettingsHome({ sections, onOpen }: {
       <Text accessibilityLiveRegion="polite" className={cn("text-muted-foreground")} variant="description">{results.length ? t('settings:screen.search.results', { count: results.length }) : t('settings:screen.search.empty')}</Text>
       {results.map(({ section, target }) => <Pressable key={`${section.id}:${target?.group ?? ''}:${target?.label ?? ''}`} accessibilityRole="button"
         accessibilityLabel={`${target?.label ?? section.title}. ${section.title}${target?.path ? ` · ${target.path}` : ''}`} onPress={() => { search.current?.blur(); onOpen(section, target); }}
-        style={({ pressed }) => [styles.result, { backgroundColor: pressed ? palette.surfaceAlt : palette.surface, borderColor: palette.border }]}>
+        style={({ pressed }) => [styles.result, pressed && { backgroundColor: palette.surfaceAlt }]}>
         <View className={cn(stylesClasses.rowText)}><Text className={cn("text-foreground")} variant="description">{target?.label ?? section.title}</Text>
           <Text className={cn("text-muted-foreground")} variant="description">{section.title}{target?.path ? ` · ${target.path}` : ''}</Text></View>
         <Icon size={20} color={palette.muted} name={"arrow-top-right"}></Icon>
@@ -40,12 +40,12 @@ export function SettingsHome({ sections, onOpen }: {
     </View> : (['app', 'connections', 'server'] as const).map((group) => <View key={group} className={cn(stylesClasses.group)}>
       <Text accessibilityRole="header" className={cn("text-muted-foreground")} variant="description">{t(`settings:screen.groups.${group}`)}</Text>
       {group === 'server' ? <ServerContextPicker /> : null}
-      <View className={cn(stylesClasses.categoryGroup, "bg-surface border-border")}>
+      <View>
         {sections.filter((section) => section.group === group).map((section, index) => <Pressable key={section.id}
           testID={`settings-category-${section.id}`} accessibilityRole="button" accessibilityLabel={`${section.title}. ${section.summary}`}
           onPress={() => onOpen(section)} style={({ pressed }) => [styles.category, index > 0 && { borderTopColor: palette.border, borderTopWidth: StyleSheet.hairlineWidth }, pressed && { backgroundColor: palette.surfaceAlt }]}>
-          <View className={cn(stylesClasses.icon, "bg-surface-alt")}><MaterialCommunityIcons name={section.icon} size={22} color={palette.text} /></View>
-          <View className={cn(stylesClasses.rowText)}><Text className={cn("text-foreground")} variant="title">{section.title}</Text>
+          <View className={cn(stylesClasses.icon)}><MaterialCommunityIcons name={section.icon} size={22} color={palette.muted} /></View>
+          <View className={cn(stylesClasses.rowText)}><Text className={cn("text-foreground")} variant="description">{section.title}</Text>
             <Text className={cn("text-muted-foreground")} variant="description">{section.summary}</Text></View>
           <Icon size={20} color={palette.muted} name={"chevron-right"}></Icon>
         </Pressable>)}
@@ -57,13 +57,12 @@ export function SettingsHome({ sections, onOpen }: {
 const styles = StyleSheet.create({
   content: { padding: Spacing.lg, paddingBottom: Spacing.xxl, gap: Spacing.xl, width: '100%', maxWidth: ControlSize.contentWidth, alignSelf: 'center' },
   search: { borderRadius: Shape.control, elevation: 0 },
-  category: { minHeight: ControlSize.row, padding: Spacing.lg, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  result: { minHeight: ControlSize.row, padding: Spacing.lg, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderRadius: Shape.control, borderWidth: 1 }
+  category: { minHeight: ControlSize.row, paddingVertical: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  result: { minHeight: ControlSize.row, paddingVertical: Spacing.md, flexDirection: 'row', alignItems: 'center', gap: Spacing.md, borderRadius: Shape.control }
 });
 
 const stylesClasses = {
   "group": "gap-md",
   "rowText": "flex-1 min-w-0 gap-xs",
-  "categoryGroup": "rounded-group border overflow-hidden",
   "icon": "w-9 h-9 rounded-[10px] items-center justify-center"
 } as const;

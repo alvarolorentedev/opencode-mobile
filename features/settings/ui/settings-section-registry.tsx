@@ -62,6 +62,7 @@ type RegistryInput = {
   t: TFunction;
   palette: ReturnType<typeof usePalette>;
   connection: ReturnType<typeof useConnection>['connection'];
+  connectionName?: string;
   connectSetup: ReturnType<typeof useConnection>['connectSetup'];
   serviceManagement: ReturnType<typeof useConnection>['services'];
   autoModelAvailable: boolean;
@@ -102,6 +103,7 @@ export function buildSettingsSections({
   t,
   palette,
   connection,
+  connectionName,
   connectSetup,
   serviceManagement,
   configuredProviders,
@@ -161,7 +163,7 @@ export function buildSettingsSections({
       id: 'connection', group: 'connections' as const,
       icon: 'server-network',
       title: t('settings:screen.categories.connection'),
-      summary: connection.status === 'connected' ? t('common:labels.connected') : connection.message,
+      summary: [connectionName, t(`common:servers.status.${connection.status}`)].filter(Boolean).join(' · '),
       summaryLines: 2,
       onPress: () => setOpenSection('connection'),
       render: () => <ConnectionSection workspace={workspace} onReconnect={onReconnect} isReconnecting={isReconnecting} connection={connection} palette={palette} onManageConnect={connectSetup.enabled ? () => { setOpenSection(undefined); router.push('/pair?mode=manage'); } : undefined} onPair={connectSetup.enabled ? () => { setOpenSection(undefined); router.push('/pair'); } : undefined} />,

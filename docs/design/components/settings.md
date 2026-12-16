@@ -419,3 +419,8 @@ Related decision: [ADR 0023](../../adr/0023-focused-extension-editors.md).
 - working sound option definitions
 - provider marketing copy
 - provider marketing copy and settings option lists
+
+Settings opens from More. The home screen groups flat category rows and keeps
+search results scoped to their existing sections. Category details open
+full-screen with their existing scrollable controls and connection management
+flows. Connection previews show the server name and status.

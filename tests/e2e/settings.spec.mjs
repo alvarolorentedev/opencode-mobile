@@ -282,6 +282,8 @@ test('appearance changes persist and settings remain usable at narrow widths', a
   await goToTab(page, 'Settings');
   await page.getByTestId('settings-category-appearance').click();
   const sheet = page.getByTestId('settings-section-overlay');
+  const bounds = await sheet.getByTestId('settings-section-overlay-sheet').boundingBox();
+  expect(bounds.height).toBeGreaterThan(600);
   await page.getByTestId('settings-theme-mode').click();
   await page.getByRole('option', { name: 'Light', exact: true }).click();
   await page.getByTestId('settings-accent-purple').click();

@@ -43,6 +43,7 @@ export default function SettingsScreen() {
 
 function SettingsContent({ target }: { target: WorkspaceTarget }) {
   const palette = usePalette();
+  const { connections } = useWorkspaces();
   const { t } = useTranslation();
   const { configuredProviders, currentConfig, availableModels, modelRouting } = useCapabilities(target);
   const mcp = useMcp(target);
@@ -146,6 +147,7 @@ function SettingsContent({ target }: { target: WorkspaceTarget }) {
     t,
     palette,
     connection,
+    connectionName: connections.find((entry) => entry.id === target.connectionId)?.name,
     connectSetup,
     serviceManagement,
     configuredProviders,
@@ -193,7 +195,7 @@ function SettingsContent({ target }: { target: WorkspaceTarget }) {
         </View></ScreenHeader>
       <SettingsHome sections={sections} onOpen={(section, target) => { setSearchTarget(target); section.onPress(); }} />
 
-      <OverlaySheet visible={Boolean(activeSection)} fitContent scrollable={false} testID="settings-section-overlay" title={activeSection?.title ?? t('common:tabs.settings')} onClose={() => { setOpenSection(undefined); setSearchTarget(undefined); }}>
+      <OverlaySheet visible={Boolean(activeSection)} fullScreen scrollable={false} testID="settings-section-overlay" title={activeSection?.title ?? t('common:tabs.settings')} onClose={() => { setOpenSection(undefined); setSearchTarget(undefined); }}>
         <SettingsPanel target={searchTarget}>
           {activeSection?.group === 'server' ? <ServerContextPicker server={false} /> : null}
           <View key={activeSection?.group === 'server' ? `${activeSection.id}:${getConnectionUiScope(settings)}:${activeProjectPath ?? ''}` : activeSection?.id}>{activeSection?.render?.() ?? null}</View>
