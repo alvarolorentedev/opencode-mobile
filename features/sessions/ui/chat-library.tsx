@@ -9,10 +9,10 @@ import { FlashList } from '@shopify/flash-list';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Switch } from '@/shared/ui/switch';
 import { Pressable, View } from 'react-native';
 
 import { SwipeRow } from '@/shared/ui/swipe-row';
+import { ConversationFilters } from './conversation-filters';
 import { SessionMoreSheet } from './session-more-sheet';
 import { SessionMoveSheet } from './session-move-sheet';
 
@@ -32,6 +32,7 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
   const { activeProject } = useProjects();
   const { chatPreferences, updateChatPreferences } = useWorkspacePreferences();
   const registry = useWorkspaces();
+  const [filtersVisible, setFiltersVisible] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const library = useWorkspaceLibrary(visible, showArchived);
   const multipleServers = library.servers.length > 1;
@@ -40,7 +41,7 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
   const [server, setServer] = useState('');
   const [projectFilter, setProject] = useState('');
   const serverFilter = library.servers.some((entry) => entry.id === server) ? server : '';
-  const sourceSessions = showArchived ? library.archivedSessions : library.sessions;
+  const sourceSessions = showArchived ? [...library.sessions, ...library.archivedSessions] : library.sessions;
   const project = sourceSessions.some((row) => workspaceKey(row) === projectFilter) ? projectFilter : '';
   const [renaming, setRenaming] = useState<LibrarySession>();
   const [more, setMore] = useState<LibrarySession>();
@@ -73,8 +74,8 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
     const running = row.status.type !== 'idle';
     const inFlight = busy === key;
     const policy = library.notificationPolicy(row);
-    const canArchiveRow = !showArchived && library.canArchive && row.contract === 'v2' && !row.session.parentID && !running;
-    const actions = showArchived ? [
+    const canArchiveRow = !row.archived && library.canArchive && row.contract === 'v2' && !row.session.parentID && !running;
+    const actions = row.archived ? [
       { label: t('chat:library.restore'), icon: 'archive-arrow-up-outline' as const, onPress: () => void run(key, () => library.manage(row, 'restore')) },
       { label: t('common:actions.delete'), icon: 'delete-outline' as const, onPress: () => void run(key, () => library.manage(row, 'delete')) },
     ] : [
@@ -96,7 +97,7 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
             <View className={cn(stylesClasses.titleLine)}>{row.favorite && row.current ? <MaterialCommunityIcons name="star" size={14} color={palette.tint} /> : null}<Text numberOfLines={1} className={cn(stylesClasses.title, "text-foreground")}>{label}</Text>{!row.session.parentID && policy !== 'default' ? <MaterialCommunityIcons name={policy === 'muted' ? 'bell-off-outline' : policy === 'attention' ? 'bell-badge-outline' : 'bell-ring-outline'} size={14} color={palette.muted} /> : null}</View>
             <View className={cn(stylesClasses.metaLine)}>
               {multipleServers ? <Text testID="chat-library-server-chip" numberOfLines={1} className={cn(stylesClasses.chip, "text-muted-foreground border-border")}>{row.serverName}</Text> : null}
-              <Text numberOfLines={1} className={cn(stylesClasses.metaText, "text-muted-foreground")}>{row.projectPath.split('/').pop()}{' · '}{showArchived
+              <Text numberOfLines={1} className={cn(stylesClasses.metaText, "text-muted-foreground")}>{row.projectPath.split('/').pop()}{' · '}{row.archived
                 ? t('chat:library.archivedAt', { time: formatRelativeTime(row.session.time.archived ?? row.session.time.updated) })
                 : row.preview || (running ? t('chat:library.running') : formatRelativeTime(row.session.time.updated))}</Text>
             </View>
@@ -106,20 +107,16 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
     </View>;
   }
   return <>
-    <OverlaySheet visible={visible && !projectVisible} title={t('chat:library.title')} testID="chat-library" scrollable={false} onClose={close}
-      headerAction={<ProjectPickerButton onPress={() => setProjectVisible(true)} />}>
+    <OverlaySheet visible={visible && !projectVisible && !filtersVisible} title={t('chat:library.title')} testID="chat-library" scrollable={false} onClose={close}
+      headerAction={<View className="flex-row items-center">
+        <Button testID="chat-filters-button" variant="ghost" size="icon" accessibilityLabel={t('chat:library.filters')} onPress={() => setFiltersVisible(true)}><Icon name="filter-variant" size={24} /></Button>
+        <ProjectPickerButton onPress={() => setProjectVisible(true)} />
+      </View>}>
       <TextField testID="chat-library-search" label={t('chat:library.searchPlaceholder')} placeholder={t('chat:library.searchPlaceholder')} value={query} onChangeText={setQuery}></TextField>
       <View className={cn(stylesClasses.filters)}>
         {multipleServers ? <View className={cn("flex-1")}><WorkspaceSelect title={t('common:servers.allServers')} value={serverFilter} testID="chat-server-filter" options={[{ value: '', label: t('common:servers.allServers') }, ...library.servers.map((entry) => ({ value: entry.id, label: entry.name }))]} onChange={(value) => { setServer(value); setProject(''); }} /></View> : null}
         <View className={cn("flex-1")}><WorkspaceSelect title={t('common:servers.allProjects')} value={project} testID="chat-project-filter" options={[{ value: '', label: t('common:servers.allProjects') }, ...projectOptions]} onChange={setProject} /></View>
       </View>
-      <View className={cn(stylesClasses.filters, "justify-end")}>
-        {library.canArchive || library.archivedSessions.length > 0 ? <>
-          <Text>{t('chat:library.showArchived')}</Text>
-          <Switch testID="chat-show-archived" accessibilityLabel={t('chat:library.showArchived')} checked={showArchived} onCheckedChange={setShowArchived} />
-        </> : null}
-        <Text>{t('chat:library.hideSubagents')}</Text>
-        <Switch testID="chat-hide-subagents" accessibilityLabel={t('chat:library.hideSubagentChats')} checked={Boolean(chatPreferences.hideSubagentChats)} onCheckedChange={(hideSubagentChats) => updateChatPreferences({ hideSubagentChats })} /></View>
       {error ? <Text accessibilityRole="alert" className={cn("text-destructive")}>{error}</Text> : null}
       {renaming ? (() => {
         const renameBusy = busy === sessionKey(renaming);
@@ -141,6 +138,16 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
         ListEmptyComponent={<Text style={{ color: palette.muted }}>{t(query.trim() ? 'chat:library.noMatchingChats' : showArchived ? 'chat:library.noArchivedChats' : 'chat:library.noChats')}</Text>} />
       <Button testID="chat-library-new-chat" disabled={Boolean(busy)} onPress={onNewChat} variant="ghost"><Icon name={"plus"} size={20} /><Text>{t('chat:library.newChat')}</Text></Button>
     </OverlaySheet>
+    {visible && filtersVisible ? <ConversationFilters
+      initial={{ archived: showArchived, hideSubagents: Boolean(chatPreferences.hideSubagentChats), server: serverFilter, project }}
+      servers={library.servers.map((entry) => ({ value: entry.id, label: entry.name }))}
+      projects={(connectionId) => [...new Map([...library.sessions, ...library.archivedSessions]
+        .filter((row) => !connectionId || row.connectionId === connectionId)
+        .map((row) => [workspaceKey(row), { value: workspaceKey(row), label: row.projectPath.split('/').pop() || row.projectPath, description: `${row.serverName} · ${row.projectPath}` }])).values()]}
+      onClose={() => setFiltersVisible(false)} onApply={(value) => {
+        setShowArchived(value.archived); setServer(value.server); setProject(value.project);
+        updateChatPreferences({ hideSubagentChats: value.hideSubagents }); setFiltersVisible(false);
+      }} /> : null}
     {visible && projectVisible ? <ProjectPicker visible testID="chat-project-picker" activePath={activeProject?.path} onClose={() => setProjectVisible(false)} onSelected={close} /> : null}
     <SessionMoreSheet
       visible={visible && Boolean(more)}

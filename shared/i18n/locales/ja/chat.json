@@ -261,7 +261,10 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "会話のフィルター",
+    "clearFilters": "フィルターをクリア",
+    "applyFilters": "フィルターを適用"
   },
   "overlay": {
     "conversationMode": "会話モード",

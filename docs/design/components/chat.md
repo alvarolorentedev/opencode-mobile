@@ -2,6 +2,13 @@
 
 Chat transcript, composer, cards, and attachment presentation. Back to the [component inventory](../component-inventory.md).
 
+## Conversation filters
+
+The conversation library opens a full-screen filter view. Archive and subagent
+visibility are independent. Server and project filters use connection-scoped
+identities, and changes apply when confirmed. Showing archives includes active
+conversations alongside archived ones.
+
 ## Conversation layout
 
 The header provides a conversation drawer button, the current title, new chat

@@ -29,7 +29,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@/features/updates/index', async () => {
   const React = await import('react');
   return {
-    UpdateBlockingSheet: ({ visible, children, testID }: any) => visible ? React.createElement('section', { 'data-testid': testID }, children) : null,
+    UpdateBlockingSheet: ({ visible, children, headerAction, testID }: any) => visible ? React.createElement('section', { 'data-testid': testID }, headerAction, children) : null,
     UpdateBlockingWorkspaceSelect: () => null,
   };
 });
@@ -65,7 +65,7 @@ vi.mock('react-native', async () => {
   const React = await import('react');
   return {
     Pressable: ({ children, onPress }: any) => React.createElement('button', { onClick: onPress }, children),
-    View: 'div',
+    View: 'div', ScrollView: 'div',
   };
 });
 vi.mock('@/shared/ui/swipe-row', async () => {
@@ -130,29 +130,24 @@ afterEach(() => {
 });
 
 describe('chat library filters', () => {
-  it('keeps archive and subagent toggles visible and independent in all combinations', () => {
+  it('applies independent archive and subagent filters only on confirmation', () => {
+    toggle('chat-filters-button');
     expect(filterChecked('chat-show-archived')).toBe('false');
     expect(filterChecked('chat-hide-subagents')).toBe('false');
-
     toggle('chat-hide-subagents');
+    toggle('chat-show-archived');
+    expect(filterChecked('chat-show-archived')).toBe('true');
+    expect(filterChecked('chat-hide-subagents')).toBe('true');
+    expect(state.updateChatPreferences).not.toHaveBeenCalled();
+    toggle('chat-apply-filters');
     expect(state.updateChatPreferences).toHaveBeenLastCalledWith({ hideSubagentChats: true });
-    render();
-    expect(filterChecked('chat-show-archived')).toBe('false');
-    expect(filterChecked('chat-hide-subagents')).toBe('true');
-
-    toggle('chat-show-archived');
+    toggle('chat-filters-button');
     expect(filterChecked('chat-show-archived')).toBe('true');
     expect(filterChecked('chat-hide-subagents')).toBe('true');
-
     toggle('chat-hide-subagents');
-    expect(state.updateChatPreferences).toHaveBeenLastCalledWith({ hideSubagentChats: false });
-    render();
     expect(filterChecked('chat-show-archived')).toBe('true');
-    expect(filterChecked('chat-hide-subagents')).toBe('false');
-
-    toggle('chat-show-archived');
-    expect(filterChecked('chat-show-archived')).toBe('false');
-    expect(filterChecked('chat-hide-subagents')).toBe('false');
+    toggle('chat-apply-filters');
+    expect(state.updateChatPreferences).toHaveBeenLastCalledWith({ hideSubagentChats: false });
   });
 });
 

@@ -261,7 +261,10 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "Filtros de conversas",
+    "clearFilters": "Limpar filtros",
+    "applyFilters": "Aplicar filtros"
   },
   "overlay": {
     "conversationMode": "Modo conversa",

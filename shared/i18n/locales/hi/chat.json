@@ -261,7 +261,10 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "बातचीत फ़िल्टर",
+    "clearFilters": "फ़िल्टर साफ़ करें",
+    "applyFilters": "फ़िल्टर लागू करें"
   },
   "overlay": {
     "conversationMode": "बातचीत मोड",

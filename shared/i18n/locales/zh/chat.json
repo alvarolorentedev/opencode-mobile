@@ -261,7 +261,10 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "对话筛选",
+    "clearFilters": "清除筛选",
+    "applyFilters": "应用筛选"
   },
   "overlay": {
     "conversationMode": "对话模式",

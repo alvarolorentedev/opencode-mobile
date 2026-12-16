@@ -265,7 +265,10 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "מסנני שיחות",
+    "clearFilters": "ניקוי מסננים",
+    "applyFilters": "החלת מסננים"
   },
   "overlay": {
     "conversationMode": "מצב שיחה",
