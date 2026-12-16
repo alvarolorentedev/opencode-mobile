@@ -1,3 +1,5 @@
+import { Button } from '@/shared/ui/button';
+import { Icon } from '@/shared/ui/icon';
 import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
 import type { WorkspaceTarget } from '@/shared/contracts/workspace';
 import { cn } from '@/shared/ui/cn';
@@ -183,7 +185,10 @@ function SettingsContent({ target }: { target: WorkspaceTarget }) {
 
   return (
     <>
-      <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><View className={cn(stylesClasses.headerMain)}>
+      <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><Button variant="ghost" size="icon" accessibilityLabel={t('common:actions.back')} onPress={() => {
+      if (router.canGoBack()) router.back();
+      else router.replace('/(tabs)/more');
+    }}><Icon name="arrow-left" size={24} /></Button><View className={cn(stylesClasses.headerMain)}>
           <Text maxFontSizeMultiplier={1.5} className={cn("text-foreground")} style={APP_HEADER_TITLE_STYLE} variant="title">{t('common:tabs.settings')}</Text>
         </View></ScreenHeader>
       <SettingsHome sections={sections} onOpen={(section, target) => { setSearchTarget(target); section.onPress(); }} />

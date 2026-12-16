@@ -1,3 +1,4 @@
+import { goToTab } from './helpers/flows.mjs';
 import { expect, test } from './helpers/fixtures.mjs';
 
 import { resetScenario } from './helpers/flows.mjs';
@@ -21,7 +22,7 @@ const notice = (page) => page.getByTestId('app-update-notice');
 
 test('open sheets suppress immediate native consent until safely closed', async ({ page, request }) => {
   await boot(page, request);
-  await page.getByRole('tab', { name: /Settings/ }).click();
+  await goToTab(page, 'Settings');
   await page.getByTestId('settings-category-advanced').click();
   await expect(page.getByTestId('settings-section-overlay')).toBeVisible();
   await page.evaluate(() => globalThis.__appUpdateTest.emit({ phase: 'available', version: '60' }));

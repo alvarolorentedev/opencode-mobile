@@ -1,3 +1,4 @@
+import { goToTab } from './helpers/flows.mjs';
 import { expect, test } from './helpers/fixtures.mjs';
 
 import { resetScenario, fakeV1Origin, fakeV2Origin } from './helpers/flows.mjs';
@@ -208,7 +209,7 @@ test('settings categories separate everyday preferences and review setup without
   await seedExistingInstall(page);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await waitForChat(page);
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await goToTab(page, 'Settings');
   await page.getByTestId('settings-category-responses').click();
   const sheet = page.getByTestId('settings-section-overlay');
   await expect(sheet.getByRole('slider', { name: 'Chat text size', exact: true })).toBeVisible();

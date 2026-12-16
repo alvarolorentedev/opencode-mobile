@@ -69,7 +69,7 @@ Route-level controllers and platform-specific presentation surfaces. Back to the
 
 #### Responsibility
 
-- fourth tab over a scoped PTY controller, with the list in Query and opened
+- More destination over a scoped PTY controller, with the list in Query and opened
   instances in the app store
 - render a full-height PTY selector whose list scrolls internally with the New terminal action pinned below it; each terminal opens on tap and reveals Close on swipe
 - refresh the PTY list when the tab regains focus or the selector opens; there is no header refresh action
@@ -93,7 +93,7 @@ Discard cancels and clears staged content. Components never fetch or persist.
 
 ## Mission Control
 
-The Mission tab uses the native tab-bar badge and exposes its full localized
+The Mission tab displays an attention indicator and exposes its full localized
 count as part of the tab's accessible name. The dashboard starts with its
 filter row and one grouped strip with Attention, Running, Failed, Done and
 Automations. When localized labels no longer fit, the strip keeps all five

@@ -94,7 +94,10 @@ function TerminalContent({ target }: { target: WorkspaceTarget }) {
       <KeyboardAvoidingView
         className={cn(stylesClasses.screen, "bg-background")}
         behavior="padding">
-        <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><View className={cn(stylesClasses.headerMain)}>
+        <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><Button variant="ghost" size="icon" accessibilityLabel={t('common:actions.back')} onPress={() => {
+      if (router.canGoBack()) router.back();
+      else router.replace('/(tabs)/more');
+    }}><Icon name="arrow-left" size={24} /></Button><View className={cn(stylesClasses.headerMain)}>
             <Pressable
               testID="terminal-selector"
               accessibilityRole="button"

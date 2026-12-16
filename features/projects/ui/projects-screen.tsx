@@ -6,7 +6,7 @@ import { Text } from '@/shared/ui/text';
 import { Spinner } from '@/shared/ui/spinner';
 import { Feedback } from '@/shared/ui/feedback';
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -22,6 +22,7 @@ import { useProjects, useProjectFiles } from '@/features/projects/context';
 export default function ProjectsScreen() {
   const { t } = useTranslation();
   const palette = usePalette();
+  const router = useRouter();
   const { connection, serverCapabilities, settings, connect } = useConnection();
   const { activeProject, refreshProjectCatalog, refreshProjectStatus } = useProjects();
   const { browser, projectFile, projectFileStatuses, vcsInfo } = useProjectFiles();
@@ -46,7 +47,10 @@ export default function ProjectsScreen() {
     finally { setRefreshing(false); }
   }
   return <>
-    <ScreenHeader style={{ backgroundColor: palette.surface }}><View className={cn(stylesClasses.breadcrumbHeader)}>
+    <ScreenHeader style={{ backgroundColor: palette.surface }}><Button variant="ghost" size="icon" accessibilityLabel={t('common:actions.back')} onPress={() => {
+      if (router.canGoBack()) router.back();
+      else router.replace('/(tabs)/more');
+    }}><Icon name="arrow-left" size={24} /></Button><View className={cn(stylesClasses.breadcrumbHeader)}>
         <WorkspaceBreadcrumb testIDPrefix="projects-workspace" />
       </View><Button testID="project-refresh-button" disabled={refreshing || connection.status !== 'connected'} accessibilityLabel={t('project:screen.refreshProject')} onPress={() => void refresh()} variant="ghost" size="icon"><Icon name={"refresh"} size={24} /></Button></ScreenHeader>
     {ready ? <FilesPanel key={scope} browser={browser} projectLabel={activeProject!.label} statuses={serverCapabilities.fileStatus ? projectFileStatuses : []}

@@ -3,7 +3,8 @@
     "chat": "الدردشة",
     "terminal": "المحطة",
     "projects": "المشاريع",
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "more": "المزيد"
   },
   "actions": {
     "cancel": "إلغاء",

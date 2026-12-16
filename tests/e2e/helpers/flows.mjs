@@ -100,11 +100,17 @@ export async function goToTab(page, name) {
   await closeSettingsOverlay(page);
   const changes = page.getByTestId('changes-overlay');
   if (await changes.isVisible().catch(() => false)) await changes.getByRole('button', { name: 'Close', exact: true }).click();
+  const nested = { Terminal: 'terminal', Projects: 'projects', Settings: 'settings' }[name];
+  if (nested) {
+    await page.getByRole('tab', { name: 'More', exact: true }).click();
+    await page.getByRole('button', { name: nested === 'terminal' ? 'Terminal' : name, exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === '/' + nested);
+    return;
+  }
   const tab = page.getByRole('tab', { name });
   await tab.click();
   await expect(tab).toHaveAttribute('aria-selected', 'true');
-  const pathname = { Chat: '/', Terminal: '/terminal', Projects: '/projects', Settings: '/settings' }[name];
-  await expect(page).toHaveURL((url) => url.pathname === pathname);
+  if (name === 'Chat') await expect(page).toHaveURL((url) => url.pathname === '/');
 }
 
 export async function chatAction(page, title, action) {

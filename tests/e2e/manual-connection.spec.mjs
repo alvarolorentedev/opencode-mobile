@@ -1,3 +1,4 @@
+import { goToTab } from './helpers/flows.mjs';
 import { expect, test } from './helpers/fixtures.mjs';
 import { spawn } from 'node:child_process';
 import { Buffer } from 'node:buffer';
@@ -114,7 +115,7 @@ test('editing a saved profile preserves its username and leaves the active conne
   await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
   let discovery = 0;
   await page.route(`${V1}/path**`, async (route) => { discovery += 1; await route.continue(); });
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await goToTab(page, 'Settings');
   await page.getByRole('button', { name: /^Connection\./ }).click();
   await page.getByTestId('connection-row-saved').click();
   await page.getByTestId('connection-edit-saved').click();
