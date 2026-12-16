@@ -363,6 +363,11 @@ type ChatHeaderProps = {
 the title. It has no press handler, picker, or chevron; workspace selection
 stays in Projects and New chat.
 
+New chat accepts a text draft alongside the server and workspace selection.
+Sending creates the chat and submits the draft through the regular composer
+submission path. An empty chat can also be created for later use.
+Attachment, model, and voice controls are available in the created chat.
+
 ### `features/chat/ui/chat-workspace-context.tsx`
 
 - renders the active project, worktree, and branch as one muted subtitle under the session title

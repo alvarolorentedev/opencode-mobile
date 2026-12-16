@@ -14,6 +14,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { NewChatPrompt } from '@/features/chat/ui/new-chat-prompt';
 import { ChatComposer } from '@/features/chat/ui/chat-composer';
 import { PendingPrompts } from '@/features/chat/ui/pending-prompts';
 import { RevertNotice } from '@/features/chat/ui/revert-notice';
@@ -30,10 +31,13 @@ import { TranscriptList } from '@/features/chat/ui/content/transcript-list';
 import { useChatViewController } from '@/features/chat/ui/use-chat-view-controller';
 import { useSessionSwipe } from '@/features/chat/ui/use-session-swipe';
 import { ConnectionStatusBanner } from '@/features/connections/index';
+import { useConnection } from '@/features/connections/context';
 import { MediaSourceContext } from '@/features/sharing/index';
-import { useSharedInput, useWorkspaceActions, useWorkspacePresentation } from '@/runtime/workspace';
+import { useSharedInput, useWorkspaces, useWorkspaceActions, useWorkspacePresentation } from '@/runtime/workspace';
 import { normalizeTranscriptFontSize } from '@/shared/preferences/opencode-preferences';
 import { usePalette } from '@/shared/ui/theme/use-palette';
+import { getConnectionUiScope } from '@/shared/contracts/connection-scope';
+import { composerDraftKey } from '@/shared/presentation/composer-draft';
 import type { TranscriptEntry } from '@/shared/presentation/format';
 
 export function ChatView() {
@@ -42,18 +46,34 @@ export function ChatView() {
   const insets = useSafeAreaInsets();
   useSessionViewed(useIsFocused());
   const { focus } = useWorkspaceActions();
+  const { settings } = useConnection();
+  const { connections } = useWorkspaces();
   const presentation = useWorkspacePresentation();
   const { header, content, composer, overlay, actions, sharedDraft } = useChatViewController();
   const {
     handleCopyMessage: copyMessage,
     forkSession,
     handleRevertMessage: revertMessage,
+    handleSendPrompt,
     setDraft,
     setSendFeedback,
     handleSpeakEntry,
   } = actions;
   const sessionSwipe = useSessionSwipe(actions.switchSession);
   const [newChatVisible, setNewChatVisible] = useState(false);
+  const [newChatDraft, setNewChatDraft] = useState('');
+  const [pendingNewChatSend, setPendingNewChatSend] = useState<{ connectionId: string; scope: string; sessionId: string }>();
+  const submittedNewChat = useRef<typeof pendingNewChatSend>(undefined);
+  useEffect(() => {
+    if (!pendingNewChatSend || submittedNewChat.current === pendingNewChatSend
+      || focus?.connectionId !== pendingNewChatSend.connectionId
+      || getConnectionUiScope(settings) !== pendingNewChatSend.scope
+      || content.currentSessionId !== pendingNewChatSend.sessionId || header.connection.status !== 'connected'
+      || composer.agentsLoading) return;
+    submittedNewChat.current = pendingNewChatSend;
+    setPendingNewChatSend(undefined);
+    void handleSendPrompt();
+  }, [pendingNewChatSend, focus?.connectionId, settings, content.currentSessionId, header.connection.status, composer.agentsLoading, handleSendPrompt]);
   const { revalidateSession } = actions;
   const focusedBefore = useRef(false);
   // Re-entering the chat is a read boundary: the same selected session may
@@ -276,7 +296,7 @@ export function ChatView() {
           onToggleConversationMode={() => void actions.toggleConversationMode()}
           onAttach={(source, anchor) => { if (!content.workspaceMismatch) void actions.handleAttach(source, anchor); }}
           onAgentSelect={composer.onAgentSelect}
-          onDraftChange={actions.handleDraftChange}
+          onDraftChange={(value) => { setPendingNewChatSend(undefined); actions.handleDraftChange(value); }}
           isV2={composer.isV2}
           suggestions={composer.suggestions}
           suggestionsActive={composer.suggestionsActive && !content.workspaceMismatch}
@@ -296,6 +316,7 @@ export function ChatView() {
               return;
             }
 
+            setPendingNewChatSend(undefined);
             void actions.handleSendPrompt();
           }}
           onToggleAutoApprove={() => {
@@ -359,6 +380,17 @@ export function ChatView() {
       {newChatVisible ? (
         <NewChatSheet
           target={focus ? { ...focus, projectPath: header.activeProject?.path ?? focus.projectPath } : undefined}
+          hasPrompt={Boolean(newChatDraft.trim())}
+          renderPrompt={(busy) => <NewChatPrompt value={newChatDraft} onChange={setNewChatDraft} editable={!busy} />}
+          onCreated={(session, target) => {
+            const server = connections.find((entry) => entry.id === target.connectionId);
+            if (!server || !newChatDraft.trim()) return;
+            const scope = getConnectionUiScope(server.settings);
+            const key = composerDraftKey(scope, session.id);
+            presentation.set(key, { draft: newChatDraft, attachments: [], context: [], quotes: [] });
+            setPendingNewChatSend({ connectionId: target.connectionId, scope, sessionId: session.id });
+            setNewChatDraft('');
+          }}
           onClose={() => setNewChatVisible(false)}
         />
       ) : null}

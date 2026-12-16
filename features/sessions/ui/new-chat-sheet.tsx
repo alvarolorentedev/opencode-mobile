@@ -4,24 +4,27 @@ import { cn } from '@/shared/ui/cn';
 import { Text } from '@/shared/ui/text';
 import { ListRow } from '@/shared/ui/list-row';
 import { Icon } from '@/shared/ui/icon';
-import { Separator } from '@/shared/ui/separator';
 import { TextField } from '@/shared/ui/text-field';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
 
-import { usePalette } from '@/shared/ui/theme/use-palette';
 import type { ProjectCheckout, ProjectWorktree } from '@/shared/protocol/opencode/project';
 import { useWorkspaceActions } from '@/runtime/workspace';
 import { useWorkspaceProjects, WorkspacePicker } from '@/features/projects/index';
+import type { Session } from '@/shared/protocol/opencode/types';
 import type { WorkspaceTarget } from '@/shared/contracts/workspace';
 
-export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceTarget; onClose: () => void }) {
+export function NewChatSheet({ target: initial, onClose, renderPrompt, onCreated, hasPrompt }: {
+  target?: WorkspaceTarget; onClose: () => void;
+  renderPrompt?: (busy: boolean) => ReactNode;
+  onCreated?: (session: Session, target: WorkspaceTarget) => void;
+  hasPrompt?: boolean;
+}) {
   const { t } = useTranslation();
-  const palette = usePalette();
   const { createChat, createChatInWorktree } = useWorkspaceActions();
   const { groups } = useWorkspaceProjects();
   const [projectPicker, setProjectPicker] = useState(false);
@@ -95,6 +98,7 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
           name: name.trim() || undefined,
         });
         if (result.session) {
+          onCreated?.(result.session, { connectionId: server.id, projectPath: result.checkout?.directory ?? project.path });
           onClose();
           return;
         }
@@ -116,7 +120,9 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
     }
     setBusy('chat');
     try {
-      await createChat({ connectionId: server.id, projectPath: effectiveCheckoutPath });
+      const target = { connectionId: server.id, projectPath: effectiveCheckoutPath };
+      const session = await createChat(target);
+      onCreated?.(session, target);
       onClose();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('chat:newChat.startChatFailed'));
@@ -129,7 +135,9 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
     ? t('chat:newChat.creatingWorktree')
     : busy === 'chat'
       ? t('chat:newChat.startingChat')
-      : createMode
+      : hasPrompt
+        ? t('chat:composer.sendTask')
+        : createMode
         ? t('chat:newChat.createWorktreeChat')
         : t('chat:newChat.create');
 
@@ -165,6 +173,7 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
         </> : null}
         <Text  variant="label">{t('common:servers.workingDirectory')}</Text>
         <Text style={{ fontFamily: 'monospace' }}>{createMode ? t('chat:newChat.newWorktree') : effectiveCheckoutPath || '—'}</Text>
+        {renderPrompt?.(Boolean(busy))}
       </ScrollView>
       {notice ? <Text accessibilityLiveRegion="polite" className={cn("text-warning")}>{notice}</Text> : null}
       {error ? <Text accessibilityRole="alert" className={cn("text-destructive")}>{error}</Text> : null}
