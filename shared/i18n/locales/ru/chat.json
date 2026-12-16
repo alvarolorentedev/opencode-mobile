@@ -189,7 +189,10 @@
     "noWakeHint": "Слушаю команду. Подтверждение защищает отправку.",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "Сделать фото",
-    "cameraUnavailable": "Доступ к камере отключён. Включите его в системных настройках или выберите фото либо файл."
+    "cameraUnavailable": "Доступ к камере отключён. Включите его в системных настройках или выберите фото либо файл.",
+    "messagePlaceholder": "Сообщение OpenCode",
+    "settings": "Настройки сообщения",
+    "model": "Модель"
   },
   "newChat": {
     "title": "Новый чат",
@@ -240,7 +243,7 @@
   },
   "library": {
     "title": "Чаты",
-    "searchPlaceholder": "Поиск чатов",
+    "searchPlaceholder": "Поиск бесед",
     "hideSubagents": "Скрыть субагентов",
     "hideSubagentChats": "Скрыть чаты субагентов",
     "couldNotUpdate": "Не удалось обновить чат.",
@@ -269,8 +272,21 @@
       "current": "Текущая беседа",
       "favorites": "Избранное",
       "today": "Сегодня",
-      "yesterday": "Вчера"
-    }
+      "yesterday": "Вчера",
+      "history": "История",
+      "archived": "Архив",
+      "subagents": "Субагенты"
+    },
+    "conversations": "Беседы",
+    "allWorkspaces": "Все рабочие области",
+    "workspace": "Рабочая область",
+    "showSubagents": "Показать субагентов",
+    "subagentConversation": "Беседа субагента",
+    "openParent": "Открыть родительскую беседу",
+    "clearSearch": "Очистить поиск",
+    "scopeTitle": "Область и видимость",
+    "loading": "Загрузка бесед",
+    "partial": "Некоторые беседы могут быть недоступны."
   },
   "overlay": {
     "conversationMode": "Режим разговора",
@@ -915,6 +931,8 @@
     "management": "Управление",
     "loadedMedia": "Элементов в загруженной истории: {{count}}",
     "details": "Подробности",
-    "costNote": "Стоимость может включать оценки. Плата за подписку может отличаться."
+    "costNote": "Стоимость может включать оценки. Плата за подписку может отличаться.",
+    "activeWork": "Текущая работа",
+    "plugins": "Интерфейсы плагинов"
   }
 }

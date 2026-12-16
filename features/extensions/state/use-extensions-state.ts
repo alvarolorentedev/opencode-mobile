@@ -159,6 +159,7 @@ export function useExtensionsState({
       update: updatePluginPackages,
     },
     pluginGui: {
+      scopeIdentity: JSON.stringify([identity, scopeKey]),
       plugins: guiPlugins,
       loading: Boolean(plugins?.isFetching),
       error: plugins?.error?.message,

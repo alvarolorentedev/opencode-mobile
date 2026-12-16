@@ -1,14 +1,6 @@
+import { backendOrigin, ensureAiSection, expectComposerModel, goToTab, openComposerModel, openReadyChat, resetScenario, seedOnboarding, sendPrompt } from './helpers/flows.mjs';
 import { expect, test } from './helpers/fixtures.mjs';
 
-import {
-  backendOrigin,
-  ensureAiSection,
-  goToTab,
-  openReadyChat,
-  resetScenario,
-  seedOnboarding,
-  sendPrompt,
-} from './helpers/flows.mjs';
 
 test.beforeEach(async ({ page }, info) => {
   await seedOnboarding(page, info);
@@ -33,7 +25,7 @@ async function waitForIdle(page, request, sessionID) {
   // The server can report idle before the client has processed the completion.
   // Auto-routing skips busy sessions, so wait for the composer to leave the
   // running state before sending the next routed prompt.
-  await expect(page.getByTestId('chat-primary-button')).toHaveAccessibleName('Start conversation mode', { timeout: 15_000 });
+  await expect(page.getByTestId('chat-primary-button')).toBeHidden({ timeout: 15_000 });
 }
 
 // Waiting for the prompt admission response pins the run to the session that
@@ -89,11 +81,11 @@ test('OpenCode classifier routes simple and complex prompts and explicit models 
   const classified = (await controlState(request)).classifierCalls;
   expect(classified).toBeGreaterThanOrEqual(3);
 
-  await page.getByTestId('chat-model-picker-trigger').click();
+  await openComposerModel(page);
   await page.getByTestId('chat-model-picker').getByRole('button', { name: /^GPT-4\.1 mini / }).last().click();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('chat-model-picker')).toHaveCount(0);
-  await expect(page.getByTestId('chat-model-picker-trigger')).toHaveAccessibleName('GPT-4.1 mini · OpenAI');
+  await expectComposerModel(page, 'GPT-4.1 mini · OpenAI');
 
   const classifiedBeforeExplicit = (await controlState(request)).classifierCalls;
   const thirdSession = await sendPromptAndWaitForAdmission(page, 'hello again');

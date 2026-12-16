@@ -46,7 +46,7 @@ export function ModalSurface({ children, onRequestClose, ...props }: Omit<ModalP
   const content = <View style={{ flex: 1, direction }}><HostContext.Provider value={host}>{children}<PortalHost name={id} /></HostContext.Provider></View>;
   if (Platform.OS === 'web') return <Dialog.Root open={props.visible !== false} onOpenChange={(open) => { if (!open) dismiss(); }}>
     <Dialog.Portal><DialogFrame aria-label={props.accessibilityLabel} aria-describedby={undefined} onInteractOutside={(event) => event.preventDefault()}>
-      <View className="fixed inset-0 z-50 bg-background" style={{ direction }}>{content}</View>
+      <View className={props.transparent ? "fixed inset-0 z-50" : "fixed inset-0 z-50 bg-background"} style={{ direction, backgroundColor: props.transparent ? 'transparent' : undefined }}>{content}</View>
     </DialogFrame></Dialog.Portal>
   </Dialog.Root>;
   return <Modal {...props} onRequestClose={dismiss}>{content}</Modal>;

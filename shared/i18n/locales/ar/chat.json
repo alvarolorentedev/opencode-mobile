@@ -197,7 +197,10 @@
     "noWakeHint": "الاستماع لأوامرك. التأكيد يحمي ما يتم إرساله.",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "التقاط صورة",
-    "cameraUnavailable": "الوصول إلى الكاميرا متوقف. فعّله من إعدادات النظام، أو اختر صورة أو ملفًا."
+    "cameraUnavailable": "الوصول إلى الكاميرا متوقف. فعّله من إعدادات النظام، أو اختر صورة أو ملفًا.",
+    "messagePlaceholder": "رسالة إلى OpenCode",
+    "settings": "إعدادات الرسالة",
+    "model": "النموذج"
   },
   "newChat": {
     "title": "دردشة جديدة",
@@ -248,7 +251,7 @@
   },
   "library": {
     "title": "الدردشات",
-    "searchPlaceholder": "بحث في الدردشات",
+    "searchPlaceholder": "البحث في المحادثات",
     "hideSubagents": "إخفاء الوكلاء الفرعيين",
     "hideSubagentChats": "إخفاء محادثات الوكيل الفرعي",
     "couldNotUpdate": "لا يمكن تحديث الدردشة.",
@@ -277,8 +280,21 @@
       "current": "المحادثة الحالية",
       "favorites": "المفضلة",
       "today": "اليوم",
-      "yesterday": "أمس"
-    }
+      "yesterday": "أمس",
+      "history": "السجل",
+      "archived": "المؤرشفة",
+      "subagents": "الوكلاء الفرعيون"
+    },
+    "conversations": "المحادثات",
+    "allWorkspaces": "كل مساحات العمل",
+    "workspace": "مساحة العمل",
+    "showSubagents": "إظهار الوكلاء الفرعيين",
+    "subagentConversation": "محادثة وكيل فرعي",
+    "openParent": "فتح المحادثة الأصلية",
+    "clearSearch": "مسح البحث",
+    "scopeTitle": "النطاق والظهور",
+    "loading": "جارٍ تحميل المحادثات",
+    "partial": "قد تكون بعض المحادثات غير متاحة."
   },
   "overlay": {
     "conversationMode": "وضع المحادثة",
@@ -927,6 +943,8 @@
     "management": "الإدارة",
     "loadedMedia": "{{count}} عناصر في السجل المحمّل",
     "details": "التفاصيل",
-    "costNote": "قد تتضمن التكلفة تقديرات. قد تختلف رسوم الاشتراك."
+    "costNote": "قد تتضمن التكلفة تقديرات. قد تختلف رسوم الاشتراك.",
+    "activeWork": "العمل النشط",
+    "plugins": "واجهات الإضافات"
   }
 }

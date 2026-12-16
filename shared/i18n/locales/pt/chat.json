@@ -189,7 +189,10 @@
     "noWakeHint": "Ouvindo seu comando. A confirmação protege o que é enviado.",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "Tirar foto",
-    "cameraUnavailable": "O acesso à câmara está desligado. Ative-o nas definições do sistema ou escolha uma foto ou ficheiro."
+    "cameraUnavailable": "O acesso à câmara está desligado. Ative-o nas definições do sistema ou escolha uma foto ou ficheiro.",
+    "messagePlaceholder": "Mensagem para o OpenCode",
+    "settings": "Configurações da mensagem",
+    "model": "Modelo"
   },
   "newChat": {
     "title": "Novo chat",
@@ -240,7 +243,7 @@
   },
   "library": {
     "title": "Chats",
-    "searchPlaceholder": "Buscar chats",
+    "searchPlaceholder": "Pesquisar conversas",
     "hideSubagents": "Ocultar subagentes",
     "hideSubagentChats": "Ocultar chats de subagentes",
     "couldNotUpdate": "Não foi possível atualizar o chat.",
@@ -269,8 +272,21 @@
       "current": "Conversa atual",
       "favorites": "Favoritos",
       "today": "Hoje",
-      "yesterday": "Ontem"
-    }
+      "yesterday": "Ontem",
+      "history": "Histórico",
+      "archived": "Arquivadas",
+      "subagents": "Subagentes"
+    },
+    "conversations": "Conversas",
+    "allWorkspaces": "Todos os espaços de trabalho",
+    "workspace": "Espaço de trabalho",
+    "showSubagents": "Mostrar subagentes",
+    "subagentConversation": "Conversa de subagente",
+    "openParent": "Abrir conversa principal",
+    "clearSearch": "Limpar busca",
+    "scopeTitle": "Escopo e visibilidade",
+    "loading": "Carregando conversas",
+    "partial": "Algumas conversas podem estar indisponíveis."
   },
   "overlay": {
     "conversationMode": "Modo conversa",
@@ -915,6 +931,8 @@
     "management": "Gestão",
     "loadedMedia": "{{count}} itens no histórico carregado",
     "details": "Detalhes",
-    "costNote": "O custo pode incluir estimativas. As cobranças da assinatura podem variar."
+    "costNote": "O custo pode incluir estimativas. As cobranças da assinatura podem variar.",
+    "activeWork": "Trabalho ativo",
+    "plugins": "Interfaces de plugins"
   }
 }

@@ -110,12 +110,11 @@ test('Chat and Project use the same project picker @smoke', async ({ page, reque
   await expect(page.getByText('secondary-project', { exact: true }).first()).toBeVisible();
 
   await goToTab(page, 'Chat');
+  await expect(chatWorkspaceContext(page)).toContainText('secondary-project');
   await openChatLibrary(page);
-  await page.getByTestId('chat-library-project-button').click();
-  await expect(page.getByTestId('chat-project-picker')).toBeVisible();
-  await page.getByTestId('chat-project-picker').getByRole('button', { name: 'Select demo-project' }).click();
+  await page.getByTestId('chat-library').getByRole('button', { name: 'Close' }).click();
   await goToTab(page, 'Projects');
-  await expect(page.getByText('demo-project', { exact: true }).first()).toBeVisible();
+  await expect(projectDropdown).toContainText('secondary-project');
 
   await projectDropdown.click();
   await page.getByTestId('project-add-button').click();
@@ -157,7 +156,8 @@ test('project files save through a conflict-checked VCS patch', async ({ page, r
 test('worktrees are created from New chat and MCP servers can be created', async ({ page, request }) => {
   await resetScenario(request, 'happy-path');
   await openReadyChat(page);
-  await page.locator('#root').getByRole('button', { name: 'New chat', exact: true }).click();
+  await openChatLibrary(page);
+  await page.getByTestId('chat-library-new-chat').click();
   await expect(page.getByTestId('new-chat-sheet')).toBeVisible();
   await page.getByTestId('new-chat-workspace-picker').click();
   await page.getByTestId('workspace-picker').getByTestId('new-chat-new-worktree').click();
@@ -201,10 +201,13 @@ test('OpenCode 2 adds a server project from the shared picker @smoke', async ({ 
     await openReadyChat(page);
     await connectToServer(page, `http://127.0.0.1:${port}`);
     await openChatLibrary(page);
-    await page.getByTestId('chat-library-project-button').click();
+    await page.getByTestId('chat-library').getByRole('button', { name: 'Close' }).click();
+    await goToTab(page, 'Projects');
+    await workspaceProjectButton(page).click();
     await page.getByTestId('project-add-button').click();
     await page.getByTestId('project-directory-path').fill('/workspace/v2-new-project');
     await page.getByTestId('project-directory-add').click();
+    await goToTab(page, 'Chat');
     await expect(chatWorkspaceContext(page)).toContainText('v2-new-project');
     const serverProjects = await (await request.get(`http://127.0.0.1:${port}/api/project`)).json();
     expect(serverProjects.some((project) => project.canonical === '/workspace/v2-new-project')).toBe(true);
@@ -216,7 +219,7 @@ test('OpenCode 2 adds a server project from the shared picker @smoke', async ({ 
     const { data: { sessionID: retainedSessionId } } = await promptResponse.json();
     const { data: promptedSession } = await (await request.get(`http://127.0.0.1:${port}/api/session/${retainedSessionId}`)).json();
     expect(promptedSession.location.directory).toBe('/workspace/v2-new-project');
-    await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('');
+    await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('');
     await expect(page.getByText(/Finished: Retained project chat/).first()).toBeVisible({ timeout: 30_000 });
     await goToTab(page, 'Projects');
     await Promise.all([
@@ -378,7 +381,8 @@ for (const contract of ['v1', 'v2']) {
 
       // Worktree creation lives in New chat, not in the Projects picker.
       await goToTab(page, 'Chat');
-      await page.locator('#root').getByRole('button', { name: 'New chat', exact: true }).click();
+      await openChatLibrary(page);
+  await page.getByTestId('chat-library-new-chat').click();
       await page.getByTestId('new-chat-workspace-picker').click();
       await page.getByTestId('workspace-picker').getByTestId('new-chat-new-worktree').click();
       await page.getByTestId('workspace-picker').getByRole('button', { name: 'Done', exact: true }).click();

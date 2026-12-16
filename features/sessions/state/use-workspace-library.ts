@@ -110,5 +110,6 @@ export function useWorkspaceLibrary(visible = true, showArchived = false) {
     const root = familyRootId(catalogs[target.connectionId]?.sessions ?? [], target.sessionId);
     return sessionNotificationPolicy(policies, scope, root ?? target.sessionId);
   }, [catalogs, policies, store]);
-  return { archivedSessions: archived.sessions, canArchive, sessions, servers, refresh, manage, move, notificationPolicy };
+  return { archivedSessions: archived.sessions, archivedLoading: showArchived && archived.loading,
+    archivedError: showArchived && archived.error, refreshArchived: archived.refresh, canArchive, sessions, servers, refresh, manage, move, notificationPolicy };
 }

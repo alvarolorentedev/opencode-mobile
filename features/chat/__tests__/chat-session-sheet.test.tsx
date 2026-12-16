@@ -24,7 +24,7 @@ vi.mock('@/shared/ui/list-row', async () => {
     'data-left-icon': left?.({ color: 'muted' })?.props?.name,
     'data-right-icon': right?.({ color: 'muted' })?.props?.name,
     onClick: onPress,
-  }, title) };
+  }, title, right?.({ color: 'muted' })) };
 });
 vi.mock('@/shared/ui/button', async () => {
   const React = await import('react');
@@ -50,6 +50,7 @@ vi.mock('@/features/extensions/index', async () => {
   const React = await import('react');
   return { PluginGuiLauncher: () => React.createElement('div', { 'data-testid': 'plugin-gui-child' }) };
 });
+vi.mock('@/features/chat/ui/chat-workspace-context', () => ({ useChatWorkspaceLabel: () => ({ location: 'Server · Project · main' }) }));
 vi.mock('@/features/chat/ui/session-usage-screen', () => ({ SessionUsageScreen: () => null }));
 vi.mock('@/features/chat/model/session-media', () => ({ collectSessionMedia: () => [] }));
 vi.mock('@/features/chat/ui/session-media-sheet', async () => {
@@ -136,7 +137,7 @@ describe('chat session sheet lifecycle', () => {
       'chat-session-artifacts',
       'chat-session-export',
     ]) {
-      expect(testId(id).dataset.rightIcon).toBe('chevron-right');
+      expect(testId(id).querySelector('[data-icon="chevron-right"]')).not.toBeNull();
     }
     expect(testId('chat-session-export').dataset.leftIcon).toBe('tray-arrow-up');
   });

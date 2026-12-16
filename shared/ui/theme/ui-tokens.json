@@ -1,7 +1,7 @@
 {
   "colors": {
     "light": {
-      "text": "#202123",
+      "text": "#252724",
       "success": "#0E775E",
       "warning": "#965B00",
       "danger": "#B44343",
@@ -50,19 +50,19 @@
   "presets": {
     "green": {
       "light": {
-        "tint": "#007A5C",
-        "accent": "#125F53",
-        "background": "#FFFFFF",
-        "surface": "#FFFFFF",
-        "surfaceAlt": "#F1F1F2",
-        "card": "#FFFFFF",
-        "muted": "#62636A",
-        "border": "#E2E2E5",
+        "tint": "#4F5F40",
+        "accent": "#4F5F40",
+        "background": "#FBFAF7",
+        "surface": "#FBFAF7",
+        "surfaceAlt": "#EEEEE8",
+        "card": "#FBFAF7",
+        "muted": "#64675E",
+        "border": "#E1E2DA",
         "icon": "#73747C",
-        "bubbleUser": "#ECECF1",
+        "bubbleUser": "#E9EDE1",
         "onBubbleUser": "#202123",
-        "bubbleAssistant": "#FFFFFF",
-        "tabBackground": "#FFFFFF",
+        "bubbleAssistant": "#FBFAF7",
+        "tabBackground": "#FBFAF7",
         "tabIconDefault": "#73747C",
         "onTint": "#FFFFFF"
       },

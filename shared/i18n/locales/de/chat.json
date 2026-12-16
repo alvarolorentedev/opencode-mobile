@@ -189,7 +189,10 @@
     "noWakeHint": "Ich höre auf deinen Befehl. Die Bestätigung schützt das Gesendete.",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "Foto aufnehmen",
-    "cameraUnavailable": "Der Kamerazugriff ist aus. Aktiviere ihn in den Systemeinstellungen oder wähle ein Foto oder eine Datei."
+    "cameraUnavailable": "Der Kamerazugriff ist aus. Aktiviere ihn in den Systemeinstellungen oder wähle ein Foto oder eine Datei.",
+    "messagePlaceholder": "Nachricht an OpenCode",
+    "settings": "Nachrichteneinstellungen",
+    "model": "Modell"
   },
   "newChat": {
     "title": "Neuer Chat",
@@ -240,7 +243,7 @@
   },
   "library": {
     "title": "Chats",
-    "searchPlaceholder": "Chats durchsuchen",
+    "searchPlaceholder": "Unterhaltungen suchen",
     "hideSubagents": "Subagenten ausblenden",
     "hideSubagentChats": "Subagenten-Chats ausblenden",
     "couldNotUpdate": "Chat konnte nicht aktualisiert werden.",
@@ -269,8 +272,21 @@
       "current": "Aktuelles Gespräch",
       "favorites": "Favoriten",
       "today": "Heute",
-      "yesterday": "Gestern"
-    }
+      "yesterday": "Gestern",
+      "history": "Verlauf",
+      "archived": "Archiviert",
+      "subagents": "Unteragenten"
+    },
+    "conversations": "Unterhaltungen",
+    "allWorkspaces": "Alle Arbeitsbereiche",
+    "workspace": "Arbeitsbereich",
+    "showSubagents": "Unteragenten anzeigen",
+    "subagentConversation": "Unteragenten-Unterhaltung",
+    "openParent": "Übergeordnete Unterhaltung öffnen",
+    "clearSearch": "Suche löschen",
+    "scopeTitle": "Geltungsbereich und Sichtbarkeit",
+    "loading": "Unterhaltungen werden geladen",
+    "partial": "Einige Unterhaltungen sind möglicherweise nicht verfügbar."
   },
   "overlay": {
     "conversationMode": "Konversationsmodus",
@@ -915,6 +931,8 @@
     "management": "Verwaltung",
     "loadedMedia": "{{count}} Elemente im geladenen Verlauf",
     "details": "Details",
-    "costNote": "Die Kosten können Schätzungen enthalten. Abonnementgebühren können abweichen."
+    "costNote": "Die Kosten können Schätzungen enthalten. Abonnementgebühren können abweichen.",
+    "activeWork": "Aktive Arbeit",
+    "plugins": "Plugin-Oberflächen"
   }
 }

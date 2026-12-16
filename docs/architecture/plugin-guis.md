@@ -60,6 +60,11 @@ Known limits of this first profile:
 - The host renders one panel at a time. When a plugin contributes more than
   one panel, the screen shows a panel switcher and defaults to the first.
 
+The Chat action sheet lists each discovered plugin directly. Selection opens
+the same trusted host for that plugin and current workspace. Changing the
+connection, credentials or session closes the panel. Mission Control retains
+its independent workspace host.
+
 ## Security boundary
 
 Plugin panels are available on Android and iOS. Web builds hide the launcher

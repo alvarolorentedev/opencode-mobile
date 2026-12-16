@@ -189,7 +189,10 @@
     "confirming": "Confirm command",
     "confirmHint": "Review the recognized command, then send, retry, edit, or cancel.",
     "noWakeHint": "Listening for your command. Confirmation protects what gets sent.",
-    "quotesWithCommands": "Remove the quotes before running a command."
+    "quotesWithCommands": "Remove the quotes before running a command.",
+    "messagePlaceholder": "Message OpenCode",
+    "settings": "Composer settings",
+    "model": "Model"
   },
   "newChat": {
     "title": "New chat",
@@ -240,7 +243,7 @@
   },
   "library": {
     "title": "Chats",
-    "searchPlaceholder": "Search chats",
+    "searchPlaceholder": "Search conversations",
     "hideSubagents": "Hide subagents",
     "hideSubagentChats": "Hide subagent chats",
     "couldNotUpdate": "Could not update chat.",
@@ -269,8 +272,21 @@
       "current": "Current conversation",
       "favorites": "Favourites",
       "today": "Today",
-      "yesterday": "Yesterday"
-    }
+      "yesterday": "Yesterday",
+      "history": "History",
+      "archived": "Archived",
+      "subagents": "Subagents"
+    },
+    "conversations": "Conversations",
+    "allWorkspaces": "All workspaces",
+    "workspace": "Workspace",
+    "showSubagents": "Show subagents",
+    "subagentConversation": "Subagent conversation",
+    "openParent": "Open parent conversation",
+    "clearSearch": "Clear search",
+    "scopeTitle": "Scope and visibility",
+    "loading": "Loading conversations",
+    "partial": "Some conversations may be unavailable."
   },
   "overlay": {
     "conversationMode": "Conversation mode",
@@ -915,6 +931,8 @@
     "management": "Management",
     "loadedMedia": "{{count}} items in loaded history",
     "details": "Details",
-    "costNote": "Cost may include estimates. Subscription charges can differ."
+    "costNote": "Cost may include estimates. Subscription charges can differ.",
+    "activeWork": "Active work",
+    "plugins": "Plugin interfaces"
   }
 }

@@ -189,7 +189,10 @@
     "noWakeHint": "コマンドを聞き取っています。確認ステップが送信内容を保護します。",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "写真を撮る",
-    "cameraUnavailable": "カメラへのアクセスがオフです。システム設定で有効にするか、写真またはファイルを選択してください。"
+    "cameraUnavailable": "カメラへのアクセスがオフです。システム設定で有効にするか、写真またはファイルを選択してください。",
+    "messagePlaceholder": "OpenCode にメッセージ",
+    "settings": "メッセージ設定",
+    "model": "モデル"
   },
   "newChat": {
     "title": "新しいチャット",
@@ -240,7 +243,7 @@
   },
   "library": {
     "title": "チャット",
-    "searchPlaceholder": "チャットを検索",
+    "searchPlaceholder": "会話を検索",
     "hideSubagents": "サブエージェントを非表示",
     "hideSubagentChats": "サブエージェントのチャットを非表示",
     "couldNotUpdate": "チャットを更新できませんでした。",
@@ -269,8 +272,21 @@
       "current": "現在の会話",
       "favorites": "お気に入り",
       "today": "今日",
-      "yesterday": "昨日"
-    }
+      "yesterday": "昨日",
+      "history": "履歴",
+      "archived": "アーカイブ済み",
+      "subagents": "サブエージェント"
+    },
+    "conversations": "会話",
+    "allWorkspaces": "すべてのワークスペース",
+    "workspace": "ワークスペース",
+    "showSubagents": "サブエージェントを表示",
+    "subagentConversation": "サブエージェントの会話",
+    "openParent": "親の会話を開く",
+    "clearSearch": "検索をクリア",
+    "scopeTitle": "範囲と表示",
+    "loading": "会話を読み込み中",
+    "partial": "一部の会話を表示できない場合があります。"
   },
   "overlay": {
     "conversationMode": "会話モード",
@@ -915,6 +931,8 @@
     "management": "管理",
     "loadedMedia": "読み込み済み履歴に {{count}} 件",
     "details": "詳細",
-    "costNote": "費用には見積もりが含まれる場合があります。購読料金は異なる場合があります。"
+    "costNote": "費用には見積もりが含まれる場合があります。購読料金は異なる場合があります。",
+    "activeWork": "実行中の作業",
+    "plugins": "プラグイン画面"
   }
 }

@@ -48,7 +48,6 @@ export function chatComposerProbe(overrides: Partial<Props> = {}) {
     onSend: vi.fn(),
     onSuggestionSelect: vi.fn(),
     onToggleAutoApprove: vi.fn(),
-    onToggleConversationMode: vi.fn(),
     onToggleRecording: vi.fn(),
     palette: Colors.light,
     selectedAgentLabel: 'Build',

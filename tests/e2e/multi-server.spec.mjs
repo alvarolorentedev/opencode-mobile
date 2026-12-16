@@ -27,14 +27,14 @@ test.beforeEach(async ({ page, request }, info) => {
     localStorage.setItem('opencode-mobile.workspaces', JSON.stringify({ version: 1, connections, focus: { connectionId: connections[0].id, projectPath: directory } }));
   }, { servers: servers.map(({ name, serverUrl }) => ({ name, serverUrl })), directory });
   await page.goto('/');
-  await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByPlaceholder('Message OpenCode')).toBeVisible({ timeout: 30000 });
 });
 test.afterEach(() => { for (const server of servers ?? []) server.process.kill('SIGTERM'); });
 
 async function openChat(page, name) {
   await goToTab(page, 'Chat');
   await openChatLibrary(page);
-  await page.getByRole('button', { name: `Open Chat on ${name}, ${name}, ${directory}`, exact: true }).click();
+  await page.getByRole('button', { name: `Open Chat on ${name}, ${name}, ${directory}` }).click();
   await expect(page.getByTestId('chat-library')).not.toBeVisible();
 }
 async function choose(page, trigger, name) {
@@ -48,40 +48,42 @@ async function choose(page, trigger, name) {
 async function filterChatServer(page, name) {
   await page.getByTestId('chat-filters-button').click();
   const filters = page.getByTestId('conversation-filters');
-  await filters.getByRole('radio', { name, exact: true }).click();
+  await filters.getByTestId('chat-scope-server').click();
+  await page.getByTestId('chat-scope-server-options').getByRole('radio', { name, exact: true }).click();
   await filters.getByTestId('chat-apply-filters').click();
 }
 
 test('V2 mixes colliding chats, filters without navigation, and retains each draft @smoke', async ({ page }) => {
   await openChat(page, 'MacBook Pro');
-  await page.getByPlaceholder('Ask anything...').fill('Draft on A');
+  await page.getByPlaceholder('Message OpenCode').fill('Draft on A');
   await openChatLibrary(page);
   const library = page.getByTestId('chat-library');
-  await expect(library.getByText('MacBook Pro', { exact: true })).toBeVisible();
-  await expect(library.getByText('Build server', { exact: true })).toBeVisible();
+  await expect(library.getByRole('button', { name: /Open Chat on MacBook Pro, MacBook Pro/ })).toBeVisible();
+  await expect(library.getByRole('button', { name: /Open Chat on Build server, Build server/ })).toBeVisible();
   await expect(library.getByText('Archived', { exact: true })).toHaveCount(0);
   await page.getByTestId('chat-filters-button').click();
   const filters = page.getByTestId('conversation-filters');
   await expect(filters.getByRole('switch')).toHaveCount(2);
-  await expect(filters.getByTestId('chat-hide-subagents')).toBeChecked();
-  await filters.getByRole('radio', { name: 'Build server', exact: true }).click();
+  await expect(filters.getByTestId('chat-show-subagents')).not.toBeChecked();
+  await filters.getByTestId('chat-scope-server').click();
+  await page.getByTestId('chat-scope-server-options').getByRole('radio', { name: 'Build server', exact: true }).click();
   await filters.getByTestId('chat-apply-filters').click();
   await expect(library.getByRole('button', { name: /^Open Chat on MacBook/ })).toHaveCount(0);
   await expect(library.getByRole('button', { name: /^Open Chat on Build server,/ })).toBeVisible();
   await filterChatServer(page, 'All servers');
   await library.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^Open chats/ })).toContainText('Chat on MacBook Pro');
+  await expect(page.getByTestId('chat-workspace-context')).toContainText('Chat on MacBook Pro');
   await openChatLibrary(page);
   await library.getByRole('button', { name: /^Open Chat on Build server,/ }).click();
   await expect(library).not.toBeVisible();
-  await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('');
-  await page.getByPlaceholder('Ask anything...').fill('Draft on B');
+  await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('');
+  await page.getByPlaceholder('Message OpenCode').fill('Draft on B');
   await openChat(page, 'MacBook Pro');
-  await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('Draft on A');
+  await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('Draft on A');
   await openChat(page, 'Build server');
-  await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('Draft on B');
+  await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('Draft on B');
   await page.reload();
-  await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByPlaceholder('Message OpenCode')).toBeVisible({ timeout: 30000 });
   await openChatLibrary(page);
   await expect(library.getByRole('button', { name: /^Open Chat on MacBook/ })).toBeVisible();
   await expect(library.getByRole('button', { name: /^Open Chat on Build server/ })).toBeVisible();
@@ -91,7 +93,8 @@ test('V2 creates a chat on the selected server and project from the New chat she
   const sessions = async (index) => (await (await request.get(`${servers[index].serverUrl}/api/session?directory=${encodeURIComponent(directory)}`)).json()).data;
   const beforeA = await sessions(0);
   const beforeB = await sessions(1);
-  await page.locator('#root').getByRole('button', { name: 'New chat', exact: true }).click();
+  await openChatLibrary(page);
+  await page.getByTestId('chat-library-new-chat').click();
   await expect(page.getByTestId('new-chat-sheet')).toBeVisible();
   await choose(page, 'new-chat-server-picker', 'Build server');
   // The sheet preselects the server's first project, so confirm is immediately available.
@@ -113,7 +116,8 @@ test('V2 creates a chat on the selected server and project from the New chat she
   await expect(library.getByRole('button', { name: 'New chat', exact: true })).toBeVisible();
   await expect(library.getByTestId('chat-library-import')).toHaveCount(0);
   await library.getByRole('button', { name: 'Close', exact: true }).click();
-  await page.locator('#root').getByRole('button', { name: 'New chat', exact: true }).click();
+  await openChatLibrary(page);
+  await page.getByTestId('chat-library-new-chat').click();
   await expect(page.getByTestId('new-chat-sheet')).toBeVisible();
   await expect(page.getByTestId('chat-library')).not.toBeVisible();
   await page.getByTestId('new-chat-sheet').getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -138,14 +142,14 @@ test('V2 creates a PTY on B while chat stays on A and retains its renderer', asy
   expect(await records(0)).toHaveLength(0);
   expect((await records(1))[0].input.join('')).toContain('echo owned-by-B');
   await goToTab(page, 'Chat');
-  await expect(page.getByRole('button', { name: /^Open chats/ })).toContainText('Chat on MacBook Pro');
+  await expect(page.getByTestId('chat-workspace-context')).toContainText('Chat on MacBook Pro');
   await openChat(page, 'Build server'); await openChat(page, 'MacBook Pro');
   await goToTab(page, 'Terminal');
   await expect(output.locator('.xterm-accessibility-tree')).toContainText('ran: echo owned-by-B');
   expect((await records(1))[0].connections).toBe(1);
   await goToTab(page, 'Chat');
   await openChat(page, 'Build server');
-  await page.getByPlaceholder('Ask anything...').fill('Retain B while disconnected');
+  await page.getByPlaceholder('Message OpenCode').fill('Retain B while disconnected');
   await goToTab(page, 'Settings');
   await ensureConnectionSection(page);
   await page.getByTestId('connection-row-server-1').click();
@@ -157,12 +161,14 @@ test('V2 creates a PTY on B while chat stays on A and retains its renderer', asy
   await openChatLibrary(page);
   const disconnectedLibrary = page.getByTestId('chat-library');
   await disconnectedLibrary.getByTestId('chat-filters-button').click();
-  await expect(page.getByTestId('conversation-filters').getByRole('radio', { name: 'Build server', exact: true })).toHaveCount(0);
-  await page.getByTestId('conversation-filters').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByTestId('chat-scope-server').click();
+  await expect(page.getByTestId('chat-scope-server-options').getByRole('radio', { name: 'Build server', exact: true })).toBeVisible();
+  await page.getByTestId('chat-scope-server-options').getByRole('button', { name: 'Back' }).click();
+  await page.getByTestId('conversation-filters').getByRole('button', { name: 'Back', exact: true }).click();
   await expect(disconnectedLibrary.getByRole('button', { name: /^Open Chat on Build server,/ })).toHaveCount(0);
   await disconnectedLibrary.getByRole('button', { name: 'Close', exact: true }).click();
   await openChat(page, 'MacBook Pro');
-  await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('');
+  await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('');
   await goToTab(page, 'Projects');
   await page.getByTestId('projects-workspace-project-button').click();
   const projectPicker = page.getByTestId('project-picker');
@@ -178,8 +184,8 @@ test('V2 creates a PTY on B while chat stays on A and retains its renderer', asy
   await choose(page, 'settings-server-picker', 'MacBook Pro');
   await expect(page.getByTestId('settings-server-picker')).toContainText('MacBook Pro');
   await goToTab(page, 'Chat');
-  await expect(page.getByRole('button', { name: /^Open chats/ })).toContainText('Chat on Build server');
-  await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('Retain B while disconnected');
+  await expect(page.getByTestId('chat-workspace-context')).toContainText('Chat on Build server');
+  await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('Retain B while disconnected');
   await openChatLibrary(page);
   await expect(page.getByTestId('chat-filters-button')).toBeVisible();
   await expect(page.getByTestId('chat-library').getByRole('button', { name: /^Open Chat on Build server,/ })).toBeVisible();
@@ -199,7 +205,7 @@ test('V2 settings inspection and auto-approve are independent of chat', async ({
   await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('opencode-mobile.workspaces')).connections.map((entry) => entry.preferences.autoApprove))).toEqual([false, true]);
   await overlay.getByRole('button', { name: 'Close', exact: true }).click();
   await goToTab(page, 'Chat');
-  await expect(page.getByRole('button', { name: /^Open chats/ })).toContainText('Chat on MacBook Pro');
+  await expect(page.getByTestId('chat-workspace-context')).toContainText('Chat on MacBook Pro');
   await goToTab(page, 'Settings');
   await expect(page.getByTestId('settings-server-picker')).toContainText('Build server');
 });
@@ -264,7 +270,7 @@ test('V2 replies to colliding approvals only on the Settings server', async ({ p
   await mission.getByRole('button', { name: '1 Attention' }).click();
   await expect(status.getByTestId('mission-session-row')).toHaveCount(1);
   await status.getByRole('button', { name: /^Chat on Build server, Needs attention/ }).click();
-  await expect(page.getByRole('button', { name: /^Open chats/ })).toContainText('Chat on Build server');
+  await expect(page.getByTestId('chat-workspace-context')).toContainText('Chat on Build server');
   await goToTab(page, 'Settings');
   await choose(page, 'settings-server-picker', 'Build server');
   await page.getByTestId('settings-category-permissions').click();
@@ -306,7 +312,8 @@ test('V2 terminal picker is one list with server chips and colliding PTY IDs sta
 });
 
 test('V2 single-server mode hides redundant context and restores it when a second server is added', async ({ page, request }) => {
-  await page.locator('#root').getByRole('button', { name: 'New chat', exact: true }).click();
+  await openChatLibrary(page);
+  await page.getByTestId('chat-library-new-chat').click();
   await expect(page.getByTestId('new-chat-sheet')).toBeVisible();
   await expect(page.getByTestId('new-chat-server-picker')).toContainText('MacBook Pro');
   await expect(page.getByTestId('new-chat-project-picker')).toBeVisible();
@@ -314,16 +321,12 @@ test('V2 single-server mode hides redundant context and restores it when a secon
   await openChatLibrary(page);
   const library = page.getByTestId('chat-library');
   await expect(library.getByTestId('chat-filters-button')).toBeVisible();
-  await expect(library.getByTestId('chat-library-project-button')).toBeVisible();
-  await library.getByTestId('chat-library-project-button').click();
-  const projects = page.getByTestId('chat-project-picker');
-  await expect(projects.getByRole('button', { name: /^All servers:/ })).toHaveCount(0);
-  await expect(projects.getByText('MacBook Pro', { exact: true })).toHaveCount(0);
-  await projects.getByTestId('project-add-button').click();
-  await expect(projects.getByRole('button', { name: /^Server:/ })).toHaveCount(0);
-  await projects.getByTestId('project-directory-path').fill('/workspace/secondary-project');
-  await projects.getByTestId('project-directory-add').click();
-  await expect(projects).not.toBeVisible();
+  await library.getByTestId('chat-filters-button').click();
+  await page.getByTestId('chat-scope-project').click();
+  await expect(page.getByTestId('chat-scope-project-options').getByRole('radio', { name: 'demo-project' })).toBeVisible();
+  await page.getByTestId('chat-scope-project-options').getByRole('button', { name: 'Back' }).click();
+  await page.getByTestId('conversation-filters').getByRole('button', { name: 'Back' }).click();
+  await library.getByRole('button', { name: 'Close' }).click();
   await page.getByTestId('mission-tab').click();
   const mission = page.getByTestId('mission-control');
   await expect(mission).toBeVisible();
@@ -368,20 +371,24 @@ test('V2 single-server mode hides redundant context and restores it when a secon
   await goToTab(page, 'Chat');
   await openChatLibrary(page);
   await library.getByTestId('chat-filters-button').click();
-  await expect(page.getByTestId('conversation-filters').getByRole('radio', { name: 'Second server', exact: true })).toBeVisible();
+  await page.getByTestId('chat-scope-server').click();
+  await expect(page.getByTestId('chat-scope-server-options').getByRole('radio', { name: 'Second server', exact: true })).toBeVisible();
 });
 
 test('V2 keeps server chips visible for long chat titles', async ({ page, request }) => {
   const longTitle = `Long-session-${'x'.repeat(96)}`;
   await request.post(`${servers[0].serverUrl}/api/session`, { data: { title: longTitle, location: { directory } } });
   await openChatLibrary(page);
-  const row = page.getByTestId('chat-library').getByRole('button', { name: `Open ${longTitle}, MacBook Pro, ${directory}`, exact: true });
-  const chip = row.getByTestId('chat-library-server-chip');
+  const row = page.getByTestId('chat-library').getByRole('button', { name: `Open ${longTitle}, MacBook Pro, ${directory}` });
+  const chip = row.getByText(/MacBook Pro ·/);
   const titleText = row.getByText(longTitle, { exact: true });
   await expect(row).toBeVisible();
   await expect(titleText).toBeVisible();
-  await expect(chip).toHaveText('MacBook Pro');
+  await expect(chip).toContainText('MacBook Pro');
   await expect(chip).toBeVisible();
+  // The drawer slides in. Wait for the row to be stable before comparing
+  // separate bounding boxes captured across multiple browser calls.
+  await row.click({ trial: true });
   const rowBox = await row.boundingBox();
   const titleBox = await titleText.boundingBox();
   const chipBox = await chip.boundingBox();
@@ -409,15 +416,15 @@ test('V2 automatically fails over to a connected server when another connection 
   await expect(page.getByTestId('connection-row-server-1')).toContainText('Unavailable', { timeout: 15_000 });
   await goToTab(page, 'Chat');
   await expect(page.getByText('Connect to OpenCode Mobile')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Open chats/ })).toContainText('Chat on MacBook Pro');
-  await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
+  await expect(page.getByTestId('chat-workspace-context')).toContainText('Chat on MacBook Pro');
+  await expect(page.getByPlaceholder('Message OpenCode')).toBeVisible();
 });
 
 test('V2 opens a chat on another server without waiting for its session list', async ({ page, request }) => {
   const title = 'Slow switch target';
   await request.post(`${servers[1].serverUrl}/api/session`, { data: { title, location: { directory } } });
   await openChatLibrary(page);
-  const row = page.getByTestId('chat-library').getByRole('button', { name: `Open ${title}, Build server, ${directory}`, exact: true });
+  const row = page.getByTestId('chat-library').getByRole('button', { name: `Open ${title}, Build server, ${directory}` });
   await expect(row).toBeVisible();
 
   let release;
@@ -439,5 +446,5 @@ test('V2 opens a chat on another server without waiting for its session list', a
   } finally {
     release();
   }
-  await expect(page.getByRole('button', { name: /^Open chats/ })).toContainText(title);
+  await expect(page.getByTestId('chat-workspace-context')).toContainText(title);
 });

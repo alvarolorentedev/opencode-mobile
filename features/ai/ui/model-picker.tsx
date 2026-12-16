@@ -19,6 +19,9 @@ import type { ModelOption } from '@/shared/contracts/model-options';
 
 type ModelPickerProps = {
   disabled?: boolean;
+  visible?: boolean;
+  onVisibleChange?: (visible: boolean) => void;
+  hideTrigger?: boolean;
   testID?: string;
   fallbackLabel?: string;
   inheritChoice?: { label: string; description: string; selected: boolean; onSelect: () => void };
@@ -39,10 +42,12 @@ function getSelectedModelLabel(models: ModelOption[], selectedModelId: string | 
   return selected ? `${selected.label} · ${selected.providerLabel}` : fallback;
 }
 
-export function ModelPicker({ disabled = false, models, onSelect, recentModelIds, selectedModelId, compact = false, reasoningLabel, selectedVariant, autoRoutingEnabled = false, autoRoutingAvailable = false, onAutoRoutingChange, testID = 'chat-model-picker', fallbackLabel, inheritChoice }: ModelPickerProps) {
+export function ModelPicker({ visible: controlledVisible, onVisibleChange, hideTrigger = false, disabled = false, models, onSelect, recentModelIds, selectedModelId, compact = false, reasoningLabel, selectedVariant, autoRoutingEnabled = false, autoRoutingAvailable = false, onAutoRoutingChange, testID = 'chat-model-picker', fallbackLabel, inheritChoice }: ModelPickerProps) {
   const { t } = useTranslation();
   const palette = usePalette();
-  const [visible, setVisible] = useState(false);
+  const [internalVisible, setInternalVisible] = useState(false);
+  const visible = controlledVisible ?? internalVisible;
+  const setVisible = (value: boolean) => { setInternalVisible(value); onVisibleChange?.(value); };
   const [query, setQuery] = useState('');
   const [staged, setStagedState] = useState<{ modelId: string; variant?: string }>();
   // Dismissal can arrive through the dialog and the backdrop at once; the ref
@@ -160,7 +165,7 @@ export function ModelPicker({ disabled = false, models, onSelect, recentModelIds
 
   return (
     <>
-      {compact ? (
+      {hideTrigger ? null : compact ? (
         <Pressable
           testID={`${testID}-trigger`}
           accessibilityRole="button"
