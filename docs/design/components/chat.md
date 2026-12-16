@@ -576,3 +576,7 @@ The chat overflow groups outputs, usage details and management. Usage opens a
 full-screen view with context utilization and expandable model token details.
 Costs can include estimates and can differ from subscription charges. Media
 counts cover the loaded transcript.
+
+Session media opens in a full-screen, date-grouped gallery. Its columns adapt to
+the available width and its count and history controls reflect loaded messages.
+Opening an item uses the existing attachment preview.
