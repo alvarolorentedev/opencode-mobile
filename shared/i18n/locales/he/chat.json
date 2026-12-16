@@ -208,7 +208,8 @@
     "startingChat": "מתחיל צ'אט...",
     "startChatFailed": "לא ניתן היה להתחיל את הצ'אט.",
     "worktreeCreatedChatFailed": "עץ העבודה נוצר. התחל את הצ'אט כדי להמשיך.",
-    "noCheckouts": "אין קופה זמינה."
+    "noCheckouts": "אין קופה זמינה.",
+    "landingTitle": "מה נבנה?"
   },
   "header": {
     "pricingUnavailable": "תמחור לא זמין",

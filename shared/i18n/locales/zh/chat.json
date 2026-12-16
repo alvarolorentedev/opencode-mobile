@@ -204,7 +204,8 @@
     "startingChat": "正在开始聊天…",
     "startChatFailed": "无法启动聊天。",
     "worktreeCreatedChatFailed": "工作树已创建。开始聊天以继续。",
-    "noCheckouts": "没有可用的检出。"
+    "noCheckouts": "没有可用的检出。",
+    "landingTitle": "我们要构建什么？"
   },
   "header": {
     "pricingUnavailable": "价格不可用",

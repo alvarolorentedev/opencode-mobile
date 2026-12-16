@@ -204,7 +204,8 @@
     "startingChat": "Iniciando chat…",
     "startChatFailed": "Não foi possível iniciar o chat.",
     "worktreeCreatedChatFailed": "Worktree criado. Inicie o chat para continuar.",
-    "noCheckouts": "Nenhum checkout disponível."
+    "noCheckouts": "Nenhum checkout disponível.",
+    "landingTitle": "O que vamos criar?"
   },
   "header": {
     "pricingUnavailable": "Preço indisponível",

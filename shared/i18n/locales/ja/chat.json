@@ -204,7 +204,8 @@
     "startingChat": "チャットを開始中…",
     "startChatFailed": "チャットを開始できませんでした。",
     "worktreeCreatedChatFailed": "ワークツリーを作成しました。続行するにはチャットを開始してください。",
-    "noCheckouts": "利用可能なチェックアウトがありません。"
+    "noCheckouts": "利用可能なチェックアウトがありません。",
+    "landingTitle": "何を作りましょうか？"
   },
   "header": {
     "pricingUnavailable": "料金を取得できません",

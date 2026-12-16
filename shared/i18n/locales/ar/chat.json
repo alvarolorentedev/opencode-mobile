@@ -212,7 +212,8 @@
     "startingChat": "جارٍ بدء الدردشة…",
     "startChatFailed": "لا يمكن بدء الدردشة.",
     "worktreeCreatedChatFailed": "تم إنشاء شجرة العمل. ابدأ الدردشة للمتابعة.",
-    "noCheckouts": "لا تتوفر عمليات السحب."
+    "noCheckouts": "لا تتوفر عمليات السحب.",
+    "landingTitle": "ماذا سنبني؟"
   },
   "header": {
     "pricingUnavailable": "التسعير غير متوفر",

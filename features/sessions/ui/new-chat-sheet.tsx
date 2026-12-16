@@ -1,4 +1,4 @@
-import { UpdateBlockingSheet as OverlaySheet, UpdateBlockingWorkspaceSelect as WorkspaceSelect } from '@/features/updates/index';
+import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
 import { ServerPicker } from '@/features/connections/index';
 import { cn } from '@/shared/ui/cn';
 import { Text } from '@/shared/ui/text';
@@ -24,6 +24,8 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
   const palette = usePalette();
   const { createChat, createChatInWorktree } = useWorkspaceActions();
   const { groups } = useWorkspaceProjects();
+  const [projectPicker, setProjectPicker] = useState(false);
+  const [projectQuery, setProjectQuery] = useState('');
   const [workspacePicker, setWorkspacePicker] = useState(false);
   const [serverPicker, setServerPicker] = useState(false);
   const [connectionId, setConnectionId] = useState(initial?.connectionId ?? '');
@@ -134,26 +136,24 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
   return (
     <>
     <OverlaySheet
-      visible={!serverPicker && !workspacePicker}
+      visible={!serverPicker && !workspacePicker && !projectPicker} fullScreen
       title={t('chat:newChat.title')}
       testID="new-chat-sheet"
-      fitContent
       scrollable={false}
       dismissible={!busy}
       onClose={onClose}>
-      <ScrollView className={cn("shrink")} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
-        <Text>{t('chat:newChat.hint')}</Text>
-        {groups.length > 1 ? <Button testID="new-chat-server-picker" variant="outline" disabled={Boolean(busy)} onPress={() => setServerPicker(true)}>
-          <Text>{server?.name ?? t('common:servers.server')}</Text><Icon name="chevron-down" />
-        </Button> : null}
-        <WorkspaceSelect
-          title={t('common:servers.projectContext')}
-          value={effectiveProjectPath}
-          testID="new-chat-project-picker"
-          disabled={Boolean(busy) || !server}
-          options={server?.projects.map((entry) => ({ value: entry.path, label: entry.label, description: entry.path })) ?? []}
-          onChange={selectProject} />
-
+      <ScrollView className={cn("flex-1")} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+        <Text variant="display" className="mt-4">{t('chat:newChat.landingTitle')}</Text>
+        <Text className="text-muted-foreground">{t('chat:newChat.hint')}</Text>
+        <ListRow testID="new-chat-server-picker" title={t('common:servers.server')}
+          description={[server?.name, server ? t(`common:servers.status.${server.status}`) : undefined].filter(Boolean).join(' · ')}
+          left={({ color }) => <Icon name="server-outline" color={color} />}
+          right={({ color }) => <Icon name="chevron-right" color={color} />}
+          disabled={Boolean(busy)} onPress={() => setServerPicker(true)} />
+        <ListRow testID="new-chat-project-picker" title={t('common:tabs.projects')} description={project?.label}
+          left={({ color }) => <Icon name="folder-outline" color={color} />}
+          right={({ color }) => <Icon name="chevron-right" color={color} />}
+          disabled={Boolean(busy) || !server} onPress={() => setProjectPicker(true)} />
         <ListRow testID="new-chat-workspace-picker" title={t('chat:newChat.runIn')}
           description={createMode ? t('chat:newChat.newWorktree') : checkouts.find((entry) => entry.directory === effectiveCheckoutPath)?.name}
           left={({ color }) => <Icon name="source-branch" color={color} />}
@@ -173,6 +173,14 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
         <Button testID="new-chat-confirm" disabled={!canSubmit} onPress={() => void submit()} variant={"default"}>{Boolean(busy) ? <Spinner size="small" /> : null}<Text>{primaryLabel}</Text></Button>
       </View>
     </OverlaySheet>
+    {projectPicker ? <OverlaySheet visible fullScreen title={t('common:tabs.projects')} onClose={() => { setProjectPicker(false); setProjectQuery(''); }}>
+      <TextField label={t('common:servers.searchProjects')} value={projectQuery} onChangeText={setProjectQuery} />
+      {server?.projects.filter((entry) => `${entry.label} ${entry.path}`.toLocaleLowerCase().includes(projectQuery.trim().toLocaleLowerCase())).map((entry) =>
+        <ListRow key={entry.path} title={entry.label} description={entry.path} accessibilityRole="radio"
+          accessibilityState={{ checked: entry.path === effectiveProjectPath }}
+          onPress={() => { selectProject(entry.path); setProjectPicker(false); setProjectQuery(''); }}
+          right={({ color }) => <Icon name={entry.path === effectiveProjectPath ? 'radiobox-marked' : 'radiobox-blank'} color={color} />} />)}
+    </OverlaySheet> : null}
     {workspacePicker ? <WorkspacePicker checkouts={checkouts} selected={effectiveCheckoutPath} createSelected={createMode} allowCreate
       context={[server?.name, project?.label].filter(Boolean).join(' · ')} testPrefix="new-chat"
       onClose={() => setWorkspacePicker(false)} onConfirm={(choice) => {

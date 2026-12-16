@@ -204,7 +204,8 @@
     "startingChat": "Chat wird gestartet…",
     "startChatFailed": "Der Chat konnte nicht gestartet werden.",
     "worktreeCreatedChatFailed": "Worktree erstellt. Starte den Chat, um fortzufahren.",
-    "noCheckouts": "Keine Checkouts verfügbar."
+    "noCheckouts": "Keine Checkouts verfügbar.",
+    "landingTitle": "Was bauen wir?"
   },
   "header": {
     "pricingUnavailable": "Preise nicht verfügbar",

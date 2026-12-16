@@ -204,7 +204,8 @@
     "startingChat": "Запускаем чат…",
     "startChatFailed": "Не удалось запустить чат.",
     "worktreeCreatedChatFailed": "Рабочая копия создана. Начните чат, чтобы продолжить.",
-    "noCheckouts": "Нет доступных рабочих копий."
+    "noCheckouts": "Нет доступных рабочих копий.",
+    "landingTitle": "Что будем создавать?"
   },
   "header": {
     "pricingUnavailable": "Цена недоступна",

@@ -2,6 +2,13 @@
 
 Route-level controllers and platform-specific presentation surfaces. Back to the [component inventory](../component-inventory.md).
 
+## New chat
+
+New chat opens a full-screen context chooser with server, project and workspace
+rows. These choices remain local until the user starts the conversation.
+Starting an empty chat remains supported. The chat composer is available once
+the new conversation opens.
+
 ## Workspace selection
 
 The workspace picker shows the main checkout and existing worktrees using

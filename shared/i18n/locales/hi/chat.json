@@ -204,7 +204,8 @@
     "startingChat": "चैट शुरू हो रही है…",
     "startChatFailed": "चैट शुरू नहीं हो सकी।",
     "worktreeCreatedChatFailed": "वर्कट्री बन गई। जारी रखने के लिए चैट शुरू करें।",
-    "noCheckouts": "कोई चेकआउट उपलब्ध नहीं।"
+    "noCheckouts": "कोई चेकआउट उपलब्ध नहीं।",
+    "landingTitle": "हम क्या बना रहे हैं?"
   },
   "header": {
     "pricingUnavailable": "मूल्य निर्धारण अनुपलब्ध",

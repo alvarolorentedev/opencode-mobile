@@ -204,7 +204,8 @@
     "startingChat": "Démarrage du chat…",
     "startChatFailed": "Impossible de démarrer le chat.",
     "worktreeCreatedChatFailed": "Arbre de travail créé. Démarrez le chat pour continuer.",
-    "noCheckouts": "Aucun checkout disponible."
+    "noCheckouts": "Aucun checkout disponible.",
+    "landingTitle": "Que construisons-nous ?"
   },
   "header": {
     "pricingUnavailable": "Tarification indisponible",
