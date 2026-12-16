@@ -904,5 +904,10 @@
     "admissionUncertain": "The server may have accepted the instruction for {{session}}, but its response was lost. Check that session before retrying.",
     "admissionFailed": "The instruction was not submitted to the {{session}} session.",
     "commandFailed": "The voice command could not be completed."
+  },
+  "sessionActions": {
+    "outputs": "Outputs",
+    "management": "Management",
+    "loadedMedia": "{{count}} items in loaded history"
   }
 }

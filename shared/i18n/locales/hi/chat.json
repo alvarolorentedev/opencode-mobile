@@ -904,5 +904,10 @@
     "admissionUncertain": "संभव है सर्वर ने {{session}} के लिए निर्देश स्वीकार किया हो, लेकिन जवाब खो गया। दोबारा भेजने से पहले उस सत्र को जांचें।",
     "admissionFailed": "{{session}} को निर्देश नहीं भेजा गया।",
     "commandFailed": "वॉइस कमांड पूरा नहीं हो सका।"
+  },
+  "sessionActions": {
+    "outputs": "आउटपुट",
+    "management": "प्रबंधन",
+    "loadedMedia": "लोड किए गए इतिहास में {{count}} आइटम"
   }
 }

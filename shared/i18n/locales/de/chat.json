@@ -904,5 +904,10 @@
     "admissionUncertain": "Der Server hat die Anweisung für {{session}} möglicherweise angenommen, aber die Antwort ging verloren. Prüfe die Sitzung, bevor du es erneut versuchst.",
     "admissionFailed": "Die Anweisung wurde nicht an {{session}} gesendet.",
     "commandFailed": "Der Sprachbefehl konnte nicht ausgeführt werden."
+  },
+  "sessionActions": {
+    "outputs": "Ausgaben",
+    "management": "Verwaltung",
+    "loadedMedia": "{{count}} Elemente im geladenen Verlauf"
   }
 }

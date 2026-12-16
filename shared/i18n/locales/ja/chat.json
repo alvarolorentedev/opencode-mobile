@@ -904,5 +904,10 @@
     "admissionUncertain": "サーバーが{{session}}への指示を受け付けた可能性がありますが、応答を受信できませんでした。再送信する前にセッションを確認してください。",
     "admissionFailed": "{{session}}に指示を送信できませんでした。",
     "commandFailed": "音声コマンドを実行できませんでした。"
+  },
+  "sessionActions": {
+    "outputs": "出力",
+    "management": "管理",
+    "loadedMedia": "読み込み済み履歴に {{count}} 件"
   }
 }

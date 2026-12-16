@@ -916,5 +916,10 @@
     "admissionUncertain": "ربما قبل الخادم التعليمات الموجهة إلى {{session}}، لكن الرد فُقد. تحقق من الجلسة قبل إعادة المحاولة.",
     "admissionFailed": "لم تُرسل التعليمات إلى جلسة {{session}}.",
     "commandFailed": "تعذر إكمال الأمر الصوتي."
+  },
+  "sessionActions": {
+    "outputs": "المخرجات",
+    "management": "الإدارة",
+    "loadedMedia": "{{count}} عناصر في السجل المحمّل"
   }
 }

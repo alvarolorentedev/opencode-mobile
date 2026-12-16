@@ -6,10 +6,11 @@ import { Spinner } from '@/shared/ui/spinner';
 import { Switch } from '@/shared/ui/switch';
 import { Text } from '@/shared/ui/text';
 import { cn } from '@/shared/ui/cn';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
+import { collectSessionMedia } from '@/features/chat/model/session-media';
 import { SessionMediaSheet } from '@/features/chat/ui/session-media-sheet';
 import { SessionArtifactsSheet, SessionImportAction, useChatBackgroundActions, useSessionExport } from '@/features/sessions/index';
 import { PluginGuiLauncher } from '@/features/extensions/index';
@@ -42,6 +43,7 @@ type Props = {
 export function ChatSessionSheet({ visible, sessionIdentity, title, session, sessionId, canExport, canUseArtifacts, canImport, canReviewChanges, diffCount, diffs, diffAdditions, diffDeletions, onOpenChanges, messages, hasOlder, loadingOlder, onLoadOlder, onClose }: Props) {
   const { t } = useTranslation();
   const background = useChatBackgroundActions();
+  const mediaCount = useMemo(() => visible ? collectSessionMedia(messages).length : 0, [messages, visible]);
   const [hasPluginGuis, setHasPluginGuis] = useState(false);
   const [pluginGuiVisible, setPluginGuiVisible] = useState(false);
   const [mediaVisible, setMediaVisible] = useState(false);
@@ -60,8 +62,9 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
   }
   return (
     <>
-      <OverlaySheet visible={visible} title={t('chat:header.sessionActions')} testID="chat-session-sheet" fitContent scrollable onClose={close}>
-        <View className={cn('gap-2')}>
+      <OverlaySheet visible={visible && !mediaVisible && !exportVisible && !artifactsVisible && !pluginGuiVisible} title={t('chat:header.sessionActions')} testID="chat-session-sheet" fitContent scrollable onClose={close}>
+        <View className={cn('gap-1')}>
+          <SectionLabel>{t('chat:sessionActions.outputs')}</SectionLabel>
           {sessionId && canReviewChanges ? (
             <ListRow
               testID="chat-session-files-changed"
@@ -78,6 +81,25 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
               onPress={() => { close(); onOpenChanges(); }}
             />
           ) : null}
+          <ListRow
+            testID="chat-session-media"
+            title={t('chat:sessionMedia.action')}
+            description={t('chat:sessionActions.loadedMedia', { count: mediaCount })}
+            left={(props) => <Icon {...props} name="image-multiple-outline" />}
+            right={(props) => <Icon {...props} name="chevron-right" />}
+            onPress={() => setMediaVisible(true)}
+          />
+          {canUseArtifacts && sessionId ? (
+            <ListRow
+              testID="chat-session-artifacts"
+              title={t('chat:artifacts.action')}
+              description={t('chat:artifacts.actionHint')}
+              left={(props) => <Icon {...props} name="package-variant-closed" />}
+              right={(props) => <Icon {...props} name="chevron-right" />}
+              onPress={() => setArtifactsVisible(true)}
+            />
+          ) : null}
+          <SectionLabel>{t('chat:sessionActions.management')}</SectionLabel>
           {hasPluginGuis ? (
             <ListRow
               testID="chat-plugin-guis"
@@ -95,23 +117,6 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
               left={(props) => <Icon {...props} name="progress-clock" />}
               right={(props) => <Icon {...props} name="chevron-right" />}
               onPress={() => { close(); background.open(); }}
-            />
-          ) : null}
-          <ListRow
-            testID="chat-session-media"
-            title={t('chat:sessionMedia.action')}
-            left={(props) => <Icon {...props} name="image-multiple-outline" />}
-            right={(props) => <Icon {...props} name="chevron-right" />}
-            onPress={() => setMediaVisible(true)}
-          />
-          {canUseArtifacts && sessionId ? (
-            <ListRow
-              testID="chat-session-artifacts"
-              title={t('chat:artifacts.action')}
-              description={t('chat:artifacts.actionHint')}
-              left={(props) => <Icon {...props} name="package-variant-closed" />}
-              right={(props) => <Icon {...props} name="chevron-right" />}
-              onPress={() => setArtifactsVisible(true)}
             />
           ) : null}
           {canExport && sessionId ? (
@@ -158,6 +163,10 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
       <PluginGuiLauncher session={session} visible={pluginGuiVisible} onVisibleChange={setPluginGuiVisible} onAvailabilityChange={setHasPluginGuis} />
     </>
   );
+}
+
+function SectionLabel({ children }: { children: string }) {
+  return <Text variant="label" className="text-muted-foreground px-3 pt-3 pb-1">{children}</Text>;
 }
 
 function ExportSessionSheet({ title, sessionId, onClose }: { title: string; sessionId: string; onClose: () => void }) {

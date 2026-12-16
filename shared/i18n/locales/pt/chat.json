@@ -904,5 +904,10 @@
     "admissionUncertain": "O servidor pode ter aceitado a instrução para {{session}}, mas a resposta foi perdida. Confira essa sessão antes de tentar novamente.",
     "admissionFailed": "A instrução não foi enviada para a sessão {{session}}.",
     "commandFailed": "Não foi possível concluir o comando de voz."
+  },
+  "sessionActions": {
+    "outputs": "Resultados",
+    "management": "Gestão",
+    "loadedMedia": "{{count}} itens no histórico carregado"
   }
 }

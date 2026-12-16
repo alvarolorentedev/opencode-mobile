@@ -910,5 +910,10 @@
     "admissionUncertain": "ייתכן שהשרת קיבל את ההוראה עבור {{session}}, אך התשובה אבדה. בדוק את הפעילות לפני ניסיון חוזר.",
     "admissionFailed": "ההוראה לא נשלחה אל {{session}}.",
     "commandFailed": "לא ניתן להשלים את הפקודה הקולית."
+  },
+  "sessionActions": {
+    "outputs": "תוצרים",
+    "management": "ניהול",
+    "loadedMedia": "{{count}} פריטים בהיסטוריה שנטענה"
   }
 }

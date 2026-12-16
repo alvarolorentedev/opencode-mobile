@@ -904,5 +904,10 @@
     "admissionUncertain": "服务器可能已接受发送给{{session}}的指令，但响应丢失了。请先检查该会话，再决定是否重试。",
     "admissionFailed": "未能向{{session}}提交该指令。",
     "commandFailed": "无法完成语音命令。"
+  },
+  "sessionActions": {
+    "outputs": "输出",
+    "management": "管理",
+    "loadedMedia": "已加载历史中有 {{count}} 项"
   }
 }
