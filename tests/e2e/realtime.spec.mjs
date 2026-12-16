@@ -90,7 +90,7 @@ for (const protocol of ['v1', 'v2']) {
       await snapshot;
       if (protocol === 'v2') {
         const mission = page.getByTestId('mission-tab');
-        await expect(mission).toHaveAccessibleName('Mission. Conversations needing attention: 1');
+        await expect(mission).toHaveAccessibleName('Mission Control');
         await mission.click();
         await page.getByRole('button', { name: '1 Attention' }).click();
         await page.getByRole('button', { name: /^Missed question, Needs attention/ }).click();

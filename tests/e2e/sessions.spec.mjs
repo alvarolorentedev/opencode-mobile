@@ -43,11 +43,15 @@ test('sessions can be archived and restored from the on-demand archived view', a
   await chatAction(page, 'Create a session to archive', 'Archive');
   await expect(page.getByRole('button', { name: /^Open Create a session to,/ })).toHaveCount(0);
 
+  await page.getByTestId('chat-filters-button').click();
   await page.getByTestId('chat-show-archived').click();
+  await page.getByTestId('chat-apply-filters').click();
   await expect(page.getByRole('button', { name: /^Open Create a session to,/ })).toBeVisible();
   await chatAction(page, 'Create a session to archive', 'Restore');
 
+  await page.getByTestId('chat-filters-button').click();
   await page.getByTestId('chat-show-archived').click();
+  await page.getByTestId('chat-apply-filters').click();
   await expect(page.getByRole('button', { name: /^Open Create a session to,/ })).toBeVisible();
 });
 
@@ -214,7 +218,7 @@ test('chat library lists recently used sessions from other projects and switches
 
   await expect(page.locator('text=/Finished: Recent secondary work/ >> visible=true').first()).toBeVisible({ timeout: 20_000 });
   // The canonical VCS query may already have supplied the branch in the header.
-  await expect(page.getByText(/^secondary-project(?: · .+)?$/).first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: /^Connected, .*secondary-project/ }).first()).toBeVisible({ timeout: 20_000 });
 
   // The group is connection-wide, so it is still listed after switching to the
   // project that owns the session (and the session is not duplicated below).
