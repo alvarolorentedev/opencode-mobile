@@ -1,4 +1,5 @@
 import { UpdateBlockingSheet as OverlaySheet, UpdateBlockingWorkspaceSelect as WorkspaceSelect } from '@/features/updates/index';
+import { ServerPicker } from '@/features/connections/index';
 import { cn } from '@/shared/ui/cn';
 import { Text } from '@/shared/ui/text';
 import { ListRow } from '@/shared/ui/list-row';
@@ -23,6 +24,7 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
   const palette = usePalette();
   const { createChat, createChatInWorktree } = useWorkspaceActions();
   const { groups } = useWorkspaceProjects();
+  const [serverPicker, setServerPicker] = useState(false);
   const [connectionId, setConnectionId] = useState(initial?.connectionId ?? '');
   const [projectPath, setProjectPath] = useState('');
   const [checkoutPath, setCheckoutPath] = useState(initial?.projectPath ?? '');
@@ -129,8 +131,9 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
         : t('chat:newChat.create');
 
   return (
+    <>
     <OverlaySheet
-      visible
+      visible={!serverPicker}
       title={t('chat:newChat.title')}
       testID="new-chat-sheet"
       fitContent
@@ -139,15 +142,9 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
       onClose={onClose}>
       <ScrollView className={cn("shrink")} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
         <Text>{t('chat:newChat.hint')}</Text>
-        {groups.length > 1 ? (
-          <WorkspaceSelect
-            title={t('common:servers.server')}
-            value={effectiveConnectionId}
-            testID="new-chat-server-picker"
-            disabled={Boolean(busy)}
-            options={groups.map((entry) => ({ value: entry.id, label: entry.name, description: t(`common:servers.status.${entry.status}`) }))}
-            onChange={selectServer} />
-        ) : null}
+        {groups.length > 1 ? <Button testID="new-chat-server-picker" variant="outline" disabled={Boolean(busy)} onPress={() => setServerPicker(true)}>
+          <Text>{server?.name ?? t('common:servers.server')}</Text><Icon name="chevron-down" />
+        </Button> : null}
         <WorkspaceSelect
           title={t('common:servers.projectContext')}
           value={effectiveProjectPath}
@@ -194,5 +191,7 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
         <Button testID="new-chat-confirm" disabled={!canSubmit} onPress={() => void submit()} variant={"default"}>{Boolean(busy) ? <Spinner size="small" /> : null}<Text>{primaryLabel}</Text></Button>
       </View>
     </OverlaySheet>
+    <ServerPicker visible={serverPicker} value={effectiveConnectionId} onClose={() => setServerPicker(false)} onSelect={selectServer} />
+    </>
   );
 }

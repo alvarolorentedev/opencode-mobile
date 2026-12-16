@@ -18,7 +18,7 @@ import { getLanguageDirection } from '@/shared/i18n/languages';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 import { useSwipeDismiss } from '@/shared/ui/use-swipe-dismiss';
 
-export function OverlaySheet({ visible, title, onClose, children, headerAction, testID, fitContent = false, scrollable = true, compact = false, expanded = false, onToggleExpanded, block, dismissible = true, dismissKeyboard = true }: {
+export function OverlaySheet({ visible, title, onClose, children, headerAction, testID, fitContent = false, fullScreen = false, scrollable = true, compact = false, expanded = false, onToggleExpanded, block, dismissible = true, dismissKeyboard = true }: {
   visible: boolean;
   title: string;
   onClose: () => void;
@@ -26,6 +26,7 @@ export function OverlaySheet({ visible, title, onClose, children, headerAction, 
   headerAction?: ReactNode;
   testID?: string;
   fitContent?: boolean;
+  fullScreen?: boolean;
   scrollable?: boolean;
   compact?: boolean;
   expanded?: boolean;
@@ -56,7 +57,7 @@ export function OverlaySheet({ visible, title, onClose, children, headerAction, 
   }
 
   const topInset = 64 + insets.top;
-  const paddingTop = compact && !expanded ? Math.max(topInset, height * 0.45) : topInset;
+  const paddingTop = fullScreen ? insets.top : compact && !expanded ? Math.max(topInset, height * 0.45) : topInset;
   // Compact headers keep the title centered; the trailing header-action slot is always rendered.
   const compactBalanceSlots = onToggleExpanded ? 1 : 0;
 
@@ -73,7 +74,7 @@ export function OverlaySheet({ visible, title, onClose, children, headerAction, 
           accessibilityLabel={title}
           accessibilityViewIsModal
           onLayout={handleSheetLayout}
-          style={[styles.sheet, !fitContent && { flex: 1 }, { backgroundColor: palette.surface, borderColor: palette.border }, sheetStyle]}>
+          style={[styles.sheet, fullScreen && { borderRadius: 0, borderWidth: 0 }, !fitContent && { flex: 1 }, { backgroundColor: palette.surface, borderColor: palette.border }, sheetStyle]}>
           <GestureDetector gesture={pan}>
             <Animated.View style={styles.dragZone}>
               {compact ? <View className={cn(stylesClasses.grabberWrap)}><View className={cn(stylesClasses.grabber, "bg-muted-foreground")} /></View> : null}

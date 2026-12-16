@@ -47,6 +47,7 @@ vi.mock('react-native-reanimated', () => ({
   useAnimatedProps: (getProps: () => unknown) => getProps(),
   withRepeat: native.withRepeat, withTiming: native.withTiming,
 }));
+vi.mock('@/features/connections/index', () => ({ ServerPicker: 'ServerPicker' }));
 vi.mock('expo-router', () => ({ useIsFocused: () => true, usePathname: () => '/' }));
 vi.mock('expo-constants', () => ({ default: {} }));
 vi.mock('expo-localization', () => ({ getLocales: () => [] }));

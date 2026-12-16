@@ -294,6 +294,7 @@
       "ConnectionStatusBanner",
       "DiagnosticsContextValue",
       "DiagnosticsSection",
+      "ServerPicker",
       "useLastJsError"
     ],
     "features/connections/runtime.ts": [

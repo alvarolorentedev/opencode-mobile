@@ -2,6 +2,13 @@
 
 Route-level controllers and platform-specific presentation surfaces. Back to the [component inventory](../component-inventory.md).
 
+## Server selection
+
+The full-screen server picker lists configured profiles with their host and
+connection status. Only connected, enabled profiles can be selected. Selection
+is returned to the calling flow without changing the active chat. Connection
+management remains available from the picker.
+
 ## Screen Controllers
 
 ### `features/projects/ui/projects-screen.tsx`

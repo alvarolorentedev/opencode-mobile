@@ -99,3 +99,14 @@ export const DialogsAndFeedback: Story = { render: () => <Overlays /> };
 export const ExpandableSheet: Story = { render: () => <ExpandableOverlay /> };
 
 export const WorkspaceSurfaces: Story = { render: () => <SurfaceRows /> };
+
+function FullScreenPicker() {
+  const [open, setOpen] = useState(false);
+  return <View className="p-4">
+    <Button onPress={() => setOpen(true)}><Text>Open selector</Text></Button>
+    <OverlaySheet visible={open} fullScreen title="Select server" onClose={() => setOpen(false)}>
+      <ListRow title="Desktop" description="Connected" onPress={() => setOpen(false)} />
+    </OverlaySheet>
+  </View>;
+}
+export const FullScreenSelector: Story = { render: () => <FullScreenPicker /> };
