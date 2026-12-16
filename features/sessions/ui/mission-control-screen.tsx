@@ -1,11 +1,11 @@
 import { UpdateBlockingSheet as OverlaySheet, UpdateBlockingWorkspaceSelect as WorkspaceSelect } from '@/features/updates/index';
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState, type ComponentProps } from 'react';
+import { useCallback, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { MISSION_FILTERS, type MissionFilter } from '@/shared/contracts/mission-control';
-import { sessionKey, type SessionTarget } from '@/shared/contracts/workspace';
+import { sessionKey, type SessionTarget, type WorkspaceTarget } from '@/shared/contracts/workspace';
 import { ListRow } from '@/shared/ui/list-row';
 import { APP_HEADER_TITLE_STYLE, HeaderTitle, ScreenHeader } from '@/shared/ui/screen-header';
 import { Text } from '@/shared/ui/text';
@@ -33,12 +33,15 @@ function MissionPlanRow({ row, ...props }: Omit<ComponentProps<typeof MissionSes
   return <MissionSessionRow {...props} row={row} progress={progress} />;
 }
 
-export function MissionControlScreen() {
+type WorkspaceHostProps = { target?: WorkspaceTarget; children: ReactNode };
+function NativeWorkspace({ children }: WorkspaceHostProps) { return <>{children}</>; }
+
+export function MissionControlScreen({ WorkspaceHost = NativeWorkspace }: { WorkspaceHost?: ComponentType<WorkspaceHostProps> }) {
   const { t } = useTranslation('chat');
   const router = useRouter();
   const visible = useIsFocused();
   const { filter: linkedFilter } = useLocalSearchParams<{ filter?: string }>();
-  const { mission, navigate } = useWorkspaces();
+  const { mission, navigate, focus } = useWorkspaces();
   const [server, setServer] = useState(ALL);
   const [project, setProject] = useState(ALL);
   const [panel, setPanel] = useState<Panel>();
@@ -65,6 +68,9 @@ export function MissionControlScreen() {
   const selectedProject = projectOptions.find(({ value }) => value === project);
   const rows = useMemo(() => selectedProject ? serverRows.filter((row) => row.projectKey === selectedProject.value) : serverRows, [selectedProject, serverRows]);
   const scopedServer = selectedProject?.connectionId ?? selectedServer;
+  const pluginTarget = selectedProject
+    ? { connectionId: selectedProject.connectionId, projectPath: selectedProject.directory }
+    : !scopedServer || focus?.connectionId === scopedServer ? focus : serverRows.find((row) => row.target.connectionId === scopedServer)?.target;
   const servers = mission.servers.filter(({ id }) => !scopedServer || scopedServer === id);
   const counts = useMemo(() => missionDashboardCounts(rows, servers, selectedProject?.value), [rows, selectedProject?.value, servers]);
   const chart = useMissionStats(servers, selectedProject ? selectedProject.projectId ?? null : undefined, hours, visible, refreshedAt);
@@ -110,6 +116,7 @@ export function MissionControlScreen() {
     <ScreenHeader>
       <HeaderTitle title={t('mission.title')} textStyle={APP_HEADER_TITLE_STYLE} />
     </ScreenHeader>
+    <WorkspaceHost target={pluginTarget}>
     <ScrollView className="flex-1" contentContainerStyle={{ flexGrow: 1, gap: 8, paddingHorizontal: 16, paddingVertical: 8 }} testID="mission-dashboard-scroll">
       <View className="flex-row gap-2">
         {multipleServers ? <View className="flex-1 min-w-0">
@@ -128,6 +135,7 @@ export function MissionControlScreen() {
       <MissionContributionChart {...contributions} />
       <MissionActivityChart hours={hours} onRangeChange={setHours} {...chart} />
     </ScrollView>
+    </WorkspaceHost>
 
     <OverlaySheet visible={panel === 'attention'} title={t('mission.attention')} testID="mission-status-overlay" onClose={() => setPanel(undefined)} scrollable={false}>
       <FlatList style={{ flex: 1 }} data={rows.filter((row) => row.status === 'attention')} keyExtractor={(row) => row.key}

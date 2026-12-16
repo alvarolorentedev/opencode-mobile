@@ -26,6 +26,9 @@ export type PluginGuiRpcRequest = {
 export type PluginGuiApi = {
   plugins: PluginGuiInfo[];
   selectedPluginId?: string;
+  loading?: boolean;
+  error?: string;
+  retry: () => Promise<void>;
   selectPlugin(id: string): void;
   load(): Promise<void>;
   read(id: string, signal?: AbortSignal): Promise<PluginGuiBundle>;

@@ -123,3 +123,10 @@ in the app page on web, where the native WebView boundary is absent.
   dialog. This is the device-independent smoke check for the host contract.
 - Device validation is still required for WebView lifecycle, memory, keyboard,
   safe areas and accessibility.
+
+Mission Control also hosts discovered GUI panels for the selected workspace on
+native platforms. The native overview remains available without plugins and
+does not show a single-tab strip. The host uses the selected server and project
+scope for bundle reads and session navigation. Session-only access remains in
+chat actions. Web retains the native overview because the WebView boundary is
+unavailable there.

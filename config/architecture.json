@@ -375,6 +375,7 @@
       "ExtensionsSection",
       "McpContextValue",
       "McpSection",
+      "MissionPluginWorkspace",
       "PluginGuiLauncher",
       "PluginGuiScreen"
     ],

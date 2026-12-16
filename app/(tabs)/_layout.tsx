@@ -32,7 +32,7 @@ function WorkspaceTabBar({ state, emitter, navigateToTab }: TabBarProps) {
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: palette.border, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 8) }}>
       {destinations.map(({ name, label, icon }) => {
         const active = selected === name;
-        return <Pressable key={name} accessibilityRole="tab" accessibilityState={{ selected: active }} aria-selected={active}
+        return <Pressable key={name} testID={name === 'index' ? 'chat-tab' : name === 'mission-control' ? 'mission-tab' : 'more-tab'} accessibilityRole="tab" accessibilityState={{ selected: active }} aria-selected={active}
           accessibilityLabel={label} accessibilityHint={name === 'mission-control' && count ? t('chat:mission.badge', { count }) : undefined}
           onPress={() => {
             const route = state.routes.find((entry) => entry.name === name);

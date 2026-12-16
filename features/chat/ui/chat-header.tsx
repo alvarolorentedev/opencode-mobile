@@ -73,7 +73,7 @@ export function ChatHeader({
       <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><View className={cn(stylesClasses.headerMain)}>
           <View className={cn(stylesClasses.headerSessionTextWrap)}>
             <View className="flex-row items-center">
-              <Button variant="ghost" size="icon"
+              <Button variant="ghost" className="flex-1 min-w-0 justify-start px-2"
                 accessibilityLabel={t('chat:header.openChats', { title: selectedSession?.title || t('chat:header.untitledChat') })}
                 accessibilityActions={[
                   { name: 'decrement', label: t('chat:header.previousChat') },
@@ -83,9 +83,10 @@ export function ChatHeader({
                   if (event.nativeEvent.actionName === 'increment') onSwitchSession('next');
                   else if (event.nativeEvent.actionName === 'decrement') onSwitchSession('previous');
                 }}
-                onPress={onOpenSessionMenu}><Icon name="menu" size={24} /></Button>
-              <Text numberOfLines={1} variant="title" className="flex-1 px-2 text-foreground"
-                accessibilityRole="header">{selectedSession?.title || t('chat:header.untitledChat')}</Text>
+                onPress={onOpenSessionMenu}><Icon name="menu" size={24} />
+                <Text numberOfLines={1} variant="title" className="flex-1 text-foreground"
+                  accessibilityRole="header">{selectedSession?.title || t('chat:header.untitledChat')}</Text>
+              </Button>
             </View>
           </View>
         </View><View className={cn(stylesClasses.headerActions)}>
