@@ -15,6 +15,7 @@ management remains available from the picker.
 
 #### Responsibility
 
+- opens the project browser from More, with searchable server-scoped repositories and expandable worktrees; selecting a checkout opens its file browser
 - wire project selection to the provider
 - wire the provider browser, preview, and shared project picker
 - combine folder/search, file status, and project catalog refresh

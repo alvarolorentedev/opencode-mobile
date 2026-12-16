@@ -105,6 +105,11 @@ export async function goToTab(page, name) {
     await page.getByRole('tab', { name: 'More', exact: true }).click();
     await page.getByRole('button', { name: nested === 'terminal' ? 'Terminal' : name, exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === '/' + nested);
+    if (name === 'Projects') {
+      const current = page.getByTestId('project-option-active');
+      await current.or(page.getByTestId('project-refresh-button')).first().waitFor();
+      if (await current.isVisible()) await current.click();
+    }
     return;
   }
   const tab = page.getByRole('tab', { name });
