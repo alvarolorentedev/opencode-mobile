@@ -29,7 +29,9 @@ query, open sheet or expanded group stays local.
 
 ### Color and contrast
 
-Use semantic palette roles rather than literal colors:
+The default palette uses neutral page, composer and conversation surfaces. Accent
+presets retain their interactive colors. User bubbles use neutral surfaces in
+every preset. Use semantic palette roles rather than literal colors:
 
 - `background`: page canvas and inset fields; `surface`: sheets and grouped rows.
 - `surfaceAlt`: secondary surfaces, pressed/selected states and search highlights.
