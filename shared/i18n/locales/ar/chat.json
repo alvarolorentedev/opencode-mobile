@@ -869,7 +869,11 @@
     "forbidden": "رفض الخادم الوصول إلى العناصر المنشورة. تحقق من أذونات هذا الاتصال.",
     "openExternalWarningTitle": "فتح رابط خارجي؟",
     "openExternalWarning": "هذا الرابط من عنصر منشور ولم يُتحقق من أنه موثوق. سيُفتح في المتصفح دون بيانات اعتماد OpenCode.",
-    "openExternalConfirm": "فتح في المتصفح"
+    "openExternalConfirm": "فتح في المتصفح",
+    "disconnected": "تم قطع الاتصال بالخادم. أعد الاتصال لتحميل المخرجات.",
+    "disabledSummary": "المخرجات معطلة على هذا الخادم.",
+    "configuration": "تفاصيل التكوين",
+    "configDocs": "فتح دليل التكوين"
   },
   "voiceSupervision": {
     "grammar": {

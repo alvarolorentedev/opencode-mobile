@@ -838,7 +838,11 @@
     "forbidden": "The server denied access to artifacts. Check this connection’s permissions.",
     "openExternalWarningTitle": "Open external link?",
     "openExternalWarning": "This link comes from an artifact and has not been verified as trusted. It will open in a browser without OpenCode credentials.",
-    "openExternalConfirm": "Open in browser"
+    "openExternalConfirm": "Open in browser",
+    "disconnected": "Disconnected from this server. Reconnect to load artifacts.",
+    "disabledSummary": "Artifacts are disabled on this server.",
+    "configuration": "Configuration details",
+    "configDocs": "Open configuration guide"
   },
   "annotation": {
     "action": "Annotate",

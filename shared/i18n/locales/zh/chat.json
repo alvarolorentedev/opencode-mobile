@@ -857,7 +857,11 @@
     "forbidden": "服务器拒绝访问产物。请检查此连接的权限。",
     "openExternalWarningTitle": "打开外部链接？",
     "openExternalWarning": "此链接来自产物，尚未验证为可信。它将在浏览器中打开，且不会携带 OpenCode 凭据。",
-    "openExternalConfirm": "在浏览器中打开"
+    "openExternalConfirm": "在浏览器中打开",
+    "disconnected": "已与服务器断开连接。请重新连接以加载产物。",
+    "disabledSummary": "此服务器已禁用产物。",
+    "configuration": "配置详情",
+    "configDocs": "打开配置指南"
   },
   "voiceSupervision": {
     "grammar": {

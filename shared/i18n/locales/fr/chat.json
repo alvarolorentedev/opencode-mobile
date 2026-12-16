@@ -857,7 +857,11 @@
     "forbidden": "Le serveur a refusé l’accès aux artefacts. Vérifiez les autorisations de cette connexion.",
     "openExternalWarningTitle": "Ouvrir le lien externe ?",
     "openExternalWarning": "Ce lien provient d’un artefact et n’est pas vérifié comme fiable. Il s’ouvrira dans le navigateur sans identifiants OpenCode.",
-    "openExternalConfirm": "Ouvrir dans le navigateur"
+    "openExternalConfirm": "Ouvrir dans le navigateur",
+    "disconnected": "Connexion au serveur interrompue. Reconnectez-vous pour charger les artefacts.",
+    "disabledSummary": "Les artefacts sont désactivés sur ce serveur.",
+    "configuration": "Détails de configuration",
+    "configDocs": "Ouvrir le guide de configuration"
   },
   "voiceSupervision": {
     "grammar": {

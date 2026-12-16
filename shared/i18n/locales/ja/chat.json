@@ -857,7 +857,11 @@
     "forbidden": "サーバーが成果物へのアクセスを拒否しました。この接続の権限を確認してください。",
     "openExternalWarningTitle": "外部リンクを開きますか？",
     "openExternalWarning": "このリンクは成果物由来で、信頼できることは確認されていません。OpenCode の認証情報なしでブラウザーで開きます。",
-    "openExternalConfirm": "ブラウザーで開く"
+    "openExternalConfirm": "ブラウザーで開く",
+    "disconnected": "サーバーから切断されました。再接続して成果物を読み込んでください。",
+    "disabledSummary": "このサーバーでは成果物が無効です。",
+    "configuration": "設定の詳細",
+    "configDocs": "設定ガイドを開く"
   },
   "voiceSupervision": {
     "grammar": {

@@ -863,7 +863,11 @@
     "forbidden": "השרת דחה את הגישה לפריטים המפורסמים. בדקו את הרשאות החיבור הזה.",
     "openExternalWarningTitle": "לפתוח קישור חיצוני?",
     "openExternalWarning": "הקישור מגיע מפריט מפורסם ואימות כמהימן לא בוצע. הוא ייפתח בדפדפן ללא פרטי התחברות של OpenCode.",
-    "openExternalConfirm": "פתיחה בדפדפן"
+    "openExternalConfirm": "פתיחה בדפדפן",
+    "disconnected": "החיבור לשרת נותק. יש להתחבר מחדש כדי לטעון תוצרים.",
+    "disabledSummary": "התוצרים מושבתים בשרת זה.",
+    "configuration": "פרטי תצורה",
+    "configDocs": "פתיחת מדריך התצורה"
   },
   "voiceSupervision": {
     "grammar": {

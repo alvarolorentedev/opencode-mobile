@@ -857,7 +857,11 @@
     "forbidden": "El servidor denegó el acceso a los artefactos. Revisa los permisos de esta conexión.",
     "openExternalWarningTitle": "¿Abrir enlace externo?",
     "openExternalWarning": "Este enlace procede de un artefacto y no se ha verificado como de confianza. Se abrirá en el navegador sin credenciales de OpenCode.",
-    "openExternalConfirm": "Abrir en el navegador"
+    "openExternalConfirm": "Abrir en el navegador",
+    "disconnected": "Sin conexión al servidor. Reconéctate para cargar los artefactos.",
+    "disabledSummary": "Los artefactos están desactivados en este servidor.",
+    "configuration": "Detalles de configuración",
+    "configDocs": "Abrir guía de configuración"
   },
   "voiceSupervision": {
     "grammar": {

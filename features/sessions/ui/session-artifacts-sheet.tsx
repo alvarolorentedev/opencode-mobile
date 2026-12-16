@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import type { ArtifactInfo } from '@opencode/client';
 
+import { useConnection } from '@/features/connections/context';
 import { artifactEntryKind, artifactProviderLabel, externalArtifactUrl } from '@/features/sessions/model/artifact-open';
 import { useArtifactContent, useSessionArtifacts } from '@/features/sessions/state/use-session-artifacts';
 import { formatRelativeTime } from '@/shared/presentation/format';
@@ -24,20 +25,41 @@ type Props = { visible: boolean; sessionId: string; onClose: () => void };
 export function SessionArtifactsSheet({ visible, sessionId, onClose }: Props) {
   const { t } = useTranslation();
   const palette = usePalette();
-  const { artifacts, loading, failure } = useSessionArtifacts(visible, sessionId);
+  const { artifacts, loading, failure, connected, serverName, retry } = useSessionArtifacts(visible, sessionId);
+  const { connect } = useConnection();
+  const [details, setDetails] = useState(false);
+  const [docsFailed, setDocsFailed] = useState(false);
   const [inspecting, setInspecting] = useState<ArtifactInfo>();
 
   return (
     <>
-      <OverlaySheet visible={visible} title={t('chat:artifacts.title')} testID="session-artifacts-sheet" scrollable={false} onClose={onClose}>
+      <OverlaySheet visible={visible && !inspecting} fullScreen title={t('chat:artifacts.title')} testID="session-artifacts-sheet" scrollable={false} onClose={onClose}>
         <View className={cn('flex-1 gap-2')}>
-          {loading ? <Spinner /> : null}
-          {failure ? <Text accessibilityRole="alert" className={cn('text-destructive')} variant="description">{artifactFailureText(failure, t)}</Text> : null}
-          {!loading && !failure && !artifacts.length ? (
+          {serverName ? <Text className="text-muted-foreground" variant="label">{serverName}</Text> : null}
+          {!connected ? <View className="gap-2">
+            <Text variant="description">{t('chat:artifacts.disconnected')}</Text>
+            <Button variant="secondary" onPress={() => { void connect().catch(() => undefined); }}><Text>{t('common:actions.reconnect')}</Text></Button>
+          </View> : null}
+          {connected && loading ? <Spinner /> : null}
+          {connected && failure ? <View className="gap-2">
+            <Text variant="description">{artifactFailureText(failure, t)}</Text>
+            {failure === 'disabled' ? <>
+              <Button variant="ghost" onPress={() => setDetails(!details)} accessibilityState={{ expanded: details }}>
+                <Icon name={details ? 'chevron-up' : 'chevron-down'} /><Text>{t('chat:artifacts.configuration')}</Text>
+              </Button>
+              {details ? <Text selectable className="text-muted-foreground">experimental.artifacts</Text> : null}
+              <Button variant="ghost" onPress={() => { void Linking.openURL('https://opencode.ai/docs/config/').catch(() => setDocsFailed(true)); }}>
+                <Icon name="open-in-new" /><Text>{t('chat:artifacts.configDocs')}</Text>
+              </Button>
+              {docsFailed ? <Text accessibilityRole="alert">{t('chat:artifacts.openFailed')}</Text> : null}
+            </> : null}
+            {failure === 'failed' || failure === 'missing' ? <Button variant="secondary" onPress={retry}><Text>{t('common:actions.retry')}</Text></Button> : null}
+          </View> : null}
+          {connected && !loading && !failure && !artifacts.length ? (
             <Text className={cn('text-muted-foreground')} variant="description">{t('chat:artifacts.empty')}</Text>
           ) : null}
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>
-            {artifacts.map((artifact) => (
+            {connected && artifacts.map((artifact) => (
               <Pressable
                 key={artifact.id}
                 accessibilityRole="button"
@@ -72,7 +94,7 @@ export function SessionArtifactsSheet({ visible, sessionId, onClose }: Props) {
 
 function ArtifactInspectionSheet({ artifact, onClose }: { artifact: ArtifactInfo; onClose: () => void }) {
   const { t } = useTranslation();
-  const { content, loading, failed } = useArtifactContent(artifact);
+  const { content, loading, failed, retry } = useArtifactContent(artifact);
   const [selected, setSelected] = useState<string>();
   const [linkFailed, setLinkFailed] = useState(false);
   const [pendingExternal, setPendingExternal] = useState<string>();
@@ -87,7 +109,7 @@ function ArtifactInspectionSheet({ artifact, onClose }: { artifact: ArtifactInfo
 
   return (
     <>
-    <OverlaySheet visible title={artifact.title} testID="session-artifact-inspection" scrollable onClose={onClose}>
+    <OverlaySheet visible fullScreen title={artifact.title} testID="session-artifact-inspection" scrollable onClose={onClose}>
       <View className={cn('gap-3')}>
         <Text className={cn('text-muted-foreground')} variant="label">{artifact.entry}</Text>
         <Text className={cn('text-muted-foreground')} variant="description">{t('chat:artifacts.readOnlyHint')}</Text>
@@ -103,7 +125,10 @@ function ArtifactInspectionSheet({ artifact, onClose }: { artifact: ArtifactInfo
           </Button>
         ) : null}
         {linkFailed ? <Text accessibilityRole="alert" className={cn('text-destructive')} variant="label">{t('chat:artifacts.openFailed')}</Text> : null}
-        {failed ? <Text accessibilityRole="alert" className={cn('text-destructive')} variant="description">{t('chat:artifacts.readFailed')}</Text> : null}
+        {failed ? <View className="gap-2">
+          <Text accessibilityRole="alert" variant="description">{t('chat:artifacts.readFailed')}</Text>
+          <Button variant="secondary" onPress={retry}><Text>{t('common:actions.retry')}</Text></Button>
+        </View> : null}
         {loading ? <Spinner /> : null}
         {content ? (
           <>
@@ -153,7 +178,7 @@ function ArtifactInspectionSheet({ artifact, onClose }: { artifact: ArtifactInfo
 }
 
 function artifactFailureText(status: string, t: ReturnType<typeof useTranslation>['t']) {
-  if (status === 'disabled') return t('chat:artifacts.disabled');
+  if (status === 'disabled') return t('chat:artifacts.disabledSummary');
   if (status === 'unsupported' || status === 'unavailable') return t('chat:artifacts.unsupported');
   if (status === 'auth') return t('chat:artifacts.auth');
   if (status === 'forbidden') return t('chat:artifacts.forbidden');

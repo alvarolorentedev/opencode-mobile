@@ -580,3 +580,8 @@ counts cover the loaded transcript.
 Session media opens in a full-screen, date-grouped gallery. Its columns adapt to
 the available width and its count and history controls reflect loaded messages.
 Opening an item uses the existing attachment preview.
+
+Artifacts open in a full-screen read-only browser. Disconnected servers offer
+reconnection, and an explicitly disabled capability exposes configuration
+details and the OpenCode configuration guide. Published content is inspected
+on demand.

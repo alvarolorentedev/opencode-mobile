@@ -857,7 +857,11 @@
     "forbidden": "Der Server hat den Zugriff auf Artefakte verweigert. Prüfe die Berechtigungen dieser Verbindung.",
     "openExternalWarningTitle": "Externen Link öffnen?",
     "openExternalWarning": "Dieser Link stammt aus einem Artefakt und ist nicht als vertrauenswürdig bestätigt. Er wird ohne OpenCode-Zugangsdaten im Browser geöffnet.",
-    "openExternalConfirm": "Im Browser öffnen"
+    "openExternalConfirm": "Im Browser öffnen",
+    "disconnected": "Die Verbindung zum Server ist getrennt. Verbinden Sie sich erneut, um Artefakte zu laden.",
+    "disabledSummary": "Artefakte sind auf diesem Server deaktiviert.",
+    "configuration": "Konfigurationsdetails",
+    "configDocs": "Konfigurationsanleitung öffnen"
   },
   "voiceSupervision": {
     "grammar": {
