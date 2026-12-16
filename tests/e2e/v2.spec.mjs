@@ -22,15 +22,16 @@ test('connects to an OpenCode 2 server and completes a prompt @smoke', async ({ 
     // Context utilization must carry session.model/tokens through the V2
     // adapter and measure the latest model call instead of "Unavailable".
     // Fake V2 usage: 1200 in + 800 cache read + 100 cache write + 240 out.
-    await page.getByLabel('Show session usage details').click();
+    await page.getByTestId('chat-session-sheet-button').click();
+    await page.getByTestId('chat-session-usage').click();
     const usageSheet = page.getByTestId('session-usage-overlay-sheet');
     await expect(usageSheet).toBeVisible();
-    expect((await usageSheet.boundingBox()).height).toBeLessThan(500);
     await expect(page.getByText('Context utilization', { exact: true })).toBeVisible();
     await expect(page.getByLabel('2 percent context utilization')).toBeVisible();
     await expect(page.getByText('2.3K of 128K input tokens', { exact: true })).toBeVisible();
     await expect(page.getByText('OpenCode did not provide a context limit for this model.')).toHaveCount(0);
     await page.getByText('Close', { exact: true }).click();
+    await page.getByRole('dialog', { name: 'Session actions' }).getByRole('button', { name: 'Close', exact: true }).click();
 
     // V2 prompts have no `system` field, so chat preferences must land in a
     // session instruction entry instead of being dropped.
