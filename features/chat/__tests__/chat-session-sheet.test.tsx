@@ -50,6 +50,7 @@ vi.mock('@/features/extensions/index', async () => {
   const React = await import('react');
   return { PluginGuiLauncher: () => React.createElement('div', { 'data-testid': 'plugin-gui-child' }) };
 });
+vi.mock('@/features/chat/ui/session-usage-screen', () => ({ SessionUsageScreen: () => null }));
 vi.mock('@/features/chat/model/session-media', () => ({ collectSessionMedia: () => [] }));
 vi.mock('@/features/chat/ui/session-media-sheet', async () => {
   const React = await import('react');

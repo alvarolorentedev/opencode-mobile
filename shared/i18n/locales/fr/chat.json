@@ -908,6 +908,8 @@
   "sessionActions": {
     "outputs": "Résultats",
     "management": "Gestion",
-    "loadedMedia": "{{count}} éléments dans l’historique chargé"
+    "loadedMedia": "{{count}} éléments dans l’historique chargé",
+    "details": "Détails",
+    "costNote": "Le coût peut inclure des estimations. Les frais d’abonnement peuvent différer."
   }
 }

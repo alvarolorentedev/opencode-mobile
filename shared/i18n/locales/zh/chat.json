@@ -908,6 +908,8 @@
   "sessionActions": {
     "outputs": "输出",
     "management": "管理",
-    "loadedMedia": "已加载历史中有 {{count}} 项"
+    "loadedMedia": "已加载历史中有 {{count}} 项",
+    "details": "详情",
+    "costNote": "费用可能包含估算。订阅收费可能不同。"
   }
 }

@@ -569,3 +569,10 @@ This is important to parity because the chat layout is intentionally dense and h
 - composer dock
 - conversation banner
 - task overlay
+
+### Session actions and usage
+
+The chat overflow groups outputs, usage details and management. Usage opens a
+full-screen view with context utilization and expandable model token details.
+Costs can include estimates and can differ from subscription charges. Media
+counts cover the loaded transcript.

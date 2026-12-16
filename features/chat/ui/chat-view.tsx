@@ -103,8 +103,6 @@ export function ChatView() {
         <ChatHeader
           connectionStatus={header.connection.status}
           conversation={header.conversation}
-          contextLimit={header.contextModel?.contextLimit}
-          contextTokens={header.contextTokens}
           insetsTop={insets.top}
           onStopConversation={actions.handleStopConversation}
           onCreateSession={() => setNewChatVisible(true)}
@@ -120,8 +118,6 @@ export function ChatView() {
           onReplyToPermission={actions.replyToPermission}
           onReplyToQuestion={actions.replyToQuestion}
           onRejectQuestion={actions.rejectQuestion}
-          latestAssistantTurnUsage={header.latestAssistantTurnUsage}
-          usage={header.currentUsage}
         />
 
         <ConnectionStatusBanner />
@@ -338,6 +334,10 @@ export function ChatView() {
         title={header.selectedSession?.title || t('chat:header.untitledChat')}
         session={header.selectedSession}
         sessionId={content.currentSessionId}
+        contextLimit={header.contextModel?.contextLimit}
+        contextTokens={header.contextTokens}
+        latestAssistantTurnUsage={header.latestAssistantTurnUsage}
+        usage={header.currentUsage}
         canExport={composer.isV2}
         canUseArtifacts={composer.isV2}
         canImport={composer.isV2}

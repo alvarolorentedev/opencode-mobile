@@ -914,6 +914,8 @@
   "sessionActions": {
     "outputs": "תוצרים",
     "management": "ניהול",
-    "loadedMedia": "{{count}} פריטים בהיסטוריה שנטענה"
+    "loadedMedia": "{{count}} פריטים בהיסטוריה שנטענה",
+    "details": "פרטים",
+    "costNote": "העלות עשויה לכלול הערכות. חיובי המינוי עשויים להיות שונים."
   }
 }

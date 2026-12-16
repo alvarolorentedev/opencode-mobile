@@ -920,6 +920,8 @@
   "sessionActions": {
     "outputs": "المخرجات",
     "management": "الإدارة",
-    "loadedMedia": "{{count}} عناصر في السجل المحمّل"
+    "loadedMedia": "{{count}} عناصر في السجل المحمّل",
+    "details": "التفاصيل",
+    "costNote": "قد تتضمن التكلفة تقديرات. قد تختلف رسوم الاشتراك."
   }
 }

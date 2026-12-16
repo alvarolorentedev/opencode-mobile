@@ -908,6 +908,8 @@
   "sessionActions": {
     "outputs": "Outputs",
     "management": "Management",
-    "loadedMedia": "{{count}} items in loaded history"
+    "loadedMedia": "{{count}} items in loaded history",
+    "details": "Details",
+    "costNote": "Cost may include estimates. Subscription charges can differ."
   }
 }

@@ -908,6 +908,8 @@
   "sessionActions": {
     "outputs": "出力",
     "management": "管理",
-    "loadedMedia": "読み込み済み履歴に {{count}} 件"
+    "loadedMedia": "読み込み済み履歴に {{count}} 件",
+    "details": "詳細",
+    "costNote": "費用には見積もりが含まれる場合があります。購読料金は異なる場合があります。"
   }
 }

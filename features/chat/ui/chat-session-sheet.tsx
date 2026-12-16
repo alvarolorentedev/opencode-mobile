@@ -14,6 +14,8 @@ import { collectSessionMedia } from '@/features/chat/model/session-media';
 import { SessionMediaSheet } from '@/features/chat/ui/session-media-sheet';
 import { SessionArtifactsSheet, SessionImportAction, useChatBackgroundActions, useSessionExport } from '@/features/sessions/index';
 import { PluginGuiLauncher } from '@/features/extensions/index';
+import type { SessionUsage } from '@/shared/presentation/usage';
+import { SessionUsageScreen } from './session-usage-screen';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
 import type { FileDiff, Session } from '@/shared/protocol/opencode/types';
 
@@ -23,6 +25,10 @@ type Props = {
   title: string;
   session?: Session;
   sessionId?: string;
+  contextLimit?: number;
+  contextTokens?: number;
+  latestAssistantTurnUsage?: SessionUsage;
+  usage?: SessionUsage;
   canExport: boolean;
   canUseArtifacts: boolean;
   canImport: boolean;
@@ -40,12 +46,13 @@ type Props = {
 };
 
 // Actions for the open chat; library management stays in the chat picker.
-export function ChatSessionSheet({ visible, sessionIdentity, title, session, sessionId, canExport, canUseArtifacts, canImport, canReviewChanges, diffCount, diffs, diffAdditions, diffDeletions, onOpenChanges, messages, hasOlder, loadingOlder, onLoadOlder, onClose }: Props) {
+export function ChatSessionSheet({ visible, sessionIdentity, title, session, sessionId, contextLimit, contextTokens, latestAssistantTurnUsage, usage, canExport, canUseArtifacts, canImport, canReviewChanges, diffCount, diffs, diffAdditions, diffDeletions, onOpenChanges, messages, hasOlder, loadingOlder, onLoadOlder, onClose }: Props) {
   const { t } = useTranslation();
   const background = useChatBackgroundActions();
   const mediaCount = useMemo(() => visible ? collectSessionMedia(messages).length : 0, [messages, visible]);
   const [hasPluginGuis, setHasPluginGuis] = useState(false);
   const [pluginGuiVisible, setPluginGuiVisible] = useState(false);
+  const [usageVisible, setUsageVisible] = useState(false);
   const [mediaVisible, setMediaVisible] = useState(false);
   const [exportVisible, setExportVisible] = useState(false);
   const [artifactsVisible, setArtifactsVisible] = useState(false);
@@ -55,6 +62,7 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
       : t('chat:diff.filesChangedSimple', { files: diffCount, count: diffCount })
     : t('chat:diff.noChanges');
   function close() {
+    setUsageVisible(false);
     setMediaVisible(false);
     setExportVisible(false);
     setArtifactsVisible(false);
@@ -62,7 +70,7 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
   }
   return (
     <>
-      <OverlaySheet visible={visible && !mediaVisible && !exportVisible && !artifactsVisible && !pluginGuiVisible} title={t('chat:header.sessionActions')} testID="chat-session-sheet" fitContent scrollable onClose={close}>
+      <OverlaySheet visible={visible && !usageVisible && !mediaVisible && !exportVisible && !artifactsVisible && !pluginGuiVisible} title={t('chat:header.sessionActions')} testID="chat-session-sheet" fitContent scrollable onClose={close}>
         <View className={cn('gap-1')}>
           <SectionLabel>{t('chat:sessionActions.outputs')}</SectionLabel>
           {sessionId && canReviewChanges ? (
@@ -99,6 +107,13 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
               onPress={() => setArtifactsVisible(true)}
             />
           ) : null}
+          {usage ? <>
+            <SectionLabel>{t('chat:sessionActions.details')}</SectionLabel>
+            <ListRow testID="chat-session-usage" title={t('chat:header.sessionUsage')}
+              left={(props) => <Icon {...props} name="chart-donut" />}
+              right={(props) => <Icon {...props} name="chevron-right" />}
+              onPress={() => setUsageVisible(true)} />
+          </> : null}
           <SectionLabel>{t('chat:sessionActions.management')}</SectionLabel>
           {hasPluginGuis ? (
             <ListRow
@@ -132,6 +147,10 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
           {visible && canImport ? <SessionImportAction visible onCloseMenu={close} /> : null}
         </View>
       </OverlaySheet>
+      {visible && usageVisible && usage ? (
+        <SessionUsageScreen usage={usage} latestAssistantTurnUsage={latestAssistantTurnUsage}
+          contextLimit={contextLimit} contextTokens={contextTokens} onClose={() => setUsageVisible(false)} />
+      ) : null}
       {visible && mediaVisible ? (
         <SessionMediaSheet
           key={`media:${sessionIdentity}`}

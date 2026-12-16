@@ -908,6 +908,8 @@
   "sessionActions": {
     "outputs": "Ausgaben",
     "management": "Verwaltung",
-    "loadedMedia": "{{count}} Elemente im geladenen Verlauf"
+    "loadedMedia": "{{count}} Elemente im geladenen Verlauf",
+    "details": "Details",
+    "costNote": "Die Kosten können Schätzungen enthalten. Abonnementgebühren können abweichen."
   }
 }

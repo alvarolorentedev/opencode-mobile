@@ -908,6 +908,8 @@
   "sessionActions": {
     "outputs": "Resultados",
     "management": "Gestão",
-    "loadedMedia": "{{count}} itens no histórico carregado"
+    "loadedMedia": "{{count}} itens no histórico carregado",
+    "details": "Detalhes",
+    "costNote": "O custo pode incluir estimativas. As cobranças da assinatura podem variar."
   }
 }
