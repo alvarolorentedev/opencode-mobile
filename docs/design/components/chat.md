@@ -4,7 +4,9 @@ Chat transcript, composer, cards, and attachment presentation. Back to the [comp
 
 ## Conversation filters
 
-The conversation library opens a full-screen filter view. Archive and subagent
+The chat header opens a full-screen conversation drawer with the current chat,
+favourites and date-grouped recents. The drawer offers a separate Projects entry
+and per-row actions. The conversation library opens a full-screen filter view. Archive and subagent
 visibility are independent. Server and project filters use connection-scoped
 identities, and changes apply when confirmed. Showing archives includes active
 conversations alongside archived ones.

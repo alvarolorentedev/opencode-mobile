@@ -264,7 +264,13 @@
     "noArchivedChats": "No archived chats.",
     "filters": "बातचीत फ़िल्टर",
     "clearFilters": "फ़िल्टर साफ़ करें",
-    "applyFilters": "फ़िल्टर लागू करें"
+    "applyFilters": "फ़िल्टर लागू करें",
+    "section": {
+      "current": "वर्तमान बातचीत",
+      "favorites": "पसंदीदा",
+      "today": "आज",
+      "yesterday": "कल"
+    }
   },
   "overlay": {
     "conversationMode": "बातचीत मोड",

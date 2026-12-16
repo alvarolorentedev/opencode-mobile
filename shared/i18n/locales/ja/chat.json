@@ -264,7 +264,13 @@
     "noArchivedChats": "No archived chats.",
     "filters": "会話のフィルター",
     "clearFilters": "フィルターをクリア",
-    "applyFilters": "フィルターを適用"
+    "applyFilters": "フィルターを適用",
+    "section": {
+      "current": "現在の会話",
+      "favorites": "お気に入り",
+      "today": "今日",
+      "yesterday": "昨日"
+    }
   },
   "overlay": {
     "conversationMode": "会話モード",

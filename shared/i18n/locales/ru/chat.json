@@ -264,7 +264,13 @@
     "noArchivedChats": "No archived chats.",
     "filters": "Фильтры бесед",
     "clearFilters": "Сбросить фильтры",
-    "applyFilters": "Применить фильтры"
+    "applyFilters": "Применить фильтры",
+    "section": {
+      "current": "Текущая беседа",
+      "favorites": "Избранное",
+      "today": "Сегодня",
+      "yesterday": "Вчера"
+    }
   },
   "overlay": {
     "conversationMode": "Режим разговора",

@@ -272,7 +272,13 @@
     "noArchivedChats": "No archived chats.",
     "filters": "مرشحات المحادثات",
     "clearFilters": "مسح المرشحات",
-    "applyFilters": "تطبيق المرشحات"
+    "applyFilters": "تطبيق المرشحات",
+    "section": {
+      "current": "المحادثة الحالية",
+      "favorites": "المفضلة",
+      "today": "اليوم",
+      "yesterday": "أمس"
+    }
   },
   "overlay": {
     "conversationMode": "وضع المحادثة",

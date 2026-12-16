@@ -264,7 +264,13 @@
     "noArchivedChats": "No archived chats.",
     "filters": "对话筛选",
     "clearFilters": "清除筛选",
-    "applyFilters": "应用筛选"
+    "applyFilters": "应用筛选",
+    "section": {
+      "current": "当前对话",
+      "favorites": "收藏",
+      "today": "今天",
+      "yesterday": "昨天"
+    }
   },
   "overlay": {
     "conversationMode": "对话模式",

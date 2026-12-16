@@ -268,7 +268,13 @@
     "noArchivedChats": "No archived chats.",
     "filters": "מסנני שיחות",
     "clearFilters": "ניקוי מסננים",
-    "applyFilters": "החלת מסננים"
+    "applyFilters": "החלת מסננים",
+    "section": {
+      "current": "השיחה הנוכחית",
+      "favorites": "מועדפים",
+      "today": "היום",
+      "yesterday": "אתמול"
+    }
   },
   "overlay": {
     "conversationMode": "מצב שיחה",

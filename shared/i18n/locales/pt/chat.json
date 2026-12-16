@@ -264,7 +264,13 @@
     "noArchivedChats": "No archived chats.",
     "filters": "Filtros de conversas",
     "clearFilters": "Limpar filtros",
-    "applyFilters": "Aplicar filtros"
+    "applyFilters": "Aplicar filtros",
+    "section": {
+      "current": "Conversa atual",
+      "favorites": "Favoritos",
+      "today": "Hoje",
+      "yesterday": "Ontem"
+    }
   },
   "overlay": {
     "conversationMode": "Modo conversa",
