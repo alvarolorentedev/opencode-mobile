@@ -81,7 +81,7 @@
     "manage": "管理 {{name}}",
     "title": "工作树",
     "subtitle": "{{project}}",
-    "local": "本地",
+    "local": "主检出目录",
     "localHint": "此服务器上的主检出",
     "change": "切换工作树。{{name}}",
     "manageTitle": "管理工作树",

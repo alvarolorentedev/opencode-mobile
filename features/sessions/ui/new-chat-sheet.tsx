@@ -16,7 +16,7 @@ import { ScrollView, View } from 'react-native';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 import type { ProjectCheckout, ProjectWorktree } from '@/shared/protocol/opencode/project';
 import { useWorkspaceActions } from '@/runtime/workspace';
-import { useWorkspaceProjects } from '@/features/projects/index';
+import { useWorkspaceProjects, WorkspacePicker } from '@/features/projects/index';
 import type { WorkspaceTarget } from '@/shared/contracts/workspace';
 
 export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceTarget; onClose: () => void }) {
@@ -24,6 +24,7 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
   const palette = usePalette();
   const { createChat, createChatInWorktree } = useWorkspaceActions();
   const { groups } = useWorkspaceProjects();
+  const [workspacePicker, setWorkspacePicker] = useState(false);
   const [serverPicker, setServerPicker] = useState(false);
   const [connectionId, setConnectionId] = useState(initial?.connectionId ?? '');
   const [projectPath, setProjectPath] = useState('');
@@ -133,7 +134,7 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
   return (
     <>
     <OverlaySheet
-      visible={!serverPicker}
+      visible={!serverPicker && !workspacePicker}
       title={t('chat:newChat.title')}
       testID="new-chat-sheet"
       fitContent
@@ -153,34 +154,15 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
           options={server?.projects.map((entry) => ({ value: entry.path, label: entry.label, description: entry.path })) ?? []}
           onChange={selectProject} />
 
-        <Text className={cn("mt-1.5")} variant="label">{t('chat:newChat.runIn')}</Text>
-        <ListRow testID="new-chat-new-worktree" accessibilityRole="button" accessibilityState={{ selected: createMode, disabled: Boolean(busy) }} title={t('chat:newChat.newWorktree')} left={(props) => <Icon {...props} color={createMode ? palette.text : palette.muted} name={"plus"}></Icon>} right={(props) => <Icon {...props} color={createMode ? palette.text : palette.muted} name={createMode ? 'check-circle' : 'circle-outline'}></Icon>} disabled={Boolean(busy)} onPress={() => {
-          setCreateMode(true);
-          setError(undefined);
-          setNotice(undefined);
-        }}></ListRow>
-        {createMode ? (
-          <>
-            <TextField testID="new-chat-worktree-name" label={t('chat:newChat.worktreeName')} value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} editable={!busy}></TextField>
-            <Text className={cn("text-muted-foreground")} variant="label">{t('chat:newChat.worktreeHint')}</Text>
-          </>
-        ) : null}
-        {checkouts.length ? checkouts.map((checkout) => {
-          const selected = !createMode && checkout.directory === effectiveCheckoutPath;
-          const label = checkout.isMain ? t('project:worktrees.local') : checkout.name;
-          return (
-            <View key={checkout.directory}>
-              <ListRow testID={`new-chat-checkout-${checkout.directory}`} accessibilityRole="button" accessibilityState={{ selected, disabled: Boolean(busy) }} accessibilityLabel={t('project:picker.selectLabel', { name: label })} title={label} description={checkout.isMain ? t('project:worktrees.localHint') : [checkout.branch, checkout.directory].filter(Boolean).join(' · ')} left={(props) => <Icon {...props} color={selected ? palette.text : palette.muted} name={checkout.isMain ? 'home-outline' : 'source-branch'}></Icon>} right={(props) => <Icon {...props} color={selected ? palette.text : palette.muted} name={selected ? 'check-circle' : 'circle-outline'}></Icon>} disabled={Boolean(busy)} onPress={() => {
-                setCheckoutPath(checkout.directory);
-                setCreateMode(false);
-                setError(undefined);
-                setNotice(undefined);
-              }}></ListRow>
-              <Separator></Separator>
-            </View>
-          );
-        }) : <Text className={cn("text-muted-foreground")}>{t('chat:newChat.noCheckouts')}</Text>}
-
+        <ListRow testID="new-chat-workspace-picker" title={t('chat:newChat.runIn')}
+          description={createMode ? t('chat:newChat.newWorktree') : checkouts.find((entry) => entry.directory === effectiveCheckoutPath)?.name}
+          left={({ color }) => <Icon name="source-branch" color={color} />}
+          right={({ color }) => <Icon name="chevron-right" color={color} />}
+          disabled={Boolean(busy) || !project} onPress={() => setWorkspacePicker(true)} />
+        {createMode ? <>
+          <TextField testID="new-chat-worktree-name" label={t('chat:newChat.worktreeName')} value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} editable={!busy} />
+          <Text className="text-muted-foreground" variant="label">{t('chat:newChat.worktreeHint')}</Text>
+        </> : null}
         <Text  variant="label">{t('common:servers.workingDirectory')}</Text>
         <Text style={{ fontFamily: 'monospace' }}>{createMode ? t('chat:newChat.newWorktree') : effectiveCheckoutPath || '—'}</Text>
       </ScrollView>
@@ -191,6 +173,13 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
         <Button testID="new-chat-confirm" disabled={!canSubmit} onPress={() => void submit()} variant={"default"}>{Boolean(busy) ? <Spinner size="small" /> : null}<Text>{primaryLabel}</Text></Button>
       </View>
     </OverlaySheet>
+    {workspacePicker ? <WorkspacePicker checkouts={checkouts} selected={effectiveCheckoutPath} createSelected={createMode} allowCreate
+      context={[server?.name, project?.label].filter(Boolean).join(' · ')} testPrefix="new-chat"
+      onClose={() => setWorkspacePicker(false)} onConfirm={(choice) => {
+        if ('create' in choice) setCreateMode(true);
+        else { setCheckoutPath(choice.directory); setCreateMode(false); }
+        setError(undefined); setNotice(undefined); setWorkspacePicker(false);
+      }} /> : null}
     <ServerPicker visible={serverPicker} value={effectiveConnectionId} onClose={() => setServerPicker(false)} onSelect={selectServer} />
     </>
   );

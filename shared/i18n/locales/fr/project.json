@@ -81,7 +81,7 @@
     "manage": "Gérer {{name}}",
     "title": "Arbre de travail",
     "subtitle": "{{project}}",
-    "local": "Local",
+    "local": "Copie principale",
     "localHint": "Checkout principal sur ce serveur",
     "change": "Changer d’arbre de travail. {{name}}",
     "manageTitle": "Gérer les arbres de travail",

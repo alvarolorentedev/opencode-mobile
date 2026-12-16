@@ -12,3 +12,6 @@ export { useProjectCheckouts } from './state/use-project-checkouts';
 export { useWorkspaceProjects } from './state/use-workspace-projects';
 export type { WorktreeCatalog } from './model/types';
 export type { DiffScope, HiddenProjectsByConnection } from './model/types';
+
+export { WorkspacePicker } from './ui/workspace-picker';
+export type { WorkspaceChoice } from './ui/workspace-picker';

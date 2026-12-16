@@ -81,7 +81,7 @@
     "manage": "נהל את {{name}}",
     "title": "עץ עבודה",
     "subtitle": "{{project}}",
-    "local": "מקומי",
+    "local": "עותק העבודה הראשי",
     "localHint": "התשלום הראשי בשרת זה",
     "change": "שנה עץ עבודה. {{name}}",
     "manageTitle": "ניהול עצי עבודה",

@@ -142,6 +142,8 @@
       "rootDirectory",
       "useProjectCheckouts",
       "useWorkspaceProjects",
+      "WorkspaceChoice",
+      "WorkspacePicker",
       "WorktreeCatalog"
     ],
     "features/settings/index.ts": [

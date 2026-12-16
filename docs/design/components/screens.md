@@ -2,6 +2,13 @@
 
 Route-level controllers and platform-specific presentation surfaces. Back to the [component inventory](../component-inventory.md).
 
+## Workspace selection
+
+The workspace picker shows the main checkout and existing worktrees using
+canonical directory paths. Selection is confirmed once. Creating a worktree
+from New chat is deferred until the chat is submitted. The project workspace
+picker also exposes management for existing worktrees.
+
 ## Server selection
 
 The full-screen server picker lists configured profiles with their host and
