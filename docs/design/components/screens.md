@@ -237,3 +237,7 @@ selection action. Terminal follows that directory.
 - `workspace-select.tsx`: the house CatalogSelect with an outlined button trigger. `OverlaySheet` bridges workspace context through the RN Primitives portal host.
 
 Terminal selection uses one continuous list with a server chip on each row, without empty workspace headings. With one connected workspace connection, server filters, selectors, chips and redundant scope labels are hidden across Chat, Projects, Mission control, Terminal and Settings; both Settings section headings, project context and connection management remain available. Servers that are disconnected, connecting or unavailable are omitted from server and project selectors and from the chat library's rows and server filter; their saved favorites return when they reconnect, and Connection management still lists saved profiles for Connect and Reconnect. Multi-server controls return automatically when a second connection is connected.
+
+The terminal workspace keeps its output and keyboard controls in the retained
+renderer. Its full-screen selector groups terminals by server and project,
+with the active terminal highlighted and existing close actions available.
