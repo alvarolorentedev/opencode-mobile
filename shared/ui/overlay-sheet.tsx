@@ -7,7 +7,7 @@ import { Text } from '@/shared/ui/text';
 import { type ReactNode } from 'react';
 import { useInteractionBlock, type InteractionBlock } from '@/shared/ui/hooks/use-interaction-block';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import Animated from 'react-native-reanimated';
@@ -18,7 +18,7 @@ import { getLanguageDirection } from '@/shared/i18n/languages';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 import { useSwipeDismiss } from '@/shared/ui/use-swipe-dismiss';
 
-export function OverlaySheet({ visible, title, onClose, children, headerAction, testID, fitContent = false, fullScreen = false, scrollable = true, compact = false, expanded = false, onToggleExpanded, block, dismissible = true, dismissKeyboard = true }: {
+export function OverlaySheet({ visible, title, onClose, children, headerAction, testID, fitContent = false, fullScreen = false, scrollable = true, compact = false, expanded = false, onToggleExpanded, variant = 'default', subtitle, block, dismissible = true, dismissKeyboard = true }: {
   visible: boolean;
   title: string;
   onClose: () => void;
@@ -29,6 +29,8 @@ export function OverlaySheet({ visible, title, onClose, children, headerAction, 
   fullScreen?: boolean;
   scrollable?: boolean;
   compact?: boolean;
+  variant?: 'default' | 'actions';
+  subtitle?: string;
   expanded?: boolean;
   onToggleExpanded?: () => void;
   block?: InteractionBlock;
@@ -57,12 +59,13 @@ export function OverlaySheet({ visible, title, onClose, children, headerAction, 
   }
 
   const topInset = 64 + insets.top;
-  const paddingTop = fullScreen ? insets.top : compact && !expanded ? Math.max(topInset, height * 0.45) : topInset;
+  const paddingTop = variant === 'actions' ? Math.max(topInset, height * 0.2) : fullScreen ? insets.top : compact && !expanded ? Math.max(topInset, height * 0.45) : topInset;
   // Compact headers keep the title centered; the trailing header-action slot is always rendered.
   const compactBalanceSlots = onToggleExpanded ? 1 : 0;
 
   const content = (
-      <KeyboardAvoidingView behavior="padding" className={cn(stylesClasses.overlay)} style={[{ direction, paddingTop }]} testID={testID}>
+      <KeyboardAvoidingView behavior="padding" className={cn(stylesClasses.overlay)}
+        style={[{ direction, paddingTop }, portalHost && Platform.OS === 'web' && { zIndex: 60 }]} testID={testID}>
         {dismissible ? <Pressable accessibilityLabel={t('common:actions.closeWithName', { title })} onPress={onClose} style={StyleSheet.absoluteFill}>
           <Animated.View style={[styles.backdrop, { backgroundColor: palette.backdrop }, backdropStyle]} />
         </Pressable> : null}
@@ -74,10 +77,10 @@ export function OverlaySheet({ visible, title, onClose, children, headerAction, 
           accessibilityLabel={title}
           accessibilityViewIsModal
           onLayout={handleSheetLayout}
-          style={[styles.sheet, fullScreen && { borderRadius: 0, borderWidth: 0 }, !fitContent && { flex: 1 }, { backgroundColor: palette.surface, borderColor: palette.border }, sheetStyle]}>
+          style={[styles.sheet, fullScreen && { borderRadius: 0, borderWidth: 0 }, !fitContent && variant !== 'actions' && { flex: 1 }, { backgroundColor: palette.surface, borderColor: palette.border }, sheetStyle]}>
           <GestureDetector gesture={pan}>
             <Animated.View style={styles.dragZone}>
-              {compact ? <View className={cn(stylesClasses.grabberWrap)}><View className={cn(stylesClasses.grabber, "bg-muted-foreground")} /></View> : null}
+              {(compact || variant === 'actions') ? <View className={cn(stylesClasses.grabberWrap)}><View className={cn(stylesClasses.grabber, "bg-muted-foreground")} /></View> : null}
               <View className={cn(compact && stylesClasses.compactHeader)} style={[styles.header, { borderBottomColor: palette.border }]}>
                 {compact ? (
                   <>
@@ -97,11 +100,14 @@ export function OverlaySheet({ visible, title, onClose, children, headerAction, 
                   </>
                 ) : (
                   <>
-                    <DialogPrimitive.Title asChild><Text className={cn("text-foreground")} variant="title">{title}</Text></DialogPrimitive.Title>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <DialogPrimitive.Title asChild><Text className={cn("text-foreground")} variant={variant === 'actions' ? 'heading' : 'title'}>{title}</Text></DialogPrimitive.Title>
+                      {subtitle ? <Text variant="description" className="text-muted-foreground">{subtitle}</Text> : null}
+                    </View>
                     <View className={cn(stylesClasses.headerActions)}>
                       {headerAction}
-                      {dismissible ? <Pressable accessibilityRole="button" onPress={onClose} className={cn(stylesClasses.closeButton)}>
-                        <Text className={cn("text-primary")}>{t('common:actions.close')}</Text>
+                      {dismissible ? <Pressable accessibilityRole="button" accessibilityLabel={t('common:actions.close')} onPress={onClose} className={cn(stylesClasses.closeButton)}>
+                        {variant === 'actions' ? <Icon name="close" size={22} /> : <Text className={cn("text-primary")}>{t('common:actions.close')}</Text>}
                       </Pressable> : null}
                     </View>
                   </>
@@ -109,7 +115,7 @@ export function OverlaySheet({ visible, title, onClose, children, headerAction, 
               </View>
             </Animated.View>
           </GestureDetector>
-          {scrollable ? <ScrollView keyboardShouldPersistTaps="handled" style={fitContent ? styles.fitContentScroll : undefined} contentContainerStyle={[styles.content, compact && styles.compactContent, { paddingBottom: Math.max(insets.bottom, 24) }]}>
+          {scrollable ? <ScrollView keyboardShouldPersistTaps="handled" style={fitContent ? styles.fitContentScroll : undefined} contentContainerStyle={[styles.content, (compact || variant === 'actions') && styles.compactContent, { paddingBottom: Math.max(insets.bottom, 24) }]}>
             {children}
           </ScrollView> : <View className={cn(stylesClasses.content, compact && stylesClasses.compactContent)} style={[{ ...(fitContent ? { flexShrink: 1 } : { flex: 1 }), minHeight: 0, paddingBottom: Math.max(insets.bottom, 24) }]}>{children}</View>}
         </Animated.View></DialogFrame>

@@ -95,7 +95,7 @@ test('project extensions add plugins, skills and slash commands', async ({ page,
   await expect.poll(async () => (await commandsFor(request, projectDirectory)).data.some((command) => command.name === 'summarize')).toBe(true);
 
   await goToTab(page, 'Chat');
-  await page.getByPlaceholder('Ask anything...').fill('/summ');
+  await page.getByPlaceholder('Message OpenCode').fill('/summ');
   await expect(page.getByTestId('composer-suggestion-command-summarize')).toBeVisible();
 });
 

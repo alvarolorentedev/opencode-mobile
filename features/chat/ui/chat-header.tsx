@@ -1,18 +1,15 @@
-import { cn } from '@/shared/ui/cn';
-import { Text } from '@/shared/ui/text';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
 import { ScreenHeader } from '@/shared/ui/screen-header';
 import { Portal } from '@/shared/ui/portal';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Colors } from '@/shared/ui/theme/theme';
 import type { Session } from '@/shared/protocol/opencode/types';
 
 import { ConversationOverlay } from '@/features/chat/ui/chat-overlay';
 import { ChatWorkspaceContext } from '@/features/chat/ui/chat-workspace-context';
-import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
 import type { SessionSwipeDirection } from '@/features/chat/model/session-swipe';
 import type { ConversationConfirmationState, ConversationInputPhase, ConversationPhase, ConversationReadbackPhase } from '@/features/voice/index';
 
@@ -40,7 +37,8 @@ type ChatHeaderProps = {
   onRejectQuestion?: (requestId: string) => void;
   insetsTop: number;
   onStopConversation: () => void;
-  onCreateSession: () => void;
+  onToggleConversationMode: () => void;
+  conversationModeAvailable: boolean;
   onOpenSessionMenu: () => void;
   onOpenSessionSheet: () => void;
   onSwitchSession: (direction: SessionSwipeDirection) => void;
@@ -54,7 +52,8 @@ export function ChatHeader({
   voiceTargetTitle,
   insetsTop,
   onStopConversation,
-  onCreateSession,
+  onToggleConversationMode,
+  conversationModeAvailable,
   onOpenSessionMenu,
   onOpenSessionSheet,
   onSwitchSession,
@@ -70,29 +69,24 @@ export function ChatHeader({
   const { t } = useTranslation();
   return (
     <>
-      <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><View className={cn(stylesClasses.headerMain)}>
-          <View className={cn(stylesClasses.headerSessionTextWrap)}>
-            <View className="flex-row items-center">
-              <Button variant="ghost" className="flex-1 min-w-0 justify-start px-2"
-                accessibilityLabel={t('chat:header.openChats', { title: selectedSession?.title || t('chat:header.untitledChat') })}
-                accessibilityActions={[
-                  { name: 'decrement', label: t('chat:header.previousChat') },
-                  { name: 'increment', label: t('chat:header.nextChat') },
-                ]}
-                onAccessibilityAction={(event) => {
-                  if (event.nativeEvent.actionName === 'increment') onSwitchSession('next');
-                  else if (event.nativeEvent.actionName === 'decrement') onSwitchSession('previous');
-                }}
-                onPress={onOpenSessionMenu}><Icon name="menu" size={24} />
-                <Text numberOfLines={1} variant="title" className="flex-1 text-foreground"
-                  accessibilityRole="header">{selectedSession?.title || t('chat:header.untitledChat')}</Text>
-              </Button>
-            </View>
-          </View>
-        </View><View className={cn(stylesClasses.headerActions)}>
-          <Button accessibilityLabel={t('chat:header.newChat')} onPress={onCreateSession} variant="ghost" size="icon"><Icon name={"plus"} size={24} /></Button>
-          <Button testID="chat-session-sheet-button" onPress={onOpenSessionSheet} accessibilityLabel={t('chat:header.sessionActions')} variant="ghost" size="icon"><Icon name={"dots-horizontal"} size={24} /></Button>
-        </View></ScreenHeader><ChatWorkspaceContext />
+      <ScreenHeader style={{ backgroundColor: palette.background, paddingHorizontal: 4, elevation: 0 }}>
+        <Button variant="ghost" size="icon"
+          accessibilityLabel={t('chat:header.openChats', { title: selectedSession?.title || t('chat:header.untitledChat') })}
+          accessibilityActions={[
+            { name: 'decrement', label: t('chat:header.previousChat') },
+            { name: 'increment', label: t('chat:header.nextChat') },
+          ]}
+          onAccessibilityAction={(event) => {
+            if (event.nativeEvent.actionName === 'increment') onSwitchSession('next');
+            else if (event.nativeEvent.actionName === 'decrement') onSwitchSession('previous');
+          }} onPress={onOpenSessionMenu}><HeaderGlyph name="menu" color={palette.text} border={palette.border} /></Button>
+        <ChatWorkspaceContext title={selectedSession?.title || t('chat:header.untitledChat')} />
+        <Button testID="chat-conversation-mode" variant="ghost" size="icon"
+          accessibilityLabel={t(conversation.active ? 'chat:header.stopConversationMode' : 'chat:header.startConversationMode')}
+          disabled={!conversation.active && !conversationModeAvailable}
+          onPress={onToggleConversationMode}><HeaderGlyph name="waveform" color={palette.tint} background={palette.bubbleUser} /></Button>
+        <Button testID="chat-session-sheet-button" onPress={onOpenSessionSheet} accessibilityLabel={t('chat:header.sessionActions')} variant="ghost" size="icon"><HeaderGlyph name="dots-horizontal" color={palette.text} border={palette.border} /></Button>
+      </ScreenHeader>
       <Portal>{conversation.active ? (
           <ConversationOverlay
             confirmation={conversation.confirmation}
@@ -118,4 +112,11 @@ export function ChatHeader({
         ) : null}</Portal>
     </>
   );
+}
+
+function HeaderGlyph({ name, color, border, background }: { name: string; color: string; border?: string; background?: string }) {
+  return <View style={{ width: 36, height: 36, borderRadius: 18, borderWidth: border ? 1 : 0,
+    borderColor: border, backgroundColor: background, alignItems: 'center', justifyContent: 'center' }}>
+    <Icon name={name} size={22} color={color} />
+  </View>;
 }

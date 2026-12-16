@@ -17,10 +17,12 @@ type MarkdownTextInputComponent = ForwardRefExoticComponent<
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const MarkdownTextInput = (Platform.OS === 'web' ? undefined : require('@expensify/react-native-live-markdown/src/MarkdownTextInput').default) as MarkdownTextInputComponent | undefined;
 
-const INPUT_CLASS_NAME = 'w-auto self-stretch border-0 shadow-none bg-transparent dark:bg-transparent min-h-0 px-0 py-0';
+const INPUT_CLASS_NAME = 'resize-none w-auto self-stretch border-0 shadow-none bg-transparent dark:bg-transparent min-h-0 px-0 py-0 focus-visible:ring-0 focus-visible:border-transparent';
 
 type ChatPromptInputProps = {
   editable: boolean;
+  onFocus?: () => void;
+  onBlur?: () => void;
   focusRequest: number;
   onChangeText: (value: string) => void;
   onContentSizeChange?: (height: number) => void;
@@ -39,6 +41,8 @@ type ChatPromptInputProps = {
  */
 export function ChatPromptInput({
   editable,
+  onFocus,
+  onBlur,
   focusRequest,
   onChangeText,
   onContentSizeChange,
@@ -72,6 +76,8 @@ export function ChatPromptInput({
         onChangeText={onChangeText}
         onSelectionChange={({ nativeEvent }) => onSelectionChange(nativeEvent.selection)}
         onContentSizeChange={onContentSizeChange ? ({ nativeEvent }) => onContentSizeChange(nativeEvent.contentSize.height) : undefined}
+        onFocus={onFocus}
+        onBlur={onBlur}
         editable={editable}
         multiline
         scrollEnabled={scrollEnabled}
@@ -92,6 +98,8 @@ export function ChatPromptInput({
       onChangeText={onChangeText}
       onSelectionChange={({ nativeEvent }) => onSelectionChange(nativeEvent.selection)}
       onContentSizeChange={onContentSizeChange ? ({ nativeEvent }) => onContentSizeChange(nativeEvent.contentSize.height) : undefined}
+      onFocus={onFocus}
+      onBlur={onBlur}
       editable={editable}
       multiline
       scrollEnabled={scrollEnabled}

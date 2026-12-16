@@ -29,33 +29,33 @@
 @layer theme {
   :root {
     @variant light {
-      --color-background: #FFFFFF;
-      --color-foreground: #202123;
-      --color-card: #FFFFFF;
-      --color-card-foreground: #202123;
-      --color-popover: #FFFFFF;
-      --color-popover-foreground: #202123;
-      --color-primary: #007A5C;
+      --color-background: #FBFAF7;
+      --color-foreground: #252724;
+      --color-card: #FBFAF7;
+      --color-card-foreground: #252724;
+      --color-popover: #FBFAF7;
+      --color-popover-foreground: #252724;
+      --color-primary: #4F5F40;
       --color-primary-foreground: #FFFFFF;
-      --color-secondary: #F1F1F2;
-      --color-secondary-foreground: #202123;
-      --color-muted: #F1F1F2;
-      --color-muted-foreground: #62636A;
-      --color-accent: #F1F1F2;
-      --color-accent-foreground: #202123;
-      --color-app-accent: #125F53;
+      --color-secondary: #EEEEE8;
+      --color-secondary-foreground: #252724;
+      --color-muted: #EEEEE8;
+      --color-muted-foreground: #64675E;
+      --color-accent: #EEEEE8;
+      --color-accent-foreground: #252724;
+      --color-app-accent: #4F5F40;
       --color-destructive: #B44343;
       --color-destructive-foreground: #FFFFFF;
-      --color-border: #E2E2E5;
-      --color-input: #E2E2E5;
-      --color-ring: #007A5C;
-      --color-surface: #FFFFFF;
-      --color-surface-alt: #F1F1F2;
+      --color-border: #E1E2DA;
+      --color-input: #E1E2DA;
+      --color-ring: #4F5F40;
+      --color-surface: #FBFAF7;
+      --color-surface-alt: #EEEEE8;
       --color-success: #0E775E;
       --color-warning: #965B00;
-      --color-bubble-user: #ECECF1;
+      --color-bubble-user: #E9EDE1;
       --color-on-bubble-user: #202123;
-      --color-bubble-assistant: #FFFFFF;
+      --color-bubble-assistant: #FBFAF7;
       --color-on-bubble-assistant: #182320;
     }
     @variant dark {

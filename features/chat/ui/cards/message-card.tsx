@@ -5,7 +5,7 @@ import { Icon } from '@/shared/ui/icon';
 import { Badge } from '@/shared/ui/badge';
 import { withAlpha } from '@/shared/ui/theme/color';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, StyleSheet, View } from 'react-native';
 
@@ -15,6 +15,8 @@ import { QuoteStrip } from '@/features/chat/ui/quote-strip';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 import { formatMessageTime, type TranscriptEntry } from '@/shared/presentation/format';
 import { summarizeTranscriptDetails } from '@/shared/presentation/transcript';
+import { OverlaySheet } from '@/shared/ui/overlay-sheet';
+import { ListRow } from '@/shared/ui/list-row';
 
 type TranscriptMessageProps = {
   canSpeak?: boolean;
@@ -47,6 +49,8 @@ function TranscriptMessageImpl({
 }: TranscriptMessageProps) {
   const { t } = useTranslation();
   const palette = usePalette();
+  const [actionFor, setActionFor] = useState<string>();
+  const actionsOpen = actionFor === entry.id;
   const isUser = entry.role === 'user';
   const codePalette = palette.code;
   const tokenColor = palette.tint;
@@ -61,22 +65,20 @@ function TranscriptMessageImpl({
   // Patches render as activity rows; the bubble keeps only file and retry chips.
   const summaryDetails = entry.details.filter((detail) => detail.kind === 'file' || detail.kind === 'retry');
   const detailSummary = summarizeTranscriptDetails(summaryDetails, { patches: (count) => t('chat:cards.updatedPatches', { count }), files: (count) => t('chat:cards.fileCount', { count }) });
-  const textColor = flat ? palette.text : isUser ? palette.onBubbleUser : palette.onBubbleAssistant;
-  const metaColor = flat ? palette.muted : isUser ? palette.onBubbleUser : palette.muted;
-  const accentColor = flat ? palette.tint : isUser ? palette.onBubbleUser : palette.tint;
+  const textColor = isUser && !flat ? palette.onBubbleUser : palette.text;
+  const metaColor = palette.muted;
+  const accentColor = palette.tint;
+  const action = (label: string, icon: string, run: () => void, testID?: string) =>
+    <ListRow key={label} testID={testID} title={label} left={({ color }) => <Icon name={icon} color={color} />}
+      onPress={() => { setActionFor(undefined); run(); }} />;
 
   return (
     <View className={cn(stylesClasses.messageRow, (flat) ? stylesClasses.messageRowFlat : isUser && stylesClasses.messageRowUser)}>
       <View onTouchEnd={Keyboard.dismiss} className={cn(stylesClasses.messageTouchable)} style={!flat && isUser ? { alignSelf: 'flex-end', maxWidth: '88%' } : undefined}>
         <View testID={`transcript-message-${entry.id}`} className={cn(stylesClasses.messageBubble)} style={[flat ? styles.messageFlat : isUser ? styles.messageBubbleUser : styles.messageBubbleAssistant, flat
               ? null
-              : {
-                  backgroundColor: isUser ? palette.bubbleUser : palette.background,
-                  borderColor: copied ? palette.tint : isUser ? palette.bubbleUser : palette.background,
-                }, copied && !flat ? styles.messageBubbleCopied : null]}><View className={cn(stylesClasses.messageMeta)}>
-            <Text className={cn(stylesClasses.messageMetaAuthor)} style={{ color: metaColor }} variant="description">{isUser ? t('chat:cards.you') : t('chat:cards.opencode')}</Text>
-
-          </View>{entry.quotes?.length ? <QuoteStrip quotes={entry.quotes} testID={`message-quotes-${entry.id}`} /> : null}{attachments.length > 0 ? <AttachmentStrip attachments={attachments} /> : null}{entry.text ? (
+              : { backgroundColor: isUser ? palette.bubbleUser : 'transparent', borderWidth: 0 },
+              copied && !flat ? styles.messageBubbleCopied : null]}>{entry.quotes?.length ? <QuoteStrip quotes={entry.quotes} testID={`message-quotes-${entry.id}`} /> : null}{attachments.length > 0 ? <AttachmentStrip attachments={attachments} /> : null}{entry.text ? (
             <MarkdownText
               codePalette={codePalette}
               text={entry.text}
@@ -91,22 +93,28 @@ function TranscriptMessageImpl({
                 <Badge key={item} accessibilityLabel={item} className={cn(stylesClasses.summaryChip, "bg-background")} variant="secondary"><Text>{item}</Text></Badge>
               ))}
             </View>
-          ) : null}{!isUser && modelLabel ? <Text style={{ color: metaColor, opacity: 0.8 }} variant="description">{modelLabel}</Text> : null}            <View className={cn(stylesClasses.messageMetaRight)}>
-              <Button accessibilityLabel={t('common:actions.copy')} onPress={() => onCopy(entry)} variant="ghost" size="icon" className={cn(stylesClasses.messageActionButton)} ><Icon name={"content-copy"} size={14} color={palette.muted} /></Button>
-              {onQuote && entry.text.trim() ? <Button testID={`quote-message-${entry.id}`} accessibilityLabel={t('chat:quotes.quote')} onPress={() => onQuote(entry)} variant="ghost" size="icon" className={cn(stylesClasses.messageActionButton)} ><Icon name={"format-quote-close"} size={14} color={palette.muted} /></Button> : null}
+          ) : null}<View className={cn(stylesClasses.messageMetaRight)} style={isUser && !flat ? styles.userActions : undefined}>
+              {!isUser && modelLabel ? <Text style={{ color: metaColor, flex: 1 }} variant="label">{modelLabel}</Text> : null}
               {copied ? (
                 <View className={cn(stylesClasses.copiedPill)} style={[{ backgroundColor: flat ? withAlpha(palette.tint, 0x18 / 255) : isUser ? withAlpha(palette.onBubbleUser, 0x20 / 255) : withAlpha(palette.tint, 0x18 / 255) }]}>
                   <MaterialCommunityIcons name="check" size={12} color={textColor} />
                   <Text style={{ color: accentColor }} variant="label">{t('chat:cards.copied')}</Text>
                 </View>
               ) : null}
-              {canSpeak ? (
-                <Button accessibilityLabel={t(speaking ? 'chat:cards.stopReadAloud' : 'chat:cards.readAloud')} onPress={() => onToggleSpeak(entry)} variant="ghost" size="icon" className={cn(stylesClasses.messageActionButton)} ><Icon name={speaking ? 'stop' : 'volume-high'} size={14} color={palette.muted} /></Button>
-              ) : null}
-              {onFork ? <Button accessibilityLabel={t('chat:cards.fork')} onPress={() => onFork(entry)} variant="ghost" size="icon" className={cn(stylesClasses.messageActionButton)} ><Icon name={"source-fork"} size={14} color={palette.muted} /></Button> : null}
-              {onRevert ? <Button accessibilityLabel={t('chat:cards.revert')} onPress={() => onRevert(entry)} variant="ghost" size="icon" className={cn(stylesClasses.messageActionButton)} ><Icon name={"undo-variant"} size={14} color={palette.muted} /></Button> : null}
-              <Text style={{ color: metaColor, opacity: isUser && !flat ? 0.82 : 1 }} variant="label">{formatMessageTime(entry.createdAt)}</Text>
-            </View></View>
+              <Button testID={`message-actions-${entry.id}`} accessibilityLabel={t('chat:sessionMore.more')} onPress={() => setActionFor(entry.id)}
+                variant="ghost" size="icon" style={{ minWidth: 36, minHeight: 32, padding: 4 }} hitSlop={6}>
+                <Icon name="dots-horizontal" size={18} color={palette.muted} />
+              </Button>
+            </View>
+            {actionsOpen ? <OverlaySheet variant="actions" fitContent visible title={t('chat:sessionMore.more')}
+              subtitle={formatMessageTime(entry.createdAt)} onClose={() => setActionFor(undefined)}>
+              {action(t('common:actions.copy'), 'content-copy', () => onCopy(entry))}
+              {onQuote && entry.text.trim() ? action(t('chat:quotes.quote'), 'format-quote-close', () => onQuote(entry), `quote-message-${entry.id}`) : null}
+              {canSpeak ? action(t(speaking ? 'chat:cards.stopReadAloud' : 'chat:cards.readAloud'), 'volume-high', () => onToggleSpeak(entry)) : null}
+              {onFork ? action(t('chat:cards.fork'), 'source-fork', () => onFork(entry)) : null}
+              {onRevert ? action(t('chat:cards.revert'), 'undo-variant', () => onRevert(entry)) : null}
+            </OverlaySheet> : null}
+          </View>
       </View>
     </View>
   );
@@ -144,7 +152,8 @@ const styles = StyleSheet.create({
     minWidth: 0,
     backgroundColor: 'transparent',
   },
-  messageBubbleUser: { borderBottomEndRadius: 10, borderWidth: 0 },
+  messageBubbleUser: { borderRadius: 20, borderBottomEndRadius: 12, borderWidth: 0, paddingLeft: 14, paddingRight: 38, paddingVertical: 10 },
+  userActions: { position: 'absolute', right: 2, bottom: 2 },
   messageBubbleAssistant: { borderWidth: 0, paddingHorizontal: 0, marginEnd: '4%' },
   messageBubbleCopied: { shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }
 });

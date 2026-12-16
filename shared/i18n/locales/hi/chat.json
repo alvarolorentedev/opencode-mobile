@@ -189,7 +189,10 @@
     "noWakeHint": "आपका कमांड सुन रहा हूँ। पुष्टि भेजे जाने वाले टेक्स्ट की सुरक्षा करती है।",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "फ़ोटो लें",
-    "cameraUnavailable": "कैमरा एक्सेस बंद है। सिस्टम सेटिंग्स में इसे चालू करें, या फ़ोटो या फ़ाइल चुनें।"
+    "cameraUnavailable": "कैमरा एक्सेस बंद है। सिस्टम सेटिंग्स में इसे चालू करें, या फ़ोटो या फ़ाइल चुनें।",
+    "messagePlaceholder": "OpenCode को संदेश",
+    "settings": "संदेश सेटिंग",
+    "model": "मॉडल"
   },
   "newChat": {
     "title": "नई चैट",
@@ -240,7 +243,7 @@
   },
   "library": {
     "title": "चैट",
-    "searchPlaceholder": "चैट खोजें",
+    "searchPlaceholder": "बातचीत खोजें",
     "hideSubagents": "सबएजेंट छिपाएँ",
     "hideSubagentChats": "सबएजेंट चैट छिपाएँ",
     "couldNotUpdate": "चैट अपडेट नहीं की जा सकी।",
@@ -269,8 +272,21 @@
       "current": "वर्तमान बातचीत",
       "favorites": "पसंदीदा",
       "today": "आज",
-      "yesterday": "कल"
-    }
+      "yesterday": "कल",
+      "history": "इतिहास",
+      "archived": "संग्रहीत",
+      "subagents": "उप-एजेंट"
+    },
+    "conversations": "बातचीत",
+    "allWorkspaces": "सभी कार्यक्षेत्र",
+    "workspace": "कार्यक्षेत्र",
+    "showSubagents": "उप-एजेंट दिखाएँ",
+    "subagentConversation": "उप-एजेंट की बातचीत",
+    "openParent": "मूल बातचीत खोलें",
+    "clearSearch": "खोज साफ़ करें",
+    "scopeTitle": "दायरा और दृश्यता",
+    "loading": "बातचीत लोड हो रही है",
+    "partial": "कुछ बातचीत उपलब्ध नहीं हो सकती हैं।"
   },
   "overlay": {
     "conversationMode": "बातचीत मोड",
@@ -915,6 +931,8 @@
     "management": "प्रबंधन",
     "loadedMedia": "लोड किए गए इतिहास में {{count}} आइटम",
     "details": "विवरण",
-    "costNote": "लागत में अनुमान शामिल हो सकते हैं। सदस्यता शुल्क अलग हो सकते हैं।"
+    "costNote": "लागत में अनुमान शामिल हो सकते हैं। सदस्यता शुल्क अलग हो सकते हैं।",
+    "activeWork": "चल रहा काम",
+    "plugins": "प्लगइन इंटरफ़ेस"
   }
 }

@@ -189,7 +189,10 @@
     "noWakeHint": "J’écoute votre commande. La confirmation protège ce qui est envoyé.",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "Prendre une photo",
-    "cameraUnavailable": "L’accès à l’appareil photo est désactivé. Activez-le dans les réglages système, ou choisissez une photo ou un fichier."
+    "cameraUnavailable": "L’accès à l’appareil photo est désactivé. Activez-le dans les réglages système, ou choisissez une photo ou un fichier.",
+    "messagePlaceholder": "Message à OpenCode",
+    "settings": "Réglages du message",
+    "model": "Modèle"
   },
   "newChat": {
     "title": "Nouveau chat",
@@ -240,7 +243,7 @@
   },
   "library": {
     "title": "Chats",
-    "searchPlaceholder": "Rechercher des chats",
+    "searchPlaceholder": "Rechercher des conversations",
     "hideSubagents": "Masquer les sous-agents",
     "hideSubagentChats": "Masquer les chats des sous-agents",
     "couldNotUpdate": "Impossible de mettre à jour le chat.",
@@ -269,8 +272,21 @@
       "current": "Conversation actuelle",
       "favorites": "Favoris",
       "today": "Aujourd’hui",
-      "yesterday": "Hier"
-    }
+      "yesterday": "Hier",
+      "history": "Historique",
+      "archived": "Archivées",
+      "subagents": "Sous-agents"
+    },
+    "conversations": "Conversations",
+    "allWorkspaces": "Tous les espaces de travail",
+    "workspace": "Espace de travail",
+    "showSubagents": "Afficher les sous-agents",
+    "subagentConversation": "Conversation de sous-agent",
+    "openParent": "Ouvrir la conversation parente",
+    "clearSearch": "Effacer la recherche",
+    "scopeTitle": "Portée et visibilité",
+    "loading": "Chargement des conversations",
+    "partial": "Certaines conversations peuvent être indisponibles."
   },
   "overlay": {
     "conversationMode": "Mode conversation",
@@ -915,6 +931,8 @@
     "management": "Gestion",
     "loadedMedia": "{{count}} éléments dans l’historique chargé",
     "details": "Détails",
-    "costNote": "Le coût peut inclure des estimations. Les frais d’abonnement peuvent différer."
+    "costNote": "Le coût peut inclure des estimations. Les frais d’abonnement peuvent différer.",
+    "activeWork": "Travail en cours",
+    "plugins": "Interfaces des plugins"
   }
 }

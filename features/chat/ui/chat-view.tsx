@@ -1,3 +1,4 @@
+import { canToggleConversationMode } from '@/features/chat/model/conversation-mode';
 import { cn } from '@/shared/ui/cn';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
@@ -125,7 +126,8 @@ export function ChatView() {
           conversation={header.conversation}
           insetsTop={insets.top}
           onStopConversation={actions.handleStopConversation}
-          onCreateSession={() => setNewChatVisible(true)}
+          onToggleConversationMode={() => void actions.toggleConversationMode()}
+          conversationModeAvailable={canToggleConversationMode(header.connection.status, header.conversation.active, composer.isSpeechInputAvailable, composer.chatPreferences.voiceWakeMode)}
           onOpenSessionMenu={() => actions.setSessionMenuVisible(true)}
           onOpenSessionSheet={() => actions.setSessionSheetVisible(true)}
           onSwitchSession={actions.switchSession}
@@ -293,7 +295,6 @@ export function ChatView() {
           isSpeechInputListening={composer.isSpeechInputListening}
           isSpeechInputStarting={composer.isSpeechInputStarting}
           isStoppingSession={composer.isStoppingSession}
-          onToggleConversationMode={() => void actions.toggleConversationMode()}
           onAttach={(source, anchor) => { if (!content.workspaceMismatch) void actions.handleAttach(source, anchor); }}
           onAgentSelect={composer.onAgentSelect}
           onDraftChange={(value) => { setPendingNewChatSend(undefined); actions.handleDraftChange(value); }}

@@ -55,7 +55,7 @@ export async function pauseClockBefore(page, aheadMs = 2_500) {
 export async function openReadyChat(page) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByText('Start a new task')).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
+  await expect(page.getByPlaceholder('Message OpenCode')).toBeVisible();
 }
 
 export async function openChatLibrary(page) {
@@ -119,8 +119,44 @@ export async function goToTab(page, name) {
 }
 
 export async function chatAction(page, title, action) {
-  const escapedTitlePrefix = title.slice(0, 18).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  await page.getByRole('button', { name: new RegExp(`^${action} ${escapedTitlePrefix}`) }).click();
+  const library = page.getByTestId('chat-library');
+  const exact = library.getByRole('button', { name: `More · ${title}`, exact: true });
+  // The fake server generates untitled session names from the first four words.
+  const generated = title.trim().split(/\s+/).slice(0, 4).join(' ');
+  await (await exact.isVisible() ? exact : library.getByRole('button', { name: `More · ${generated}`, exact: true })).click();
+  const sheet = page.getByTestId('chat-library-actions');
+  await sheet.getByRole('button', { name: action, exact: true }).click();
+  if (action === 'Delete') {
+    await page.getByTestId('chat-library-delete-dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  }
+}
+
+export async function openComposerSettings(page) {
+  const sheet = page.getByTestId('chat-composer-settings-sheet');
+  if (await sheet.isVisible().catch(() => false)) return;
+  const trigger = page.getByTestId('chat-composer-settings');
+  await page.getByPlaceholder('Message OpenCode').filter({ visible: true }).last().click();
+  await trigger.click();
+  await expect(sheet).toBeVisible();
+}
+
+export async function openComposerModel(page) {
+  await openComposerSettings(page);
+  await page.getByTestId('chat-composer-model').click();
+}
+
+export async function expectComposerModel(page, label) {
+  await openComposerSettings(page);
+  const parts = label.split(' · ');
+  const reasoning = parts.length > 2 ? parts.pop() : undefined;
+  await expect(page.getByTestId('chat-composer-model')).toContainText(parts.join(' · '));
+  if (reasoning) await expect(page.getByTestId('chat-composer-settings-sheet').getByText(reasoning, { exact: true })).toBeVisible();
+  await closeComposerSettings(page);
+}
+
+export async function closeComposerSettings(page) {
+  const sheet = page.getByTestId('chat-composer-settings-sheet');
+  if (await sheet.isVisible().catch(() => false)) await sheet.getByRole('button', { name: 'Close', exact: true }).click();
 }
 
 export async function chooseDiffSource(page, source) {
@@ -266,7 +302,7 @@ export async function connectToServer(page, url) {
   await expectConnectedTo(page, new URL(url).port);
   await closeSettingsOverlay(page);
   await goToTab(page, 'Chat');
-  await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByPlaceholder('Message OpenCode')).toBeVisible({ timeout: 15_000 });
 }
 
 // "Add connection" saves and connects in one step.
@@ -319,7 +355,7 @@ export async function ensureAiSection(page) {
 }
 
 export async function sendPrompt(page, prompt) {
-  const input = page.getByPlaceholder('Ask anything...');
+  const input = page.getByPlaceholder('Message OpenCode');
   const primary = page.getByTestId('chat-primary-button');
   // The composer mounts after boot and, on small viewports, after a resize
   // settles. Its draft is local state, so a remount between typing and tapping

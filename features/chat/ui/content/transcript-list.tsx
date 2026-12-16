@@ -4,8 +4,6 @@ import { Text } from '@/shared/ui/text';
 import { CardContent, Card } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
-import { Pressable } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -19,8 +17,9 @@ import { CompactionDivider } from '@/features/chat/ui/cards/compaction-divider';
 import { SubagentRow } from '@/features/chat/ui/cards/subagent-row';
 import { NewMessagesDivider } from '@/features/chat/ui/content/new-messages-divider';
 import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
-import { getBackgroundActionForGroup, getBackgroundActionGroupKey, getCurrentTurnActivityKey, getEntryModelLabel, getPinnedActivityKey, STARTER_PROMPT_KEYS } from '@/features/chat/ui/chat-view-utils';
+import { getBackgroundActionForGroup, getBackgroundActionGroupKey, getCurrentTurnActivityKey, getEntryModelLabel, getPinnedActivityKey } from '@/features/chat/ui/chat-view-utils';
 import { useChatBackgroundActions } from '@/features/sessions/index';
+import { ChatStarter } from '@/features/chat/ui/content/chat-starter';
 import { TranscriptSkeleton } from '@/features/chat/ui/content/transcript-skeleton';
 import { useTranscriptTailSettle } from '@/features/chat/ui/content/use-transcript-tail-settle';
 import { Colors } from '@/shared/ui/theme/theme';
@@ -58,9 +57,9 @@ function TranscriptRowFrame({ children, flatTranscript }: { children: ReactNode;
 // autoscroll is deliberately not enabled: it fires on content-size changes
 // without knowing whether a finger is dragging, which pulls readers back to
 // the tail. The transcript follows the tail itself so a drag always wins.
-const MAINTAIN_VISIBLE_CONTENT_POSITION = {
-  startRenderingFromBottom: true,
-} as const;
+// Keep short conversations at the top. The explicit tail follower still
+// restores long conversations to their latest message.
+const MAINTAIN_VISIBLE_CONTENT_POSITION = { startRenderingFromBottom: false } as const;
 
 // Treat the transcript as "reading history" once the viewport bottom is more
 // than this many pixels from the content end; new content must not pull the
@@ -462,14 +461,7 @@ export function TranscriptList({
         ) : currentSessionId && hasOlderMessages ? (
           <Card style={[styles.emptyCard, { backgroundColor: palette.surface }]}><CardContent style={styles.emptyContent}><Text style={{ color: palette.text }} variant="title">{t('chat:content.loadEarlier')}</Text><Text style={{ color: palette.muted }} variant="description">{t('chat:content.loadEarlierDescription')}</Text><Button onPress={onLoadOlderMessages} disabled={isLoadingOlderMessages} variant="outline">{isLoadingOlderMessages ? <Spinner size="small" /> : null}<Text>{t('chat:content.loadEarlierAction')}</Text></Button></CardContent></Card>
         ) : currentSessionId && hasMessages ? null : (
-          <Card style={[styles.emptyCard, { backgroundColor: palette.surface }]}><CardContent style={styles.emptyContent}><Text style={[styles.emptyTitle, { color: palette.text }]} variant="display">{t('chat:starter.title')}</Text><Text style={{ color: palette.muted }} variant="description">{t('chat:starter.description')}</Text><View style={styles.promptStack}>
-                {STARTER_PROMPT_KEYS.map((key) => (
-                  <Pressable accessibilityRole="button" accessibilityLabel={t(key)} key={key} style={[styles.promptCard, { borderColor: palette.border, backgroundColor: palette.background }]} onPress={() => onSelectStarterPrompt(key === 'chat:starter.prompts.implement' ? `${t(key)}\n${t('chat:starter.bugSymptoms')}` : t(key))}><View style={styles.promptCardInner}>
-                      <MaterialCommunityIcons name="lightning-bolt" size={18} color={palette.text} />
-                      <Text style={{ color: palette.text }} variant="description">{t(key)}</Text>
-                    </View></Pressable>
-                ))}
-              </View></CardContent></Card>
+          <ChatStarter palette={palette} onSelect={onSelectStarterPrompt} />
         )
       }
       />

@@ -131,7 +131,7 @@ describe('native input regressions', () => {
     expect(input().props.scrollEnabled).toBe(true);
     const style = flatten(input().props.style);
     expect(style.height).toBeUndefined();
-    expect(style).toMatchObject({ minHeight: 40, maxHeight: 90, fontSize: 15 });
+    expect(style).toMatchObject({ minHeight: 40, maxHeight: 90, fontSize: 16 });
     expect(input().props.value).toBe('hello');
   });
 

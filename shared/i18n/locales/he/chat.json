@@ -193,7 +193,10 @@
     "noWakeHint": "מקשיב לפקודה שלך. אישור מגן על מה שנשלח.",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "צילום תמונה",
-    "cameraUnavailable": "הגישה למצלמה כבויה. הפעילו אותה בהגדרות המערכת, או בחרו תמונה או קובץ."
+    "cameraUnavailable": "הגישה למצלמה כבויה. הפעילו אותה בהגדרות המערכת, או בחרו תמונה או קובץ.",
+    "messagePlaceholder": "הודעה ל־OpenCode",
+    "settings": "הגדרות הודעה",
+    "model": "מודל"
   },
   "newChat": {
     "title": "צ'אט חדש",
@@ -244,7 +247,7 @@
   },
   "library": {
     "title": "צ'אטים",
-    "searchPlaceholder": "חפש בצ'אטים",
+    "searchPlaceholder": "חיפוש שיחות",
     "hideSubagents": "הסתר סוכני משנה",
     "hideSubagentChats": "הסתר צ'אטים של סוכן משנה",
     "couldNotUpdate": "לא ניתן היה לעדכן את הצ'אט.",
@@ -273,8 +276,21 @@
       "current": "השיחה הנוכחית",
       "favorites": "מועדפים",
       "today": "היום",
-      "yesterday": "אתמול"
-    }
+      "yesterday": "אתמול",
+      "history": "היסטוריה",
+      "archived": "בארכיון",
+      "subagents": "סוכני משנה"
+    },
+    "conversations": "שיחות",
+    "allWorkspaces": "כל סביבות העבודה",
+    "workspace": "סביבת עבודה",
+    "showSubagents": "הצגת סוכני משנה",
+    "subagentConversation": "שיחת סוכן משנה",
+    "openParent": "פתיחת שיחת האב",
+    "clearSearch": "ניקוי החיפוש",
+    "scopeTitle": "היקף ונראות",
+    "loading": "טוען שיחות",
+    "partial": "ייתכן שחלק מהשיחות אינן זמינות."
   },
   "overlay": {
     "conversationMode": "מצב שיחה",
@@ -921,6 +937,8 @@
     "management": "ניהול",
     "loadedMedia": "{{count}} פריטים בהיסטוריה שנטענה",
     "details": "פרטים",
-    "costNote": "העלות עשויה לכלול הערכות. חיובי המינוי עשויים להיות שונים."
+    "costNote": "העלות עשויה לכלול הערכות. חיובי המינוי עשויים להיות שונים.",
+    "activeWork": "עבודה פעילה",
+    "plugins": "ממשקי תוספים"
   }
 }

@@ -31,7 +31,7 @@ test('connects to an OpenCode 2 server and completes a prompt @smoke', async ({ 
     await expect(page.getByText('2.3K of 128K input tokens', { exact: true })).toBeVisible();
     await expect(page.getByText('OpenCode did not provide a context limit for this model.')).toHaveCount(0);
     await page.getByText('Close', { exact: true }).click();
-    await page.getByRole('dialog', { name: 'Session actions' }).getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByTestId('chat-session-sheet').getByRole('button', { name: 'Close', exact: true }).click();
 
     // V2 prompts have no `system` field, so chat preferences must land in a
     // session instruction entry instead of being dropped.
@@ -44,13 +44,16 @@ test('connects to an OpenCode 2 server and completes a prompt @smoke', async ({ 
     await expect(page.getByRole('button', { name: 'Open progress. 2 of 2 tasks completed' })).toBeVisible();
 
     // V2 keeps auto-approve and hides V1-only archive/share actions.
-    await expect(page.getByTestId('chat-approve-button')).toHaveCount(1);
-    await expect(page.getByTestId('chat-agent-button')).toBeVisible();
+    await page.getByTestId('chat-prompt-input').click();
+    await page.getByTestId('chat-composer-settings').click();
+    await expect(page.getByTestId('chat-composer-approvals')).toBeVisible();
+    await expect(page.getByTestId('chat-composer-agent')).toBeVisible();
+    await page.getByTestId('chat-composer-settings-sheet').getByRole('button', { name: 'Close' }).click();
     await openChatLibrary(page);
     await expect(page.getByRole('button', { name: 'Archived', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Rename / }).first()).toBeVisible();
+    await expect(page.getByTestId('chat-library').getByRole('button', { name: /^More · / }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: /Share / })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Archive / })).toHaveCount(1);
+
     await page.goto('/settings', { waitUntil: 'domcontentloaded' });
     await page.getByTestId('settings-category-advanced').click();
     await expect(page.getByText(/LSP/)).toHaveCount(0);

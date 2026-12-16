@@ -1,55 +1,48 @@
-import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
-import { cn } from '@/shared/ui/cn';
-import { Spinner } from '@/shared/ui/spinner';
-import { Text } from '@/shared/ui/text';
-import { TextField } from '@/shared/ui/text-field';
-import { Button } from '@/shared/ui/button';
-import { ListRow } from '@/shared/ui/list-row';
-import { Icon } from '@/shared/ui/icon';
-import { FlashList } from '@shopify/flash-list';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Keyboard, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SwipeRow, type SwipeRowAction } from '@/shared/ui/swipe-row';
-import { librarySections } from '@/features/sessions/model/library-sections';
-import { ConversationFilters } from './conversation-filters';
-import { SessionMoreSheet } from './session-more-sheet';
-import { SessionMoveSheet } from './session-move-sheet';
-
-import { ProjectPicker } from '@/features/projects/index';
-import { formatRelativeTime } from '@/shared/presentation/format';
-import { useWorkspacePreferences , useWorkspaces } from '@/runtime/workspace';
-import { useProjects } from '@/features/projects/context';
-import { useLibraryOperation } from './use-library-operation';
+import { useWorkspaceProjects } from '@/features/projects/index';
+import { librarySections, type LibraryEntry } from '@/features/sessions/model/library-sections';
+import { defaultLibraryScope, libraryLocations, scopedLibraryRows, type LibraryScope } from '@/features/sessions/model/library-scope';
+import type { LibrarySession } from '@/features/sessions/model/workspace-library';
 import { useWorkspaceLibrary } from '@/features/sessions/state/use-workspace-library';
-import { sessionKey, workspaceKey } from '@/shared/contracts/workspace';
-import { selectLibrarySessions, type LibrarySession } from '@/features/sessions/model/workspace-library';
+import { useWorkspacePreferences, useWorkspaces } from '@/runtime/workspace';
+import { sessionKey } from '@/shared/contracts/workspace';
+import { formatRelativeTime } from '@/shared/presentation/format';
+import { Button } from '@/shared/ui/button';
+import { DrawerSurface } from '@/shared/ui/drawer-surface';
+import { Icon } from '@/shared/ui/icon';
+import { Input } from '@/shared/ui/input';
+import { Text } from '@/shared/ui/text';
 import { usePalette } from '@/shared/ui/theme/use-palette';
+
+import { ConversationFilters } from './conversation-filters';
+import { LibraryActionSheet, type LibraryAction, type ManageAction } from './library-action-sheet';
+import { SessionMoveSheet } from './session-move-sheet';
+import { useLibraryOperation } from './use-library-operation';
 
 export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean; onClose: () => void; onNewChat: () => void }) {
   const { t, i18n } = useTranslation();
   const palette = usePalette();
-  const { activeProject } = useProjects();
-  const { chatPreferences, updateChatPreferences } = useWorkspacePreferences();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
   const registry = useWorkspaces();
-  const [now, setNow] = useState(() => Date.now());
-  const [filtersVisible, setFiltersVisible] = useState(false);
-  const [showArchived, setShowArchived] = useState(false);
-  const library = useWorkspaceLibrary(visible, showArchived);
-  const multipleServers = library.servers.length > 1;
-  const [projectVisible, setProjectVisible] = useState(false);
+  const { groups } = useWorkspaceProjects();
+  const { chatPreferences, updateChatPreferences } = useWorkspacePreferences();
+  const [scope, setScope] = useState<LibraryScope>(() => defaultLibraryScope(!chatPreferences.hideSubagentChats));
+  const [filtering, setFiltering] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
-  const [server, setServer] = useState('');
-  const [projectFilter, setProject] = useState('');
-  const serverFilter = library.servers.some((entry) => entry.id === server) ? server : '';
-  const project = [...library.sessions, ...library.archivedSessions].some((row) => workspaceKey(row) === projectFilter) ? projectFilter : '';
-  const [renaming, setRenaming] = useState<LibrarySession>();
-  const [rowMenu, setRowMenu] = useState<LibrarySession>();
-  const [more, setMore] = useState<LibrarySession>();
-  const [moving, setMoving] = useState<LibrarySession>();
-  const [title, setTitle] = useState('');
+  const [target, setTarget] = useState<{ row: LibrarySession; mode: LibraryAction }>();
+  const [now, setNow] = useState(Date.now);
+  const list = useRef<FlashListRef<LibraryEntry>>(null);
+  const browseOffset = useRef(0);
+  const restoreOffset = useRef(false);
+  const library = useWorkspaceLibrary(visible, scope.archived);
   const { busy, error, setError, reset, run } = useLibraryOperation(visible, t('chat:library.couldNotUpdate'));
   const { refresh } = library;
   useEffect(() => {
@@ -58,149 +51,167 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
     const timer = setInterval(() => { setNow(Date.now()); void refresh(); }, 20000);
     return () => clearInterval(timer);
   }, [visible, refresh]);
-  const close = () => { reset(); setProjectVisible(false); setRenaming(undefined); setRowMenu(undefined); setMore(undefined); setMoving(undefined); onClose(); };
-  const rows = selectLibrarySessions(library.sessions, library.archivedSessions, {
-    showArchived,
-    hideSubagentChats: Boolean(chatPreferences.hideSubagentChats),
-    connectionId: multipleServers ? serverFilter : undefined,
-    projectKey: project,
-    query,
-  });
-  function rowActions(row: LibrarySession): SwipeRowAction[] {
-    const key = sessionKey(row);
-    const label = row.session.title || t('chat:library.untitledChat');
-    const running = row.status.type !== 'idle';
-    const canArchiveRow = !row.archived && library.canArchive && row.contract === 'v2' && !row.session.parentID && !running;
-    return row.archived ? [
-      { label: t('chat:library.restore'), icon: 'archive-arrow-up-outline' as const, onPress: () => void run(key, () => library.manage(row, 'restore')) },
-      { label: t('common:actions.delete'), icon: 'delete-outline' as const, onPress: () => void run(key, () => library.manage(row, 'delete')) },
-    ] : [
-      { label: t('chat:library.rename'), icon: 'pencil-outline' as const, onPress: () => { setRenaming(row); setTitle(label); setError(undefined); } },
-      { label: t(row.favorite ? 'chat:library.unfavorite' : 'chat:library.favorite'), icon: row.favorite ? 'star-off-outline' as const : 'star-outline' as const, onPress: () => void run(key, () => library.manage(row, 'favorite', row.session.title)) },
-      { label: t('chat:library.archive'), icon: 'archive-outline' as const, disabled: !canArchiveRow, onPress: () => void run(key, () => library.manage(row, 'archive')) },
-      ...(!row.session.parentID ? [{ label: t('chat:sessionMore.more'), icon: 'dots-horizontal' as const, onPress: () => setMore(row) }] : []),
-      { label: t('common:actions.delete'), icon: 'delete-outline' as const, onPress: () => void run(key, () => library.manage(row, 'delete')) },
-    ];
-  }
+
+  const allRows = useMemo(() => [...library.sessions, ...(scope.archived ? library.archivedSessions : [])],
+    [library.sessions, library.archivedSessions, scope.archived]);
+  const rows = useMemo(() => scopedLibraryRows(allRows, scope, groups, query), [allRows, scope, groups, query]);
+  const entries = useMemo(() => librarySections(rows, now, Boolean(query.trim())), [rows, now, query]);
+  const locations = useMemo(() => libraryLocations(groups), [groups]);
+  const serverName = registry.connections.find((entry) => entry.id === scope.server)?.name;
+  const project = locations.find((entry) => entry.server === scope.server && entry.root === scope.project);
+  const workspace = project?.checkouts.find((entry) => entry.directory === scope.workspace);
+  const scopeLabel = [serverName ?? scope.server ?? t('common:servers.allServers'),
+    project?.label ?? scope.project ?? t('common:servers.allProjects'), workspace?.name].filter(Boolean).join(' · ');
+  const unavailable = Boolean(scope.server && !library.servers.some((entry) => entry.id === scope.server));
+  const scopedServers = library.servers.filter((entry) => !scope.server || entry.id === scope.server);
+  const loading = scopedServers.some((entry) => registry.catalogs[entry.id]?.loading) || Boolean(library.archivedLoading);
+  const partial = scopedServers.some((entry) => registry.catalogs[entry.id]?.error || registry.catalogs[entry.id]?.complete === false)
+    || Boolean(library.archivedError);
+  const clearScope = () => setScope((value) => ({ ...value, server: undefined, project: undefined, workspace: undefined }));
+  const restoreBrowse = () => { restoreOffset.current = true; };
+  const cancelSearch = () => {
+    Keyboard.dismiss(); setQuery(''); setSearching(false); restoreBrowse();
+  };
+  const close = () => {
+    reset(); setTarget(undefined); setFiltering(false); cancelSearch(); onClose();
+  };
+  const setMode = (mode?: LibraryAction) => {
+    setError(undefined);
+    setTarget((current) => current && mode ? { ...current, mode } : undefined);
+  };
+  const manage = (action: ManageAction, title?: string, policy?: import('@/shared/preferences/session-notification-policy').SessionNotificationPolicy) => {
+    if (!target) return;
+    void run(sessionKey(target.row), () => library.manage(target.row, action, title, policy), () => setTarget(undefined));
+  };
+  const openRow = (row: LibrarySession) => void run(sessionKey(row), () => registry.navigate(row), close);
+  const parentOf = (row: LibrarySession) => allRows.find((candidate) =>
+    candidate.connectionId === row.connectionId && candidate.sessionId === row.session.parentID);
   function renderRow(row: LibrarySession) {
     const key = sessionKey(row);
     const label = row.session.title || t('chat:library.untitledChat');
-    const running = row.status.type !== 'idle';
-    const inFlight = busy === key;
-    const policy = library.notificationPolicy(row);
-    const actions = rowActions(row);
-    return <View className={cn("pb-2")}>
-      <SwipeRow title={label} actions={actions}>
-        <View className="flex-row items-center">
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: row.current, busy: inFlight }}
-          accessibilityLabel={`${t('chat:library.open', { title: label })}, ${row.serverName}, ${row.projectPath}${row.unread ? `, ${t('chat:library.unread')}` : ''}`} accessibilityHint={t('chat:library.swipeChatActions')}
-          onPress={() => void run(key, () => registry.navigate(row), close)}
-          className={cn(stylesClasses.row, "flex-1")} style={[{ backgroundColor: row.current ? palette.surfaceAlt : 'transparent' }]}>
-          {inFlight ? <Spinner size={20} color={palette.tint} testID="chat-library-busy" />
-            : <MaterialCommunityIcons name={row.favorite ? 'star-outline' : 'message-outline'} size={20} color={row.current || running || row.favorite || row.unread ? palette.tint : palette.muted} />}
-          <View className={cn(stylesClasses.copy)}>
-            <View className={cn(stylesClasses.titleLine)}>{row.unread ? <MaterialCommunityIcons name="circle" size={9} color={palette.tint} /> : null}{running ? <MaterialCommunityIcons name="progress-clock" size={15} color={palette.tint} /> : null}<Text numberOfLines={1} className={cn(stylesClasses.title, "text-foreground")}>{label}</Text>{!row.session.parentID && policy !== 'default' ? <MaterialCommunityIcons name={policy === 'muted' ? 'bell-off-outline' : policy === 'attention' ? 'bell-badge-outline' : 'bell-ring-outline'} size={14} color={palette.muted} /> : null}</View>
-            <View className={cn(stylesClasses.metaLine)}>
-              {multipleServers ? <Text testID="chat-library-server-chip" numberOfLines={1} className={cn(stylesClasses.chip, "text-muted-foreground border-border")}>{row.serverName}</Text> : null}
-              <Text numberOfLines={1} className={cn(stylesClasses.metaText, "text-muted-foreground")}>{row.projectPath.split('/').pop()}{' · '}{row.archived
-                ? t('chat:library.archivedAt', { time: formatRelativeTime(row.session.time.archived ?? row.session.time.updated) })
-                : row.preview || (running ? t('chat:library.running') : formatRelativeTime(row.session.time.updated))}</Text>
-            </View>
-          </View>
-        </Pressable>
-        <Button variant="ghost" size="icon" accessibilityLabel={`${t('chat:sessionMore.more')} · ${label}`} onPress={() => setRowMenu(row)}>
-          <Icon name="dots-horizontal" size={20} />
-        </Button>
+    const location = locations.find((entry) => entry.server === row.connectionId &&
+      (entry.root === row.projectPath || entry.checkouts.some((checkout) => checkout.directory === row.projectPath)));
+    const parent = row.session.parentID ? parentOf(row)?.session.title : undefined;
+    const metadata = row.session.parentID
+      ? [parent || t('chat:library.subagentConversation'), row.serverName]
+      : [row.serverName, location?.label ?? row.projectPath.split('/').filter(Boolean).pop()];
+    return <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, minHeight: 52,
+      borderRadius: 14, backgroundColor: row.current ? palette.bubbleUser : 'transparent' }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ selected: row.current, busy: busy === key }}
+        accessibilityLabel={[t('chat:library.open', { title: label }), row.serverName, row.projectPath,
+          row.status.type !== 'idle' ? t('chat:library.running') : undefined, row.unread ? t('chat:library.unread') : undefined].filter(Boolean).join(', ')}
+        onPress={() => openRow(row)} style={{ flex: 1, minWidth: 0, paddingVertical: 8, paddingHorizontal: 8, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0, width: '100%' }}>
+          {row.favorite ? <Icon testID={`chat-library-favorite-${row.sessionId}`} name="star" size={16} color={palette.tint} /> : null}
+          {row.unread ? <Icon name="circle" size={8} color={palette.tint} /> : null}
+          {row.status.type !== 'idle' ? <Icon name="progress-clock" size={16} color={palette.tint} /> : null}
+          <Text numberOfLines={1} variant="title" style={{ flex: 1, minWidth: 0 }}>{label}</Text>
         </View>
-      </SwipeRow>
+        <Text numberOfLines={1} variant="label" className="text-muted-foreground">
+          {[...metadata, row.status.type !== 'idle' ? t('chat:library.running') : undefined, row.archived ? t('chat:library.archivedAt', { time: formatRelativeTime(row.session.time.archived ?? row.session.time.updated) })
+            : formatRelativeTime(row.session.time.updated)].filter(Boolean).join(' · ')}
+        </Text>
+      </Pressable>
+      <Button variant="ghost" size="icon" accessibilityLabel={`${t('chat:sessionMore.more')} · ${label}`}
+        onPress={() => { Keyboard.dismiss(); setError(undefined); setTarget({ row, mode: 'actions' }); }}>
+        <Icon name="dots-horizontal" size={20} color={palette.muted} />
+      </Button>
     </View>;
   }
-  return <>
-    <OverlaySheet visible={visible && !projectVisible && !filtersVisible && !rowMenu && !more && !moving} fullScreen
-      title={t('chat:cards.opencode')} testID="chat-library" scrollable={false} onClose={close}
-      headerAction={<Button testID="chat-filters-button" variant="ghost" size="icon" accessibilityLabel={t('chat:library.filters')}
-        onPress={() => setFiltersVisible(true)}><Icon name="filter-variant" size={24} /></Button>}>
-      <Button testID="chat-library-new-chat" disabled={Boolean(busy)} onPress={onNewChat}><Icon name="plus" size={20} /><Text>{t('chat:library.newChat')}</Text></Button>
-      <TextField testID="chat-library-search" label={t('chat:library.searchPlaceholder')} placeholder={t('chat:library.searchPlaceholder')} value={query} onChangeText={setQuery}></TextField>
-      <View className="flex-row flex-wrap gap-2">
-        {serverFilter ? <Button variant="secondary" onPress={() => setFiltersVisible(true)}><Text>{library.servers.find((entry) => entry.id === serverFilter)?.name}</Text></Button> : null}
-        {project ? <Button variant="secondary" onPress={() => setFiltersVisible(true)}><Text>{[...library.sessions, ...library.archivedSessions].find((row) => workspaceKey(row) === project)?.projectPath.split('/').pop()}</Text></Button> : null}
-        {showArchived || chatPreferences.hideSubagentChats ? <Button variant="secondary" onPress={() => setFiltersVisible(true)}><Icon name="filter-variant" /><Text>{t('chat:library.filters')}</Text></Button> : null}
-      </View>
-      <ListRow testID="chat-library-project-button" title={t('common:tabs.projects')} onPress={() => setProjectVisible(true)}
-        left={({ color }) => <Icon name="folder-outline" color={color} />}
-        right={({ color }) => <Icon name="chevron-right" color={color} />} />
-      {error ? <Text accessibilityRole="alert" className={cn("text-destructive")}>{error}</Text> : null}
-      {renaming ? (() => {
-        const renameBusy = busy === sessionKey(renaming);
-        const canSave = title.trim().length > 0 && !renameBusy;
-        const cancel = () => { setRenaming(undefined); setTitle(''); setError(undefined); };
-        const save = () => {
-          if (!canSave) return;
-          void run(sessionKey(renaming), () => library.manage(renaming, 'rename', title.trim()), () => { setRenaming(undefined); setTitle(''); });
-        };
-        return <View className={cn(stylesClasses.renameForm, "border-border bg-background")}>
-          <TextField testID="chat-library-title-input" autoFocus label={t('chat:library.rename')} returnKeyType="done" value={title} onChangeText={setTitle} onSubmitEditing={save}></TextField>
-          <View className={cn(stylesClasses.renameActions)}>
-            <Button disabled={renameBusy} onPress={cancel} variant="ghost"><Text>{t('common:actions.cancel')}</Text></Button>
-            <Button disabled={!canSave} onPress={save} variant="default">{renameBusy ? <Spinner size="small" /> : null}<Text>{t('common:actions.save')}</Text></Button>
+  return <DrawerSurface visible={visible} onClose={close} title={t('chat:library.conversations')} testID="chat-library">
+    <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+      {filtering ? <ConversationFilters initial={scope} groups={groups} servers={registry.connections} defaultSubagents={false}
+        onClose={() => { setFiltering(false); restoreBrowse(); }} onApply={(value) => {
+          setScope(value); updateChatPreferences({ hideSubagentChats: !value.subagents }); setFiltering(false); restoreBrowse();
+        }} /> : <>
+        <View className="flex-row items-center justify-between px-3">
+          <Text variant="heading">{t('chat:library.conversations')}</Text>
+          <View className="flex-row items-center">
+            <Button testID="chat-library-new-chat" variant="ghost" size="icon" disabled={Boolean(busy)}
+              accessibilityLabel={t('chat:library.newChat')} onPress={() => { reset(); cancelSearch(); onNewChat(); }}><Icon name="square-edit-outline" size={22} /></Button>
+            <Button variant="ghost" size="icon" accessibilityLabel={t('common:actions.close')} onPress={close}><Icon name="close" size={22} /></Button>
           </View>
-        </View>;
-      })() : null}
-      <FlashList data={librarySections(rows, now)} extraData={busy} keyExtractor={(item) => `${item.kind}:${item.id}`}
-        getItemType={(item) => item.kind} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" renderItem={({ item }) =>
-          item.kind === 'session' ? renderRow(item.row) : <Text variant="label" className="text-muted-foreground px-2 pt-3 pb-1">
-            {item.date !== undefined ? new Intl.DateTimeFormat(i18n?.resolvedLanguage || i18n?.language || 'en', { dateStyle: 'medium' }).format(item.date)
+        </View>
+        <View className="px-4 gap-2 pb-2">
+          {searching ? <View className="flex-row items-center gap-1">
+            <View className="flex-1 min-w-0 flex-row items-center gap-2 rounded-full bg-surface-alt px-3">
+              <Icon name="magnify" size={20} color={palette.muted} />
+              <Input autoFocus testID="chat-library-search" className="flex-1 w-auto border-0 shadow-none bg-transparent dark:bg-transparent px-0 focus-visible:ring-0 focus-visible:border-transparent" value={query} onChangeText={setQuery}
+                accessibilityLabel={t('chat:library.searchPlaceholder')} placeholder={t('chat:library.searchPlaceholder')} />
+              {query ? <Button variant="ghost" size="icon" accessibilityLabel={t('common:actions.remove')} onPress={() => setQuery('')}><Icon name="close" size={18} /></Button> : null}
+            </View>
+            <Button variant="ghost" onPress={cancelSearch}><Text>{t('common:actions.cancel')}</Text></Button>
+          </View> : <Button testID="chat-library-search" variant="secondary" className="justify-start"
+            onPress={() => { setSearching(true); restoreOffset.current = false; }}>
+            <Icon name="magnify" size={20} /><Text className="text-muted-foreground">{t('chat:library.searchPlaceholder')}</Text>
+          </Button>}
+          <Button testID="chat-filters-button" variant="ghost" className="justify-start px-1"
+            accessibilityLabel={`${t('chat:library.filters')}: ${scopeLabel}`}
+            onPress={() => { Keyboard.dismiss(); setFiltering(true); }}>
+            <Icon name="tune-variant" size={18} /><Text numberOfLines={2} style={{ flex: 1 }}>{scopeLabel}</Text><Icon name="chevron-down" size={18} />
+          </Button>
+          {scope.server || scope.project || scope.workspace ? <View className="flex-row flex-wrap gap-2">
+            {scope.server ? <Button variant="secondary" size="sm" onPress={clearScope}><Text>{serverName ?? scope.server}</Text><Icon name="close" size={14} /></Button> : null}
+            {scope.project ? <Button variant="secondary" size="sm" onPress={() => setScope({ ...scope, project: undefined, workspace: undefined })}>
+              <Text>{project?.label ?? scope.project}</Text><Icon name="close" size={14} /></Button> : null}
+            {scope.workspace ? <Button variant="secondary" size="sm" onPress={() => setScope({ ...scope, workspace: undefined })}>
+              <Text>{workspace?.name ?? scope.workspace}</Text><Icon name="close" size={14} /></Button> : null}
+          </View> : null}
+          {scope.archived || scope.subagents ? <View className="flex-row flex-wrap gap-2">
+            {scope.archived ? <Button variant="secondary" size="sm" onPress={() => setScope({ ...scope, archived: false })}>
+              <Text>{t('chat:library.showArchived')}</Text><Icon name="close" size={14} /></Button> : null}
+            {scope.subagents ? <Button variant="secondary" size="sm" onPress={() => { setScope({ ...scope, subagents: false }); updateChatPreferences({ hideSubagentChats: true }); }}>
+              <Text>{t('chat:library.showSubagents')}</Text><Icon name="close" size={14} /></Button> : null}
+          </View> : null}
+        </View>
+        {partial && rows.length ? <View className="px-4 pb-2">
+          <Text variant="description" className="text-muted-foreground">{t('chat:library.partial')}</Text>
+          <Button variant="ghost" onPress={() => { void refresh(); if (scope.archived) void library.refreshArchived(); }}>
+            <Text>{t('common:actions.retry')}</Text>
+          </Button>
+        </View> : null}
+        {error && !target ? <Text accessibilityRole="alert" className="text-destructive px-4">{error}</Text> : null}
+        <FlashList ref={list} data={entries} extraData={busy} keyExtractor={(item) => `${item.kind}:${item.id}`}
+          getItemType={(item) => item.kind} contentContainerStyle={{ paddingHorizontal: 8 }} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" scrollEventThrottle={16}
+          onScroll={(event) => { if (!searching) browseOffset.current = event.nativeEvent.contentOffset.y; }}
+          onContentSizeChange={() => { if (restoreOffset.current) { restoreOffset.current = false; list.current?.scrollToOffset({ offset: browseOffset.current, animated: false }); } }}
+          renderItem={({ item }) => item.kind === 'session' ? renderRow(item.row) : <Text variant="label" className="text-muted-foreground px-4 pt-3 pb-1">
+            {item.date !== undefined ? new Intl.DateTimeFormat(i18n.resolvedLanguage || 'en', { dateStyle: 'medium' }).format(item.date)
               : t(`chat:library.section.${item.id}`)}
           </Text>}
-        ListEmptyComponent={<Text style={{ color: palette.muted }}>{t(query.trim() ? 'chat:library.noMatchingChats' : 'chat:library.noChats')}</Text>} />
-    </OverlaySheet>
-    {visible && filtersVisible ? <ConversationFilters
-      initial={{ archived: showArchived, hideSubagents: Boolean(chatPreferences.hideSubagentChats), server: serverFilter, project }}
-      servers={library.servers.map((entry) => ({ value: entry.id, label: entry.name }))}
-      projects={(connectionId) => [...new Map([...library.sessions, ...library.archivedSessions]
-        .filter((row) => !connectionId || row.connectionId === connectionId)
-        .map((row) => [workspaceKey(row), { value: workspaceKey(row), label: row.projectPath.split('/').pop() || row.projectPath, description: `${row.serverName} · ${row.projectPath}` }])).values()]}
-      onClose={() => setFiltersVisible(false)} onApply={(value) => {
-        setShowArchived(value.archived); setServer(value.server); setProject(value.project);
-        updateChatPreferences({ hideSubagentChats: value.hideSubagents }); setFiltersVisible(false);
-      }} /> : null}
-    {visible && projectVisible ? <ProjectPicker visible testID="chat-project-picker" activePath={activeProject?.path} onClose={() => setProjectVisible(false)} onSelected={close} /> : null}
-    {visible && rowMenu ? <OverlaySheet visible title={rowMenu.session.title || t('chat:library.untitledChat')}
-      onClose={() => setRowMenu(undefined)} testID="chat-library-actions" fitContent>
-      {rowActions(rowMenu).map((action) => <Button key={action.label} variant="ghost" disabled={action.disabled}
-        onPress={() => { setRowMenu(undefined); action.onPress(); }}><Icon name={action.icon} /><Text>{action.label}</Text></Button>)}
-    </OverlaySheet> : null}
-    <SessionMoreSheet
-      visible={visible && Boolean(more)}
-      title={more?.session.title || t('chat:library.untitledChat')}
-      policy={more ? library.notificationPolicy(more) : 'default'}
-      onClose={() => setMore(undefined)}
-      onPolicy={(policy) => {
-        if (!more) return;
-        void run(sessionKey(more), () => library.manage(more, 'notification', undefined, policy));
-      }}
-      onMove={more?.contract === 'v2' && more.status.type === 'idle' ? () => { setMoving(more); setMore(undefined); } : undefined}
-    />
-    <SessionMoveSheet
-      key={moving ? sessionKey(moving) : 'no-move'}
-      visible={visible && Boolean(moving)}
-      row={moving}
-      onClose={() => setMoving(undefined)}
-      onMove={async (destination) => moving ? library.move(moving, destination) : { confirmed: false }}
-    />
-  </>;
+          ListEmptyComponent={<View className="px-4 py-6 gap-3">
+            {unavailable ? <View className="rounded-control bg-surface-alt p-4 gap-3">
+              <View className="flex-row items-center gap-2">
+                <Icon name="alert-outline" size={20} color={palette.muted} />
+                <Text variant="title" style={{ flex: 1 }}>{serverName ?? scope.server} · {t('common:servers.status.idle')}</Text>
+              </View>
+              <Button variant="outline" onPress={() => { close(); router.push('/settings'); }}>
+                <Text>{t('common:actions.openSettings')}</Text>
+              </Button>
+            </View> : null}
+            {loading ? <View accessibilityLabel={t('chat:library.loading')} className="gap-3">
+              {[0, 1, 2].map((item) => <View key={item} className="h-12 rounded-control bg-surface-alt" />)}
+            </View> : null}
+            {!loading && !unavailable ? <Text className="text-muted-foreground">
+              {t(unavailable || partial || !library.servers.length ? 'common:labels.unavailable'
+                : query.trim() || scope.server || scope.project || scope.workspace ? 'chat:library.noMatchingChats' : 'chat:library.noChats')}
+            </Text> : null}
+            {query ? <Button variant="outline" onPress={() => setQuery('')}><Text>{t('chat:library.clearSearch')}</Text></Button> : null}
+            {scope.server || scope.project || scope.workspace ? <Button variant="outline" onPress={clearScope}><Text>{t('chat:library.allWorkspaces')}</Text></Button> : null}
+            {unavailable || !library.servers.length ? <Button variant="outline" onPress={() => { close(); router.push('/settings'); }}>
+              <Text>{t('common:actions.openSettings')}</Text>
+            </Button> : null}
+            {unavailable || partial ? <Button variant="outline" onPress={() => { void refresh(); if (scope.archived) void library.refreshArchived(); }}><Text>{t('common:actions.retry')}</Text></Button> : null}
+          </View>} />
+      </>}
+    </View>
+    {target && target.mode !== 'move' ? <LibraryActionSheet key={sessionKey(target.row)} row={target.row} mode={target.mode}
+      canArchive={!target.row.archived && library.canArchive && target.row.contract === 'v2' && target.row.status.type === 'idle'}
+      canMove={target.row.contract === 'v2' && target.row.status.type === 'idle'} parent={parentOf(target.row)}
+      policy={library.notificationPolicy(target.row)} busy={busy === sessionKey(target.row)} error={error} onMode={setMode} onManage={manage}
+      onOpenParent={openRow} /> : null}
+    <SessionMoveSheet key={target?.mode === 'move' ? sessionKey(target.row) : 'no-move'} visible={visible && target?.mode === 'move'}
+      row={target?.mode === 'move' ? target.row : undefined} onClose={() => setTarget(undefined)}
+      onMove={(destination) => target ? library.move(target.row, destination) : Promise.resolve({ confirmed: false })} />
+  </DrawerSurface>;
 }
-
-const stylesClasses = {
-  "row": "min-h-target rounded-[12px] px-2 py-2 flex-row items-center gap-3",
-  "copy": "flex-1 min-w-0 gap-0.75",
-  "titleLine": "flex-row items-center gap-2 min-w-0",
-  "title": "flex-1 min-w-0 text-[16px] font-semibold",
-  "metaLine": "flex-row items-center gap-1.5 min-w-0",
-  "chip": "shrink-0 max-w-30 text-[12px] border rounded-[12px] px-2 py-0.75",
-  "metaText": "shrink min-w-0",
-  "filters": "flex-row items-center gap-2",
-  "renameForm": "border rounded-[14px] p-2.5 gap-2",
-  "renameActions": "flex-row justify-end gap-2"
-} as const;

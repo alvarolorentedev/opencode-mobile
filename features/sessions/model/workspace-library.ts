@@ -185,7 +185,7 @@ export function archivedLibrarySessions(
       .filter((favorite) => favorite.connectionScope === scope)
       .map((favorite) => favorite.sessionId));
     for (const session of catalog.sessions) {
-      if (!session.directory || !session.time.archived || session.parentID) continue;
+      if (!session.directory || !session.time.archived) continue;
       rows.push({
         connectionId: entry.id,
         projectPath: session.directory,

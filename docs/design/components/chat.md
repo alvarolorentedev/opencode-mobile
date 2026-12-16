@@ -2,23 +2,30 @@
 
 Chat transcript, composer, cards, and attachment presentation. Back to the [component inventory](../component-inventory.md).
 
-## Conversation filters
+## Conversation discovery
 
-The chat header opens a full-screen conversation drawer with the current chat,
-favourites and date-grouped recents. The drawer offers a separate Projects entry
-and per-row actions. The conversation library opens a full-screen filter view. Archive and subagent
-visibility are independent. Server and project filters use connection-scoped
-identities, and changes apply when confirmed. Showing archives includes active
-conversations alongside archived ones.
+The header opens a leading-edge drawer over the mounted chat. The drawer
+shows the current conversation, favourites, date-grouped history and optional
+archived and subagent conversations. Search matches titles, cached previews,
+server names and known project/worktree labels and paths. It includes favourites
+and never fetches transcripts just to search.
+
+The scope panel stages server, project, worktree, archive and subagent choices
+until Apply. Changing a server clears its project and worktree; changing a
+project clears its worktree. Reset restores all workspaces with archives and
+subagents hidden. A disconnected selection remains visible until changed.
+The row menu opens an action sheet. Rename and notification choices replace
+its content, Move uses the existing workspace picker, and Delete asks for
+confirmation. Subagent actions can open the parent on the same server.
 
 ## Conversation layout
 
-The header provides a conversation drawer button, the current title, new chat
-and session actions. Its context line opens read-only server, project and
-workspace details. The transcript places user messages on a neutral surface,
-with assistant responses on the page canvas and actions below the response.
-The multiline composer keeps attachments, model selection, dictation and
-conversation mode available above the navigation bar.
+The header provides the drawer, current title and workspace details, conversation
+mode and session actions. The composer keeps dictation separate from conversation
+mode and exposes agent, model, reasoning and permissions through its settings
+sheet while writing. Drafts and attachments remain scoped to their workspace.
+The transcript places user messages on a neutral surface and assistant responses
+on the canvas. Three compact tabs provide Chat, Mission Control and More.
 
 ## Chat attachments and pending messages
 
@@ -67,8 +74,12 @@ placeholder tile until someone opens them, then resolve through the connection.
 Optional `bytes`, `width` and `height` metadata stays with the attachment;
 known oversized blobs are rejected before retrieval.
 
-The chat header's Session actions menu (`chat-session-sheet.tsx`) holds Files
-changed, Plugin GUIs when available, Background work when jobs are running,
+The chat header's session action sheet groups running background work,
+discovered plugin interfaces, outputs and session operations. Each plugin
+opens directly in its existing trusted host. Files changed opens the diff
+sheet. Media uses loaded history, and artifacts load on demand. The sheet
+closes when the connection or session identity changes.
+
 Session media, Artifacts, Export session, and Import session on V2. Files changed
 shows the selected scope's file count and structured line totals before opening
 the existing diff sheet. All rows use the shared list-row presentation; actions

@@ -189,7 +189,10 @@
     "noWakeHint": "正在聆听你的命令。确认步骤会保护发送的内容。",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "拍照",
-    "cameraUnavailable": "相机访问已关闭。请在系统设置中开启，或改选照片或文件。"
+    "cameraUnavailable": "相机访问已关闭。请在系统设置中开启，或改选照片或文件。",
+    "messagePlaceholder": "发送消息给 OpenCode",
+    "settings": "消息设置",
+    "model": "模型"
   },
   "newChat": {
     "title": "新建聊天",
@@ -240,7 +243,7 @@
   },
   "library": {
     "title": "聊天",
-    "searchPlaceholder": "搜索聊天",
+    "searchPlaceholder": "搜索对话",
     "hideSubagents": "隐藏子代理",
     "hideSubagentChats": "隐藏子代理聊天",
     "couldNotUpdate": "无法更新聊天。",
@@ -269,8 +272,21 @@
       "current": "当前对话",
       "favorites": "收藏",
       "today": "今天",
-      "yesterday": "昨天"
-    }
+      "yesterday": "昨天",
+      "history": "历史记录",
+      "archived": "已归档",
+      "subagents": "子代理"
+    },
+    "conversations": "对话",
+    "allWorkspaces": "所有工作区",
+    "workspace": "工作区",
+    "showSubagents": "显示子代理",
+    "subagentConversation": "子代理对话",
+    "openParent": "打开父对话",
+    "clearSearch": "清除搜索",
+    "scopeTitle": "范围和可见性",
+    "loading": "正在加载对话",
+    "partial": "部分对话可能不可用。"
   },
   "overlay": {
     "conversationMode": "对话模式",
@@ -915,6 +931,8 @@
     "management": "管理",
     "loadedMedia": "已加载历史中有 {{count}} 项",
     "details": "详情",
-    "costNote": "费用可能包含估算。订阅收费可能不同。"
+    "costNote": "费用可能包含估算。订阅收费可能不同。",
+    "activeWork": "进行中的工作",
+    "plugins": "插件界面"
   }
 }

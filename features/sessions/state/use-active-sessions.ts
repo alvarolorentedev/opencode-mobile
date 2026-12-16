@@ -63,6 +63,7 @@ export function useActiveSessions({
     catalogStatuses: statuses,
     catalogSessions: sessions,
     catalogComplete: query.data?.complete,
+    catalogLoading: query.isLoading,
     catalogCheckedAt: query.dataUpdatedAt || undefined,
     // Query pauses fetches while offline instead of rejecting them. Mission
     // Control treats a paused catalog like the old failed-read flag.

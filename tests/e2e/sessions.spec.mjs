@@ -1,8 +1,8 @@
+import { addConnection, backendOrigin, chatAction, chatWorkspaceContext, connectToSavedConnection, connectToServer, ensureAiSection, expectComposerModel, expectConnectedTo, fakeV2Origin, getFreePort, goToTab, openChatLibrary, openComposerModel, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV1Server, waitForServer, workspaceProjectButton } from './helpers/flows.mjs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { expect, test } from './helpers/fixtures.mjs';
 
-import { addConnection, backendOrigin, chatAction, chatWorkspaceContext, connectToSavedConnection, connectToServer, ensureAiSection, expectConnectedTo, fakeV2Origin, getFreePort, goToTab, openChatLibrary, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV1Server, waitForServer } from './helpers/flows.mjs';
 
 test.beforeEach(async ({ page }, info) => {
   await seedOnboarding(page, info);
@@ -64,10 +64,11 @@ test('favorites open sessions in the current project', async ({ page, request })
 
   await openChatLibrary(page);
   await chatAction(page, 'Favorite current project session', 'Favorite');
-  await expect(page.getByRole('button', { name: /^Unfavorite / }).first()).toBeVisible();
+  await expect(page.getByTestId('chat-library').getByTestId(/^chat-library-favorite-/).first()).toBeVisible();
   await page.getByTestId('chat-library').getByRole('button', { name: 'Close' }).click();
   await expect(page.getByTestId('chat-library')).not.toBeVisible();
-  await page.locator('#root').getByRole('button', { name: 'New chat', exact: true }).click();
+  await openChatLibrary(page);
+  await page.getByTestId('chat-library-new-chat').click();
   await expect(page.getByTestId('new-chat-sheet')).toBeVisible();
   await page.getByTestId('new-chat-confirm').click();
   await expect(page.getByText('Start a new task')).toBeVisible({ timeout: 15_000 });
@@ -108,10 +109,13 @@ test('favorites switch projects and open cross-project sessions @smoke', async (
 
   await openChatLibrary(page);
   await chatAction(page, 'Favorite Cross Project Session', 'Favorite');
-  await expect(page.getByRole('button', { name: /^Unfavorite / }).first()).toBeVisible();
+  await expect(page.getByTestId('chat-library').getByTestId(/^chat-library-favorite-/).first()).toBeVisible();
 
-  await page.getByTestId('chat-library-project-button').click();
-  await page.getByTestId('chat-project-picker').getByRole('button', { name: 'Select demo-project' }).click();
+  await page.getByTestId('chat-library').getByRole('button', { name: 'Close' }).click();
+  await goToTab(page, 'Projects');
+  await workspaceProjectButton(page).click();
+  await page.getByTestId('project-picker').getByRole('button', { name: 'Select demo-project' }).click();
+  await goToTab(page, 'Chat');
   await openChatLibrary(page);
   await expect(chatWorkspaceContext(page).first()).toContainText('demo-project');
   await page.getByTestId('chat-library').getByRole('button', { name: /^Open Favorite Cross Project Session,/ }).click();
@@ -131,7 +135,7 @@ test('favorites drop sessions deleted on the server', async ({ page, request }) 
 
   await openChatLibrary(page);
   await chatAction(page, 'Favorite vanishing session', 'Favorite');
-  await expect(page.getByRole('button', { name: /^Unfavorite / }).first()).toBeVisible();
+  await expect(page.getByTestId('chat-library').getByTestId(/^chat-library-favorite-/).first()).toBeVisible();
 
   const deleteResponse = await request.delete(`${backendOrigin()}/api/session/session-1`);
   expect(deleteResponse.ok()).toBeTruthy();
@@ -171,11 +175,14 @@ test('rapid favorite taps across projects settle on the last target', async ({ p
   await openChatLibrary(page);
   await chatAction(page, 'Rapid Tap Secondary', 'Favorite');
 
-  await page.getByTestId('chat-library-project-button').click();
-  await page.getByTestId('chat-project-picker').getByRole('button', { name: 'Select demo-project' }).click();
+  await page.getByTestId('chat-library').getByRole('button', { name: 'Close' }).click();
+  await goToTab(page, 'Projects');
+  await workspaceProjectButton(page).click();
+  await page.getByTestId('project-picker').getByRole('button', { name: 'Select demo-project' }).click();
+  await goToTab(page, 'Chat');
   await openChatLibrary(page);
   await chatAction(page, 'Primary rapid tap target', 'Favorite');
-  await expect(page.getByRole('button', { name: /^Unfavorite / }).first()).toBeVisible();
+  await expect(page.getByTestId('chat-library').getByTestId(/^chat-library-favorite-/).first()).toBeVisible();
 
   // Dispatch both presses back to back so the second lands before the first
   // navigation closes the library.
@@ -218,7 +225,7 @@ test('chat library lists recently used sessions from other projects and switches
 
   await expect(page.locator('text=/Finished: Recent secondary work/ >> visible=true').first()).toBeVisible({ timeout: 20_000 });
   // The canonical VCS query may already have supplied the branch in the header.
-  await expect(page.getByRole('button', { name: /^Connected, .*secondary-project/ }).first()).toBeVisible({ timeout: 20_000 });
+  await expect(chatWorkspaceContext(page)).toContainText('secondary-project', { timeout: 20_000 });
 
   // The group is connection-wide, so it is still listed after switching to the
   // project that owns the session (and the session is not duplicated below).
@@ -315,11 +322,11 @@ test('saved connections keep sessions, caches, and routing settings separate', a
   await expect(page.getByText('Configure OpenRouter')).not.toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'OpenRouter 1 of 1 selected' })).toBeVisible();
   await goToTab(page, 'Chat');
-  await page.getByTestId('chat-model-picker-trigger').click();
+  await openComposerModel(page);
   await page.getByTestId('chat-model-picker').getByRole('button', { name: /^Auto / }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('chat-model-picker')).toHaveCount(0);
-  await expect(page.getByTestId('chat-model-picker-trigger')).toHaveAccessibleName('Auto · OpenRouter');
+  await expectComposerModel(page, 'Auto · OpenRouter');
 
   // Connection B is a separate process with separate server state but the same
   // project paths, which is the cache-isolation case.
@@ -332,7 +339,7 @@ test('saved connections keep sessions, caches, and routing settings separate', a
     await expectConnectedTo(page, String(port));
 
     await goToTab(page, 'Chat');
-    await expect(page.getByTestId('chat-model-picker-trigger')).toContainText('GPT-4.1 mini', { timeout: 15_000 });
+    await expectComposerModel(page, 'GPT-4.1 mini');
     await sendPrompt(page, 'Server B session');
     await expect(page.getByText(/Finished: Server B session/).first()).toBeVisible({ timeout: 20_000 });
 
@@ -341,7 +348,7 @@ test('saved connections keep sessions, caches, and routing settings separate', a
     await connectToSavedConnection(page, 'Server A');
     await expectConnectedTo(page, new URL(serverA).port);
     await goToTab(page, 'Chat');
-    await expect(page.getByTestId('chat-model-picker-trigger')).toHaveAccessibleName('Auto · OpenRouter', { timeout: 15_000 });
+    await expectComposerModel(page, 'Auto · OpenRouter');
     await openChatLibrary(page);
     await expect(page.getByTestId('chat-library').getByRole('button', { name: 'Open Server A session' }).first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('chat-library').getByRole('button', { name: 'Open Server B session' })).toBeVisible();
@@ -352,7 +359,7 @@ test('saved connections keep sessions, caches, and routing settings separate', a
     await connectToSavedConnection(page, 'Server B');
     await expectConnectedTo(page, String(port));
     await goToTab(page, 'Chat');
-    await expect(page.getByTestId('chat-model-picker-trigger')).toContainText('GPT-4.1 mini', { timeout: 15_000 });
+    await expectComposerModel(page, 'GPT-4.1 mini');
     await openChatLibrary(page);
     await expect(page.getByTestId('chat-library').getByRole('button', { name: 'Open Server B session' }).first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('chat-library').getByRole('button', { name: 'Open Server A session' })).toBeVisible();
