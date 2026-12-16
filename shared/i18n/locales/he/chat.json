@@ -352,7 +352,8 @@
     "filesChangedCompact_other": "קבצי {{files}} השתנו, +{{additions}} / -{{deletions}}",
     "turnNumber": "סובב את {{number}}",
     "filesChangedSimple_two": "{{files}} קבצים השתנו",
-    "filesChangedCompact_two": "{{files}} קבצים השתנו, +{{additions}} / -{{deletions}}"
+    "filesChangedCompact_two": "{{files}} קבצים השתנו, +{{additions}} / -{{deletions}}",
+    "largePreview": "ההבדל גדול מדי לתצוגה מקדימה כאן."
   },
   "session": {
     "chooseProject": "בחר פרויקט",

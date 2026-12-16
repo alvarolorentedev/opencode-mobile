@@ -346,7 +346,8 @@
     "filesChangedCompact_few": "{{files}} ファイルを変更 · +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} ファイルを変更 · +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} ファイルを変更 · +{{additions}} / -{{deletions}}",
-    "turnNumber": "ターン {{number}}"
+    "turnNumber": "ターン {{number}}",
+    "largePreview": "差分が大きすぎるため、ここではプレビューできません。"
   },
   "session": {
     "chooseProject": "プロジェクトを選択",

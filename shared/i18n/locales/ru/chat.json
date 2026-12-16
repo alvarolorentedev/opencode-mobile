@@ -346,7 +346,8 @@
     "filesChangedCompact_few": "Изменено {{files}} файла, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "Изменено {{files}} файлов, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "Изменено {{files}} файла, +{{additions}} / -{{deletions}}",
-    "turnNumber": "Шаг {{number}}"
+    "turnNumber": "Шаг {{number}}",
+    "largePreview": "Различия слишком велики для просмотра здесь."
   },
   "session": {
     "chooseProject": "Выберите проект",

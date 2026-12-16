@@ -346,7 +346,8 @@
     "filesChangedCompact_few": "{{files}} files changed, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} files changed, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} files changed, +{{additions}} / -{{deletions}}",
-    "turnNumber": "Turn {{number}}"
+    "turnNumber": "Turn {{number}}",
+    "largePreview": "This diff is too large to preview here."
   },
   "session": {
     "chooseProject": "Choose a project",

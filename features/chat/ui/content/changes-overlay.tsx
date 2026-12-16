@@ -65,7 +65,6 @@ export function ChangesOverlay({
 }: ChangesOverlayProps) {
   const { t } = useTranslation();
   const [diffSourcesVisible, setDiffSourcesVisible] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   const isTurnScope = currentDiffScope === 'turn';
   const isLatestTurn = diffTurns.length === 0 || selectedDiffMessageId === diffTurns[diffTurns.length - 1]?.id;
   const scopeTitle = currentDiffScope === 'uncommitted'
@@ -97,24 +96,27 @@ export function ChangesOverlay({
   }, [changesVisible, currentSessionId]);
 
   const diffList = useMemo(
-    () => buildDiffList(currentDiffs, currentDiffScope, expandedDiffId),
+    () => buildDiffList(currentDiffs, currentDiffScope, expandedDiffId, true),
     [currentDiffScope, currentDiffs, expandedDiffId],
   );
 
-  if (!changesVisible && expanded) setExpanded(false);
+  const additions = currentDiffs.reduce((sum, diff) => sum + diff.additions, 0);
+  const deletions = currentDiffs.reduce((sum, diff) => sum + diff.deletions, 0);
 
   return (
     <>
       <OverlaySheet
-        visible={changesVisible}
+        visible={changesVisible && !diffSourcesVisible}
+        fullScreen
         testID="changes-overlay"
         title={t('chat:diff.filesChangedSimple', { files: diffCount, count: diffCount })}
         onClose={onCloseChanges}
-        compact
-        expanded={expanded}
-        onToggleExpanded={() => setExpanded((value) => !value)}
         scrollable={false}
         headerAction={<Button accessibilityLabel={`${t('chat:diff.changeSourceLabel', { source: scopeLabel })}. ${scopeTitle}${isTurnScope ? ` · ${selectedTurnLabel}` : ''}`} onPress={() => setDiffSourcesVisible(true)} variant="ghost" size="icon"><Icon name={"dots-vertical"} size={24} color={palette.text} /></Button>}>
+        <View className="flex-row items-center gap-2 px-2 py-1">
+          <Text className="text-muted-foreground flex-1">{scopeTitle}{isTurnScope ? ` · ${selectedTurnLabel}` : ''}</Text>
+          {currentDiffs.length > 0 ? <><Text className="text-success">+{additions}</Text><Text className="text-destructive">−{deletions}</Text></> : null}
+        </View>
         {connection.status === 'error' ? (
           <View className={cn(stylesClasses.changesNotice)}>
             <Text className={cn("text-foreground")} variant="title">{t('chat:content.connectionIssue')}</Text>

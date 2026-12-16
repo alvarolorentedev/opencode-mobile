@@ -49,3 +49,17 @@ describe('diff list rows', () => {
     expect(rows[0]).toMatchObject({ type: 'file', accordionId: 'diff:branch:file-0', expanded: false });
   });
 });
+
+describe('grouped file review', () => {
+  it('groups directories and avoids rendering binary or oversized patches', () => {
+    const diffs = [
+      { file: 'src/b.ts', additions: 1, deletions: 0, patch: 'x'.repeat(1_000_001) },
+      { file: 'assets/image.png', additions: 0, deletions: 0, patch: 'GIT binary patch' },
+    ];
+    const binary = buildDiffList(diffs, 'turn', 'diff:turn:assets/image.png', true);
+    expect(binary.rows.map((row) => row.type)).toEqual(['directory', 'file', 'empty', 'directory', 'file']);
+    expect(binary.rows[2]).toMatchObject({ messageKey: 'chat:cards.previewUnavailable' });
+    const large = buildDiffList(diffs, 'turn', 'diff:turn:src/b.ts', true);
+    expect(large.rows.at(-1)).toMatchObject({ messageKey: 'chat:diff.largePreview' });
+  });
+});

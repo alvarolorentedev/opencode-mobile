@@ -346,7 +346,8 @@
     "filesChangedCompact_few": "{{files}} फ़ाइलें बदलीं, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} फ़ाइलें बदलीं, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} फ़ाइलें बदलीं, +{{additions}} / -{{deletions}}",
-    "turnNumber": "टर्न {{number}}"
+    "turnNumber": "टर्न {{number}}",
+    "largePreview": "यह बदलाव यहाँ पूर्वावलोकन के लिए बहुत बड़ा है।"
   },
   "session": {
     "chooseProject": "प्रोजेक्ट चुनें",

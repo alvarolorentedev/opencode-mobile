@@ -346,7 +346,8 @@
     "filesChangedCompact_few": "{{files}} fichiers modifiés, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} fichiers modifiés, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} fichiers modifiés, +{{additions}} / -{{deletions}}",
-    "turnNumber": "Tour {{number}}"
+    "turnNumber": "Tour {{number}}",
+    "largePreview": "Ce diff est trop volumineux pour être prévisualisé ici."
   },
   "session": {
     "chooseProject": "Choisissez un projet",

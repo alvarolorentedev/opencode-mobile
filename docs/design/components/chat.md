@@ -585,3 +585,7 @@ Artifacts open in a full-screen read-only browser. Disconnected servers offer
 reconnection, and an explicitly disabled capability exposes configuration
 details and the OpenCode configuration guide. Published content is inspected
 on demand.
+
+File review opens full-screen from the transcript or session actions. Files are
+grouped by relative directory, with expandable virtualized diff rows. Binary,
+missing and oversized patches show a preview-unavailable message.

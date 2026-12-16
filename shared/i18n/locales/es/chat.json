@@ -346,7 +346,8 @@
     "filesChangedCompact_few": "{{files}} archivos cambiados, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} archivos cambiados, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} archivos cambiados, +{{additions}} / -{{deletions}}",
-    "turnNumber": "Turno {{number}}"
+    "turnNumber": "Turno {{number}}",
+    "largePreview": "Esta diferencia es demasiado grande para previsualizarla aquí."
   },
   "session": {
     "chooseProject": "Elegir un proyecto",

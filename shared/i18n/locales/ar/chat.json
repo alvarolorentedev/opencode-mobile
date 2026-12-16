@@ -358,7 +358,8 @@
     "filesChangedSimple_zero": "{{files}} ملفات تم تغييرها",
     "filesChangedSimple_two": "تم تغيير {{files}} ملفين",
     "filesChangedCompact_zero": "{{files}} ملفات تم تغييرها، +{{additions}} / -{{deletions}}",
-    "filesChangedCompact_two": "{{files}} ملفين تم تغييرهما، +{{additions}} / -{{deletions}}"
+    "filesChangedCompact_two": "{{files}} ملفين تم تغييرهما، +{{additions}} / -{{deletions}}",
+    "largePreview": "هذا الفرق كبير جدًا للمعاينة هنا."
   },
   "session": {
     "chooseProject": "اختر مشروعًا",

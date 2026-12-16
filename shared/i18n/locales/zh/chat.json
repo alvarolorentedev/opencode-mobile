@@ -346,7 +346,8 @@
     "filesChangedCompact_few": "{{files}} 个文件已更改 · +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} 个文件已更改 · +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} 个文件已更改 · +{{additions}} / -{{deletions}}",
-    "turnNumber": "第 {{number}} 轮"
+    "turnNumber": "第 {{number}} 轮",
+    "largePreview": "此差异过大，无法在此预览。"
   },
   "session": {
     "chooseProject": "选择项目",

@@ -319,7 +319,7 @@ test('files changed menu preserves the composer and remains available for an emp
   const sheet = page.getByTestId('changes-overlay-sheet');
   const sheetBounds = await sheet.boundingBox();
   expect(sheetBounds.width).toBe(390);
-  expect(sheetBounds.y).toBeGreaterThan(300);
+  expect(sheetBounds.y).toBeLessThan(100);
   const fileRow = overlay.getByRole('button', { name: /app\/\(tabs\)\/index.tsx/ });
   expect((await fileRow.boundingBox()).height).toBeLessThanOrEqual(56);
   await expect(fileRow).toHaveAttribute('aria-expanded', 'false');

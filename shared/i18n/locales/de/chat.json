@@ -346,7 +346,8 @@
     "filesChangedCompact_few": "{{files}} Dateien geändert, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} Dateien geändert, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} Dateien geändert, +{{additions}} / -{{deletions}}",
-    "turnNumber": "Zug {{number}}"
+    "turnNumber": "Zug {{number}}",
+    "largePreview": "Dieser Diff ist für die Vorschau zu groß."
   },
   "session": {
     "chooseProject": "Projekt wählen",
