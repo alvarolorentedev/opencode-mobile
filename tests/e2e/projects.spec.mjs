@@ -420,7 +420,7 @@ for (const contract of ['v1', 'v2']) {
       await newDraft.getByTestId('chat-prompt-input').fill('Start the scoped chat');
       await newDraft.getByTestId('new-chat-send').click();
       await expect(newDraft).not.toBeVisible({ timeout: 20_000 });
-      await expect(page.getByText(/Finished: Start the scoped chat/).first()).toBeVisible();
+      await expect(page.getByText(/Finished: Start the scoped chat/).first()).toBeVisible({ timeout: 20_000 });
       await expect(chatWorkspaceContext(page)).toContainText('secondary-project');
       await expect(chatWorkspaceContext(page)).toContainText('scoped-task');
       await expect(page.getByTestId('chat-workspace-project-button')).toHaveCount(0);

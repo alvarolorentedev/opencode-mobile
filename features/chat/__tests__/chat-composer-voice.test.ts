@@ -39,11 +39,17 @@ describe('conversation mode and dictation', () => {
     expect(find(available.result.current, 'chat-primary-button')).toBeUndefined();
   });
 
-  it('retains the stop action during a running turn', () => {
+  it('keeps the compact empty row to attach, dictation and stop', () => {
     device.platform = 'android';
     const runtime = chatComposerProbe({ showSendAction: false });
+    expect(find(runtime.result.current, 'chat-attach-button')).toBeDefined();
+    expect(find(runtime.result.current, 'chat-secondary-button')).toBeDefined();
     expect(find(runtime.result.current, 'chat-primary-button')?.props.disabled).toBe(false);
+    expect(find(runtime.result.current, 'chat-composer-approvals')).toBeUndefined();
+    expect(find(runtime.result.current, 'chat-composer-agent')).toBeUndefined();
     expect(find(runtime.result.current, 'chat-composer-model')).toBeUndefined();
+    runtime.update({ draft: 'Keep this draft' });
+    expect(find(runtime.result.current, 'chat-composer-approvals')).toBeDefined();
     expect(find(runtime.result.current, 'chat-composer-agent')).toBeDefined();
   });
 

@@ -367,17 +367,18 @@ test('composer exposes agent selection without losing drafts', async ({ page, re
   const prompt = page.getByTestId('chat-prompt-input');
   await expect(page.getByTestId('chat-conversation-mode')).toHaveAccessibleName('Start conversation mode');
   await expect(page.getByTestId('chat-secondary-button')).toHaveAccessibleName('Start dictation');
-  const [promptBox, attachBox, approvalsBox, dictationBox] = await Promise.all([
+  const [promptBox, attachBox, dictationBox] = await Promise.all([
     prompt.boundingBox(),
     page.getByTestId('chat-attach-button').boundingBox(),
-    page.getByTestId('chat-composer-approvals').boundingBox(),
     page.getByTestId('chat-secondary-button').boundingBox(),
   ]);
   const centerY = (box) => box.y + box.height / 2;
-  for (const box of [attachBox, approvalsBox, dictationBox]) {
+  for (const box of [attachBox, dictationBox]) {
     expect(Math.abs(centerY(box) - centerY(promptBox))).toBeLessThanOrEqual(2);
   }
+  await expect(page.getByTestId('chat-composer-approvals')).toBeHidden();
   await prompt.fill('Keep this draft');
+  await expect(page.getByTestId('chat-composer-approvals')).toBeVisible();
   await expect(page.getByTestId('chat-primary-button')).toHaveAccessibleName('Send task');
   expect((await page.getByTestId('chat-primary-glyph-container').boundingBox()).width).toBe(36);
   const modelTrigger = page.getByTestId('chat-composer-model');

@@ -16,7 +16,7 @@ export function ComposerPrimaryAction({ action, disabled, stopping, onPress, tes
   const { t } = useTranslation();
   const palette = usePalette();
   const busy = action === 'stop' && Boolean(stopping);
-  return <Button testID={testID}
+  return <Button testID={testID} hitSlop={4}
     accessibilityLabel={t(action === 'shell' ? 'chat:composer.runShell' : action === 'stop' ? 'chat:composer.stopTask' : 'chat:composer.sendTask')}
     accessibilityState={{ disabled, busy }}
     disabled={disabled} onPress={onPress} variant="ghost" size="icon" style={styles.composerActionTarget}>

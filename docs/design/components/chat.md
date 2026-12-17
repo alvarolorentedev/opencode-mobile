@@ -220,9 +220,12 @@ declared once, at the leaves.
 #### Responsibility
 
 - show a single centered row when the draft is empty and unfocused, including Stop
-  if the session is running. Focus, draft content, narrow screens and large text
-  use a separate prompt row and toolbar. The primary action uses a 36 dp circle
-  within a 48 dp target. The model trigger is a single tappable label.
+  if the session is running. That compact row keeps only attach, the prompt input
+  and dictation/Stop; Approvals, agent and model appear in the toolbar once the
+  composer expands from focus, draft content, a narrow screen or large text. The
+  primary action uses a 36 dp circle within a 48 dp target. Icon actions lay out
+  at 40 dp with hit slop for a 48 dp effective target, so the model label keeps
+  the remaining width. The model trigger is a single tappable label.
 - open Approvals directly from the toolbar when the capability is available. The
   shield indicates Ask before actions, and the amber triangle indicates
   Auto-approve. The sheet marks the current policy and saves only a different
@@ -295,6 +298,11 @@ type ChatComposerProps = {
 - there is no dedicated composer palette button; the text triggers are the only entry point
 - model selection uses a searchable sheet grouped by provider; choosing a model keeps the sheet open, and its reasoning slider shows that model's server variants, including a synthetic Default, hiding when it has none
 - the composer trigger includes the selected variant in its accessible name when the model provides variants
+
+### `features/chat/ui/composer-card.tsx`
+
+- `ComposerCard` is the bordered prompt card shared by the chat composer and the new-chat dock; it owns the focused border and surface color.
+- `ComposerTextArea` is the shared prompt input: 32 to 90 dp growth at default text size, scroll at the cap, native iOS sizing and content-size events on Android/web. `chat-prompt-input.tsx` supplies the platform input underneath.
 
 ### `features/chat/ui/chat-prompt-input.tsx`
 
@@ -376,7 +384,8 @@ New chat uses the existing Chat header, drawer and keyboard layout. It keeps
 the previous conversation mounted. Opening an existing conversation from
 the drawer keeps a typed new draft available from New chat.
 The staged text composer shows the selected server, project and worktree above
-Send. It defaults to the current server and project and the project's main
+Send. It uses the same `ComposerCard` and `ComposerTextArea` as the chat
+composer. It defaults to the current server and project and the project's main
 checkout. Each control opens a searchable contextual sheet. Selecting a
 destination keeps the draft intact.
 
@@ -590,7 +599,9 @@ This is important to parity because the chat layout is intentionally dense and h
 
 ### Session actions and usage
 
-The chat overflow groups outputs, usage details and management. Usage opens a
+The chat overflow groups outputs, usage details and management. The actions
+sheet carries no header title: the chat title and workspace stay in the chat
+header. Usage opens a
 full-screen view with context utilization and expandable model token details.
 Costs can include estimates and can differ from subscription charges. Media
 counts cover the loaded transcript.

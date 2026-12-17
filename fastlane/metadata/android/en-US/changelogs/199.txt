@@ -1,0 +1,2 @@
+- Extension plugin rows now show a short plugin name, with the full package spec kept in the details.
+- The conversation overlay keeps its layout stable while open.

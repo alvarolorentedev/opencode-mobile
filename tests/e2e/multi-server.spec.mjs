@@ -235,6 +235,7 @@ test('V2 settings inspection and auto-approve are independent of chat', async ({
   await overlay.getByRole('button', { name: 'Close', exact: true }).click();
   await goToTab(page, 'Chat');
   await expect(page.getByTestId('chat-workspace-context')).toContainText('Chat on MacBook Pro');
+  await page.getByTestId('chat-prompt-input').fill('Keep this draft');
   const approvalButton = page.getByTestId('chat-composer-approvals');
   const approvalSheet = page.getByTestId('chat-composer-approvals-sheet');
   await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');

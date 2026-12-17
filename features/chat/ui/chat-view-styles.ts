@@ -2,6 +2,8 @@ import { StyleSheet } from 'react-native';
 
 import { Fonts } from '@/shared/ui/theme/theme';
 
+export const COMPOSER_ACTION_WIDTH = 40;
+
 export const styles = StyleSheet.create({
   header: { elevation: 0 },
   headerTitle: { flexShrink: 1, fontFamily: Fonts.display, fontWeight: '700' },
@@ -31,7 +33,9 @@ export const styles = StyleSheet.create({
   },
   composerToolbar: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
   composerInputSpacer: { flex: 1, minWidth: 0 },
-  composerActionTarget: { width: 48, height: 48, padding: 0 },
+  // The icon buttons keep a 48 dp effective target through hitSlop while the
+  // layout gives the model label the freed width.
+  composerActionTarget: { width: COMPOSER_ACTION_WIDTH, minWidth: COMPOSER_ACTION_WIDTH, height: 48, minHeight: 48, padding: 0 },
   composerPrimaryGlyph: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   changesList: { paddingBottom: 12 },
   todoOverlay: { position: 'absolute', left: 12, right: 12, bottom: 12, zIndex: 2, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },

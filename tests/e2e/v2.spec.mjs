@@ -43,13 +43,13 @@ test('connects to an OpenCode 2 server and completes a prompt @smoke', async ({ 
     // transcript's `todowrite` tool part.
     await expect(page.getByRole('button', { name: 'Open progress. 2 of 2 tasks completed' })).toBeVisible();
 
+    const input = page.getByTestId('chat-prompt-input');
+    await input.fill('Keep this draft through approval changes');
     const approvalButton = page.getByTestId('chat-composer-approvals');
     const approvalSheet = page.getByTestId('chat-composer-approvals-sheet');
     const ask = approvalSheet.getByRole('radio', { name: 'Ask before actions' });
     const autoApprove = approvalSheet.getByRole('radio', { name: /^Auto-approve/ });
     await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');
-    const input = page.getByTestId('chat-prompt-input');
-    await input.fill('Keep this draft through approval changes');
     await approvalButton.click();
     await expect(ask).toBeChecked();
     await approvalSheet.getByRole('button', { name: 'Close', exact: true }).click();
