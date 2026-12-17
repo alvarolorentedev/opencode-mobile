@@ -48,7 +48,7 @@
     "keywords": {
       "appearance": "affichage thème couleur sombre clair compact densité démarrage ouverture premier écran chat contrôle des missions",
       "responses": "chat messages texte police taille réponses style orienter ajouter file bulles chronologie activité raisonnement outils modifications détail",
-      "voice": "voix audio parole son microphone entrée lecture langue phrase activation confirm",
+      "voice": "voix audio parole son microphone entrée lecture langue phrase activation confirm silence pause délai fin parole",
       "notifications": "notifications alertes batterie widgets",
       "language": "langue traduction interface",
       "support": "aide commentaires assistance mises à jour version assistant configuration",
@@ -542,6 +542,11 @@
         "error": "Le test a échoué. Vérifiez l’accès au microphone et réessayez.",
         "busy": "Arrêtez le mode conversation pour lancer le test."
       }
+    },
+    "silenceTimeout": {
+      "label": "Pause de fin de parole",
+      "description": "Termine la commande vocale après ce silence lorsque le moteur de reconnaissance reste ouvert.",
+      "value": "{{seconds}} s"
     },
     "confirmCommands": {
       "title": "Confirmer les commandes vocales avant l’envoi",

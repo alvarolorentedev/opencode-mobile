@@ -48,7 +48,7 @@
     "keywords": {
       "appearance": "显示 主题 颜色 深色 浅色 紧凑 密度 启动 打开 首个页面 对话 任务控制台",
       "responses": "聊天 消息 文字 字体 大小 回复 风格 引导 追加 队列 气泡 时间线 活动 推理 工具 编辑 详情",
-      "voice": "语音 音频 声音 麦克风 输入 播放 语言 唤醒词 confirm",
+      "voice": "语音 音频 声音 麦克风 输入 播放 语言 唤醒词 confirm 静音 停顿 超时 结束 语音",
       "notifications": "通知 提醒 电池 小组件",
       "language": "语言 翻译 界面",
       "support": "帮助 反馈 支持 更新 版本 设置向导",
@@ -542,6 +542,11 @@
         "error": "无法运行测试。请检查麦克风权限后重试。",
         "busy": "请停止对话模式以运行测试。"
       }
+    },
+    "silenceTimeout": {
+      "label": "语音结束停顿",
+      "description": "当语音识别器保持开启时，在此静音时长后结束语音命令。",
+      "value": "{{seconds}} 秒"
     },
     "confirmCommands": {
       "title": "发送前确认语音命令",

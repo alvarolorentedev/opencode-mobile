@@ -48,7 +48,7 @@
     "keywords": {
       "appearance": "tela tema cor escuro claro compacto densidade início abrir primeira tela conversa controle de missões",
       "responses": "chat mensagens texto fonte tamanho respostas estilo direcionar adicionar fila balões linha do tempo atividade raciocínio ferramentas edições detalhe",
-      "voice": "voz áudio fala som microfone entrada reprodução idioma frase ativação confirm",
+      "voice": "voz áudio fala som microfone entrada reprodução idioma frase ativação confirm silêncio pausa tempo limite fim fala",
       "notifications": "notificações alertas bateria widgets",
       "language": "idioma tradução interface",
       "support": "ajuda comentários suporte atualizações versão assistente configuração",
@@ -542,6 +542,11 @@
         "error": "Não foi possível executar o teste. Verifique o acesso ao microfone e tente novamente.",
         "busy": "Pare o modo de conversa para executar o teste."
       }
+    },
+    "silenceTimeout": {
+      "label": "Pausa de fim de fala",
+      "description": "Conclui o comando falado após este silêncio quando o reconhecedor de fala permanece aberto.",
+      "value": "{{seconds}} s"
     },
     "confirmCommands": {
       "title": "Confirmar comandos de voz antes de enviar",

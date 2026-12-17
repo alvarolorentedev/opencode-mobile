@@ -48,7 +48,7 @@
     "keywords": {
       "appearance": "display theme color colour dark light compact density startup launch opening screen first screen chat mission control",
       "responses": "chat messages text font size replies response style steer append queue bubbles timeline activity reasoning tools edits detail",
-      "voice": "voice audio speech sound microphone input playback language wake phrase confirm",
+      "voice": "voice audio speech sound microphone input playback language wake phrase confirm silence pause timeout end of speech",
       "notifications": "notifications alerts battery widgets",
       "language": "language locale translation interface",
       "support": "help feedback support updates version setup assistant",
@@ -542,6 +542,11 @@
         "error": "Couldn’t run the test. Check microphone access and try again.",
         "busy": "Stop conversation mode to run the test."
       }
+    },
+    "silenceTimeout": {
+      "label": "End-of-speech pause",
+      "description": "Finish the spoken command after this much silence when the speech recognizer stays open.",
+      "value": "{{seconds}} s"
     },
     "confirmCommands": {
       "title": "Confirm voice commands before sending",

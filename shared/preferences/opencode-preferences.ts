@@ -11,11 +11,20 @@ export type ResponseScope = 'brief' | 'balanced' | 'detailed';
 export const TRANSCRIPT_FONT_SIZE_MIN = 12;
 export const TRANSCRIPT_FONT_SIZE_MAX = 24;
 const DEFAULT_TRANSCRIPT_FONT_SIZE = 16;
+export const CONVERSATION_SILENCE_TIMEOUT_MIN_MS = 1500;
+export const CONVERSATION_SILENCE_TIMEOUT_MAX_MS = 5000;
+const DEFAULT_CONVERSATION_SILENCE_TIMEOUT_MS = 3000;
 
 export function normalizeTranscriptFontSize(value: number | undefined) {
   return typeof value === 'number' && Number.isFinite(value)
     ? Math.min(TRANSCRIPT_FONT_SIZE_MAX, Math.max(TRANSCRIPT_FONT_SIZE_MIN, Math.round(value)))
     : DEFAULT_TRANSCRIPT_FONT_SIZE;
+}
+
+export function normalizeConversationSilenceTimeoutMs(value: number | undefined) {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(CONVERSATION_SILENCE_TIMEOUT_MAX_MS, Math.max(CONVERSATION_SILENCE_TIMEOUT_MIN_MS, Math.round(value / 100) * 100))
+    : DEFAULT_CONVERSATION_SILENCE_TIMEOUT_MS;
 }
 
 export { defaultAutoModelPreferences, normalizeAutoModelPreferences } from '@/shared/preferences/auto-model';
@@ -67,6 +76,9 @@ export type ChatPreferences = {
   // Conversation mode only starts a turn after hearing this phrase. Stored
   // globally because it is a voice-input preference, not connection state.
   conversationWakePhrase: string;
+  // End a system conversation command after this much silence when the native
+  // recognizer has only emitted interim results.
+  conversationSilenceTimeoutMs: number;
   // When false, conversation mode listens immediately and re-arms after every
   // reply. Confirmation remains the submission gate.
   wakePhraseRequired: boolean;
@@ -119,6 +131,7 @@ export const defaultChatPreferences: ChatPreferences = {
   confirmVoiceCommands: true,
   readInterimAssistantReplies: false,
   conversationWakePhrase: DEFAULT_WAKE_PHRASE,
+  conversationSilenceTimeoutMs: DEFAULT_CONVERSATION_SILENCE_TIMEOUT_MS,
   wakePhraseRequired: true,
   voiceWakeMode: 'phrase',
   localWakePhrase: DEFAULT_LOCAL_WAKE_PHRASE,

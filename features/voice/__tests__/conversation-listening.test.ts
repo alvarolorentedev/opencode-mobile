@@ -83,6 +83,20 @@ afterEach(() => {
 });
 
 describe('conversation listening during pending interactions', () => {
+  it.each(['confirming', 'submitting'] as const)('keeps conversation mode open for benign silence errors during %s', (phase) => {
+    const stopConversationMode = vi.fn(async () => undefined);
+    const view = renderHook(useConversationListeningEffects, {
+      ...props(false),
+      conversationPhase: phase,
+      getConversationPhase: () => phase,
+      speechInputError: 'No speech detected. Try again in a quieter spot.',
+      speechInputErrorCode: 'no-speech',
+      speechInputErrorAction: 'retry',
+      stopConversationMode,
+    });
+    expect(stopConversationMode).not.toHaveBeenCalled();
+    view.unmount();
+  });
   it('keeps the recognizer stopped until the request settles', () => {
     const view = renderHook(useConversationListeningEffects, props(true));
     act(() => vi.advanceTimersByTime(1_000));

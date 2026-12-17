@@ -401,6 +401,29 @@ it('records separate wake readiness, silence, restart gap, speech and transcript
   assert.doesNotMatch(JSON.stringify(wakeDiagnostics), /ambient non-command/);
 });
 
+it('aborts a stop that never reports end after the stop fallback timeout', async () => {
+  const harness = await loadAndroidWatchdogHarness();
+  await invoke(() => harness.runtime.result.current.start());
+  harness.emit('start');
+  act(() => harness.runtime.result.current.stop());
+  assert.equal(harness.aborts, 0);
+  await harness.clock.advance(1499); await settleReact();
+  assert.equal(harness.aborts, 0);
+  await harness.clock.advance(1); await settleReact();
+  assert.equal(harness.aborts, 1);
+  assert.equal(harness.runtime.result.current.isListening, false);
+});
+
+it('cancels the stop fallback when the recognizer ends normally', async () => {
+  const harness = await loadAndroidWatchdogHarness();
+  await invoke(() => harness.runtime.result.current.start());
+  harness.emit('start');
+  act(() => harness.runtime.result.current.stop());
+  harness.emit('end'); await settleReact();
+  await harness.clock.advance(1500); await settleReact();
+  assert.equal(harness.aborts, 0);
+});
+
 it('bounds a missing end callback and waits for confirmed native inactivity before retrying', async () => {
   let state = 'stopping';
   const { runtime, clock, starts, emit, failures } = await loadAndroidWatchdogHarness({

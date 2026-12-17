@@ -47,6 +47,7 @@ const deviceVoice = vi.hoisted(() => ({
   recognition: undefined as any, speech: undefined as any,
   wake: undefined as any, command: undefined as any, listening: false,
   start: undefined as (() => Promise<boolean>) | undefined, abort: undefined as (() => void) | undefined,
+  stop: undefined as (() => void) | undefined,
   startWake: undefined as (() => boolean | Promise<boolean>) | undefined,
   startCommand: undefined as (() => boolean) | undefined,
 }));
@@ -59,6 +60,7 @@ vi.mock('@/shared/platform/voice/use-speech-input', () => ({
   useSpeechInput: (options: any) => {
     deviceVoice.recognition = options;
     return { abort: () => deviceVoice.abort?.(), start: () => deviceVoice.start?.(),
+      stop: () => deviceVoice.stop?.(),
       isListening: deviceVoice.listening, isStarting: false, level: 0, startFailed: false };
   },
 }));
@@ -914,6 +916,55 @@ await voiceRuntime.fire(2200); await voiceRuntime.settle();
 assert.equal(lastPrompt, 'check alternatives');
 assert.equal(sends, alternativeSends + 1);
 await stopConversation();
+// A command that only produced interim results settles after the configured
+// silence timeout even when the native recognizer never emits a final result.
+const silenceSends = sends;
+let stops = 0;
+deviceVoice.stop = () => { stops++; };
+await startConversation();
+act(() => { deviceVoice.recognition.onResult('hey code open settings', false); });
+await voiceRuntime.settle();
+assert.equal(voiceRuntime.countTimers(3000), 1);
+await voiceRuntime.fire(2999); await voiceRuntime.settle();
+assert.equal(sends, silenceSends);
+await voiceRuntime.fire(1); await voiceRuntime.settle();
+assert.equal(stops, 1);
+assert.equal(lastPrompt, 'open settings');
+assert.equal(sends, silenceSends + 1);
+await stopConversation();
+// A newer interim restarts the silence timer, and the saved preference controls its length.
+voiceRuntime.update({ chatPreferences: { ...chatPreferences, conversationSilenceTimeoutMs: 2000 } });
+await startConversation();
+act(() => { deviceVoice.recognition.onResult('hey code count', false); });
+await voiceRuntime.settle();
+await voiceRuntime.fire(1500); await voiceRuntime.settle();
+act(() => { deviceVoice.recognition.onResult('hey code count to three', false); });
+await voiceRuntime.settle();
+await voiceRuntime.fire(1999); await voiceRuntime.settle();
+assert.equal(sends, silenceSends + 1);
+await voiceRuntime.fire(1); await voiceRuntime.settle();
+assert.equal(stops, 2);
+assert.equal(lastPrompt, 'count to three');
+assert.equal(sends, silenceSends + 2);
+await stopConversation();
+voiceRuntime.update({ chatPreferences });
+deviceVoice.stop = undefined;
+// A finalized interim command must not let its late final answer the
+// confirmation that just opened (for example, by treating it as "yes").
+voiceRuntime.update({ chatPreferences: { ...chatPreferences, confirmVoiceCommands: true } });
+await startConversation();
+act(() => { deviceVoice.recognition.onResult('hey code open settings', false); });
+await voiceRuntime.settle();
+await voiceRuntime.fire(3000); await voiceRuntime.settle();
+assert.equal(phase(), 'confirming');
+const finalizedSends = sends;
+act(() => { deviceVoice.recognition.onResult('yes', true); });
+await voiceRuntime.settle();
+assert.equal(sends, finalizedSends, 'a late command final cannot confirm or submit twice');
+voiceRuntime.value.conversation.confirmation?.actions.cancel();
+await voiceRuntime.settle();
+await stopConversation();
+voiceRuntime.update({ chatPreferences });
 voiceRuntime.unmount(); assert.equal(voiceRuntime.countTimers(2200), 0); assert.equal(voiceRuntime.countTimers(6000), 0); assert.ok(aborts > 0);
 
 voiceClock.restore();

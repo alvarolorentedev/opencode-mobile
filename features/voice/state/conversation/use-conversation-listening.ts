@@ -132,9 +132,10 @@ export function useConversationListeningEffects({
       return;
     }
 
+    const phase = getConversationPhase();
     if (
       !speechInputStartFailed &&
-      (getConversationPhase() === 'listening' || getConversationPhase() === 'armed') &&
+      phase !== 'off' &&
       (speechInputErrorCode === 'client' || speechInputErrorCode === 'no-speech' || speechInputErrorCode === 'speech-timeout')
     ) {
       return;
