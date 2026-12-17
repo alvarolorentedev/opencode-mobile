@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { Platform } from 'react-native';
 import { useSpeechRecognitionEvent } from 'expo-speech-recognition';
 
 import type { VoiceRecoveryAction } from '@/shared/platform/voice/speech-errors';
 import type { createWakePhraseSession } from '@/shared/platform/voice/wake-phrase';
 import { CONVERSATION_COMMAND_TIMEOUT_MS, CONVERSATION_FINAL_RESULT_SETTLE_MS, type ConversationInputPhase } from '@/features/voice/model/types';
 import { applyConversationFeedback } from '@/features/voice/state/conversation/feedback';
+
+// Only the affected Android recognizers delay their final result after speechend.
+const SPEECHEND_GRACE_MS = Platform.OS === 'android' ? 3000 : 0;
 
 // Owns the two conversation timers: the final-result settle and the bounded
 // command window. Keeping them together makes the cancellation rules visible
@@ -25,7 +29,7 @@ export function useConversationTimers({
 }: {
   abortSpeechInputRef: { current: () => void };
   getConversationPhase: () => ConversationInputPhase;
-  flushPendingConversationResultRef: { current: () => void };
+  flushPendingConversationResultRef: { current: (finalized?: boolean) => void };
   localWakeModeActiveRef: { current: boolean };
   setConversationFeedback: Dispatch<SetStateAction<string | undefined>>;
   setConversationFeedbackAction: Dispatch<SetStateAction<VoiceRecoveryAction>>;
@@ -39,6 +43,9 @@ export function useConversationTimers({
   const resultTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const commandTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const silenceTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Once the recognizer reports speechend, later interims must not shorten the
+  // grace period back to the ordinary silence timeout.
+  const finalizingRef = useRef(false);
 
   const clearSilenceTimeout = useCallback(() => {
     if (silenceTimeoutRef.current) {
@@ -51,8 +58,7 @@ export function useConversationTimers({
       clearTimeout(resultTimeoutRef.current);
       resultTimeoutRef.current = undefined;
     }
-    clearSilenceTimeout();
-  }, [clearSilenceTimeout]);
+  }, []);
   const clearCommandTimeout = useCallback(() => {
     if (commandTimeoutRef.current) {
       clearTimeout(commandTimeoutRef.current);
@@ -61,11 +67,15 @@ export function useConversationTimers({
   }, []);
   const clearPending = useCallback(() => {
     wakePhraseSessionRef.current.reset();
+    finalizingRef.current = false;
     clearResultTimeout();
+    clearSilenceTimeout();
     clearCommandTimeout();
-  }, [clearCommandTimeout, clearResultTimeout, wakePhraseSessionRef]);
+  }, [clearCommandTimeout, clearResultTimeout, clearSilenceTimeout, wakePhraseSessionRef]);
   const scheduleResult = useCallback(() => {
     clearResultTimeout();
+    clearSilenceTimeout();
+    finalizingRef.current = false;
     if (getConversationPhase() !== 'listening' || !wakePhraseSessionRef.current.command()) {
       return;
     }
@@ -73,25 +83,31 @@ export function useConversationTimers({
       resultTimeoutRef.current = undefined;
       flushPendingConversationResultRef.current();
     }, CONVERSATION_FINAL_RESULT_SETTLE_MS);
-  }, [clearResultTimeout, getConversationPhase, flushPendingConversationResultRef, wakePhraseSessionRef]);
+  }, [clearResultTimeout, clearSilenceTimeout, getConversationPhase, flushPendingConversationResultRef, wakePhraseSessionRef]);
   const scheduleSilence = useCallback((finalizing = false) => {
-    clearSilenceTimeout();
-    if (getConversationPhase() !== 'listening' || !wakePhraseSessionRef.current.command()) {
+    // A recognizer can report end-of-speech several seconds before its final
+    // result (Marmalade on Android 12 takes ~3.1 s). Keep the longer grace once
+    // finalization starts, even if another interim arrives.
+    if (!finalizing && finalizingRef.current) {
       return;
     }
-    // A recognizer can report end-of-speech several seconds before its final
-    // result (Marmalade on Android 12 takes ~3.1 s). Do not cut it off with the
-    // ordinary silence timeout while it is already finalizing.
-    const delay = finalizing ? silenceTimeoutMs + 3000 : silenceTimeoutMs;
+    clearSilenceTimeout();
+    finalizingRef.current = finalizing;
+    if (getConversationPhase() !== 'listening' || !wakePhraseSessionRef.current.command()) {
+      finalizingRef.current = false;
+      return;
+    }
+    const delay = finalizing ? silenceTimeoutMs + SPEECHEND_GRACE_MS : silenceTimeoutMs;
     silenceTimeoutRef.current = setTimeout(() => {
       silenceTimeoutRef.current = undefined;
+      finalizingRef.current = false;
       if (getConversationPhase() !== 'listening' || !wakePhraseSessionRef.current.command()) {
         return;
       }
       // Ask the native recognizer to finalize, then settle immediately so the
       // user is not charged both this pause and the final-result settle delay.
       stopSpeechInput();
-      flushPendingConversationResultRef.current();
+      flushPendingConversationResultRef.current(finalizing);
     }, delay);
   }, [clearSilenceTimeout, flushPendingConversationResultRef, getConversationPhase, silenceTimeoutMs, stopSpeechInput, wakePhraseSessionRef]);
   useSpeechRecognitionEvent('speechend', () => {
@@ -132,8 +148,9 @@ export function useConversationTimers({
 
   useEffect(() => () => {
     clearResultTimeout();
+    clearSilenceTimeout();
     clearCommandTimeout();
-  }, [clearCommandTimeout, clearResultTimeout]);
+  }, [clearCommandTimeout, clearResultTimeout, clearSilenceTimeout]);
 
   return {
     clearCommandTimeout,

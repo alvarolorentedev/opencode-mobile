@@ -949,6 +949,22 @@ assert.equal(sends, silenceSends + 2);
 await stopConversation();
 voiceRuntime.update({ chatPreferences });
 deviceVoice.stop = undefined;
+// A finalized interim command must not let its late final answer the
+// confirmation that just opened (for example, by treating it as "yes").
+voiceRuntime.update({ chatPreferences: { ...chatPreferences, confirmVoiceCommands: true } });
+await startConversation();
+act(() => { deviceVoice.recognition.onResult('hey code open settings', false); });
+await voiceRuntime.settle();
+await voiceRuntime.fire(3000); await voiceRuntime.settle();
+assert.equal(phase(), 'confirming');
+const finalizedSends = sends;
+act(() => { deviceVoice.recognition.onResult('yes', true); });
+await voiceRuntime.settle();
+assert.equal(sends, finalizedSends, 'a late command final cannot confirm or submit twice');
+voiceRuntime.value.conversation.confirmation?.actions.cancel();
+await voiceRuntime.settle();
+await stopConversation();
+voiceRuntime.update({ chatPreferences });
 voiceRuntime.unmount(); assert.equal(voiceRuntime.countTimers(2200), 0); assert.equal(voiceRuntime.countTimers(6000), 0); assert.ok(aborts > 0);
 
 voiceClock.restore();

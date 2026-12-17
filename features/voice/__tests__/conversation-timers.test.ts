@@ -8,6 +8,7 @@ import { controlledClock } from '../../../tests/helpers/controlled-clock';
 import { renderHook } from '../../../tests/helpers/render-hook';
 
 const speechEvents = vi.hoisted(() => new Map<string, () => void>());
+vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 vi.mock('expo-speech-recognition', () => ({
   useSpeechRecognitionEvent: (event: string, handler: () => void) => {
     speechEvents.set(event, handler);
@@ -42,6 +43,10 @@ it('gives a finalizing recognizer a longer grace period after speechend', async 
   expect(stopSpeechInput).not.toHaveBeenCalled();
 
   await act(async () => { speechEvents.get('speechend')?.(); });
+  expect(clock.countTimers(3000)).toBe(0);
+  expect(clock.countTimers(6000)).toBe(1);
+  await act(async () => { timers.result.current.clearResultTimeout(); });
+  await act(async () => { timers.result.current.scheduleSilence(); });
   expect(clock.countTimers(3000)).toBe(0);
   expect(clock.countTimers(6000)).toBe(1);
   await clock.advance(3000);

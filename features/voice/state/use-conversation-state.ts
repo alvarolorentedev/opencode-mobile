@@ -84,7 +84,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
   const confirmationRef = useRef<ReturnType<typeof useConversationConfirmation> | undefined>(undefined);
   const handleCapturedCommandRef = useRef<(text: string, source: 'system' | 'local') => void>(() => undefined);
   const abortSpeechInputRef = useRef<() => void>(() => undefined);
-  const stopSpeechInputRef = useRef<() => void>(() => undefined);
+  const stopSpeechInputRef = useRef<() => void>(() => undefined); const ignoreFinalizedCaptureEventsRef = useRef(false);
   // Every arm starts a fresh session. The phrase used for that turn is fixed at
   // arm time, so editing the setting never rewrites an in-flight command.
   const wakePhraseSessionRef = useRef(createWakePhraseSession(conversationWakePhrase));
@@ -119,6 +119,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     levelStep: 2,
     locale: chatPreferences.speechLocale,
     onEnd: (heardTranscript) => {
+      if (ignoreFinalizedCaptureEventsRef.current) return;
       if (getConversationPhase() === 'confirming') {
         confirmationRef.current?.handleEnd();
         return;
@@ -162,6 +163,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
       scheduleConversationSilenceTimeout();
     },
     onResult: (transcript, isFinal, alternatives) => {
+      if (ignoreFinalizedCaptureEventsRef.current) return;
       const phase = getConversationPhase();
       if (phase === 'confirming') {
         confirmationRef.current?.handleResult(transcript, isFinal);
@@ -208,6 +210,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     startFailed: speechInputStartFailed,
   } = speechInput;
   useLayoutEffect(() => { abortSpeechInputRef.current = abortSpeechInput; stopSpeechInputRef.current = stopSpeechInput; }, [abortSpeechInput, stopSpeechInput]);
+  const startSpeechInputTracked = useCallback((options?: Parameters<typeof startSpeechInput>[0]) => { ignoreFinalizedCaptureEventsRef.current = false; return startSpeechInput(options); }, [startSpeechInput]);
   const submitCommand = useCallback((text: string, target?: { sessionId: string; title: string }) => {
     const trimmed = text.trim();
     if (!trimmed || conversationSubmittingRef.current || getConversationPhase() === 'off') {
@@ -220,13 +223,13 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     setQueuedConversationTarget(target);
     setConversationPhase('submitting');
   }, [clearPendingConversationResult, getConversationPhase, setConversationPhase, setConversationTurnSequence, setPendingConversationTurn, setQueuedConversationTarget]);
-  const flushPendingConversationResult = useCallback(() => {
+  const flushPendingConversationResult = useCallback((finalized = false) => {
     const transcript = wakePhraseSessionRef.current.command().trim();
     clearPendingConversationResult();
     if (!transcript || getConversationPhase() !== 'listening') {
       return;
     }
-    handleCapturedCommandRef.current(transcript, 'system');
+    if (finalized) ignoreFinalizedCaptureEventsRef.current = true; handleCapturedCommandRef.current(transcript, 'system');
   }, [clearPendingConversationResult, getConversationPhase]);
   useLayoutEffect(() => { flushPendingConversationResultRef.current = flushPendingConversationResult; }, [flushPendingConversationResult]);
   const submitLocalCommand = useCallback((text: string) => {
@@ -252,7 +255,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     setQueuedConversationPrompt,
     startLocalCommandRef,
     startLocalWakeRef,
-    startSpeechInput, stopLocalWakeRef,
+    startSpeechInput: startSpeechInputTracked, stopLocalWakeRef,
     voiceWakeMode: chatPreferences.voiceWakeMode,
     wakePhraseRequired: chatPreferences.wakePhraseRequired,
     wakePhraseSessionRef,
@@ -271,7 +274,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     startConversationCommandTimeout,
     startLocalCommandRef,
     startLocalWakeRef,
-    startSpeechInput,
+    startSpeechInput: startSpeechInputTracked,
     stopLocalCommandRef,
     wakePhraseRequired: chatPreferences.wakePhraseRequired,
     wakePhraseSessionRef,
@@ -288,7 +291,7 @@ export function useConversationState({ scopeKey, connection, chatPreferences, cu
     setConversationLatestHeardText,
     setConversationPhase, interactionPending: pendingInteractionCount > 0,
     startLocalConfirmation: () => startLocalConfirmationRef.current(),
-    startSystemConfirmation: () => startSpeechInput({
+    startSystemConfirmation: () => startSpeechInputTracked({
       contextualStrings: confirmationContextualStrings(chatPreferences.speechLocale),
       continuous: false,
     }),
