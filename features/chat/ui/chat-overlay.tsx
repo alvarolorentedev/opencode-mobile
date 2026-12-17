@@ -95,22 +95,29 @@ export function ConversationOverlay({
           <Icon name="help-circle-outline" size={24} color={palette.muted} />
         </Button>
       </View>
-      <View style={{ flexGrow: 1, minHeight: 140, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12 }}>
-        <Text accessibilityLiveRegion="polite" variant="heading" style={{ color: pending || disconnected ? palette.muted : palette.tint, textAlign: 'center', fontSize: 22 }}>{cue}</Text>
+      <View style={{ alignItems: 'center', gap: 8, paddingVertical: 12 }}>
+        {/* Fixed slots keep the cue and ribbon still while phases, transcript rows and confirmations change below. */}
+        <View style={{ height: 56, alignSelf: 'stretch', justifyContent: 'center' }}>
+          <Text numberOfLines={2} accessibilityLiveRegion="polite" variant="heading" style={{ color: pending || disconnected ? palette.muted : palette.tint, textAlign: 'center', fontSize: 22 }}>{cue}</Text>
+        </View>
         <ConversationWave phase={pending || disconnected ? 'off' : phase} level={level} tint={palette.tint} accent={palette.accent} height={64} />
-        {working && !pending && !disconnected ? <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Spinner size="small" color={palette.tint} />
-          <Text variant="description" style={{ color: palette.muted }}>{t('chat:overlay.working')}</Text>
-        </View> : null}
-        {feedback ? <Text accessibilityLiveRegion="polite" variant="description" style={{ color: palette.warning }}>{feedback}</Text> : null}
+        <View style={{ height: 20, justifyContent: 'center' }}>
+          {feedback ? <Text numberOfLines={1} accessibilityLiveRegion="polite" variant="description" style={{ color: palette.warning }}>{feedback}</Text>
+            : working && !pending && !disconnected ? <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Spinner size="small" color={palette.tint} />
+              <Text variant="description" style={{ color: palette.muted }}>{t('chat:overlay.working')}</Text>
+            </View> : null}
+        </View>
       </View>
-      {confirmation?.active ? <ConversationConfirmation key={confirmation.text} confirmation={confirmation} palette={palette} />
-        : <VoiceTranscriptWindow key={targetKey} rows={transcriptRows} palette={palette} />}
-      {pending ? <Button variant="outline" className="mt-2" onPress={() => setSheet('review')}>
-        <Icon name="alert-outline" color={palette.warning} size={20} />
-        <Text style={{ flex: 1, color: palette.text }}>{t('chat:overlay.approvalNeeded')}</Text>
-        <Text style={{ color: palette.warning }}>{t('chat:overlay.reviewAction')}</Text>
-      </Button> : null}
+      <View style={{ flexGrow: 1, justifyContent: 'flex-end', gap: 8 }}>
+        {confirmation?.active ? <ConversationConfirmation key={confirmation.text} confirmation={confirmation} palette={palette} />
+          : <VoiceTranscriptWindow key={targetKey} rows={transcriptRows} palette={palette} />}
+        {pending ? <Button variant="outline" className="mt-2" onPress={() => setSheet('review')}>
+          <Icon name="alert-outline" color={palette.warning} size={20} />
+          <Text style={{ flex: 1, color: palette.text }}>{t('chat:overlay.approvalNeeded')}</Text>
+          <Text style={{ color: palette.warning }}>{t('chat:overlay.reviewAction')}</Text>
+        </Button> : null}
+      </View>
     </ScrollView>
     <Button testID="conversation-end" variant="secondary" onPress={onStop}
       style={{ minHeight: 52, marginTop: 12, marginBottom: Math.max(insets.bottom, 16), backgroundColor: palette.surfaceAlt }}>
