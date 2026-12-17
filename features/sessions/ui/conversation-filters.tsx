@@ -8,6 +8,7 @@ import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
 import { Input } from '@/shared/ui/input';
 import { ListRow } from '@/shared/ui/list-row';
+import { useOverlayDismiss } from '@/shared/ui/portal';
 import { Switch } from '@/shared/ui/switch';
 import { Text } from '@/shared/ui/text';
 
@@ -23,6 +24,10 @@ export function ConversationFilters({ initial, groups, servers, defaultSubagents
   const [value, setValue] = useState(initial);
   const [panel, setPanel] = useState<Panel>('summary');
   const [query, setQuery] = useState('');
+  useOverlayDismiss(true, () => {
+    if (panel === 'summary') onClose();
+    else { setQuery(''); setPanel('summary'); }
+  });
   const locations = useMemo(() => libraryLocations(groups), [groups]);
   const all = {
     server: t('common:servers.allServers'), project: t('common:servers.allProjects'),

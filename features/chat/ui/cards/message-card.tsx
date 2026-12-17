@@ -15,7 +15,7 @@ import { QuoteStrip } from '@/features/chat/ui/quote-strip';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 import { formatMessageTime, type TranscriptEntry } from '@/shared/presentation/format';
 import { summarizeTranscriptDetails } from '@/shared/presentation/transcript';
-import { OverlaySheet } from '@/shared/ui/overlay-sheet';
+import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
 import { ListRow } from '@/shared/ui/list-row';
 
 type TranscriptMessageProps = {
@@ -75,6 +75,7 @@ function TranscriptMessageImpl({
   return (
     <View className={cn(stylesClasses.messageRow, (flat) ? stylesClasses.messageRowFlat : isUser && stylesClasses.messageRowUser)}>
       <View onTouchEnd={Keyboard.dismiss} className={cn(stylesClasses.messageTouchable)} style={!flat && isUser ? { alignSelf: 'flex-end', maxWidth: '88%' } : undefined}>
+        <Text accessible style={styles.accessibleAuthor}>{t(isUser ? 'chat:cards.you' : 'chat:cards.opencode')}</Text>
         <View testID={`transcript-message-${entry.id}`} className={cn(stylesClasses.messageBubble)} style={[flat ? styles.messageFlat : isUser ? styles.messageBubbleUser : styles.messageBubbleAssistant, flat
               ? null
               : { backgroundColor: isUser ? palette.bubbleUser : 'transparent', borderWidth: 0 },
@@ -142,6 +143,7 @@ function areTranscriptMessagePropsEqual(prev: TranscriptMessageProps, next: Tran
 export const TranscriptMessage = memo(TranscriptMessageImpl, areTranscriptMessagePropsEqual);
 
 const styles = StyleSheet.create({
+  accessibleAuthor: { position: 'absolute', width: 1, height: 1, overflow: 'hidden' },
   messageFlat: {
     borderRadius: 0,
     borderWidth: 0,

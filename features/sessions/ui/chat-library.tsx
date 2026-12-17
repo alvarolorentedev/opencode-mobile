@@ -10,6 +10,7 @@ import { librarySections, type LibraryEntry } from '@/features/sessions/model/li
 import { defaultLibraryScope, libraryLocations, scopedLibraryRows, type LibraryScope } from '@/features/sessions/model/library-scope';
 import type { LibrarySession } from '@/features/sessions/model/workspace-library';
 import { useWorkspaceLibrary } from '@/features/sessions/state/use-workspace-library';
+import { useUpdateBlocker } from '@/features/updates/context';
 import { useWorkspacePreferences, useWorkspaces } from '@/runtime/workspace';
 import { sessionKey } from '@/shared/contracts/workspace';
 import { formatRelativeTime } from '@/shared/presentation/format';
@@ -26,6 +27,7 @@ import { SessionMoveSheet } from './session-move-sheet';
 import { useLibraryOperation } from './use-library-operation';
 
 export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean; onClose: () => void; onNewChat: () => void }) {
+  useUpdateBlocker(visible);
   const { t, i18n } = useTranslation();
   const palette = usePalette();
   const router = useRouter();

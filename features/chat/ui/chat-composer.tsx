@@ -5,7 +5,7 @@ import { Icon } from '@/shared/ui/icon';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner';
 import { ListRow } from '@/shared/ui/list-row';
-import { OverlaySheet } from '@/shared/ui/overlay-sheet';
+import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
 import { withAlpha } from '@/shared/ui/theme/color';
 import Constants from 'expo-constants';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -139,7 +139,7 @@ export function ChatComposer({
   // Conversation mode runs locally without the OS recognizer in on-device mode.
   const primaryDisabled = primaryAction === 'stop'
     ? !currentSessionId || isStoppingSession
-    : connectionStatus !== 'connected' || isSpeechInputListening || workspaceMismatch || !hasComposerContent;
+    : connectionStatus !== 'connected' || isSpeechInputListening || workspaceMismatch || !(Boolean(draft.trim()) || attachments.length > 0);
   const autoRoutingActive = autoRoutingEnabled && autoRoutingAvailable;
   const selectedModel = visibleModels.find((model) => model.id === selectedModelId);
   const reasoningLabel = !autoRoutingActive && selectedModel?.variants.length ? getModelVariantLabel(selectedVariant, t) : undefined;
@@ -275,7 +275,7 @@ export function ChatComposer({
             <Button testID="chat-attach-button" accessibilityLabel={t('chat:composer.attachFiles')} onPress={openAttachmentSources} variant="ghost" size="icon"><Icon name="plus" size={24} /></Button>
             <Button testID="chat-composer-settings" accessibilityLabel={t('chat:composer.settings')} variant="ghost" className="flex-1 min-w-0 justify-start"
               onPressIn={() => setSettings('menu')} onPress={() => { Keyboard.dismiss(); setSettings('menu'); }}>
-              <Text numberOfLines={1} style={{ flexShrink: 1 }}>{selectedAgentLabel} · {selectedModel?.label || selectedModelFallbackLabel || t('chat:modelPicker.selectModel')}</Text>
+              <Text numberOfLines={1} style={{ flexShrink: 1 }}>{selectedAgentLabel} · {autoRoutingActive ? t('chat:modelPicker.autoRouting') : selectedModel?.label || selectedModelFallbackLabel || t('chat:modelPicker.selectModel')}</Text>
               <Icon name="chevron-down" size={18} />
             </Button>
           </> : null}
@@ -294,7 +294,7 @@ export function ChatComposer({
         <ListRow testID="chat-composer-agent" title={t('chat:composer.agent')} left={({ color }) => <Icon name="robot-outline" color={color} />}
           right={() => <ComposerSettingValue value={selectedAgentLabel} />} onPress={() => setSettings('agent')} />
         <ListRow testID="chat-composer-model" title={t('chat:composer.model')}
-          right={() => <ComposerSettingValue value={selectedModel ? [selectedModel.label, selectedModel.providerLabel].filter(Boolean).join(' · ') : selectedModelFallbackLabel || t('chat:modelPicker.selectModel')} />}
+          right={() => <ComposerSettingValue value={autoRoutingActive ? t('chat:modelPicker.autoRouting') : selectedModel ? [selectedModel.label, selectedModel.providerLabel].filter(Boolean).join(' · ') : selectedModelFallbackLabel || t('chat:modelPicker.selectModel')} />}
           disabled={!isV2 || !visibleModels.length} onPress={() => setSettings('model')} />
         {reasoningLabel ? <ListRow title={t('chat:composer.reasoning')}
           right={() => <ComposerSettingValue value={reasoningLabel} />}
