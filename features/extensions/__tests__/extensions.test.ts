@@ -1,7 +1,7 @@
 import { readPermissionRules, writePermissionRules } from '@/shared/protocol/opencode/extensions/permission-draft';
 import { describe, expect, it } from 'vitest';
 
-import { addPlugin, parseConfigText, readAgents, readCommands, readMcpServers, readPlugins, removeAgent, removeCommand, removeMcpServer, setAgent, setCommand, setMcpServer } from '@/shared/protocol/opencode/extensions/jsonc';
+import { addPlugin, parseConfigText, pluginDisplayName, readAgents, readCommands, readMcpServers, readPlugins, removeAgent, removeCommand, removeMcpServer, setAgent, setCommand, setMcpServer } from '@/shared/protocol/opencode/extensions/jsonc';
 import { buildExtensionRows, splitRows } from '@/shared/protocol/opencode/extensions/snapshot';
 import { visibleSharedRows } from '@/shared/presentation/extension-rows';
 import { configBackupPath, restoreConfigBackup, writeConfigTransaction, type ShellResult, type TransactionIo } from '@/shared/protocol/opencode/extensions/transaction';
@@ -85,6 +85,15 @@ describe('JSONC extension edits', () => {
     expect(readCommands(parseConfigText(withCommand)).review).toMatchObject({ template: 'Review $ARGUMENTS.' });
     const withoutCommand = removeCommand(withCommand, 'review');
     expect(readCommands(parseConfigText(withoutCommand))).not.toHaveProperty('review');
+  });
+
+  it('shortens plugin names for display without touching paths', () => {
+    expect(pluginDisplayName('@alvarolorentedev/opencode-taskfeed@next')).toBe('opencode-taskfeed');
+    expect(pluginDisplayName('@scope/name')).toBe('name');
+    expect(pluginDisplayName('name@1.2.3')).toBe('name');
+    expect(pluginDisplayName('opencode.agent')).toBe('opencode.agent');
+    expect(pluginDisplayName('/home/me/.config/opencode/plugin/foo.ts')).toBe('/home/me/.config/opencode/plugin/foo.ts');
+    expect(pluginDisplayName('/home/me@host/plugin/foo.ts')).toBe('/home/me@host/plugin/foo.ts');
   });
 
   it('rejects malformed JSONC and legacy shapes without blocking modern MCP timeout config', () => {
@@ -186,6 +195,31 @@ describe('extension snapshots', () => {
     expect(visibleSharedRows(rows.skills).map((row) => row.id)).toEqual(['custom-skill']);
     expect(rows.commands.filter((row) => row.source === 'system').map((row) => row.name)).toEqual(['init', 'review']);
     expect(visibleSharedRows(rows.commands).map((row) => row.name)).toEqual(['deploy']);
+  });
+
+  it('shows the plugin id as the label and keeps the full package target', () => {
+    const fullTarget = '@alvarolorentedev/opencode-taskfeed@next';
+    const rows = buildExtensionRows({
+      entries: [{ type: 'document', path: '/work/app/opencode.jsonc', info: { plugins: [fullTarget] } }],
+      projectRoot: '/work/app',
+      globalRoot: '/home/me/.config/opencode',
+      mcpStatuses: {},
+      plugins: [{ id: 'taskfeed', source: { type: 'package', target: fullTarget, version: '2.2.0' }, state: { status: 'active' } }],
+      skills: [],
+      commands: [],
+      agents: [],
+      commandFiles: [],
+      agentFiles: [],
+      generalWritable: true,
+      projectWritable: true,
+      generalAgentWritable: true,
+      projectAgentWritable: true,
+      generalCommandWritable: true,
+      projectCommandWritable: true,
+    });
+    expect(rows.plugins.map((row) => row.label)).toEqual(['taskfeed']);
+    expect(rows.plugins[0].target).toBe(fullTarget);
+    expect(rows.plugins[0].version).toBe('2.2.0');
   });
 
   it('marks config agents shadowed by Markdown and keeps file agents editable', () => {

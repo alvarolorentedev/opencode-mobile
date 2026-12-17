@@ -1,5 +1,5 @@
 import type { Command, McpStatus } from '@/shared/protocol/opencode/types';
-import { pluginTarget, readAgents, readCommands, readMcpServers, readPlugins } from '@/shared/protocol/opencode/extensions/jsonc';
+import { pluginDisplayName, pluginTarget, readAgents, readCommands, readMcpServers, readPlugins } from '@/shared/protocol/opencode/extensions/jsonc';
 import { configDocuments, sourceForPath } from '@/shared/protocol/opencode/extensions/scope';
 import { parseAgentMarkdown, parseCommandMarkdown } from '@/shared/protocol/opencode/extensions/markdown';
 import type { ConfigEntry, ExtensionAgentRow, ExtensionCommandRow, ExtensionMarkdownFile, ExtensionMcpRow, ExtensionPluginRow, ExtensionRows, ExtensionSkillRow, RawAgentInfo, RawPluginInfo, RawSkillInfo } from '@/shared/protocol/opencode/extensions/types';
@@ -95,7 +95,7 @@ function pluginRows({ entries, projectRoot, globalRoot, plugins, generalWritable
       if (!target) continue;
       rows.set(`${source}:${target}`, {
         key: `${source}:${target}`,
-        label: target,
+        label: pluginDisplayName(target),
         target,
         source,
         editable: sourceWritable(source, generalWritable, projectWritable),
@@ -105,9 +105,11 @@ function pluginRows({ entries, projectRoot, globalRoot, plugins, generalWritable
   for (const plugin of plugins) {
     const target = plugin.source.type === 'package' ? plugin.source.target : plugin.source.type === 'local' ? plugin.source.path : plugin.id;
     if (!target || (plugin.source.type === 'package' && disabled.has(target))) continue;
+    const label = pluginDisplayName(plugin.id ?? target);
     const existing = [...rows.values()].filter((row) => row.target === target);
     if (existing.length > 0) {
       for (const row of existing) {
+        row.label = label;
         row.version = plugin.source.type === 'package' ? plugin.source.version : row.version;
         row.outdated = plugin.source.type === 'package' ? plugin.source.outdated : row.outdated;
         row.status = plugin.state.status;
@@ -121,7 +123,7 @@ function pluginRows({ entries, projectRoot, globalRoot, plugins, generalWritable
         : 'system';
     rows.set(`effective:${target}`, {
       key: `effective:${target}`,
-      label: target,
+      label,
       target: plugin.source.type === 'package' ? plugin.source.target : undefined,
       version: plugin.source.type === 'package' ? plugin.source.version : undefined,
       outdated: plugin.source.type === 'package' ? plugin.source.outdated : undefined,

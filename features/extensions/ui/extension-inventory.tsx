@@ -62,10 +62,10 @@ export function ExtensionInventory({ workspace, tab, data, scope, busy, onEdit, 
         </Button>
       </View>
       {data.items.plugins.map((row) => <View key={row.key} className="border-b border-border pb-2">
-        <ListRow title={row.label} description={[row.version, row.status, row.outdated ? t('settings:extensions.plugins.outdated') : undefined].filter(Boolean).join(' · ')} right={() => <Badge variant="secondary"><Text>{t(`settings:extensions.source.${row.source}`)}</Text></Badge>} />
+        <ListRow title={row.label} description={[row.version, row.status, row.outdated ? t('settings:extensions.plugins.outdated') : undefined, row.target && row.target !== row.label ? row.target : undefined].filter(Boolean).join(' · ')} right={() => <Badge variant="secondary"><Text>{t(`settings:extensions.source.${row.source}`)}</Text></Badge>} />
         <View className="flex-row flex-wrap justify-end gap-1">
-          {row.outdated && row.target ? <Button testID={`settings-extension-plugin-update-${rowID(row.label)}`} variant="ghost" disabled={busy || extensions.pluginUpdates.checking} onPress={() => { void extensions.pluginUpdates.update([row.target!]).catch(() => undefined); }}><Text>{t('settings:extensions.plugins.update')}</Text></Button> : null}
-          {row.target ? removeButton(`plugin-remove-${rowID(row.label)}`, row.label, 'plugins', !row.editable, () => extensions.removePlugin(scope, row.target!)) : null}
+          {row.outdated && row.target ? <Button testID={`settings-extension-plugin-update-${rowID(row.target)}`} variant="ghost" disabled={busy || extensions.pluginUpdates.checking} onPress={() => { void extensions.pluginUpdates.update([row.target!]).catch(() => undefined); }}><Text>{t('settings:extensions.plugins.update')}</Text></Button> : null}
+          {row.target ? removeButton(`plugin-remove-${rowID(row.target)}`, row.label, 'plugins', !row.editable, () => extensions.removePlugin(scope, row.target!)) : null}
         </View>
       </View>)}
       {!data.items.plugins.length ? <FieldDescription>{t('settings:extensions.plugins.empty')}</FieldDescription> : null}

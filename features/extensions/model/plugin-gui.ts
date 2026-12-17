@@ -1,3 +1,4 @@
+import { pluginDisplayName } from '@/shared/protocol/opencode/extensions/jsonc';
 import type { RawPluginInfo, RawPluginSource } from '@/shared/protocol/opencode/extensions/types';
 
 /** The GUI API profile this host implements. Plugins may declare a higher number and are then refused. */
@@ -131,8 +132,7 @@ export function isPluginGui(plugin: RawPluginInfo): plugin is RawPluginInfo & { 
 }
 
 export function pluginGuiLabel(plugin: RawPluginInfo): string {
-  if (plugin.source.type === 'package') return plugin.source.target;
   if (plugin.source.type === 'local') return plugin.source.path;
-  if (plugin.source.type === 'sdk') return plugin.id ?? 'OpenCode plugin';
-  return plugin.id ?? 'OpenCode plugin';
+  const name = plugin.id ?? (plugin.source.type === 'package' ? plugin.source.target : undefined);
+  return name ? pluginDisplayName(name) : 'OpenCode plugin';
 }
