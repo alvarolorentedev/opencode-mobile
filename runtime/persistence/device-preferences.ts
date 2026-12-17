@@ -9,15 +9,15 @@ import type { AppState, ShellState } from '@/runtime/core/store';
 import { normalizeTrustedControlPlaneUrl } from '@/shared/contracts/cloud-link';
 import {
   MISSION_VIEW_STORAGE_KEY, CHAT_PREFERENCES_STORAGE_KEY, CONNECT_CONTROL_PLANE_STORAGE_KEY, DEVICE_PREFERENCES_VERSION_KEY,
-  FAVORITE_SESSIONS_STORAGE_KEY, HIDDEN_PROJECTS_STORAGE_KEY, LAST_SESSION_BY_PROJECT_STORAGE_KEY,
+  FAVORITE_SESSIONS_STORAGE_KEY, HIDDEN_PROJECTS_STORAGE_KEY, LAST_OPENED_SESSION_STORAGE_KEY, LAST_SESSION_BY_PROJECT_STORAGE_KEY,
   ONBOARDING_VERSION_STORAGE_KEY, PROJECTS_STORAGE_KEY, SESSION_NOTIFICATION_POLICIES_STORAGE_KEY,
 } from '@/shared/storage/keys';
 import { createPersistenceWriter, loadPersistedValue } from '@/shared/storage/persistence-hydration';
-import { parseChatPreferences } from '@/shared/storage/persisted-preferences';
+import { parseChatPreferences, parseLastOpenedSession, serializeLastOpenedSession } from '@/shared/storage/persisted-preferences';
 
 type PersistedPreferences = {
   chatPreferences?: Partial<ShellState['chatPreferences']>;
-} & Partial<Pick<ShellState, 'missionView' | 'favoriteSessions' | 'sessionNotificationPolicies' | 'hiddenProjects' | 'controlPlaneUrl' | 'onboardingVersion'>>;
+} & Partial<Pick<ShellState, 'missionView' | 'favoriteSessions' | 'sessionNotificationPolicies' | 'hiddenProjects' | 'controlPlaneUrl' | 'onboardingVersion' | 'lastOpenedSession'>>;
 type DeviceStorage = Pick<typeof AsyncStorage, 'getItem' | 'setItem' | 'removeItem'>;
 const VERSION = 1;
 
@@ -28,12 +28,12 @@ export function createDevicePreferences(storage: DeviceStorage = AsyncStorage) {
   let pending = Promise.resolve();
   let writable = false;
 
-  function partialize({ shell: { chatPreferences, controlPlaneUrl, missionView, favoriteSessions, sessionNotificationPolicies, hiddenProjects, onboardingVersion } }: AppState) {
+  function partialize({ shell: { chatPreferences, controlPlaneUrl, missionView, favoriteSessions, sessionNotificationPolicies, hiddenProjects, onboardingVersion, lastOpenedSession } }: AppState) {
     if (selected?.chatPreferences === chatPreferences && selected.controlPlaneUrl === controlPlaneUrl
       && selected.missionView === missionView && selected.favoriteSessions === favoriteSessions && selected.sessionNotificationPolicies === sessionNotificationPolicies
-      && selected.hiddenProjects === hiddenProjects
+      && selected.hiddenProjects === hiddenProjects && selected.lastOpenedSession === lastOpenedSession
       && selected.onboardingVersion === onboardingVersion) return selected;
-    return selected = { chatPreferences, controlPlaneUrl, missionView, favoriteSessions, sessionNotificationPolicies, hiddenProjects, onboardingVersion };
+    return selected = { chatPreferences, controlPlaneUrl, missionView, favoriteSessions, sessionNotificationPolicies, hiddenProjects, onboardingVersion, lastOpenedSession };
   }
 
   const options: PersistOptions<AppState, PersistedPreferences> = {
@@ -68,6 +68,7 @@ export function createDevicePreferences(storage: DeviceStorage = AsyncStorage) {
           load(FAVORITE_SESSIONS_STORAGE_KEY, parseFavoriteSessions, (value) => { state.favoriteSessions = value; }),
           load(SESSION_NOTIFICATION_POLICIES_STORAGE_KEY, parseSessionNotificationPolicies, (value) => { state.sessionNotificationPolicies = value; }),
           load(HIDDEN_PROJECTS_STORAGE_KEY, parseHiddenProjects, (value) => { state.hiddenProjects = value; }),
+          load(LAST_OPENED_SESSION_STORAGE_KEY, parseLastOpenedSession, (value) => { state.lastOpenedSession = value; }),
           loadOnboardingStatus(source).then(({ version }) => { state.onboardingVersion = version; }),
           ...[PROJECTS_STORAGE_KEY, LAST_SESSION_BY_PROJECT_STORAGE_KEY].map((key) => source.removeItem(key)
             .catch((error) => console.warn(`Could not clear ${key}.`, error))),
@@ -85,6 +86,7 @@ export function createDevicePreferences(storage: DeviceStorage = AsyncStorage) {
           [FAVORITE_SESSIONS_STORAGE_KEY, state.favoriteSessions && serializeFavoriteSessions(state.favoriteSessions)],
           [SESSION_NOTIFICATION_POLICIES_STORAGE_KEY, state.sessionNotificationPolicies && serializeSessionNotificationPolicies(state.sessionNotificationPolicies)],
           [HIDDEN_PROJECTS_STORAGE_KEY, state.hiddenProjects && serializeHiddenProjects(state.hiddenProjects)],
+          [LAST_OPENED_SESSION_STORAGE_KEY, state.lastOpenedSession && serializeLastOpenedSession(state.lastOpenedSession)],
           [ONBOARDING_VERSION_STORAGE_KEY, state.onboardingVersion !== undefined ? serializeOnboardingVersion(state.onboardingVersion) : undefined],
         ] as const;
         pending = Promise.all(values.map(([key, value]) => value === undefined ? undefined
@@ -98,7 +100,7 @@ export function createDevicePreferences(storage: DeviceStorage = AsyncStorage) {
       },
       async removeItem(name) {
         await Promise.all([name, MISSION_VIEW_STORAGE_KEY, CHAT_PREFERENCES_STORAGE_KEY, CONNECT_CONTROL_PLANE_STORAGE_KEY, FAVORITE_SESSIONS_STORAGE_KEY,
-          SESSION_NOTIFICATION_POLICIES_STORAGE_KEY, HIDDEN_PROJECTS_STORAGE_KEY, ONBOARDING_VERSION_STORAGE_KEY]
+          SESSION_NOTIFICATION_POLICIES_STORAGE_KEY, HIDDEN_PROJECTS_STORAGE_KEY, LAST_OPENED_SESSION_STORAGE_KEY, ONBOARDING_VERSION_STORAGE_KEY]
           .map((key) => write(key, null, () => storage.removeItem(key))));
         written = undefined;
       },
@@ -107,8 +109,16 @@ export function createDevicePreferences(storage: DeviceStorage = AsyncStorage) {
     // normalize each field on read, and persist writes the schema marker once.
     migrate: (value) => value as PersistedPreferences,
     merge(persisted, current) {
-      const { chatPreferences, ...fields } = (persisted ?? {}) as PersistedPreferences;
-      return { ...current, shell: { ...current.shell, ...fields,
+      const { chatPreferences, lastOpenedSession, ...fields } = (persisted ?? {}) as PersistedPreferences;
+      // Seed only the selection; explicit, deep-link and bootstrap markers must
+      // stay in memory so a removed session cannot remain pinned.
+      const selection = lastOpenedSession && !current.selection[lastOpenedSession.scopeKey]
+        ? { ...current.selection, [lastOpenedSession.scopeKey]: {
+            currentSessionId: lastOpenedSession.sessionId, isBootstrappingChat: false, activeSessionsVisible: false,
+          } }
+        : current.selection;
+      return { ...current, selection, shell: { ...current.shell, ...fields,
+        ...(lastOpenedSession ? { lastOpenedSession } : {}),
         chatPreferences: { ...current.shell.chatPreferences, ...chatPreferences } } };
     },
   };

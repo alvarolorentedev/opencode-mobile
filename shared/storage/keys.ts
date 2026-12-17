@@ -22,6 +22,8 @@ export const HIDDEN_PROJECTS_STORAGE_KEY = 'opencode-mobile.hidden-projects';
 // truth now. New writes never happen; hydrate removes any stored values once.
 export const PROJECTS_STORAGE_KEY = 'opencode-mobile.projects';
 export const LAST_SESSION_BY_PROJECT_STORAGE_KEY = 'opencode-mobile.last-session-by-project';
+// One workspace-scoped record of the chat that was open at the last close.
+export const LAST_OPENED_SESSION_STORAGE_KEY = 'opencode-mobile.last-opened-session';
 // Bounded, non-secret task snapshot for the Android home widget. The widget
 // handler runs headless without provider state, so the app writes this on
 // confirmed provider changes and the handler renders from it. See

@@ -108,3 +108,29 @@ export function parseChatPreferences(raw: string): Partial<ChatPreferences> {
     Object.entries(parsed).filter(([, value]) => value !== undefined),
   ) as Partial<ChatPreferences>;
 }
+
+export type LastOpenedSession = { scopeKey: string; sessionId: string };
+
+const isWorkspaceScopeKey = (value: string) => {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) && parsed.length === 2 && parsed.every((item) => typeof item === 'string');
+  } catch {
+    return false;
+  }
+};
+
+const LastOpenedSessionSchema = z.object({
+  scopeKey: z.string().min(1).refine(isWorkspaceScopeKey),
+  sessionId: z.string().min(1),
+});
+
+export function parseLastOpenedSession(raw: string): LastOpenedSession {
+  const parsed = LastOpenedSessionSchema.safeParse(JSON.parse(raw));
+  if (!parsed.success) throw new Error('Invalid last opened session.');
+  return parsed.data;
+}
+
+export function serializeLastOpenedSession(value: LastOpenedSession): string {
+  return JSON.stringify(value);
+}

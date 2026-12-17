@@ -227,7 +227,7 @@ Meaning:
   `time.viewed` watermarks in Query. A focused, foreground chat reports
   `session.view`; no separate local read store is kept.
 - an explicit selection stays selected while the project session list catches up with a catalog row; once the list includes it, normal reconciliation handles later removal
-- opening a project with no explicit selection picks the newest session in the server list; nothing remembers the previous chat
+- opening a project with no explicit selection restores the chat that was last open in that workspace; a session the catalog no longer has falls back to the newest session in the server list
 
 ## Session Content Caches
 
@@ -686,9 +686,9 @@ Hydration rules:
 - persisted DTOs use `zod` schemas at their storage boundary (session, transcript, capabilities, favorites, onboarding, updates, notifications, connection settings, and chat preferences). Schema parsing strips unknown fields, drops invalid individual entries where the prior parser did, and clears a malformed envelope. Widget snapshots and connection headers remain manual because they enforce bounded projection/redaction and RFC 7230 header rules rather than a record shape.
 - persisted chat preferences validate individual strings, booleans, arrays, maps, and enum values; numeric controls are clamped to their supported ranges before merging over defaults and current preferences
 - saved connection profiles are hydrated on demand and fully validated, including `modelPreferences`. Changing a profile’s server identity stages its credentials under a new ID before committing metadata. Session links activate saved profiles using their stored credentials.
-- the active project is never persisted: on connect the retained placeholder runtime derives it from the server catalog (server default location first, then the most recently active project). The retained legacy opened-project and last-session keys are removed once on hydrate
+- the active project is never persisted: on connect the retained placeholder runtime derives it from the server catalog (server default location first, then the most recently active project). The retained legacy opened-project and last-session map keys are removed once on hydrate; the current last-opened chat record uses its own key
 - hidden-project markers are not project identity: each connection-scoped path list is trimmed, deduped, and capped at 50. A path only hides a matching server catalog row, and a stale path renders nothing rather than hiding a different project or creating a local row
-- last-session maps are not restored; opening a project without an explicit selection picks the newest session in the server list
+- one workspace-scoped last-opened chat record is restored as selection only, never with explicit, deep-link or bootstrap markers; if the session catalog no longer has it, bootstrap picks the newest session in the server list
 - each persisted key hydrates independently; a storage or credential read failure preserves the unread key and suppresses unchanged default write-back until the user changes that value or relaunches. Malformed or invalid JSON is removed without blocking other keys
 - write-back is ordered per key and skips identical successful writes. Errors are reported and failed writes remain retryable. Secure credential writes finish before active connection metadata is written
 - persisted session and project catalogs restore through Query persistence before the workspace renders; they are written only from confirmed fetch results, so a restored empty list means the server reported no sessions for that project. A late restore cannot overwrite a fresh network response because Query applies the newer update timestamp.
@@ -795,10 +795,10 @@ Several important UI-facing values are derived instead of stored directly.
 ### Projects
 
 Derived from the server's `project.list()` catalog, enriched with server labels
-and IDs and rendered in server order (most recently active first). Nothing
-about project selection is persisted: the app keeps no opened-project list, no
-active-project pointer, and no last-session map, so the picker can never show a
-project the server does not report.
+and IDs and rendered in server order (most recently active first). The app
+keeps no opened-project list, active-project pointer or last-session map, so the
+picker can never show a project the server does not report. The single
+last-opened chat record is selection state, not a project registry.
 
 The picker also applies the device-local hidden-project map as a filter. Only
 server catalog paths in the connection-scoped marker set are hidden; a stale

@@ -18,7 +18,7 @@ import type { createPromptCommands } from './commands/prompt';
 import type { createSessionCommands } from './commands/session';
 import type { createTerminalRuntime } from './commands/terminal';
 import type { createCoreEvents } from './events';
-import { reconcileProjectSessionSelection } from './project-session-selection';
+import { reconcileProjectSessionSelection, rememberOpenedSession } from './project-session-selection';
 import { EMPTY_CHAT, type ChatUiState } from './store';
 
 type Manager = NonNullable<ReturnType<CommandContext['connections']['get']>>;
@@ -252,7 +252,13 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
 
     if (heldSession !== currentSessionId) {
       heldSession = currentSessionId;
-      if (currentSessionId) recentSessionIds = [currentSessionId, ...recentSessionIds.filter((id) => id !== currentSessionId)].slice(0, 3);
+      if (currentSessionId) {
+        recentSessionIds = [currentSessionId, ...recentSessionIds.filter((id) => id !== currentSessionId)].slice(0, 3);
+        rememberOpenedSession({
+          scopeKey, currentSessionId, lastOpenedSession: state.shell.lastOpenedSession,
+          setLastOpenedSession: (value) => state.setShellValue('lastOpenedSession', value),
+        });
+      }
       transcript.hydrate(currentSessionId, () => currentSessionIdRef.current === currentSessionId);
     }
     if (last?.sessions !== sessionList || last.sessionId !== currentSessionId || last.explicit !== selected?.explicitSessionId) {

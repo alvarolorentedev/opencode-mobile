@@ -4,7 +4,7 @@ import '../../tests/helpers/cloud-link-platform';
 import { describe, expect, it, vi } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
 
-import { reconcileProjectSessionSelection } from '@/runtime/core/project-session-selection';
+import { reconcileProjectSessionSelection, rememberOpenedSession } from '@/runtime/core/project-session-selection';
 import { createSessionNavigationCommands } from '@/runtime/core/commands/session-navigation';
 import { getLiveTranscriptBuffer } from '@/features/chat/model/live-transcript';
 import { forgetSessionCreation, recentlyCreatedSessionIds, sessionCreationCommands } from '@/features/sessions/services/session-creation';
@@ -201,6 +201,32 @@ describe('local-first session selection', () => {
     expect(refreshMessages).toHaveBeenCalledTimes(1);
     hydration.resolve();
     await hydration.promise;
+  });
+
+  it('opens the remembered session and falls back when it is gone', async () => {
+    const context = sessionNavigationFixture([{ id: 'newest' }, { id: 'remembered' }]);
+    context.select({ currentSessionId: 'remembered' });
+    await expect(context.ensureActiveSession()).resolves.toBe('remembered');
+
+    context.select({ currentSessionId: 'gone' });
+    await expect(context.ensureActiveSession()).resolves.toBe('newest');
+    expect(context.read().currentSessionId).toBe('newest');
+  });
+
+  it('remembers only a defined session and skips an identical write', () => {
+    const setLastOpenedSession = vi.fn();
+    rememberOpenedSession({ scopeKey: '["server","/repo"]', currentSessionId: undefined, setLastOpenedSession });
+    expect(setLastOpenedSession).not.toHaveBeenCalled();
+
+    rememberOpenedSession({ scopeKey: '["server","/repo"]', currentSessionId: 'ses_1', setLastOpenedSession });
+    expect(setLastOpenedSession).toHaveBeenCalledWith({ scopeKey: '["server","/repo"]', sessionId: 'ses_1' });
+
+    setLastOpenedSession.mockClear();
+    rememberOpenedSession({
+      scopeKey: '["server","/repo"]', currentSessionId: 'ses_1',
+      lastOpenedSession: { scopeKey: '["server","/repo"]', sessionId: 'ses_1' }, setLastOpenedSession,
+    });
+    expect(setLastOpenedSession).not.toHaveBeenCalled();
   });
 
   it('refreshes a cached selection so its paging window can be rebuilt', async () => {

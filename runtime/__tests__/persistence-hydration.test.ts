@@ -245,4 +245,44 @@ describe('persistence hydration and write-back', () => {
     await secondDevice.flush();
     assert.deepEqual(values, future);
   });
+
+  it('restores the last opened chat selection without transient markers', async () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: async (key: string) => values.get(key) ?? null,
+      setItem: async (key: string, value: string) => { values.set(key, value); },
+      removeItem: async (key: string) => { values.delete(key); },
+    };
+    const defaults = {
+      settings: { serverUrl: 'https://example.test', username: '', password: '', directory: '' },
+      chatPreferences: preferences.defaultChatPreferences,
+      controlPlaneUrl: connect.CONNECT_PRODUCTION_URL,
+    };
+    const scopeKey = JSON.stringify(['connection', '/repo']);
+    const device = createDevicePreferences(storage);
+    const store = createAppStore(defaults, device.options);
+    await store.persist.rehydrate();
+    store.getState().setSelection(scopeKey, {
+      currentSessionId: 'ses_last', explicitSessionId: 'ses_last', pendingDeepLink: { sessionId: 'ses_last', projectPath: '/repo' },
+      isBootstrappingChat: true, activeSessionsVisible: true,
+    });
+    store.getState().setShellValue('lastOpenedSession', { scopeKey, sessionId: 'ses_last' });
+    await device.flush();
+
+    const restoredDevice = createDevicePreferences(storage);
+    const restored = createAppStore(defaults, restoredDevice.options);
+    await restored.persist.rehydrate();
+    assert.deepEqual(restored.getState().selection[scopeKey], {
+      currentSessionId: 'ses_last', isBootstrappingChat: false, activeSessionsVisible: false,
+    });
+    assert.equal(restored.getState().shell.lastOpenedSession?.sessionId, 'ses_last');
+    await restoredDevice.flush();
+
+    values.set(keys.LAST_OPENED_SESSION_STORAGE_KEY, '{"scopeKey":"not-a-scope","sessionId":"ses_bad"}');
+    const invalidDevice = createDevicePreferences(storage);
+    const invalid = createAppStore(defaults, invalidDevice.options);
+    await invalid.persist.rehydrate();
+    assert.equal(invalid.getState().selection['not-a-scope'], undefined);
+    assert.equal(values.has(keys.LAST_OPENED_SESSION_STORAGE_KEY), false);
+  });
 });

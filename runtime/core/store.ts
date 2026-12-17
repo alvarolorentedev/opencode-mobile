@@ -30,6 +30,9 @@ export type ShellState = {
   sessionNotificationPolicies: SessionNotificationPreference[];
   hiddenProjects: HiddenProjectsByConnection;
   profiles: ConnectionProfile[];
+  // The one chat that was open when the app last closed, scoped to its
+  // workspace key. Restored as selection only; never a project registry.
+  lastOpenedSession?: { scopeKey: string; sessionId: string };
 };
 
 export type RegistryState = {

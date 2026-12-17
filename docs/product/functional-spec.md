@@ -1220,7 +1220,7 @@ The following values are persisted locally:
 - connection settings and saved connection profiles (credentials only in SecureStore)
 - chat preferences (per active connection; each profile also keeps its catalog and auto-routing preferences)
 - active project path
-- last session ID by connection scope and project
+- the last opened chat as one workspace-scoped session ID
 - session list/status caches by connection scope and project
 - favorites, each carrying its connection scope
 - pending notification sessions, each carrying its connection scope
@@ -1255,7 +1255,7 @@ Any reimplementation should preserve these functional outcomes:
 
 - automatic reconnection after local settings hydration
 - project-first session scoping
-- remembered last session per project
+- the last opened chat restored when the app reopens
 - transcript + diff + server-owned todo + permission surfaces
 - session delete, rename, fork, and revert/unrevert support
 - slash command discovery and execution
