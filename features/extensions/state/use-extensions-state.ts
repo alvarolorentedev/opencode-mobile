@@ -50,6 +50,7 @@ export function useExtensionsState({
   const [mcp] = useQueries({ queries: [mcpOptions(identity, client)].filter(() => subscribed) });
   const [inspection] = useQueries({ queries: [extensionInspectionOptions(identity, client)].filter(() => subscribed) });
   const retryPlugins = plugins?.refetch;
+  const pluginsResolved = Boolean(active && client.__opencode.contract === 'v2' && isCurrentClient(client) && plugins?.isSuccess && !plugins?.isFetching);
   const inspectionData = inspection?.data;
   const snapshot = useMemo(() => configuration?.data?.entries && skills?.data?.details && inspectionData
     ? extensionSnapshot({ entries: configuration?.data?.entries, skills: skills?.data?.details, plugins: plugins?.data ?? [], mcpStatuses: mcp?.data ?? {} }, inspectionData)
@@ -161,6 +162,7 @@ export function useExtensionsState({
     pluginGui: {
       scopeIdentity: JSON.stringify([identity, scopeKey]),
       plugins: guiPlugins,
+      resolved: pluginsResolved,
       loading: Boolean(plugins?.isFetching),
       error: plugins?.error?.message,
       retry: async () => { await retryPlugins?.(); },
@@ -217,7 +219,7 @@ export function useExtensionsState({
       run('remove-skill', (current) => removeSkill(client, current, scope, row)),
     restoreBackup: (scope: ExtensionScope) =>
       run('restore-backup', (current) => restoreConfig(client, current, scope)),
-  }), [busy, checkingPlugins, client, error, guiPlugins, pluginOutcome, pluginUpdateError, selectedPluginId, selectPlugin, inspection?.isFetching, inspection?.error, configuration?.isFetching, configuration?.error, skills?.isFetching, plugins?.isFetching, plugins?.error?.message, retryPlugins, active, cache, checkPluginUpdates, identity, isCurrentClient, refresh, run, scopeKey, snapshot, store, updatePluginPackages]);
+  }), [busy, checkingPlugins, client, error, guiPlugins, pluginOutcome, pluginUpdateError, selectedPluginId, selectPlugin, inspection?.isFetching, inspection?.error, configuration?.isFetching, configuration?.error, skills?.isFetching, plugins?.isFetching, pluginsResolved, plugins?.error?.message, retryPlugins, active, cache, checkPluginUpdates, identity, isCurrentClient, refresh, run, scopeKey, snapshot, store, updatePluginPackages]);
 
   return { extensions };
 }

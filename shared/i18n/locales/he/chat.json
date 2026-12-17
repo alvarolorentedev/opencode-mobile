@@ -293,6 +293,12 @@
     "partial": "ייתכן שחלק מהשיחות אינן זמינות."
   },
   "overlay": {
+    "working": "העבודה מתבצעת…",
+    "latest": "האחרון",
+    "voiceCommands": "פקודות קוליות",
+    "micPaused": "המיקרופון מושהה",
+    "approvalNeeded": "נדרש אישור",
+    "reviewAction": "סקירה",
     "conversationMode": "מצב שיחה",
     "phaseOff": "כבוי",
     "phaseArmed": "אמור \"{{phrase}}\"",
@@ -480,6 +486,8 @@
     "retryPrompt": "לא קיבלתי אישור. אמור כן, נסה שוב, ערוך או בטל."
   },
   "mission": {
+    "overview": "סקירה",
+    "pluginsOn": "תוספים ב־{{server}}",
     "currentJobs": "משימות נוכחיות",
     "activity": "פעילות",
     "metricTitle": "מדד",

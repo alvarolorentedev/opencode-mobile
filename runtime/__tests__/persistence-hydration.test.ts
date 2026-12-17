@@ -216,12 +216,19 @@ describe('persistence hydration and write-back', () => {
     const store = createAppStore(defaults, device.options);
     await store.persist.rehydrate();
     store.getState().setShellValue('chatPreferences', { ...preferences.defaultChatPreferences, themeMode: 'dark' });
+    const missionView = { server: 'server-a', project: '["server-a","project"]', plugins: { '["server-a","/repo"]': 'taskfeed' } };
+    store.getState().setShellValue('missionView', missionView);
     store.getState().setSelection('project', { currentSessionId: 'ephemeral-session' });
     await device.flush();
     assert.equal(JSON.parse(values.get(keys.CHAT_PREFERENCES_STORAGE_KEY)!).themeMode, 'dark');
     assert.equal(values.has(keys.SETTINGS_STORAGE_KEY), false);
     assert.equal([...values.values()].join('').includes('test-secret'), false);
     assert.equal([...values.values()].join('').includes('ephemeral-session'), false);
+    const restoredDevice = createDevicePreferences(storage);
+    const restored = createAppStore(defaults, restoredDevice.options);
+    await restored.persist.rehydrate();
+    assert.deepEqual(restored.getState().shell.missionView, missionView);
+    await restoredDevice.flush();
 
     const future = new Map([
       [keys.DEVICE_PREFERENCES_VERSION_KEY, '99'],

@@ -289,6 +289,12 @@
     "partial": "Некоторые беседы могут быть недоступны."
   },
   "overlay": {
+    "working": "В работе…",
+    "latest": "Последнее",
+    "voiceCommands": "Голосовые команды",
+    "micPaused": "Микрофон на паузе",
+    "approvalNeeded": "Требуется одобрение",
+    "reviewAction": "Проверить",
     "conversationMode": "Режим разговора",
     "phaseOff": "Выкл.",
     "phaseArmed": "Скажите «{{phrase}}»",
@@ -474,6 +480,8 @@
     "retryPrompt": "Я не расслышал подтверждение. Скажите «да», «повторить», «изменить» или «отмена»."
   },
   "mission": {
+    "overview": "Обзор",
+    "pluginsOn": "Плагины на {{server}}",
     "currentJobs": "Текущие задачи",
     "activity": "Активность",
     "metricTitle": "Показатель",

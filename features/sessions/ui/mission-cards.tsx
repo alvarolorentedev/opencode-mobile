@@ -12,7 +12,6 @@ import { usePalette } from '@/shared/ui/theme/use-palette';
 import type { MissionRow } from '@/features/sessions/model/mission-control';
 
 const SUMMARY_TILES = [...MISSION_FILTERS, 'automations'] as const;
-const AUTOMATION_WEIGHT = 1.35;
 const CELL_PADDING = 12;
 
 export function MissionSummary({ counts, onOpen, onOpenAutomations }: {
@@ -38,12 +37,11 @@ export function MissionSummary({ counts, onOpen, onOpenAutomations }: {
     completed: t('mission.done'), automations: t('automations.title'),
   };
   const measureKey = (key: typeof SUMMARY_TILES[number]) => `${fontScale}:${labels[key]}`;
-  const cellWidth = (width - 2) / (MISSION_FILTERS.length + AUTOMATION_WEIGHT);
-  const labeled = SUMMARY_TILES.every((key) => {
+  const requiredWidth = SUMMARY_TILES.reduce((total, key) => {
     const measured = labelWidths[measureKey(key)];
-    const available = cellWidth * (key === 'automations' ? AUTOMATION_WEIGHT : 1);
-    return measured !== undefined && measured + CELL_PADDING + 1 <= available;
-  });
+    return total + Math.max(48, (measured ?? Infinity) + CELL_PADDING + 1);
+  }, 0);
+  const labeled = width >= 340 && requiredWidth <= width - 2;
   const locale = i18n.resolvedLanguage || i18n.language;
 
   return <View testID="mission-summary" className="flex-row overflow-hidden rounded-control border border-border bg-secondary"
@@ -65,9 +63,10 @@ export function MissionSummary({ counts, onOpen, onOpenAutomations }: {
         ? new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 0 }).format(count) : count;
       return <Pressable key={key}
         testID={key === 'automations' ? 'mission-automations' : key === 'running' ? 'mission-background' : `mission-status-${key}`}
-        className={cn('min-h-target min-w-target basis-0 items-center justify-center gap-0.5 py-1.5 active:bg-muted',
+        className={cn('min-h-target min-w-target items-center justify-center gap-0.5 py-1.5 active:bg-muted',
           index > 0 && 'border-s border-border')}
-        style={{ flexGrow: labeled && key === 'automations' ? AUTOMATION_WEIGHT : 1, paddingHorizontal: labeled ? CELL_PADDING / 2 : 2 }}
+        style={{ flexGrow: labeled && key === 'automations' ? 1.65 : 1, flexShrink: 1, flexBasis: 0,
+          minWidth: labeled && key === 'automations' ? 92 : 48, paddingHorizontal: labeled ? 4 : 2 }}
         accessibilityRole="button"
         accessibilityLabel={key === 'automations' ? t('automations.activeCount', { value: count }) : `${count} ${labels[key]}`}
         onPress={key === 'automations' ? onOpenAutomations : () => onOpen(key)}>
@@ -75,7 +74,7 @@ export function MissionSummary({ counts, onOpen, onOpenAutomations }: {
           <Icon name={icons[key]} size={16} color={colors[key]} />
           <Text variant="label" className="shrink" numberOfLines={1} style={{ color: colors[key] }}>{shown}</Text>
         </View>
-        {labeled ? <Text variant="label" numberOfLines={1} className="text-center text-muted-foreground" testID={`mission-tile-label-${key}`}>{labels[key]}</Text> : null}
+        {labeled ? <Text variant="label" numberOfLines={2} className="text-center text-muted-foreground" testID={`mission-tile-label-${key}`}>{labels[key]}</Text> : null}
       </Pressable>;
     })}
   </View>;

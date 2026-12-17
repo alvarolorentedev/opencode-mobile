@@ -264,6 +264,7 @@ test('V2 replies to colliding approvals only on the Settings server', async ({ p
   await projectStats;
   await expect(automationTile).toHaveAccessibleName('Active automations: 1');
   await expect(mission.getByTestId('mission-activity-total')).toBeVisible();
+  await mission.getByTestId('mission-activity-chart').scrollIntoViewIfNeeded();
   await expect(mission.getByTestId('mission-activity-chart')).toBeInViewport({ ratio: 1 });
   await expect(mission.getByRole('button', { name: '1 Attention' })).toBeVisible();
   await expect(missionTab).toHaveAccessibleName('Mission Control');

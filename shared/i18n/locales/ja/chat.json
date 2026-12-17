@@ -289,6 +289,12 @@
     "partial": "一部の会話を表示できない場合があります。"
   },
   "overlay": {
+    "working": "処理中…",
+    "latest": "最新",
+    "voiceCommands": "音声コマンド",
+    "micPaused": "マイク一時停止中",
+    "approvalNeeded": "承認が必要",
+    "reviewAction": "確認",
     "conversationMode": "会話モード",
     "phaseOff": "オフ",
     "phaseArmed": "「{{phrase}}」と言ってください",
@@ -474,6 +480,8 @@
     "retryPrompt": "確認が聞き取れませんでした。「はい」「やり直す」「編集」「キャンセル」と言ってください。"
   },
   "mission": {
+    "overview": "概要",
+    "pluginsOn": "{{server}} のプラグイン",
     "currentJobs": "現在のジョブ",
     "activity": "アクティビティ",
     "metricTitle": "指標",

@@ -289,6 +289,12 @@
     "partial": "Algunas conversaciones pueden no estar disponibles."
   },
   "overlay": {
+    "working": "Trabajando…",
+    "latest": "Último",
+    "voiceCommands": "Comandos de voz",
+    "micPaused": "Micrófono en pausa",
+    "approvalNeeded": "Se requiere aprobación",
+    "reviewAction": "Revisar",
     "conversationMode": "Modo conversación",
     "phaseOff": "Desactivado",
     "phaseArmed": "Di «{{phrase}}»",
@@ -474,6 +480,8 @@
     "retryPrompt": "No entendí la confirmación. Di sí, reintentar, editar o cancelar."
   },
   "mission": {
+    "overview": "Resumen",
+    "pluginsOn": "Plugins en {{server}}",
     "currentJobs": "Tareas actuales",
     "activity": "Actividad",
     "metricTitle": "Métrica",

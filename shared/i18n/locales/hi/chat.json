@@ -289,6 +289,12 @@
     "partial": "कुछ बातचीत उपलब्ध नहीं हो सकती हैं।"
   },
   "overlay": {
+    "working": "काम जारी है…",
+    "latest": "नवीनतम",
+    "voiceCommands": "वॉइस कमांड",
+    "micPaused": "माइक रुका है",
+    "approvalNeeded": "अनुमोदन आवश्यक",
+    "reviewAction": "समीक्षा करें",
     "conversationMode": "बातचीत मोड",
     "phaseOff": "बंद",
     "phaseArmed": "“{{phrase}}” कहें",
@@ -474,6 +480,8 @@
     "retryPrompt": "मुझे पुष्टि समझ नहीं आई। हाँ, पुनः प्रयास, संपादित करें या रद्द करें कहें।"
   },
   "mission": {
+    "overview": "अवलोकन",
+    "pluginsOn": "{{server}} पर प्लगइन",
     "currentJobs": "मौजूदा काम",
     "activity": "गतिविधि",
     "metricTitle": "मेट्रिक",

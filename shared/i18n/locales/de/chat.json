@@ -289,6 +289,12 @@
     "partial": "Einige Unterhaltungen sind möglicherweise nicht verfügbar."
   },
   "overlay": {
+    "working": "In Arbeit…",
+    "latest": "Neueste",
+    "voiceCommands": "Sprachbefehle",
+    "micPaused": "Mikrofon pausiert",
+    "approvalNeeded": "Freigabe erforderlich",
+    "reviewAction": "Prüfen",
     "conversationMode": "Konversationsmodus",
     "phaseOff": "Aus",
     "phaseArmed": "Sage „{{phrase}}“",
@@ -474,6 +480,8 @@
     "retryPrompt": "Ich habe die Bestätigung nicht verstanden. Sage ja, wiederholen, bearbeiten oder abbrechen."
   },
   "mission": {
+    "overview": "Übersicht",
+    "pluginsOn": "Plugins auf {{server}}",
     "currentJobs": "Aktuelle Aufgaben",
     "activity": "Aktivität",
     "metricTitle": "Kennzahl",

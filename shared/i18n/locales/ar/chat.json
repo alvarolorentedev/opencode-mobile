@@ -297,6 +297,12 @@
     "partial": "قد تكون بعض المحادثات غير متاحة."
   },
   "overlay": {
+    "working": "جارٍ العمل…",
+    "latest": "الأحدث",
+    "voiceCommands": "الأوامر الصوتية",
+    "micPaused": "الميكروفون متوقف مؤقتًا",
+    "approvalNeeded": "الموافقة مطلوبة",
+    "reviewAction": "مراجعة",
     "conversationMode": "وضع المحادثة",
     "phaseOff": "إيقاف",
     "phaseArmed": "قل \"{{phrase}}\"",
@@ -486,6 +492,8 @@
     "retryPrompt": "لم أحصل على تأكيد. قل نعم، أو أعد المحاولة، أو قم بالتحرير، أو الإلغاء."
   },
   "mission": {
+    "overview": "نظرة عامة",
+    "pluginsOn": "الإضافات على {{server}}",
     "currentJobs": "المهام الحالية",
     "activity": "النشاط",
     "metricTitle": "المقياس",

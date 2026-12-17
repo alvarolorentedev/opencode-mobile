@@ -66,3 +66,5 @@ export function missionActivityCacheKey(connectionScope: string) {
 export function missionContributionsCacheKey(connectionScope: string) {
   return `opencode-mobile.mission-contributions.${connectionScope}`;
 }
+
+export const MISSION_VIEW_STORAGE_KEY = 'opencode-mobile.mission-view';

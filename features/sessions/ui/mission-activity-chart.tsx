@@ -65,7 +65,7 @@ export function MissionActivityChart({ hours, onRangeChange, buckets, series, ch
   const data = buckets.map(({ from }, index) => ({ label: tickLabel(from), value: shown?.buckets[index]?.[metric] ?? 0 }));
   const summary = shown ? `${format(shown.total[metric], true)} ${t(`mission.metricTotal.${metric}`)}` : undefined;
 
-  return <View className="grow gap-2 rounded-control border border-border bg-card p-3" testID="mission-activity-chart">
+  return <View className="gap-2 rounded-control border border-border bg-card p-3" testID="mission-activity-chart">
     <View className="flex-row flex-wrap items-center justify-between gap-2">
       <Text variant="title">{t('mission.activity')}</Text>
       <Button variant="outline" className="flex-row gap-2" onPress={() => setSelecting(true)} testID="mission-activity-select"
@@ -81,7 +81,7 @@ export function MissionActivityChart({ hours, onRangeChange, buckets, series, ch
         : loading ? <Skeleton className="h-8 w-28" /> : <Text variant="display" className="text-muted-foreground">—</Text>}
       <Text variant="description" className="text-muted-foreground">{t(`mission.metricTotal.${metric}`)}</Text>
     </View>
-    <View className="min-h-[140px] grow" onLayout={onLayout}>
+    <View style={{ height: 180 }} onLayout={onLayout}>
       {/* Keep the last measured SVG height from pinning the plot when the quota card grows. */}
       <View className="absolute inset-0">
         {ready && width > 0 && height > 0 ? <BarChart

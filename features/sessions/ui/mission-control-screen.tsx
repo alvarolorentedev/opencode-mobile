@@ -2,12 +2,14 @@ import { UpdateBlockingSheet as OverlaySheet, UpdateBlockingWorkspaceSelect as W
 import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { MISSION_FILTERS, type MissionFilter } from '@/shared/contracts/mission-control';
 import { sessionKey, type SessionTarget, type WorkspaceTarget } from '@/shared/contracts/workspace';
 import { ListRow } from '@/shared/ui/list-row';
-import { APP_HEADER_TITLE_STYLE, HeaderTitle, ScreenHeader } from '@/shared/ui/screen-header';
+import { useMissionViewPreferences } from '@/features/sessions/state/use-mission-view-preferences';
+import { useWorkspaceProjects } from '@/features/projects/index';
 import { Text } from '@/shared/ui/text';
 import { useWorkspaces } from '@/runtime/workspace';
 import { missionDashboardCounts } from '@/features/sessions/model/mission-control';
@@ -33,17 +35,27 @@ function MissionPlanRow({ row, ...props }: Omit<ComponentProps<typeof MissionSes
   return <MissionSessionRow {...props} row={row} progress={progress} />;
 }
 
-type WorkspaceHostProps = { target?: WorkspaceTarget; children: ReactNode };
+type WorkspaceHostProps = {
+  target?: WorkspaceTarget;
+  selectedPlugin?: string;
+  onSelectPlugin: (id?: string) => void;
+  showPluginContext: boolean;
+  children: ReactNode;
+};
 function NativeWorkspace({ children }: WorkspaceHostProps) { return <>{children}</>; }
 
 export function MissionControlScreen({ WorkspaceHost = NativeWorkspace }: { WorkspaceHost?: ComponentType<WorkspaceHostProps> }) {
   const { t } = useTranslation('chat');
   const router = useRouter();
   const visible = useIsFocused();
+  const insets = useSafeAreaInsets();
   const { filter: linkedFilter } = useLocalSearchParams<{ filter?: string }>();
   const { mission, navigate, focus } = useWorkspaces();
-  const [server, setServer] = useState(ALL);
-  const [project, setProject] = useState(ALL);
+  const { view, updateView } = useMissionViewPreferences();
+  const { groups } = useWorkspaceProjects();
+  const server = view.server;
+  const project = view.project;
+  const [linkedScope, setLinkedScope] = useState(false);
   const [panel, setPanel] = useState<Panel>();
   const [hours, setHours] = useState<MissionStatsHours>(24);
   const [refreshedAt, setRefreshedAt] = useState(0);
@@ -53,28 +65,64 @@ export function MissionControlScreen({ WorkspaceHost = NativeWorkspace }: { Work
     if (!linkedFilter) return;
     const filter = MISSION_FILTERS.find((key) => key === linkedFilter);
     setPanel(filter);
-    setServer(ALL);
-    setProject(ALL);
+    if (filter) setLinkedScope(true);
     router.setParams({ filter: '' });
   }, [linkedFilter, router]));
 
   const multipleServers = mission.servers.length > 1;
-  const selectedServer = multipleServers && mission.servers.some(({ id }) => id === server) ? server : ALL;
+  const selectedServer = linkedScope ? ALL : server;
   const serverRows = useMemo(() => mission.rows.filter((row) => !selectedServer || row.target.connectionId === selectedServer), [mission.rows, selectedServer]);
-  const projectOptions = useMemo(() => [...new Map(serverRows.map((row) => [row.projectKey, {
-    value: row.projectKey, label: row.project, description: selectedServer ? undefined : row.server,
-    connectionId: row.target.connectionId, projectId: row.projectId, directory: row.target.projectPath,
-  }])).values()].sort((a, b) => a.label.localeCompare(b.label)), [selectedServer, serverRows]);
-  const selectedProject = projectOptions.find(({ value }) => value === project);
-  const rows = useMemo(() => selectedProject ? serverRows.filter((row) => row.projectKey === selectedProject.value) : serverRows, [selectedProject, serverRows]);
-  const scopedServer = selectedProject?.connectionId ?? selectedServer;
-  const pluginTarget = selectedProject
+  const projectOptions = useMemo(() => {
+    const options = new Map<string, { value: string; label: string; description?: string; connectionId: string; projectId?: string; directory: string }>();
+    for (const row of serverRows) {
+      options.set(row.projectKey, { value: row.projectKey, label: row.project, description: selectedServer ? undefined : row.server,
+        connectionId: row.target.connectionId, projectId: row.projectId, directory: row.target.projectPath });
+    }
+    for (const group of groups) {
+      if (selectedServer && group.id !== selectedServer) continue;
+      for (const item of group.projects) {
+        const value = JSON.stringify([group.id, item.id ?? item.path]);
+        const directory = focus?.connectionId === group.id && item.checkouts.some((checkout) => checkout.directory === focus.projectPath)
+          ? focus.projectPath : item.path;
+        options.set(value, { value, label: item.label, description: selectedServer ? undefined : group.name,
+          connectionId: group.id, projectId: item.id, directory });
+      }
+    }
+    return [...options.values()].sort((a, b) => a.label.localeCompare(b.label));
+  }, [serverRows, groups, selectedServer, focus]);
+  const selectedProject = !linkedScope ? projectOptions.find(({ value }) => value === project) : undefined;
+  const unresolvedProject = !linkedScope && Boolean(project) && !selectedProject;
+  const unresolvedConnection = useMemo(() => {
+    if (!unresolvedProject) return undefined;
+    try {
+      const value: unknown = JSON.parse(project);
+      return Array.isArray(value) && typeof value[0] === 'string' ? value[0] : undefined;
+    } catch { return undefined; }
+  }, [project, unresolvedProject]);
+  const rows = useMemo(() => !linkedScope && project ? serverRows.filter((row) => row.projectKey === project) : serverRows, [linkedScope, project, serverRows]);
+  const scopedServer = selectedProject?.connectionId ?? unresolvedConnection ?? selectedServer;
+  const pluginTarget = unresolvedProject ? undefined : selectedProject
     ? { connectionId: selectedProject.connectionId, projectPath: selectedProject.directory }
-    : !scopedServer || focus?.connectionId === scopedServer ? focus : serverRows.find((row) => row.target.connectionId === scopedServer)?.target;
-  const servers = mission.servers.filter(({ id }) => !scopedServer || scopedServer === id);
+    : !scopedServer || focus?.connectionId === scopedServer ? focus
+      : groups.find((group) => group.id === scopedServer)?.projects[0]
+        ? { connectionId: scopedServer, projectPath: groups.find((group) => group.id === scopedServer)!.projects[0].path }
+        : serverRows.find((row) => row.target.connectionId === scopedServer)?.target;
+  const pluginKey = pluginTarget ? JSON.stringify([pluginTarget.connectionId, pluginTarget.projectPath]) : undefined;
+  const selectedPlugin = pluginKey ? view.plugins[pluginKey] : undefined;
+  const selectPlugin = (id?: string) => {
+    if (!pluginKey) return;
+    updateView((current) => {
+      const plugins = { ...current.plugins };
+      if (id) plugins[pluginKey] = id;
+      else delete plugins[pluginKey];
+      return { ...current, plugins };
+    });
+  };
+  const closePanel = () => { setPanel(undefined); setLinkedScope(false); };
+  const servers = unresolvedProject ? [] : mission.servers.filter(({ id }) => !scopedServer || scopedServer === id);
   const counts = useMemo(() => missionDashboardCounts(rows, servers, selectedProject?.value), [rows, selectedProject?.value, servers]);
-  const chart = useMissionStats(servers, selectedProject ? selectedProject.projectId ?? null : undefined, hours, visible, refreshedAt);
-  const contributions = useMissionContributions(servers, selectedProject ? selectedProject.projectId ?? null : undefined, visible, refreshedAt);
+  const chart = useMissionStats(servers, selectedProject ? selectedProject.projectId ?? null : unresolvedProject ? null : undefined, hours, visible, refreshedAt);
+  const contributions = useMissionContributions(servers, selectedProject ? selectedProject.projectId ?? null : unresolvedProject ? null : undefined, visible, refreshedAt);
   const usage = useMissionUsage(servers, visible);
   const automations = useMissionAutomations(servers, selectedProject, visible);
   const unknownZero = counts.incomplete || !servers.length;
@@ -113,31 +161,32 @@ export function MissionControlScreen({ WorkspaceHost = NativeWorkspace }: { Work
   </View> : null;
 
   return <View className="flex-1 bg-background" testID="mission-control">
-    <ScreenHeader>
-      <HeaderTitle title={t('mission.title')} textStyle={APP_HEADER_TITLE_STYLE} />
-    </ScreenHeader>
-    <WorkspaceHost target={pluginTarget}>
-    <ScrollView className="flex-1" contentContainerStyle={{ flexGrow: 1, gap: 8, paddingHorizontal: 16, paddingVertical: 8 }} testID="mission-dashboard-scroll">
+    <View className="gap-2 px-4 pt-2" style={{ paddingTop: insets.top + 8 }}>
       <View className="flex-row gap-2">
-        {multipleServers ? <View className="flex-1 min-w-0">
+        {multipleServers || selectedServer ? <View className="flex-1 min-w-0">
           <WorkspaceSelect title={t('common:servers.allServers')} value={selectedServer} testID="mission-server-filter"
             options={[{ value: ALL, label: t('common:servers.allServers') }, ...mission.servers.map(({ id, name }) => ({ value: id, label: name }))]}
-            onChange={(value) => { setServer(value); setProject(ALL); setRefreshedAt(Date.now()); }} />
+            onChange={(value) => { setLinkedScope(false); updateView((current) => ({ ...current, server: value, project: ALL })); setRefreshedAt(Date.now()); }} />
         </View> : null}
         <View className="flex-1 min-w-0">
-          <WorkspaceSelect title={t('common:servers.allProjects')} value={selectedProject?.value ?? ALL} testID="mission-project-filter"
-            options={[{ value: ALL, label: t('common:servers.allProjects') }, ...projectOptions]}
-            onChange={(value) => { setProject(value); setRefreshedAt(Date.now()); }} />
+          <WorkspaceSelect title={t('common:servers.allProjects')} value={linkedScope ? ALL : project} testID="mission-project-filter"
+            options={[{ value: ALL, label: t('common:servers.allProjects') }, ...projectOptions,
+              ...(unresolvedProject ? [{ value: project, label: t('mission.unknown') }] : [])]}
+            onChange={(value) => { setLinkedScope(false); updateView((current) => ({ ...current, project: value })); setRefreshedAt(Date.now()); }} />
         </View>
       </View>
       <MissionSummary counts={statusCounts} onOpen={setPanel} onOpenAutomations={() => setPanel('automations')} />
-      <MissionUsage usage={usage} open={visible && panel === 'usage'} onOpen={() => setPanel('usage')} onClose={() => setPanel(undefined)} />
+    </View>
+    <WorkspaceHost target={pluginTarget} selectedPlugin={selectedPlugin} onSelectPlugin={selectPlugin}
+      showPluginContext={!scopedServer && multipleServers}>
+    <ScrollView className="flex-1" contentContainerStyle={{ flexGrow: 1, gap: 8, paddingHorizontal: 16, paddingVertical: 8 }} testID="mission-dashboard-scroll">
+      <MissionUsage usage={usage} open={visible && panel === 'usage'} onOpen={() => setPanel('usage')} onClose={closePanel} />
       <MissionContributionChart {...contributions} />
       <MissionActivityChart hours={hours} onRangeChange={setHours} {...chart} />
     </ScrollView>
     </WorkspaceHost>
 
-    <OverlaySheet visible={panel === 'attention'} title={t('mission.attention')} testID="mission-status-overlay" onClose={() => setPanel(undefined)} scrollable={false}>
+    <OverlaySheet visible={panel === 'attention'} title={t('mission.attention')} testID="mission-status-overlay" onClose={closePanel} scrollable={false}>
       <FlatList style={{ flex: 1 }} data={rows.filter((row) => row.status === 'attention')} keyExtractor={(row) => row.key}
         ListHeaderComponent={<>
           {counts.incomplete ? <Text variant="description" className="text-warning">{t('mission.activityPartial')}</Text> : null}
@@ -152,11 +201,11 @@ export function MissionControlScreen({ WorkspaceHost = NativeWorkspace }: { Work
     </OverlaySheet>
 
     <MissionBackground servers={mission.servers} rows={mission.rows} selectedServer={selectedServer} selectedProject={selectedProject?.value}
-      visible={panel === 'running'} onClose={() => setPanel(undefined)} beforeJobs={activeChats} incomplete={counts.incomplete} />
+      visible={panel === 'running'} onClose={closePanel} beforeJobs={activeChats} incomplete={counts.incomplete} />
     {panel === 'failed' || panel === 'completed' ? <MissionReviewSheet key={panel} visible title={panel === 'completed' ? t('mission.done') : t('mission.failed')}
-      rows={statusRows} servers={servers} incomplete={counts.incomplete} onOpen={open} onClose={() => setPanel(undefined)} /> : null}
+      rows={statusRows} servers={servers} incomplete={counts.incomplete} onOpen={open} onClose={closePanel} /> : null}
 
     {visible && panel === 'automations' ? <MissionAutomations inventory={automations} onOpen={open}
-      scope={{ connectionId: scopedServer || undefined, directory: selectedProject?.directory }} onClose={() => setPanel(undefined)} /> : null}
+      scope={{ connectionId: scopedServer || undefined, directory: selectedProject?.directory }} onClose={closePanel} /> : null}
   </View>;
 }

@@ -289,6 +289,12 @@
     "partial": "部分对话可能不可用。"
   },
   "overlay": {
+    "working": "处理中…",
+    "latest": "最新",
+    "voiceCommands": "语音命令",
+    "micPaused": "麦克风已暂停",
+    "approvalNeeded": "需要批准",
+    "reviewAction": "查看",
     "conversationMode": "对话模式",
     "phaseOff": "关闭",
     "phaseArmed": "说“{{phrase}}”",
@@ -474,6 +480,8 @@
     "retryPrompt": "我没有听清确认。请说“是”、“重试”、“编辑”或“取消”。"
   },
   "mission": {
+    "overview": "概览",
+    "pluginsOn": "{{server}} 上的插件",
     "currentJobs": "当前任务",
     "activity": "活动",
     "metricTitle": "指标",

@@ -289,6 +289,12 @@
     "partial": "Some conversations may be unavailable."
   },
   "overlay": {
+    "working": "Working…",
+    "latest": "Latest",
+    "voiceCommands": "Voice commands",
+    "micPaused": "Mic paused",
+    "approvalNeeded": "Approval needed",
+    "reviewAction": "Review",
     "conversationMode": "Conversation mode",
     "phaseOff": "Off",
     "phaseArmed": "Say “{{phrase}}”",
@@ -474,6 +480,8 @@
     "retryPrompt": "I didn’t catch a confirmation. Say yes, retry, edit, or cancel."
   },
   "mission": {
+    "overview": "Overview",
+    "pluginsOn": "Plugins on {{server}}",
     "currentJobs": "Current jobs",
     "activity": "Activity",
     "metricTitle": "Metric",

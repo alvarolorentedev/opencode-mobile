@@ -65,10 +65,12 @@ test('offline prompt is queued and delivered once after connectivity returns', a
     await expect(strip.getByTestId('mission-tile-label-automations')).toBeVisible();
     const chart = overview.getByTestId('mission-activity-chart');
     await expect(chart.getByTestId('mission-activity-total')).toHaveText(/[1-9]/);
+    await overview.getByTestId('mission-contributions-chart').scrollIntoViewIfNeeded();
+    await expect(overview.getByTestId('mission-contributions-chart')).toBeInViewport({ ratio: 1 });
+    await chart.scrollIntoViewIfNeeded();
     await expect(chart.getByTestId('mission-activity-bar-chart')).toBeInViewport({ ratio: 1 });
     await expect.poll(() => chart.getByTestId('mission-activity-bar-chart')
       .evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(150);
-    await expect(overview.getByTestId('mission-contributions-chart')).toBeInViewport({ ratio: 1 });
     await chart.getByTestId('mission-activity-select').click();
     const selector = page.getByTestId('mission-activity-selector');
     await selector.getByRole('button', { name: 'Cost', exact: true }).click();
