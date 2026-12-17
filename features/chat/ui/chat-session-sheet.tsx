@@ -15,7 +15,6 @@ import { SessionMediaSheet } from '@/features/chat/ui/session-media-sheet';
 import { SessionArtifactsSheet, SessionImportAction, useChatBackgroundActions, useSessionExport } from '@/features/sessions/index';
 import { PluginGuiLauncher } from '@/features/extensions/index';
 import type { SessionUsage } from '@/shared/presentation/usage';
-import { useChatWorkspaceLabel } from './chat-workspace-context';
 import { SessionUsageScreen } from './session-usage-screen';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
 import type { FileDiff, Session } from '@/shared/protocol/opencode/types';
@@ -50,7 +49,6 @@ type Props = {
 export function ChatSessionSheet({ visible, sessionIdentity, title, session, sessionId, contextLimit, contextTokens, latestAssistantTurnUsage, usage, canExport, canUseArtifacts, canImport, canReviewChanges, diffCount, diffs, diffAdditions, diffDeletions, onOpenChanges, messages, hasOlder, loadingOlder, onLoadOlder, onClose }: Props) {
   const { t } = useTranslation();
   const background = useChatBackgroundActions();
-  const { location } = useChatWorkspaceLabel();
   const mediaCount = useMemo(() => visible ? collectSessionMedia(messages).length : 0, [messages, visible]);
   const [plugins, setPlugins] = useState<readonly { id: string; label: string }[]>([]);
   const [pluginId, setPluginId] = useState<string>();
@@ -73,7 +71,7 @@ export function ChatSessionSheet({ visible, sessionIdentity, title, session, ses
   }
   return (
     <>
-      <OverlaySheet visible={visible && !usageVisible && !mediaVisible && !exportVisible && !artifactsVisible && !pluginId} variant="actions" title={title} subtitle={location} testID="chat-session-sheet" fitContent scrollable onClose={close}>
+      <OverlaySheet visible={visible && !usageVisible && !mediaVisible && !exportVisible && !artifactsVisible && !pluginId} variant="actions" testID="chat-session-sheet" fitContent scrollable onClose={close}>
         <View className={cn('gap-1')}>
           {background.running > 0 ? <>
             <SectionLabel>{t('chat:sessionActions.activeWork')}</SectionLabel>

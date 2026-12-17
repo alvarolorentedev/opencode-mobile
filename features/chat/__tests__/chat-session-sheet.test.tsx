@@ -11,8 +11,8 @@ const state = vi.hoisted(() => ({ mediaMounts: 0, artifactMounts: 0, backgroundR
 vi.mock('@/features/updates/index', async () => {
   const React = await import('react');
   return {
-    UpdateBlockingSheet: ({ visible, children, testID }: any) => visible
-      ? React.createElement('section', { 'data-testid': testID }, children)
+    UpdateBlockingSheet: ({ visible, children, testID, title, subtitle }: any) => visible
+      ? React.createElement('section', { 'data-testid': testID, 'data-title': title, 'data-subtitle': subtitle }, children)
       : null,
   };
 });
@@ -125,6 +125,13 @@ afterEach(() => {
 });
 
 describe('chat session sheet lifecycle', () => {
+  it('shows the actions sheet without repeating the chat title in the header', () => {
+    render(props());
+
+    expect(testId('chat-session-sheet').dataset.title).toBeUndefined();
+    expect(testId('chat-session-sheet').dataset.subtitle).toBeUndefined();
+  });
+
   it('localizes Files changed and gives every navigating action a trailing chevron', () => {
     state.backgroundRunning = 1;
     render(props());

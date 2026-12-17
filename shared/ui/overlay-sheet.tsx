@@ -20,7 +20,7 @@ import { useSwipeDismiss } from '@/shared/ui/use-swipe-dismiss';
 
 export function OverlaySheet({ visible, title, onClose, children, headerAction, testID, fitContent = false, fullScreen = false, scrollable = true, compact = false, expanded = false, onToggleExpanded, variant = 'default', subtitle, block, dismissible = true, dismissKeyboard = true }: {
   visible: boolean;
-  title: string;
+  title?: string;
   onClose: () => void;
   children: ReactNode;
   headerAction?: ReactNode;
@@ -66,7 +66,7 @@ export function OverlaySheet({ visible, title, onClose, children, headerAction, 
   const content = (
       <KeyboardAvoidingView behavior="padding" className={cn(stylesClasses.overlay)}
         style={[{ direction, paddingTop }, portalHost && Platform.OS === 'web' && { zIndex: 60 }]} testID={testID}>
-        {dismissible ? <Pressable accessibilityLabel={t('common:actions.closeWithName', { title })} onPress={onClose} style={StyleSheet.absoluteFill}>
+        {dismissible ? <Pressable accessibilityLabel={title ? t('common:actions.closeWithName', { title }) : t('common:actions.close')} onPress={onClose} style={StyleSheet.absoluteFill}>
           <Animated.View style={[styles.backdrop, { backgroundColor: palette.backdrop }, backdropStyle]} />
         </Pressable> : null}
         {/* rn-primitives' Dialog.Content claims every touch start to protect an
@@ -90,7 +90,7 @@ export function OverlaySheet({ visible, title, onClose, children, headerAction, 
                       </Pressable> : <View className={cn(stylesClasses.compactAction)} />}
                       {Array.from({ length: compactBalanceSlots }, (_, index) => <View key={`balance-${index}`} className={cn(stylesClasses.compactAction)} />)}
                     </View>
-                    <DialogPrimitive.Title asChild><Text className={cn(stylesClasses.compactTitle, "text-foreground")} variant="title">{title}</Text></DialogPrimitive.Title>
+                    {title ? <DialogPrimitive.Title asChild><Text className={cn(stylesClasses.compactTitle, "text-foreground")} variant="title">{title}</Text></DialogPrimitive.Title> : null}
                     <View className={cn(stylesClasses.compactActions)}>
                       {onToggleExpanded ? <Pressable accessibilityRole="button" accessibilityLabel={t(expanded ? 'common:actions.collapseSheet' : 'common:actions.expandSheet')} accessibilityState={{ expanded }} onPress={onToggleExpanded} className={cn(stylesClasses.compactAction)}>
                         <Icon name={expanded ? 'arrow-collapse-vertical' : 'arrow-expand-vertical'} size={22} color={palette.muted} />
@@ -101,7 +101,7 @@ export function OverlaySheet({ visible, title, onClose, children, headerAction, 
                 ) : (
                   <>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                      <DialogPrimitive.Title asChild><Text className={cn("text-foreground")} variant={variant === 'actions' ? 'heading' : 'title'}>{title}</Text></DialogPrimitive.Title>
+                      {title ? <DialogPrimitive.Title asChild><Text className={cn("text-foreground")} variant={variant === 'actions' ? 'heading' : 'title'}>{title}</Text></DialogPrimitive.Title> : null}
                       {subtitle ? <Text variant="description" className="text-muted-foreground">{subtitle}</Text> : null}
                     </View>
                     <View className={cn(stylesClasses.headerActions)}>
