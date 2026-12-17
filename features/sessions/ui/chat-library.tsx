@@ -26,7 +26,9 @@ import { LibraryActionSheet, type LibraryAction, type ManageAction } from './lib
 import { SessionMoveSheet } from './session-move-sheet';
 import { useLibraryOperation } from './use-library-operation';
 
-export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean; onClose: () => void; onNewChat: () => void }) {
+export function ChatLibrary({ visible, onClose, onNewChat, onSessionOpened }: {
+  visible: boolean; onClose: () => void; onNewChat: () => void; onSessionOpened?: () => void;
+}) {
   useUpdateBlocker(visible);
   const { t, i18n } = useTranslation();
   const palette = usePalette();
@@ -85,7 +87,7 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
     if (!target) return;
     void run(sessionKey(target.row), () => library.manage(target.row, action, title, policy), () => setTarget(undefined));
   };
-  const openRow = (row: LibrarySession) => void run(sessionKey(row), () => registry.navigate(row), close);
+  const openRow = (row: LibrarySession) => void run(sessionKey(row), () => registry.navigate(row), () => { close(); onSessionOpened?.(); });
   const parentOf = (row: LibrarySession) => allRows.find((candidate) =>
     candidate.connectionId === row.connectionId && candidate.sessionId === row.session.parentID);
   function renderRow(row: LibrarySession) {

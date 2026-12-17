@@ -368,8 +368,23 @@ test('composer exposes agent selection without losing drafts', async ({ page, re
   const prompt = page.getByTestId('chat-prompt-input');
   await expect(page.getByTestId('chat-conversation-mode')).toHaveAccessibleName('Start conversation mode');
   await expect(page.getByTestId('chat-secondary-button')).toHaveAccessibleName('Start dictation');
+  const [promptBox, attachBox, approvalsBox, dictationBox] = await Promise.all([
+    prompt.boundingBox(),
+    page.getByTestId('chat-attach-button').boundingBox(),
+    page.getByTestId('chat-composer-approvals').boundingBox(),
+    page.getByTestId('chat-secondary-button').boundingBox(),
+  ]);
+  const centerY = (box) => box.y + box.height / 2;
+  for (const box of [attachBox, approvalsBox, dictationBox]) {
+    expect(Math.abs(centerY(box) - centerY(promptBox))).toBeLessThanOrEqual(2);
+  }
   await prompt.fill('Keep this draft');
   await expect(page.getByTestId('chat-primary-button')).toHaveAccessibleName('Send task');
+  expect((await page.getByTestId('chat-primary-glyph-container').boundingBox()).width).toBe(36);
+  const modelTrigger = page.getByTestId('chat-composer-settings');
+  const modelBox = await modelTrigger.boundingBox();
+  const labelBox = await modelTrigger.getByText(/\S/).last().boundingBox();
+  expect(Math.abs(modelBox.x + modelBox.width - (labelBox.x + labelBox.width))).toBeLessThanOrEqual(8);
   await openComposerModel(page);
   const picker = page.getByTestId('chat-model-picker');
   await expect(picker.getByRole('slider', { name: 'Reasoning', exact: true })).toHaveCount(0);

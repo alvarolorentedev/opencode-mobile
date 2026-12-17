@@ -54,15 +54,22 @@ test('offline prompt is queued and delivered once after connectivity returns', a
     await page.getByTestId('mission-tab').click();
     const overview = page.getByTestId('mission-control');
     const strip = overview.getByTestId('mission-summary');
-    await page.setViewportSize({ width: 320, height: 568 });
     await expect(strip.getByRole('button')).toHaveCount(5);
-    await expect(strip.locator('[data-testid^="mission-tile-label-"]')).toHaveCount(0);
-    const buttons = await strip.getByRole('button').evaluateAll((elements) =>
-      elements.map((element) => { const { top, width, height } = element.getBoundingClientRect(); return { top, width, height }; }));
-    expect(new Set(buttons.map(({ top }) => top)).size).toBe(1);
-    expect(buttons.every(({ width, height }) => width >= 48 && height >= 48)).toBe(true);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(strip.getByTestId('mission-tile-label-automations')).toBeVisible();
+    await expect(overview.getByTestId('mission-view-selector')).toHaveCount(0);
+    for (const viewport of [{ width: 320, height: 568 }, { width: 393, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      const buttons = await strip.getByRole('button').evaluateAll((elements) =>
+        elements.map((element) => {
+          const { top, width, height } = element.getBoundingClientRect();
+          return { top, width, height, text: element.innerText };
+        }));
+      const widths = buttons.map(({ width }) => width);
+      expect(new Set(buttons.map(({ top }) => top)).size).toBe(1);
+      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+      expect(buttons.every(({ width, height, text }) => width >= 48 && height >= 48 && /[\d—]$/.test(text.trim()))).toBe(true);
+      await expect(strip.getByText(/^(Attention|Running|Failed|Done|Automations)$/)).toHaveCount(0);
+      await expect(strip.getByTestId('mission-status-attention')).toHaveAccessibleName(/^(\d+ Attention|Attention, Unknown)$/);
+    }
     const chart = overview.getByTestId('mission-activity-chart');
     await expect(chart.getByTestId('mission-activity-total')).toHaveText(/[1-9]/);
     await overview.getByTestId('mission-contributions-chart').scrollIntoViewIfNeeded();

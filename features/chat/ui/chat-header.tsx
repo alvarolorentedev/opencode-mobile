@@ -4,6 +4,7 @@ import { ScreenHeader } from '@/shared/ui/screen-header';
 import { Portal } from '@/shared/ui/portal';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { Text } from '@/shared/ui/text';
 
 import { Colors } from '@/shared/ui/theme/theme';
 import type { Session } from '@/shared/protocol/opencode/types';
@@ -46,6 +47,8 @@ type ChatHeaderProps = {
   onSwitchSession: (direction: SessionSwipeDirection) => void;
   palette: Palette;
   selectedSession?: Session;
+  newChat?: boolean;
+  drawerDisabled?: boolean;
 };
 
 export function ChatHeader({
@@ -61,6 +64,8 @@ export function ChatHeader({
   onSwitchSession,
   palette,
   selectedSession,
+  newChat,
+  drawerDisabled,
   voiceWorking,
   voiceTranscriptRows,
   voicePendingPermissions,
@@ -70,27 +75,29 @@ export function ChatHeader({
   onRejectQuestion,
 }: ChatHeaderProps) {
   const { t } = useTranslation();
+  const title = newChat ? t('chat:newChat.title') : selectedSession?.title || t('chat:header.untitledChat');
   return (
     <>
       <ScreenHeader style={{ backgroundColor: palette.background, paddingHorizontal: 4, elevation: 0 }}>
-        <Button variant="ghost" size="icon"
-          accessibilityLabel={t('chat:header.openChats', { title: selectedSession?.title || t('chat:header.untitledChat') })}
-          accessibilityActions={[
+        <Button variant="ghost" size="icon" accessibilityLabel={t('chat:header.openChats', { title })}
+          disabled={drawerDisabled} onPress={onOpenSessionMenu}
+          accessibilityActions={newChat ? undefined : [
             { name: 'decrement', label: t('chat:header.previousChat') },
             { name: 'increment', label: t('chat:header.nextChat') },
-          ]}
-          onAccessibilityAction={(event) => {
+          ]} onAccessibilityAction={newChat ? undefined : (event) => {
             if (event.nativeEvent.actionName === 'increment') onSwitchSession('next');
             else if (event.nativeEvent.actionName === 'decrement') onSwitchSession('previous');
-          }} onPress={onOpenSessionMenu}><HeaderGlyph name="menu" color={palette.text} border={palette.border} /></Button>
-        <ChatWorkspaceContext title={selectedSession?.title || t('chat:header.untitledChat')} />
+          }}><HeaderGlyph name="menu" color={palette.text} border={palette.border} /></Button>
+        {newChat ? <Text variant="title">{title}</Text> : <>
+        <ChatWorkspaceContext title={title} />
         <Button testID="chat-conversation-mode" variant="ghost" size="icon"
           accessibilityLabel={t(conversation.active ? 'chat:header.stopConversationMode' : 'chat:header.startConversationMode')}
           disabled={!conversation.active && !conversationModeAvailable}
           onPress={onToggleConversationMode}><HeaderGlyph name="waveform" color={palette.tint} background={palette.bubbleUser} /></Button>
         <Button testID="chat-session-sheet-button" onPress={onOpenSessionSheet} accessibilityLabel={t('chat:header.sessionActions')} variant="ghost" size="icon"><HeaderGlyph name="dots-horizontal" color={palette.text} border={palette.border} /></Button>
+        </>}
       </ScreenHeader>
-      <Portal>{conversation.active ? (
+      <Portal>{!newChat && conversation.active ? (
           <ConversationOverlay
             confirmation={conversation.confirmation}
             connectionStatus={connectionStatus}

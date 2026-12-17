@@ -131,7 +131,7 @@ describe('native input regressions', () => {
     expect(input().props.scrollEnabled).toBe(true);
     const style = flatten(input().props.style);
     expect(style.height).toBeUndefined();
-    expect(style).toMatchObject({ minHeight: 40, maxHeight: 90, fontSize: 16 });
+    expect(style).toMatchObject({ minHeight: 32, maxHeight: 90, fontSize: 16, lineHeight: 22 });
     expect(input().props.value).toBe('hello');
   });
 
@@ -146,8 +146,12 @@ describe('native input regressions', () => {
     expect(input().props.scrollEnabled).toBe(true);
   });
 
-  it('lets the composer keep both horizontal margins', () => {
-    expect(flatten(input().props.style).marginHorizontal).toBe(8);
+  it('centers the compact input and reserves space for the toolbar actions', () => {
+    runtime.update({ draft: '' });
+    const card = find(runtime.result.current, 'chat-composer-card')!;
+    expect(card.props.children[0].props.collapsable).toBe(false);
+    expect(card.props.children[0].props.style).toMatchObject({ start: 102, end: 54, top: 12 });
+    expect(flatten(input().props.style)).toMatchObject({ height: 32, paddingTop: 5, includeFontPadding: false });
   });
 
   it('preserves credential bytes and explicit single-line alignment', () => {

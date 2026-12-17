@@ -8,7 +8,9 @@ import { MissionPluginWorkspace } from '@/features/extensions/ui/mission-plugin-
 const state = vi.hoisted(() => ({ plugins: [] as { id: string; label: string }[], resolved: false, navigate: vi.fn(), load: vi.fn() }));
 vi.mock('react-native', () => ({
   Platform: { OS: 'ios' }, View: 'div', ScrollView: 'div',
-  Pressable: ({ children, onPress }: any) => createElement('button', { onClick: onPress }, children),
+  Pressable: ({ children, onPress, accessibilityLabel, accessibilityState }: any) => createElement('button', {
+    onClick: onPress, 'aria-label': accessibilityLabel, 'aria-selected': accessibilityState?.selected,
+  }, children),
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('expo-router', () => ({ useRouter: () => ({ navigate: vi.fn() }) }));
@@ -45,10 +47,10 @@ afterEach(() => {
 });
 
 describe('mission plugin workspace', () => {
-  it('keeps the overview selector visible when no GUI is available', () => {
+  it('shows the overview without a selector when no GUI is available', () => {
     render();
-    expect(host.textContent).toContain('chat:mission.overview');
-    expect(host.querySelectorAll('button')).toHaveLength(1);
+    expect(host.textContent).toBe('Overview');
+    expect(host.querySelectorAll('button')).toHaveLength(0);
   });
 
   it('returns to overview when the server confirms the selected plugin was removed', () => {
@@ -59,8 +61,10 @@ describe('mission plugin workspace', () => {
     state.plugins = [];
     state.resolved = true;
     act(() => root.render(<Workspace />));
-    expect(host.textContent).toContain('chat:mission.overview');
-    expect(host.textContent).not.toContain('Panel one');
+    expect(host.textContent).toBe('Overview');
+    state.plugins = [{ id: 'one', label: 'One' }];
+    act(() => root.render(<Workspace />));
+    expect(host.querySelector('button[aria-label="chat:mission.overview"]')?.getAttribute('aria-selected')).toBe('true');
   });
 
   it('switches between discovered panels and the overview', () => {
@@ -68,8 +72,22 @@ describe('mission plugin workspace', () => {
     render();
     const buttons = host.querySelectorAll('button');
     act(() => (buttons[2] as HTMLButtonElement).click());
+    expect(buttons[2].getAttribute('aria-label')).toBe('Two');
+    expect(buttons[2].getAttribute('aria-selected')).toBe('true');
     expect(host.textContent).toContain('Panel two');
     act(() => (buttons[0] as HTMLButtonElement).click());
     expect(host.textContent).toContain('Overview');
+  });
+
+  it('restores a selection after a temporary gap in discovery', () => {
+    state.plugins = [{ id: 'one', label: 'One' }];
+    render();
+    act(() => host.querySelector<HTMLButtonElement>('button[aria-label="One"]')?.click());
+    state.plugins = [];
+    act(() => root.render(<Workspace />));
+    expect(host.textContent).toBe('Overview');
+    state.plugins = [{ id: 'one', label: 'One' }];
+    act(() => root.render(<Workspace />));
+    expect(host.textContent).toContain('Panel one');
   });
 });

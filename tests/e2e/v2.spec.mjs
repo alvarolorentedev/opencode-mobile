@@ -43,12 +43,28 @@ test('connects to an OpenCode 2 server and completes a prompt @smoke', async ({ 
     // transcript's `todowrite` tool part.
     await expect(page.getByRole('button', { name: 'Open progress. 2 of 2 tasks completed' })).toBeVisible();
 
-    // V2 keeps auto-approve and hides V1-only archive/share actions.
-    await page.getByTestId('chat-prompt-input').click();
-    await page.getByTestId('chat-composer-settings').click();
-    await expect(page.getByTestId('chat-composer-approvals')).toBeVisible();
-    await expect(page.getByTestId('chat-composer-agent')).toBeVisible();
-    await page.getByTestId('chat-composer-settings-sheet').getByRole('button', { name: 'Close' }).click();
+    const approvalButton = page.getByTestId('chat-composer-approvals');
+    const approvalSheet = page.getByTestId('chat-composer-approvals-sheet');
+    const ask = approvalSheet.getByRole('radio', { name: 'Ask before actions' });
+    const autoApprove = approvalSheet.getByRole('radio', { name: /^Auto-approve/ });
+    await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');
+    const input = page.getByTestId('chat-prompt-input');
+    await input.fill('Keep this draft through approval changes');
+    await approvalButton.click();
+    await expect(ask).toBeChecked();
+    await approvalSheet.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');
+    await approvalButton.click();
+    await autoApprove.click();
+    await expect(approvalSheet).toBeHidden();
+    await expect(approvalButton).toHaveAccessibleName('Approvals: Auto-approve');
+    await approvalButton.click();
+    await expect(autoApprove).toBeChecked();
+    await ask.click();
+    await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');
+    await expect(input).toHaveValue('Keep this draft through approval changes');
+
+    // V2 hides V1-only archive/share actions.
     await openChatLibrary(page);
     await expect(page.getByRole('button', { name: 'Archived', exact: true })).toHaveCount(0);
     await expect(page.getByTestId('chat-library').getByRole('button', { name: /^More · / }).first()).toBeVisible();

@@ -84,7 +84,7 @@ export function ChatPromptInput({
         placeholder={placeholder}
         placeholderTextColor={placeholderTextColor}
         textAlignVertical="top"
-        style={style}
+        style={[{ minHeight: 0 }, style]}
         className={INPUT_CLASS_NAME}
       />
     );

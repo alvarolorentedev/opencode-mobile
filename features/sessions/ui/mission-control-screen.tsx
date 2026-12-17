@@ -164,12 +164,12 @@ export function MissionControlScreen({ WorkspaceHost = NativeWorkspace }: { Work
     <View className="gap-2 px-4 pt-2" style={{ paddingTop: insets.top + 8 }}>
       <View className="flex-row gap-2">
         {multipleServers || selectedServer ? <View className="flex-1 min-w-0">
-          <WorkspaceSelect title={t('common:servers.allServers')} value={selectedServer} testID="mission-server-filter"
+          <WorkspaceSelect compact leadingIcon="server" title={t('common:servers.allServers')} value={selectedServer} testID="mission-server-filter"
             options={[{ value: ALL, label: t('common:servers.allServers') }, ...mission.servers.map(({ id, name }) => ({ value: id, label: name }))]}
             onChange={(value) => { setLinkedScope(false); updateView((current) => ({ ...current, server: value, project: ALL })); setRefreshedAt(Date.now()); }} />
         </View> : null}
         <View className="flex-1 min-w-0">
-          <WorkspaceSelect title={t('common:servers.allProjects')} value={linkedScope ? ALL : project} testID="mission-project-filter"
+          <WorkspaceSelect compact leadingIcon="folder-outline" title={t('common:servers.allProjects')} value={linkedScope ? ALL : project} testID="mission-project-filter"
             options={[{ value: ALL, label: t('common:servers.allProjects') }, ...projectOptions,
               ...(unresolvedProject ? [{ value: project, label: t('mission.unknown') }] : [])]}
             onChange={(value) => { setLinkedScope(false); updateView((current) => ({ ...current, project: value })); setRefreshedAt(Date.now()); }} />

@@ -89,27 +89,55 @@ test('V2 mixes colliding chats, filters without navigation, and retains each dra
   await expect(library.getByRole('button', { name: /^Open Chat on Build server/ })).toBeVisible();
 });
 
-test('V2 creates a chat on the selected server and project from the New chat sheet', async ({ page, request }) => {
+test('V2 sends a new draft to the selected server and project', async ({ page, request }) => {
   const sessions = async (index) => (await (await request.get(`${servers[index].serverUrl}/api/session?directory=${encodeURIComponent(directory)}`)).json()).data;
   const beforeA = await sessions(0);
   const beforeB = await sessions(1);
   await openChatLibrary(page);
   await page.getByTestId('chat-library-new-chat').click();
-  await expect(page.getByTestId('new-chat-sheet')).toBeVisible();
+  const draft = page.getByTestId('new-chat-draft');
+  await expect(draft).toBeVisible();
+  await expect(draft.getByTestId('new-chat-server-picker')).toContainText('MacBook Pro');
+  await expect(draft.getByTestId('new-chat-project-picker')).toContainText('demo-project');
+  await expect(draft.getByTestId('new-chat-workspace-picker')).toContainText('Main');
+  await draft.getByTestId('chat-prompt-input').fill('Created on Build server from New chat');
   await choose(page, 'new-chat-server-picker', 'Build server');
-  // The sheet preselects the server's first project, so confirm is immediately available.
-  await expect(page.getByTestId('new-chat-confirm')).toBeEnabled();
+  await expect(draft.getByTestId('new-chat-project-picker')).toContainText('Choose a project');
+  await expect(draft.getByTestId('new-chat-send')).toBeDisabled();
   await choose(page, 'new-chat-project-picker', /^demo-project/);
-  await page.getByTestId('new-chat-sheet').getByTestId('chat-prompt-input').fill('Created on Build server from New chat');
-  await expect(page.getByTestId('new-chat-confirm')).toContainText('Send task');
-  await page.getByTestId('new-chat-confirm').click();
-  await expect(page.getByTestId('new-chat-sheet')).not.toBeVisible();
+  await goToTab(page, 'Mission Control');
+  await goToTab(page, 'Chat');
+  await expect(draft.getByTestId('chat-prompt-input')).toHaveValue('Created on Build server from New chat');
+  await expect(draft.getByTestId('new-chat-server-picker')).toContainText('Build server');
+  await goToTab(page, 'Settings');
+  await ensureConnectionSection(page);
+  await page.getByTestId('connection-row-server-1').click();
+  await page.getByTestId('connection-disconnect-server-1').click();
+  await expect(page.getByTestId('connection-connect-server-1')).toBeVisible();
+  await closeSettingsOverlay(page);
+  await goToTab(page, 'Chat');
+  await expect(draft.getByTestId('new-chat-status')).toContainText('Build server disconnected.');
+  await expect(draft.getByTestId('new-chat-project-picker')).toContainText('demo-project');
+  await expect(draft.getByTestId('chat-prompt-input')).toHaveValue('Created on Build server from New chat');
+  await expect(draft.getByTestId('new-chat-send')).toBeDisabled();
+  await goToTab(page, 'Settings');
+  await ensureConnectionSection(page);
+  await page.getByTestId('connection-row-server-1').click();
+  await page.getByTestId('connection-connect-server-1').click();
+  await closeSettingsOverlay(page);
+  await goToTab(page, 'Chat');
+  await expect(draft.getByTestId('new-chat-send')).toBeEnabled({ timeout: 30_000 });
+  expect((await sessions(0)).length).toBe(beforeA.length);
+  expect((await sessions(1)).length).toBe(beforeB.length);
+  await draft.getByTestId('new-chat-send').click();
+  await expect(draft).not.toBeVisible();
   await expect(page.getByText(/Finished: Created on Build server from New chat/).first()).toBeVisible({ timeout: 20_000 });
   await expect.poll(async () => (await sessions(1)).length).toBe(beforeB.length + 1);
   expect((await sessions(0)).length).toBe(beforeA.length);
   const created = (await sessions(1)).find((session) => !beforeB.some((existing) => existing.id === session.id));
   expect(created).toBeTruthy();
   const history = await (await request.get(`${servers[1].serverUrl}/api/session/${created.id}/message`)).json();
+  expect(history.data.filter((entry) => entry.type === 'user')).toHaveLength(1);
   expect(history.data.some((entry) => (entry.content ?? []).some((part) => part.type === 'text' && part.text.startsWith('Finished: Created on Build server from New chat')))).toBe(true);
   await openChatLibrary(page);
   const library = page.getByTestId('chat-library');
@@ -118,9 +146,10 @@ test('V2 creates a chat on the selected server and project from the New chat she
   await library.getByRole('button', { name: 'Close', exact: true }).click();
   await openChatLibrary(page);
   await page.getByTestId('chat-library-new-chat').click();
-  await expect(page.getByTestId('new-chat-sheet')).toBeVisible();
+  await expect(draft).toBeVisible();
   await expect(page.getByTestId('chat-library')).not.toBeVisible();
-  await page.getByTestId('new-chat-sheet').getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.keyboard.press('Escape');
+  expect((await sessions(1)).length).toBe(beforeB.length + 1);
 });
 
 test('V2 creates a PTY on B while chat stays on A and retains its renderer', async ({ page, request }) => {
@@ -206,6 +235,15 @@ test('V2 settings inspection and auto-approve are independent of chat', async ({
   await overlay.getByRole('button', { name: 'Close', exact: true }).click();
   await goToTab(page, 'Chat');
   await expect(page.getByTestId('chat-workspace-context')).toContainText('Chat on MacBook Pro');
+  const approvalButton = page.getByTestId('chat-composer-approvals');
+  const approvalSheet = page.getByTestId('chat-composer-approvals-sheet');
+  await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');
+  await approvalButton.click();
+  await approvalSheet.getByRole('radio', { name: /^Auto-approve/ }).click();
+  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('opencode-mobile.workspaces')).connections.map((entry) => entry.preferences.autoApprove))).toEqual([true, true]);
+  await approvalButton.click();
+  await approvalSheet.getByRole('radio', { name: 'Ask before actions' }).click();
+  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('opencode-mobile.workspaces')).connections.map((entry) => entry.preferences.autoApprove))).toEqual([false, true]);
   await goToTab(page, 'Settings');
   await expect(page.getByTestId('settings-server-picker')).toContainText('Build server');
 });
@@ -315,10 +353,10 @@ test('V2 terminal picker is one list with server chips and colliding PTY IDs sta
 test('V2 single-server mode hides redundant context and restores it when a second server is added', async ({ page, request }) => {
   await openChatLibrary(page);
   await page.getByTestId('chat-library-new-chat').click();
-  await expect(page.getByTestId('new-chat-sheet')).toBeVisible();
+  await expect(page.getByTestId('new-chat-draft')).toBeVisible();
   await expect(page.getByTestId('new-chat-server-picker')).toContainText('MacBook Pro');
   await expect(page.getByTestId('new-chat-project-picker')).toBeVisible();
-  await page.getByTestId('new-chat-sheet').getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.keyboard.press('Escape');
   await openChatLibrary(page);
   const library = page.getByTestId('chat-library');
   await expect(library.getByTestId('chat-filters-button')).toBeVisible();

@@ -1,4 +1,5 @@
 import { canToggleConversationMode } from '@/features/chat/model/conversation-mode';
+import { NEW_CHAT_DRAFT } from '@/features/chat/model/new-chat-destination';
 import { cn } from '@/shared/ui/cn';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
@@ -7,22 +8,22 @@ import { CardContent, Card } from '@/shared/ui/card';
 import { Feedback } from '@/shared/ui/feedback';
 import { withAlpha } from '@/shared/ui/theme/color';
 import * as Clipboard from '@/shared/platform/clipboard';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useFocusEffect, useIsFocused, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Linking, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Linking, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { NewChatPrompt } from '@/features/chat/ui/new-chat-prompt';
+import { NewChatDraft, type NewChatDraftState, type NewChatSubmission } from '@/features/chat/ui/new-chat-draft';
 import { ChatComposer } from '@/features/chat/ui/chat-composer';
 import { PendingPrompts } from '@/features/chat/ui/pending-prompts';
 import { RevertNotice } from '@/features/chat/ui/revert-notice';
 import { SessionStateNotice } from '@/features/chat/ui/session-state-notice';
 import { SessionMovedNotice } from '@/features/chat/ui/session-moved-notice';
 import { ChatHeader } from '@/features/chat/ui/chat-header';
-import { ChatLibrary, NewChatSheet, ChatBackgroundWork, useSessionViewed } from '@/features/sessions/index';
+import { ChatLibrary, ChatBackgroundWork, useSessionViewed } from '@/features/sessions/index';
 import { ChatSessionSheet } from '@/features/chat/ui/chat-session-sheet';
 import { stylesClasses } from '@/features/chat/ui/chat-view-styles';
 import { ChangesOverlay } from '@/features/chat/ui/content/changes-overlay';
@@ -34,18 +35,20 @@ import { useSessionSwipe } from '@/features/chat/ui/use-session-swipe';
 import { ConnectionStatusBanner } from '@/features/connections/index';
 import { useConnection } from '@/features/connections/context';
 import { MediaSourceContext } from '@/features/sharing/index';
-import { useSharedInput, useWorkspaces, useWorkspaceActions, useWorkspacePresentation } from '@/runtime/workspace';
+import { useRetainedState, useSharedInput, useWorkspaces, useWorkspaceActions, useWorkspacePresentation } from '@/runtime/workspace';
 import { normalizeTranscriptFontSize } from '@/shared/preferences/opencode-preferences';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 import { getConnectionUiScope } from '@/shared/contracts/connection-scope';
 import { composerDraftKey } from '@/shared/presentation/composer-draft';
 import type { TranscriptEntry } from '@/shared/presentation/format';
 
+const NEW_CHAT_SEND = 'chat:new-chat-send';
+
 export function ChatView() {
   const { t } = useTranslation();
   const palette = usePalette();
   const insets = useSafeAreaInsets();
-  useSessionViewed(useIsFocused());
+  const isFocused = useIsFocused();
   const { focus } = useWorkspaceActions();
   const { settings } = useConnection();
   const { connections } = useWorkspaces();
@@ -61,20 +64,27 @@ export function ChatView() {
     handleSpeakEntry,
   } = actions;
   const sessionSwipe = useSessionSwipe(actions.switchSession);
-  const [newChatVisible, setNewChatVisible] = useState(false);
-  const [newChatDraft, setNewChatDraft] = useState('');
-  const [pendingNewChatSend, setPendingNewChatSend] = useState<{ connectionId: string; scope: string; sessionId: string }>();
-  const submittedNewChat = useRef<typeof pendingNewChatSend>(undefined);
+  const [newChat, setNewChat] = useRetainedState<NewChatDraftState | undefined>(NEW_CHAT_DRAFT, undefined);
+  const newChatActive = newChat?.active === true;
+  const [pendingNewChatSend, setPendingNewChatSend] = useRetainedState<Omit<NewChatSubmission, 'draft'> | undefined>(NEW_CHAT_SEND, undefined);
+  const pendingConnection = pendingNewChatSend && connections.find(({ id }) => id === pendingNewChatSend.connectionId);
+  useSessionViewed(isFocused && !newChatActive);
   useEffect(() => {
-    if (!pendingNewChatSend || submittedNewChat.current === pendingNewChatSend
+    if (!pendingNewChatSend || presentation.get(NEW_CHAT_SEND) !== pendingNewChatSend) return;
+    if (!pendingConnection || (pendingConnection.authRevision ?? 0) !== pendingNewChatSend.authRevision
+      || getConnectionUiScope(pendingConnection.settings) !== pendingNewChatSend.scope) {
+      presentation.delete(NEW_CHAT_SEND);
+      return;
+    }
+    if (!isFocused || newChatActive
       || focus?.connectionId !== pendingNewChatSend.connectionId
+      || focus.projectPath !== pendingNewChatSend.projectPath
       || getConnectionUiScope(settings) !== pendingNewChatSend.scope
       || content.currentSessionId !== pendingNewChatSend.sessionId || header.connection.status !== 'connected'
       || composer.agentsLoading) return;
-    submittedNewChat.current = pendingNewChatSend;
-    setPendingNewChatSend(undefined);
+    presentation.delete(NEW_CHAT_SEND);
     void handleSendPrompt();
-  }, [pendingNewChatSend, focus?.connectionId, settings, content.currentSessionId, header.connection.status, composer.agentsLoading, handleSendPrompt]);
+  }, [pendingNewChatSend, pendingConnection, presentation, isFocused, newChatActive, focus, settings, content.currentSessionId, header.connection.status, composer.agentsLoading, handleSendPrompt]);
   const { revalidateSession } = actions;
   const focusedBefore = useRef(false);
   // Re-entering the chat is a read boundary: the same selected session may
@@ -116,19 +126,19 @@ export function ChatView() {
   return (
     <ChatBackgroundWork messages={content.currentMessages} sessionId={content.currentSessionId} running={content.activityRunning}>
     <MediaSourceContext.Provider value={content.mediaSource}><ShareDraftReceiver {...sharedDraft} />
-      <GestureDetector gesture={sessionSwipe}>
-        <View collapsable={false} className={cn(stylesClasses.screen, "bg-background")}>
       <KeyboardAvoidingView
         className={cn(stylesClasses.screen, "bg-background")}
         behavior="padding">
         <ChatHeader
+          newChat={newChatActive}
+          drawerDisabled={newChatActive && Boolean(newChat?.busy)}
           connectionStatus={header.connection.status}
           conversation={header.conversation}
           insetsTop={insets.top}
           onStopConversation={actions.handleStopConversation}
           onToggleConversationMode={() => void actions.toggleConversationMode()}
           conversationModeAvailable={canToggleConversationMode(header.connection.status, header.conversation.active, composer.isSpeechInputAvailable, composer.chatPreferences.voiceWakeMode)}
-          onOpenSessionMenu={() => actions.setSessionMenuVisible(true)}
+          onOpenSessionMenu={() => { Keyboard.dismiss(); actions.setSessionMenuVisible(true); }}
           onOpenSessionSheet={() => actions.setSessionSheetVisible(true)}
           onSwitchSession={actions.switchSession}
           palette={palette}
@@ -143,6 +153,12 @@ export function ChatView() {
           onRejectQuestion={actions.rejectQuestion}
         />
 
+        <View className="flex-1">
+        <GestureDetector gesture={sessionSwipe}>
+        <View collapsable={false} className={cn(stylesClasses.screen, "bg-background")}
+          style={newChatActive ? [StyleSheet.absoluteFill, { opacity: 0 }] : undefined}
+          aria-hidden={newChatActive} importantForAccessibility={newChatActive ? 'no-hide-descendants' : 'auto'}
+          pointerEvents={newChatActive ? 'none' : 'auto'}>
         <ConnectionStatusBanner />
 
         <View className={cn(stylesClasses.chatArea)}>
@@ -183,7 +199,7 @@ export function ChatView() {
             transcriptReadError={content.transcriptReadError}
           />
           <ChangesOverlay
-            changesVisible={content.changesVisible && !content.awaitingUserInput}
+            changesVisible={!newChatActive && content.changesVisible && !content.awaitingUserInput}
             connection={header.connection}
             currentDiffScope={content.currentDiffScope}
             currentDiffs={content.currentDiffs}
@@ -200,7 +216,7 @@ export function ChatView() {
             selectedDiffMessageId={content.selectedDiffMessageId}
           />
           <SideQuestionOverlay
-            sideQuestion={overlay.sideQuestion}
+            sideQuestion={newChatActive ? undefined : overlay.sideQuestion}
             onClose={actions.closeSideQuestion}
             fontSize={normalizeTranscriptFontSize(composer.chatPreferences.transcriptFontSize)}
           />
@@ -209,14 +225,14 @@ export function ChatView() {
             currentPendingPermissions={content.currentPendingPermissions}
             currentPendingQuestions={content.currentPendingQuestions}
             currentTodos={content.currentTodos}
-            dialogsVisible={!header.conversation.active}
+            dialogsVisible={!newChatActive && !header.conversation.active}
             onCloseProgress={() => actions.setProgressVisible(false)}
             onRejectQuestion={(requestId) => actions.rejectQuestion(requestId).catch((error) => { actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotRejectQuestion')); throw error; })}
             onReplyToPermission={(requestId, reply) => actions.replyToPermission(requestId, reply).catch((error) => { actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotReplyPermission')); })}
             onReplyToQuestion={(requestId, answers) => actions.replyToQuestion(requestId, answers).catch((error) => { actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotAnswerQuestion')); throw error; })}
             palette={palette}
             progressAction={progressAction}
-            progressVisible={content.progressVisible}
+            progressVisible={!newChatActive && content.progressVisible}
           />
         </View>
 
@@ -275,7 +291,8 @@ export function ChatView() {
           prompts={content.pendingPrompts}
         />
         <ChatComposer
-          key={`${content.currentSessionId}:${content.currentPendingPermissions.map((item) => item.id).join()}:${content.currentPendingQuestions.map((item) => item.id).join()}`}
+          key={JSON.stringify([composer.composerOrigin.owner, content.currentSessionId,
+            content.currentPendingPermissions.map((item) => item.id), content.currentPendingQuestions.map((item) => item.id)])}
           attachments={composer.attachments}
           composerOrigin={composer.composerOrigin}
           onReplaceAttachment={composer.onReplaceAttachment}
@@ -321,9 +338,9 @@ export function ChatView() {
             setPendingNewChatSend(undefined);
             void actions.handleSendPrompt();
           }}
-          onToggleAutoApprove={() => {
+          onSetAutoApprove={(enabled) => {
             actions.setSendFeedback(undefined);
-            void actions.setAutoApprove(!composer.chatPreferences.autoApprove).catch((error) => actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotUpdateAutoApprove')));
+            void actions.setAutoApprove(enabled).catch((error) => actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotUpdateAutoApprove')));
           }}
           onToggleRecording={() => void actions.handleToggleRecording()}
           palette={palette}
@@ -338,16 +355,40 @@ export function ChatView() {
           onAutoRoutingChange={composer.onAutoRoutingChange}
           visibleModels={composer.visibleModels}
         />
-      </KeyboardAvoidingView>
         </View>
-      </GestureDetector>
+        </GestureDetector>
+        {newChat ? (
+          <View className="flex-1" style={newChatActive ? undefined : { display: 'none' }} aria-hidden={!newChatActive}>
+            <NewChatDraft state={newChat} active={isFocused && newChatActive && !overlay.sessionMenuVisible}
+              onChange={(draft) => setNewChat((current) => current && { ...current, draft })}
+              onDestinationChange={(picked, createdPath) => setNewChat((current) => current && { ...current, picked, createdPath })}
+              onBusyChange={(busy) => setNewChat((current) => current && { ...current, busy })}
+              onCreated={({ draft, ...submission }) => {
+                presentation.set(composerDraftKey(submission.scope, submission.sessionId), {
+                  draft, attachments: [], context: [], quotes: [],
+                });
+                setPendingNewChatSend(submission);
+                setNewChat(undefined);
+              }}
+              onClose={() => setNewChat(undefined)}
+            />
+          </View>
+        ) : null}
+        </View>
+      </KeyboardAvoidingView>
 
       <ChatLibrary
         visible={overlay.sessionMenuVisible}
         onClose={() => actions.setSessionMenuVisible(false)}
+        onSessionOpened={() => setNewChat((current) => current?.draft.trim() ? { ...current, active: false } : undefined)}
         onNewChat={() => {
           actions.setSessionMenuVisible(false);
-          setNewChatVisible(true);
+          Keyboard.dismiss();
+          setPendingNewChatSend(undefined);
+          setNewChat((current) => current ? { ...current, active: true } : {
+            origin: { connectionId: focus?.connectionId, checkoutPath: focus?.projectPath, project: header.activeProject },
+            draft: '', active: true,
+          });
         }}
       />
       <ChatSessionSheet
@@ -379,24 +420,6 @@ export function ChatView() {
         }}
         onClose={() => actions.setSessionSheetVisible(false)}
       />
-      {newChatVisible ? (
-        <NewChatSheet
-          target={focus ? { ...focus, projectPath: header.activeProject?.path ?? focus.projectPath } : undefined}
-          hasPrompt={Boolean(newChatDraft.trim())}
-          renderPrompt={(busy) => <NewChatPrompt value={newChatDraft} onChange={setNewChatDraft} editable={!busy} />}
-          onCreated={(session, target) => {
-            const server = connections.find((entry) => entry.id === target.connectionId);
-            if (!server || !newChatDraft.trim()) return;
-            const scope = getConnectionUiScope(server.settings);
-            const key = composerDraftKey(scope, session.id);
-            presentation.set(key, { draft: newChatDraft, attachments: [], context: [], quotes: [] });
-            setPendingNewChatSend({ connectionId: target.connectionId, scope, sessionId: session.id });
-            setNewChatDraft('');
-          }}
-          onClose={() => setNewChatVisible(false)}
-        />
-      ) : null}
-
       <Feedback duration={1800} open={Boolean(content.copiedMessageId)} onOpenChange={() => (() => actions.setCopiedMessageId(undefined))()}>{content.copiedMessageId === '__send-error__' ? t('chat:view.errorDetailsCopied') : t('chat:view.messageCopied')}</Feedback>
       <Feedback duration={overlay.voiceRecoveryAction === 'none' ? 3200 : 6000} action={overlay.voiceRecoveryAction === 'none' ? undefined : {
           label: overlay.voiceRecoveryAction === 'open-settings' ? t('common:actions.openSettings') : t('common:actions.retry'),

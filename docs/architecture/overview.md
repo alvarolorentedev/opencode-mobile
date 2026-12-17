@@ -522,7 +522,7 @@ independent of onboarding completion. See [Cloud Link pilot](../product/cloud-li
   Prompt input, attachments, and controls.
 - `features/chat/ui/chat-header.tsx`
   Session picker, New chat entry point, and conversation overlay mount point.
-- `features/sessions/ui/new-chat-sheet.tsx`
+- `features/chat/ui/new-chat-draft.tsx`
   Server/project selection for creating a chat in a chosen workspace, mirroring the terminal creation sheet.
 - `features/chat/ui/chat-cards.tsx`
   Barrel over `features/chat/ui/cards/` (message, diff, session-diff, permission, question-flow cards).

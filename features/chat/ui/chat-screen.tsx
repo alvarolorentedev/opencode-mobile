@@ -9,11 +9,13 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { ChatView } from '@/features/chat/ui/chat-view';
+import type { NewChatDraftState } from '@/features/chat/ui/new-chat-draft';
+import { NEW_CHAT_DRAFT } from '@/features/chat/model/new-chat-destination';
 import { ProjectPicker } from '@/features/projects/index';
 import { useChatBootstrap } from '@/features/chat/context';
 import { useConnection } from '@/features/connections/context';
 import { useCurrentSession } from '@/features/sessions/context';
-import { useBootState as useOnboarding } from '@/runtime/workspace';
+import { useBootState as useOnboarding, useWorkspacePresentation } from '@/runtime/workspace';
 import { useProjects } from '@/features/projects/context';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 
@@ -26,6 +28,7 @@ export default function ChatLandingScreen() {
   const { currentSessionId, ensureActiveSession } = useCurrentSession();
   const isBootstrappingChat = useChatBootstrap();
   const { isHydrated } = useOnboarding();
+  const activeDraft = (useWorkspacePresentation().get(NEW_CHAT_DRAFT) as NewChatDraftState | undefined)?.active;
   const [pickerVisible, setPickerVisible] = useState(false);
   const [isReconnecting, setIsReconnecting] = useState(false);
 
@@ -54,7 +57,7 @@ export default function ChatLandingScreen() {
     );
   }
 
-  if (currentSessionId || (activeProject && connection.status === 'connected')) {
+  if (activeDraft || currentSessionId || (activeProject && connection.status === 'connected')) {
     return <ChatView />;
   }
 

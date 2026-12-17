@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { useConnectionLifecycles } from '@/features/connections/context';
@@ -18,11 +18,12 @@ function hostname(url: string) {
 
 // Selection is scoped to the caller. Disconnected profiles remain visible
 // so users can identify them and open connection management.
-export function ServerPicker({ visible, value, onSelect, onClose }: {
-  visible: boolean; value?: string; onSelect: (id: string) => void; onClose: () => void;
+export function ServerPicker({ visible, value, onSelect, onClose, compact = false }: {
+  visible: boolean; value?: string; onSelect: (id: string) => void; onClose: () => void; compact?: boolean;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const { height } = useWindowDimensions();
   const { connections } = useWorkspaces();
   const lifecycles = useConnectionLifecycles();
   const [query, setQuery] = useState('');
@@ -33,22 +34,24 @@ export function ServerPicker({ visible, value, onSelect, onClose }: {
   })).filter((entry) => `${entry.name} ${entry.host}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())),
   [connections, lifecycles, query]);
   function close() { setQuery(''); onClose(); }
-  return <OverlaySheet visible={visible} fullScreen title={t('common:servers.server')} onClose={close} testID="server-picker" scrollable={false}>
-    <TextField label={t('common:servers.server')} value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />
-    <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
+  return <OverlaySheet visible={visible} fullScreen={!compact} fitContent={compact} variant={compact ? 'actions' : 'default'}
+    title={t('common:servers.server')} onClose={close} testID="server-picker" scrollable={false}>
+    <TextField label={t(compact ? 'chat:newChat.searchServers' : 'common:servers.server')} value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />
+    <ScrollView className={compact ? undefined : 'flex-1'} style={compact ? { maxHeight: height * 0.45, flexGrow: 0 } : undefined} keyboardShouldPersistTaps="handled">
       {rows.map((entry) => {
         const available = entry.enabled && entry.status === 'connected';
         return <View key={entry.id} className="border-b border-border">
           <ListRow title={entry.name} description={[entry.host, t(`common:servers.status.${entry.status}`)].filter(Boolean).join(' · ')}
             accessibilityRole="radio" accessibilityState={{ checked: value === entry.id, disabled: !available }}
             disabled={!available} onPress={() => { setQuery(''); onSelect(entry.id); onClose(); }}
-            right={({ color }) => <Icon name={value === entry.id ? 'radiobox-marked' : 'radiobox-blank'} color={color} />} />
+            right={({ color }) => compact ? value === entry.id ? <Icon name="check" color={color} /> : null
+              : <Icon name={value === entry.id ? 'radiobox-marked' : 'radiobox-blank'} color={color} />} />
         </View>;
       })}
       {!rows.length ? <Text className="text-muted-foreground">{t('project:picker.empty')}</Text> : null}
     </ScrollView>
-    <Button variant="outline" onPress={() => { close(); router.push('/(tabs)/settings'); }}>
+    {!compact || !connections.some(({ id, enabled }) => enabled && lifecycles.get(id)?.connection.status === 'connected') ? <Button variant="outline" onPress={() => { close(); router.push('/(tabs)/settings'); }}>
       <Icon name="cog-outline" /><Text>{t('common:actions.openSettings')}</Text>
-    </Button>
+    </Button> : null}
   </OverlaySheet>;
 }
