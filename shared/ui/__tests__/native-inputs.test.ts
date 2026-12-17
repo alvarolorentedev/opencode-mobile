@@ -150,7 +150,7 @@ describe('native input regressions', () => {
     runtime.update({ draft: '' });
     const card = find(runtime.result.current, 'chat-composer-card')!;
     expect(card.props.children[0].props.collapsable).toBe(false);
-    expect(card.props.children[0].props.style).toMatchObject({ start: 102, end: 54, top: 12 });
+    expect(card.props.children[0].props.style).toMatchObject({ start: 150, end: 54, top: 12 });
     expect(flatten(input().props.style)).toMatchObject({ height: 32, paddingTop: 5, includeFontPadding: false });
   });
 

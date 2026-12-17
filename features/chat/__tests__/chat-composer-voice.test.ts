@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { canToggleConversationMode } from '@/features/chat/model/conversation-mode';
+import type { ModelOption } from '@/shared/contracts/model-options';
 import { chatComposerProbe } from '../../../tests/helpers/chat-composer-probe';
 
 const device = vi.hoisted(() => ({ platform: 'web' }));
@@ -42,7 +43,22 @@ describe('conversation mode and dictation', () => {
     device.platform = 'android';
     const runtime = chatComposerProbe({ showSendAction: false });
     expect(find(runtime.result.current, 'chat-primary-button')?.props.disabled).toBe(false);
-    expect(find(runtime.result.current, 'chat-composer-settings')).toBeUndefined();
+    expect(find(runtime.result.current, 'chat-composer-model')).toBeUndefined();
+    expect(find(runtime.result.current, 'chat-composer-agent')).toBeDefined();
+  });
+
+  it('opens agent and model pickers directly from the composer toolbar', () => {
+    const model: ModelOption = {
+      id: 'openai/gpt-4.1-mini', label: 'GPT-4.1 mini', providerID: 'openai', providerLabel: 'OpenAI',
+      modelID: 'gpt-4.1-mini', variants: [], supportsReasoning: false, supportsAttachments: false,
+      inputModalities: ['text'], supportsToolCalls: true,
+    };
+    const runtime = chatComposerProbe({ draft: 'Keep this draft', selectedModelId: model.id, visibleModels: [model] });
+    act(() => find(runtime.result.current, 'chat-composer-agent')!.props.onPress());
+    expect(find(runtime.result.current, 'chat-composer-agent')!.props.accessibilityState.expanded).toBe(true);
+    act(() => find(runtime.result.current, 'chat-composer-model')!.props.onPress());
+    expect(find(runtime.result.current, 'chat-composer-agent')!.props.accessibilityState.expanded).toBe(false);
+    expect(find(runtime.result.current, 'chat-composer-model')!.props.accessibilityState.expanded).toBe(true);
   });
 
   it('keeps quotes visible without enabling Send for a quote alone', () => {

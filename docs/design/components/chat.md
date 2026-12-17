@@ -227,8 +227,10 @@ declared once, at the leaves.
   shield indicates Ask before actions, and the amber triangle indicates
   Auto-approve. The sheet marks the current policy and saves only a different
   selection. It shares the active connection's policy with Settings.
-- open agent, model and reasoning from the composer settings sheet. The Choose
-  agent sheet lists eligible, visible primary/all agents in its existing order.
+- open the agent picker from its toolbar icon and the model and reasoning picker
+  from the model label; each opens a single sheet, never a menu that opens
+  another overlay. The Choose agent sheet lists eligible, visible primary/all
+  agents in its existing order.
 - reflect the active session's model and variant; the sheet stages model and effort choices and applies them together when dismissed, and switching sessions restores each server-owned choice
 - paint the model, variant and agent choices immediately from the project session list; a rejected switch restores the previous value only if that choice is still selected, matching the shared optimistic path
 - use OpenCode's agent/config defaults for sessions without explicit configuration, except that a newly created session inherits the newest same-project session's agent, model/variant and (when auto-approve is off) V2 permission rules; model selection is available on OpenCode 2, which exposes `session.switchModel`

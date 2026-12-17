@@ -16,6 +16,7 @@ import { Colors } from '@/shared/ui/theme/theme';
 
 import { AttachmentStrip, ImageAnnotationEditor } from '@/features/sharing/index';
 import { AgentPicker } from '@/features/chat/ui/agent-picker';
+import { agentIconName } from '@/features/chat/ui/agent-picker-utils';
 import { ChatPromptInput } from '@/features/chat/ui/chat-prompt-input';
 import { ComposerSuggestions } from '@/features/chat/ui/composer-suggestions';
 import { ComposerPrimaryAction } from '@/features/chat/ui/composer-primary-action';
@@ -154,7 +155,7 @@ export function ChatComposer({
   // multiline input grow and scroll at the cap instead of measuring a hidden
   // copy, which lagged a layout pass behind the text on device.
   const [inputHeight, setInputHeight] = useState(minInputHeight);
-  const [settings, setSettings] = useState<'menu' | 'agent' | 'model' | 'approvals' | undefined>();
+  const [settings, setSettings] = useState<'agent' | 'model' | 'approvals' | undefined>();
   const [focused, setFocused] = useState(false);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => { if (blurTimer.current) clearTimeout(blurTimer.current); }, []);
@@ -196,7 +197,7 @@ export function ChatComposer({
     <ModelPicker
       hideTrigger
       visible={settings === 'model'}
-      onVisibleChange={(visible) => { if (!visible) setSettings('menu'); }}
+      onVisibleChange={(visible) => { if (!visible) setSettings(undefined); }}
       compact
       reasoningLabel={reasoningLabel}
       selectedVariant={selectedVariant}
@@ -261,7 +262,7 @@ export function ChatComposer({
             mounted when expanding so Android does not reparent the focused input. */}
         <View collapsable={false} style={expanded ? styles.composerExpandedInput : {
           position: 'absolute',
-          start: 6 + (autoApproveAvailable ? 96 : 48),
+          start: 6 + (autoApproveAvailable ? 96 : 48) + 48,
           end: 6 + (primaryAction === 'stop' ? 96 : 48),
           top: 4 + (48 - minInputHeight) / 2,
           zIndex: 1,
@@ -295,10 +296,18 @@ export function ChatComposer({
             style={styles.composerActionTarget} variant="ghost" size="icon">
             <Icon name={getAutoApproveIcon(autoApprove)} size={22} color={autoApprove ? palette.warning : palette.text} />
           </Button> : null}
-          {expanded ? <Button testID="chat-composer-settings" accessibilityLabel={`${t('chat:composer.settings')}: ${modelLabel}`}
+          <Button testID="chat-composer-agent" accessibilityLabel={`${t('chat:composer.agent')}: ${selectedAgentLabel}`}
+            accessibilityState={{ expanded: settings === 'agent' }}
+            onPress={() => { Keyboard.dismiss(); setFocused(false); setSettings('agent'); }}
+            style={styles.composerActionTarget} variant="ghost" size="icon">
+            <Icon name={agentIconName(selectedAgent)} size={22} />
+          </Button>
+          {expanded ? <Button testID="chat-composer-model" accessibilityLabel={`${t('chat:composer.model')}: ${modelLabel}`}
+            accessibilityState={{ expanded: settings === 'model' }}
+            disabled={!isV2 || !visibleModels.length}
             variant="ghost" className="flex-1 min-w-0 justify-end px-1"
-            onPressIn={() => setSettings('menu')} onPress={() => { Keyboard.dismiss(); setSettings('menu'); }}>
-            <Text numberOfLines={1} className="min-w-0 shrink text-right">{modelLabel}</Text>
+            onPress={() => { Keyboard.dismiss(); setSettings('model'); }}>
+            <Text numberOfLines={1} className="min-w-0 shrink text-right">{!autoRoutingActive && selectedModel?.providerLabel ? `${modelLabel} · ${selectedModel.providerLabel}` : modelLabel}</Text>
           </Button> : <View pointerEvents="none" style={styles.composerInputSpacer} />}
           <Button testID="chat-secondary-button" accessibilityLabel={t(isSpeechInputListening ? 'chat:composer.stopDictation' : 'chat:composer.startDictation')}
             accessibilityState={{ busy: isSpeechInputStarting }} disabled={conversation.active || isSpeechInputStarting || connectionStatus !== 'connected' || (!isSpeechInputListening && !isSpeechInputAvailable)}
@@ -310,16 +319,6 @@ export function ChatComposer({
             disabled={primaryDisabled} stopping={isStoppingSession} onPress={onSend} /> : null}
         </View>
       </View>
-      <OverlaySheet variant="actions" fitContent testID="chat-composer-settings-sheet" visible={settings === 'menu'} title={t('chat:composer.settings')} onClose={() => setSettings(undefined)}>
-        <ListRow testID="chat-composer-agent" title={t('chat:composer.agent')} left={({ color }) => <Icon name="robot-outline" color={color} />}
-          right={() => <ComposerSettingValue value={selectedAgentLabel} />} onPress={() => setSettings('agent')} />
-        <ListRow testID="chat-composer-model" title={t('chat:composer.model')}
-          right={() => <ComposerSettingValue value={!autoRoutingActive && selectedModel?.providerLabel ? `${modelLabel} · ${selectedModel.providerLabel}` : modelLabel} />}
-          disabled={!isV2 || !visibleModels.length} onPress={() => setSettings('model')} />
-        {reasoningLabel ? <ListRow title={t('chat:composer.reasoning')}
-          right={() => <ComposerSettingValue value={reasoningLabel} />}
-          onPress={() => setSettings('model')} /> : null}
-      </OverlaySheet>
       {autoApproveAvailable && !workspaceMismatch ? <OverlaySheet variant="actions" fitContent testID="chat-composer-approvals-sheet"
         visible={settings === 'approvals'} title={t('chat:composer.approvals')} onClose={() => setSettings(undefined)}>
         <View accessibilityRole="radiogroup">
@@ -338,9 +337,9 @@ export function ChatComposer({
       {modelPicker}
       <AgentPicker
         agents={availableAgents}
-        onClose={() => setSettings('menu')}
+        onClose={() => setSettings(undefined)}
         onSelect={(mode) => {
-          setSettings('menu');
+          setSettings(undefined);
           onAgentSelect(mode);
         }}
         selectedValue={selectedAgent}
@@ -386,9 +385,3 @@ export function ChatComposer({
   );
 }
 
-function ComposerSettingValue({ value }: { value: string }) {
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}>
-    <Text numberOfLines={2} style={{ flexShrink: 1 }} className="text-muted-foreground" variant="description">{value}</Text>
-    <Icon name="chevron-right" size={18} />
-  </View>;
-}

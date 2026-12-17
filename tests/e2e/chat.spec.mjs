@@ -357,8 +357,7 @@ test('modal bottom sheets dismiss on a downward header swipe', async ({ page, re
   await expect(picker).toBeVisible();
   await swipeSheetHeaderDown(page, picker);
   await expect(picker).toBeHidden();
-  await expect(page.getByTestId('chat-composer-model')).toBeVisible();
-  await closeComposerSettings(page);
+  await expect(page.getByTestId('chat-prompt-input')).toBeVisible();
 });
 
 test('composer exposes agent selection without losing drafts', async ({ page, request }) => {
@@ -381,7 +380,7 @@ test('composer exposes agent selection without losing drafts', async ({ page, re
   await prompt.fill('Keep this draft');
   await expect(page.getByTestId('chat-primary-button')).toHaveAccessibleName('Send task');
   expect((await page.getByTestId('chat-primary-glyph-container').boundingBox()).width).toBe(36);
-  const modelTrigger = page.getByTestId('chat-composer-settings');
+  const modelTrigger = page.getByTestId('chat-composer-model');
   const modelBox = await modelTrigger.boundingBox();
   const labelBox = await modelTrigger.getByText(/\S/).last().boundingBox();
   expect(Math.abs(modelBox.x + modelBox.width - (labelBox.x + labelBox.width))).toBeLessThanOrEqual(8);
@@ -391,7 +390,6 @@ test('composer exposes agent selection without losing drafts', async ({ page, re
   await expect(picker.getByText('Selected', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(picker).toHaveCount(0);
-  await expect(page.getByTestId('chat-composer-settings-sheet')).toBeVisible();
   await expect(page.getByTestId('chat-composer-model')).toContainText('GPT-4.1 mini');
   await openComposerModel(page);
   await picker.getByTestId('chat-model-picker-search').fill('deepseek');
@@ -406,7 +404,7 @@ test('composer exposes agent selection without losing drafts', async ({ page, re
   const agentPicker = page.getByTestId('chat-agent-picker');
   await expect(agentPicker.getByRole('radio', { name: 'Build', exact: true })).toBeChecked();
   await agentPicker.getByRole('radio', { name: 'Plan', exact: true }).click();
-  await expect(agent).toContainText('Plan');
+  await expect(agent).toHaveAccessibleName(/Plan/);
   await agent.click();
   await agentPicker.getByRole('radio', { name: 'Build', exact: true }).click();
   await agent.click();

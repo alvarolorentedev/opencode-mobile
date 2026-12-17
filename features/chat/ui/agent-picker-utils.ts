@@ -5,6 +5,16 @@ const PRIMARY_AGENT_ORDER = ['build', 'plan'] as const;
 
 const PRIMARY_AGENT_RANK = new Map<string, number>(PRIMARY_AGENT_ORDER.map((id, index) => [id, index]));
 
+const AGENT_ICON_NAMES: Record<string, string> = {
+  build: 'hammer-wrench',
+  plan: 'map-outline',
+  explore: 'magnify',
+  general: 'robot-outline',
+  summary: 'text-box-outline',
+  title: 'format-title',
+  compaction: 'archive-outline',
+};
+
 const AGENT_DESCRIPTION_KEYS: Record<string, string> = {
   build: 'chat:composer.agentDescriptions.build',
   plan: 'chat:composer.agentDescriptions.plan',
@@ -18,6 +28,12 @@ const AGENT_DESCRIPTION_KEYS: Record<string, string> = {
 // Built-in descriptions are a localized fallback when the server omits copy.
 export function agentDescriptionKey(agentId: string) {
   return AGENT_DESCRIPTION_KEYS[agentId.toLowerCase()];
+}
+
+// OpenCode's agent schema has no icon field, so built-ins map to the app's
+// existing outline vocabulary and custom agents keep the generic robot.
+export function agentIconName(agentId?: string) {
+  return AGENT_ICON_NAMES[agentId?.toLowerCase() ?? ''] ?? 'robot-outline';
 }
 
 export function orderAgentsForPicker(agents: AgentOption[]): AgentOption[] {

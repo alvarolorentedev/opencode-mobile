@@ -131,32 +131,31 @@ export async function chatAction(page, title, action) {
   }
 }
 
-export async function openComposerSettings(page) {
-  const sheet = page.getByTestId('chat-composer-settings-sheet');
-  if (await sheet.isVisible().catch(() => false)) return;
-  const trigger = page.getByTestId('chat-composer-settings');
-  await page.getByPlaceholder('Message OpenCode').filter({ visible: true }).last().click();
-  await trigger.click();
-  await expect(sheet).toBeVisible();
-}
-
 export async function openComposerModel(page) {
-  await openComposerSettings(page);
+  const picker = page.getByTestId('chat-model-picker');
+  if (await picker.isVisible().catch(() => false)) return;
+  await page.getByPlaceholder('Message OpenCode').filter({ visible: true }).last().click();
   await page.getByTestId('chat-composer-model').click();
+  await expect(picker).toBeVisible();
 }
 
 export async function expectComposerModel(page, label) {
-  await openComposerSettings(page);
   const parts = label.split(' · ');
   const reasoning = parts.length > 2 ? parts.pop() : undefined;
+  await page.getByPlaceholder('Message OpenCode').filter({ visible: true }).last().click();
   await expect(page.getByTestId('chat-composer-model')).toContainText(parts.join(' · '));
-  if (reasoning) await expect(page.getByTestId('chat-composer-settings-sheet').getByText(reasoning, { exact: true })).toBeVisible();
-  await closeComposerSettings(page);
+  if (reasoning) {
+    await openComposerModel(page);
+    await expect(page.getByRole('slider', { name: 'Reasoning', exact: true })).toHaveAttribute('aria-valuetext', reasoning);
+    await page.keyboard.press('Escape');
+  }
 }
 
 export async function closeComposerSettings(page) {
-  const sheet = page.getByTestId('chat-composer-settings-sheet');
-  if (await sheet.isVisible().catch(() => false)) await sheet.getByRole('button', { name: 'Close', exact: true }).click();
+  for (const id of ['chat-model-picker', 'chat-agent-picker']) {
+    const picker = page.getByTestId(id);
+    if (await picker.isVisible().catch(() => false)) await picker.getByRole('button', { name: 'Close', exact: true }).first().click();
+  }
 }
 
 export async function chooseDiffSource(page, source) {

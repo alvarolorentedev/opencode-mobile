@@ -1,4 +1,4 @@
-import { closeComposerSettings, fakeV1Origin, fakeV2Origin, goToTab, openComposerSettings, resetScenario } from './helpers/flows.mjs';
+import { closeComposerSettings, fakeV1Origin, fakeV2Origin, goToTab, openComposerModel, resetScenario } from './helpers/flows.mjs';
 import { expect, test } from './helpers/fixtures.mjs';
 
 
@@ -343,7 +343,7 @@ test('onboarding embeds provider setup and persists the reviewed preferences', a
   await page.getByTestId('onboarding-voice-skip').click();
   await page.getByTestId('onboarding-privacy-skip').click();
   await page.getByTestId('onboarding-ready-start').click();
-  await openComposerSettings(page);
+  await openComposerModel(page);
   await expect(page.getByTestId('chat-composer-model')).toBeVisible();
   await closeComposerSettings(page);
   await expect.poll(async () => JSON.parse(await page.evaluate(() => localStorage.getItem('opencode-mobile.chat-preferences')))).toMatchObject({

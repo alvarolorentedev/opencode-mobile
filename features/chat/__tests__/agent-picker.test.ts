@@ -4,7 +4,7 @@ import { act } from 'react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { getPrimaryAgents, type AgentOption } from '@/shared/contracts/model-options';
-import { agentDescriptionKey, orderAgentsForPicker } from '@/features/chat/ui/agent-picker-utils';
+import { agentDescriptionKey, agentIconName, orderAgentsForPicker } from '@/features/chat/ui/agent-picker-utils';
 import { getInitialMode } from '@/features/ai/model/opencode-model-selection';
 import { toAgentOption } from '@/shared/protocol/opencode/agent-option';
 import { useComposerSuggestions } from '@/features/chat/ui/use-composer-suggestions';
@@ -59,6 +59,14 @@ describe('agent picker ordering and descriptions', () => {
   it('provides localized built-in fallbacks without inventing custom descriptions', () => {
     expect(agentDescriptionKey('build')).toBe('chat:composer.agentDescriptions.build');
     expect(agentDescriptionKey('custom-review')).toBeUndefined();
+  });
+
+  it('maps built-in agents to their purpose icon and falls back to the robot', () => {
+    expect(agentIconName('build')).toBe('hammer-wrench');
+    expect(agentIconName('Plan')).toBe('map-outline');
+    expect(agentIconName('explore')).toBe('magnify');
+    expect(agentIconName('custom-review')).toBe('robot-outline');
+    expect(agentIconName(undefined)).toBe('robot-outline');
   });
 });
 
