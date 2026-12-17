@@ -1,37 +1,35 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
+
 import { useExtensions } from '@/features/extensions/context';
 import { PluginGuiOverlay } from '@/features/extensions/ui/plugin-gui-overlay';
 import type { Session } from '@/shared/protocol/opencode/types';
 
-/** Keeps the chat's plugin panel host mounted independently from the actions sheet. */
-export function PluginGuiLauncher({ session, visible, onVisibleChange, onAvailabilityChange }: {
-  session?: Session;
-  visible: boolean;
-  onVisibleChange: (visible: boolean) => void;
-  onAvailabilityChange: (available: boolean) => void;
+export type ChatPlugin = { id: string; label: string };
+
+/** Discovers available panels for the current workspace and hosts the chosen one. */
+export function PluginGuiLauncher({ session, pluginId, onClose, onPluginsChange }: {
+  session?: Session; pluginId?: string; onClose: () => void; onPluginsChange: (plugins: readonly ChatPlugin[]) => void;
 }) {
   const { extensions } = useExtensions();
   const load = extensions.pluginGui.load;
   const loadRef = useRef(load);
-
-  useEffect(() => {
-    loadRef.current = load;
-  }, [load]);
-
+  useEffect(() => { loadRef.current = load; }, [load]);
   useEffect(() => {
     if (Platform.OS !== 'web') void loadRef.current().catch(() => undefined);
   }, []);
-
   const plugins = extensions.pluginGui.plugins;
-  // The navbar control exists when the connection has at least one active
-  // plugin advertising a renderable GUI (features.gui). It is not gated on
-  // the selected session: same-server, globally installed plugins must show
-  // on every chat, including a brand-new empty one. The API has no finer
-  // "has a Panel" flag without evaluating the bundle.
-  const available = Platform.OS !== 'web' && plugins.length > 0;
-  useEffect(() => onAvailabilityChange(available), [available, onAvailabilityChange]);
-  if (!available) return null;
-
-  return <PluginGuiOverlay visible={visible} session={session} onClose={() => onVisibleChange(false)} />;
+  useEffect(() => { onPluginsChange(Platform.OS === 'web' ? EMPTY : plugins); }, [onPluginsChange, plugins]);
+  const identity = JSON.stringify([extensions.pluginGui.scopeIdentity, session?.id, session?.directory]);
+  const [selection, setSelection] = useState<{ id: string; identity: string }>();
+  if (pluginId !== selection?.id) setSelection(pluginId ? { id: pluginId, identity } : undefined);
+  const selected = plugins.find((entry) => entry.id === pluginId);
+  const valid = selection?.identity === identity;
+  useEffect(() => {
+    if (pluginId && (!valid || (!selected && !extensions.pluginGui.loading))) onClose();
+  }, [valid, pluginId, selected, extensions.pluginGui.loading, onClose]);
+  if (Platform.OS === 'web' || !pluginId || !selected || !valid) return null;
+  return <PluginGuiOverlay pluginId={pluginId} title={selected.label} session={session} onClose={onClose} />;
 }
+
+const EMPTY: readonly ChatPlugin[] = [];

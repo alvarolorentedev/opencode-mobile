@@ -151,6 +151,7 @@
       "compaction": "Agent de maintenance qui compacte un contexte long."
     },
     "autoApproveEnabled": "Autoriser automatiquement",
+    "autoApproveDescription": "Autorise automatiquement les demandes en attente une seule fois.",
     "askPermission": "Demander avant chaque action",
     "conversationMode": "Mode conversation",
     "conversationHint": "Dites « {{phrase}} », puis parlez. L’app n’envoie que ce qui suit la phrase, lit la réponse et réécoute.",
@@ -189,22 +190,33 @@
     "noWakeHint": "J’écoute votre commande. La confirmation protège ce qui est envoyé.",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "Prendre une photo",
-    "cameraUnavailable": "L’accès à l’appareil photo est désactivé. Activez-le dans les réglages système, ou choisissez une photo ou un fichier."
+    "cameraUnavailable": "L’accès à l’appareil photo est désactivé. Activez-le dans les réglages système, ou choisissez une photo ou un fichier.",
+    "messagePlaceholder": "Message à OpenCode",
+    "settings": "Réglages du message",
+    "model": "Modèle"
   },
   "newChat": {
     "title": "Nouveau chat",
-    "hint": "Choisissez où ce chat démarre.",
-    "create": "Démarrer le chat",
-    "runIn": "Exécuter dans",
     "newWorktree": "Nouvel arbre de travail",
     "worktreeName": "Nom de l’arbre de travail (facultatif)",
-    "worktreeHint": "Crée une branche et un checkout sur le serveur, puis démarre le chat ici.",
-    "createWorktreeChat": "Créer l’arbre de travail et démarrer le chat",
+    "worktreeHint": "Créé lors de l’envoi.",
     "creatingWorktree": "Création de l’arbre de travail…",
     "startingChat": "Démarrage du chat…",
     "startChatFailed": "Impossible de démarrer le chat.",
-    "worktreeCreatedChatFailed": "Arbre de travail créé. Démarrez le chat pour continuer.",
-    "noCheckouts": "Aucun checkout disponible."
+    "worktreeCreatedChatFailed": "Arbre de travail créé. Envoyez à nouveau pour démarrer la discussion.",
+    "landingTitle": "Sur quoi travaillons-nous ?",
+    "project": "Projet",
+    "worktree": "Arbre de travail",
+    "main": "Principal",
+    "chooseServer": "Choisir un serveur",
+    "chooseProjectOnServer": "Choisissez un projet sur {{name}}.",
+    "chooseWorktree": "Choisissez un arbre de travail.",
+    "searchServers": "Rechercher des serveurs",
+    "searchWorktrees": "Rechercher des arbres de travail",
+    "loadingWorktrees": "Chargement des arbres de travail…",
+    "serverUnavailable": "{{name}} est déconnecté.",
+    "useWorktree": "Utiliser le nouvel arbre de travail",
+    "discardDraft": "Supprimer le brouillon"
   },
   "header": {
     "pricingUnavailable": "Tarification indisponible",
@@ -239,7 +251,7 @@
   },
   "library": {
     "title": "Chats",
-    "searchPlaceholder": "Rechercher des chats",
+    "searchPlaceholder": "Rechercher des conversations",
     "hideSubagents": "Masquer les sous-agents",
     "hideSubagentChats": "Masquer les chats des sous-agents",
     "couldNotUpdate": "Impossible de mettre à jour le chat.",
@@ -260,9 +272,37 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "Filtres des conversations",
+    "clearFilters": "Effacer les filtres",
+    "applyFilters": "Appliquer les filtres",
+    "section": {
+      "current": "Conversation actuelle",
+      "favorites": "Favoris",
+      "today": "Aujourd’hui",
+      "yesterday": "Hier",
+      "history": "Historique",
+      "archived": "Archivées",
+      "subagents": "Sous-agents"
+    },
+    "conversations": "Conversations",
+    "allWorkspaces": "Tous les espaces de travail",
+    "workspace": "Espace de travail",
+    "showSubagents": "Afficher les sous-agents",
+    "subagentConversation": "Conversation de sous-agent",
+    "openParent": "Ouvrir la conversation parente",
+    "clearSearch": "Effacer la recherche",
+    "scopeTitle": "Portée et visibilité",
+    "loading": "Chargement des conversations",
+    "partial": "Certaines conversations peuvent être indisponibles."
   },
   "overlay": {
+    "working": "En cours…",
+    "latest": "Dernier",
+    "voiceCommands": "Commandes vocales",
+    "micPaused": "Micro en pause",
+    "approvalNeeded": "Approbation requise",
+    "reviewAction": "Examiner",
     "conversationMode": "Mode conversation",
     "phaseOff": "Désactivé",
     "phaseArmed": "Dites « {{phrase}} »",
@@ -336,7 +376,8 @@
     "filesChangedCompact_few": "{{files}} fichiers modifiés, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} fichiers modifiés, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} fichiers modifiés, +{{additions}} / -{{deletions}}",
-    "turnNumber": "Tour {{number}}"
+    "turnNumber": "Tour {{number}}",
+    "largePreview": "Ce diff est trop volumineux pour être prévisualisé ici."
   },
   "session": {
     "chooseProject": "Choisissez un projet",
@@ -447,6 +488,8 @@
     "retryPrompt": "Je n’ai pas saisi la confirmation. Dites oui, réessayer, modifier ou annuler."
   },
   "mission": {
+    "overview": "Vue d’ensemble",
+    "pluginsOn": "Extensions sur {{server}}",
     "currentJobs": "Tâches en cours",
     "activity": "Activité",
     "metricTitle": "Mesure",
@@ -847,7 +890,11 @@
     "forbidden": "Le serveur a refusé l’accès aux artefacts. Vérifiez les autorisations de cette connexion.",
     "openExternalWarningTitle": "Ouvrir le lien externe ?",
     "openExternalWarning": "Ce lien provient d’un artefact et n’est pas vérifié comme fiable. Il s’ouvrira dans le navigateur sans identifiants OpenCode.",
-    "openExternalConfirm": "Ouvrir dans le navigateur"
+    "openExternalConfirm": "Ouvrir dans le navigateur",
+    "disconnected": "Connexion au serveur interrompue. Reconnectez-vous pour charger les artefacts.",
+    "disabledSummary": "Les artefacts sont désactivés sur ce serveur.",
+    "configuration": "Détails de configuration",
+    "configDocs": "Ouvrir le guide de configuration"
   },
   "voiceSupervision": {
     "grammar": {
@@ -894,5 +941,14 @@
     "admissionUncertain": "Le serveur a peut-être accepté l’instruction pour {{session}}, mais sa réponse a été perdue. Vérifie cette session avant de réessayer.",
     "admissionFailed": "L’instruction n’a pas été envoyée à la session {{session}}.",
     "commandFailed": "La commande vocale n’a pas pu aboutir."
+  },
+  "sessionActions": {
+    "outputs": "Résultats",
+    "management": "Gestion",
+    "loadedMedia": "{{count}} éléments dans l’historique chargé",
+    "details": "Détails",
+    "costNote": "Le coût peut inclure des estimations. Les frais d’abonnement peuvent différer.",
+    "activeWork": "Travail en cours",
+    "plugins": "Interfaces des plugins"
   }
 }

@@ -104,8 +104,8 @@ describe('session read state', () => {
 
     expect(visible(false, false)).toEqual(['subagent', 'root']);
     expect(visible(false, true)).toEqual(['root']);
-    expect(visible(true, false)).toEqual(['archived-subagent', 'archived-root']);
-    expect(visible(true, true)).toEqual(['archived-root']);
+    expect(visible(true, false)).toEqual(['archived-subagent', 'archived-root', 'subagent', 'root']);
+    expect(visible(true, true)).toEqual(['archived-root', 'root']);
   });
 
   it('moves favorite and selected chats immediately when their state changes', () => {

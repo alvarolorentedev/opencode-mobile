@@ -9,8 +9,8 @@ export const LOCAL_VOICE_KWS_TARBALL_SHA256 = 'f170013b4716e41b62b9bfd809687c207
 
 export const LOCAL_VOICE_SPEAKER_MODEL_URL =
   'https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_resnet34.onnx';
-export const LOCAL_VOICE_SPEAKER_MODEL_BYTES = 26534365;
-export const LOCAL_VOICE_SPEAKER_MODEL_SHA256 = '5ef208a9da1453335308a6b6f4e6dfbd7e183a38b604de0a57664f45d257fe94';
+export const LOCAL_VOICE_SPEAKER_MODEL_BYTES = 26534404;
+export const LOCAL_VOICE_SPEAKER_MODEL_SHA256 = '6928c40c3b5c695352998c261cb6f2250c4e52a991e324c0f63c2e10fe7c31f8';
 export const LOCAL_VOICE_SPEAKER_MODEL_FILE = 'wespeaker_en_voxceleb_resnet34.onnx';
 
 export const LOCAL_VOICE_VAD_MODEL_URL =

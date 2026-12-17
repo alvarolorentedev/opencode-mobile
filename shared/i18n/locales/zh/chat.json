@@ -151,6 +151,7 @@
       "compaction": "用于压缩长上下文的维护代理。"
     },
     "autoApproveEnabled": "自动批准",
+    "autoApproveDescription": "自动对待处理的请求授予一次性许可。",
     "askPermission": "操作前询问",
     "conversationMode": "对话模式",
     "conversationHint": "说“{{phrase}}”，然后说出你的内容。应用只发送短语之后的内容，朗读回复，然后继续聆听。",
@@ -189,22 +190,33 @@
     "noWakeHint": "正在聆听你的命令。确认步骤会保护发送的内容。",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "拍照",
-    "cameraUnavailable": "相机访问已关闭。请在系统设置中开启，或改选照片或文件。"
+    "cameraUnavailable": "相机访问已关闭。请在系统设置中开启，或改选照片或文件。",
+    "messagePlaceholder": "发送消息给 OpenCode",
+    "settings": "消息设置",
+    "model": "模型"
   },
   "newChat": {
     "title": "新建聊天",
-    "hint": "选择此聊天的起始位置。",
-    "create": "开始聊天",
-    "runIn": "运行于",
     "newWorktree": "新建工作树",
     "worktreeName": "工作树名称（可选）",
-    "worktreeHint": "在服务器上创建分支和检出，然后在此启动聊天。",
-    "createWorktreeChat": "创建工作树并开始聊天",
+    "worktreeHint": "发送时创建。",
     "creatingWorktree": "正在创建工作树…",
     "startingChat": "正在开始聊天…",
     "startChatFailed": "无法启动聊天。",
-    "worktreeCreatedChatFailed": "工作树已创建。开始聊天以继续。",
-    "noCheckouts": "没有可用的检出。"
+    "worktreeCreatedChatFailed": "工作树已创建。请重新发送以开始聊天。",
+    "landingTitle": "我们要做些什么？",
+    "project": "项目",
+    "worktree": "工作树",
+    "main": "主工作树",
+    "chooseServer": "选择服务器",
+    "chooseProjectOnServer": "在 {{name}} 上选择一个项目。",
+    "chooseWorktree": "请选择工作树。",
+    "searchServers": "搜索服务器",
+    "searchWorktrees": "搜索工作树",
+    "loadingWorktrees": "正在加载工作树…",
+    "serverUnavailable": "{{name}} 已断开连接。",
+    "useWorktree": "使用新工作树",
+    "discardDraft": "丢弃草稿"
   },
   "header": {
     "pricingUnavailable": "价格不可用",
@@ -239,7 +251,7 @@
   },
   "library": {
     "title": "聊天",
-    "searchPlaceholder": "搜索聊天",
+    "searchPlaceholder": "搜索对话",
     "hideSubagents": "隐藏子代理",
     "hideSubagentChats": "隐藏子代理聊天",
     "couldNotUpdate": "无法更新聊天。",
@@ -260,9 +272,37 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "对话筛选",
+    "clearFilters": "清除筛选",
+    "applyFilters": "应用筛选",
+    "section": {
+      "current": "当前对话",
+      "favorites": "收藏",
+      "today": "今天",
+      "yesterday": "昨天",
+      "history": "历史记录",
+      "archived": "已归档",
+      "subagents": "子代理"
+    },
+    "conversations": "对话",
+    "allWorkspaces": "所有工作区",
+    "workspace": "工作区",
+    "showSubagents": "显示子代理",
+    "subagentConversation": "子代理对话",
+    "openParent": "打开父对话",
+    "clearSearch": "清除搜索",
+    "scopeTitle": "范围和可见性",
+    "loading": "正在加载对话",
+    "partial": "部分对话可能不可用。"
   },
   "overlay": {
+    "working": "处理中…",
+    "latest": "最新",
+    "voiceCommands": "语音命令",
+    "micPaused": "麦克风已暂停",
+    "approvalNeeded": "需要批准",
+    "reviewAction": "查看",
     "conversationMode": "对话模式",
     "phaseOff": "关闭",
     "phaseArmed": "说“{{phrase}}”",
@@ -336,7 +376,8 @@
     "filesChangedCompact_few": "{{files}} 个文件已更改 · +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} 个文件已更改 · +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} 个文件已更改 · +{{additions}} / -{{deletions}}",
-    "turnNumber": "第 {{number}} 轮"
+    "turnNumber": "第 {{number}} 轮",
+    "largePreview": "此差异过大，无法在此预览。"
   },
   "session": {
     "chooseProject": "选择项目",
@@ -447,6 +488,8 @@
     "retryPrompt": "我没有听清确认。请说“是”、“重试”、“编辑”或“取消”。"
   },
   "mission": {
+    "overview": "概览",
+    "pluginsOn": "{{server}} 上的插件",
     "currentJobs": "当前任务",
     "activity": "活动",
     "metricTitle": "指标",
@@ -847,7 +890,11 @@
     "forbidden": "服务器拒绝访问产物。请检查此连接的权限。",
     "openExternalWarningTitle": "打开外部链接？",
     "openExternalWarning": "此链接来自产物，尚未验证为可信。它将在浏览器中打开，且不会携带 OpenCode 凭据。",
-    "openExternalConfirm": "在浏览器中打开"
+    "openExternalConfirm": "在浏览器中打开",
+    "disconnected": "已与服务器断开连接。请重新连接以加载产物。",
+    "disabledSummary": "此服务器已禁用产物。",
+    "configuration": "配置详情",
+    "configDocs": "打开配置指南"
   },
   "voiceSupervision": {
     "grammar": {
@@ -894,5 +941,14 @@
     "admissionUncertain": "服务器可能已接受发送给{{session}}的指令，但响应丢失了。请先检查该会话，再决定是否重试。",
     "admissionFailed": "未能向{{session}}提交该指令。",
     "commandFailed": "无法完成语音命令。"
+  },
+  "sessionActions": {
+    "outputs": "输出",
+    "management": "管理",
+    "loadedMedia": "已加载历史中有 {{count}} 项",
+    "details": "详情",
+    "costNote": "费用可能包含估算。订阅收费可能不同。",
+    "activeWork": "进行中的工作",
+    "plugins": "插件界面"
   }
 }

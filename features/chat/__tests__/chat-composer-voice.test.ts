@@ -1,59 +1,102 @@
 // @vitest-environment happy-dom
-
-import { chatComposerProbe } from '../../../tests/helpers/chat-composer-probe';
 import { describe, expect, it, vi } from 'vitest';
-
-import { defaultChatPreferences } from '@/shared/preferences/opencode-preferences';
+import { act } from 'react';
+import { canToggleConversationMode } from '@/features/chat/model/conversation-mode';
+import type { ModelOption } from '@/shared/contracts/model-options';
+import { chatComposerProbe } from '../../../tests/helpers/chat-composer-probe';
 
 const device = vi.hoisted(() => ({ platform: 'web' }));
 vi.mock('react-native', async () => (await import('../../../tests/helpers/native-view-platform')).nativeViewPlatform(device));
 
 type Element = { type: unknown; props: Record<string, any> };
-
-function find(root: Element, testID: string): Element | undefined {
-  if (root?.props?.testID === testID) return root;
+function find(root: Element, id: string): Element | undefined {
+  if (root?.props?.testID === id) return root;
   for (const child of [root?.props?.children].flat(Infinity)) {
     if (child && typeof child === 'object') {
-      const match = find(child, testID);
+      const match = find(child, id);
       if (match) return match;
     }
   }
 }
 
-function mount({ conversationActive = false, isSpeechInputAvailable = false, voiceWakeMode = 'local' }: {
-  conversationActive?: boolean;
-  isSpeechInputAvailable?: boolean;
-  voiceWakeMode?: 'local' | 'phrase';
-}) {
-  device.platform = 'android';
-  return chatComposerProbe({
-    chatPreferences: { ...defaultChatPreferences, voiceWakeMode },
-    conversation: { active: conversationActive, isListening: false, phase: conversationActive ? 'armed' : 'off', readbackPhase: 'idle', wakePhrase: 'hey code', wakePhraseRequired: true },
-    isSpeechInputAvailable,
+describe('conversation mode and dictation', () => {
+  it.each([
+    ['connected', false, false, 'local', true],
+    ['connected', false, false, 'phrase', false],
+    ['connected', false, true, 'phrase', true],
+    ['idle', true, false, 'local', true],
+    ['idle', false, true, 'phrase', false],
+  ])('keeps the header control available when appropriate', (status, active, speech, mode, expected) => {
+    expect(canToggleConversationMode(status, active, speech, mode)).toBe(expected);
   });
-}
 
-describe('composer voice availability', () => {
-  it('starts conversation mode from on-device voice without a system recognizer', async () => {
-    const runtime = mount({ voiceWakeMode: 'local' });
+  it('keeps dictation separate from conversation mode', () => {
+    device.platform = 'android';
+    const unavailable = chatComposerProbe();
+    expect(find(unavailable.result.current, 'chat-secondary-button')?.props.disabled).toBe(true);
+    const available = chatComposerProbe({ isSpeechInputAvailable: true });
+    expect(find(available.result.current, 'chat-secondary-button')?.props.disabled).toBe(false);
+    expect(find(available.result.current, 'chat-primary-button')).toBeUndefined();
+  });
+
+  it('keeps the compact empty row to attach, dictation and stop', () => {
+    device.platform = 'android';
+    const runtime = chatComposerProbe({ showSendAction: false });
+    expect(find(runtime.result.current, 'chat-attach-button')).toBeDefined();
+    expect(find(runtime.result.current, 'chat-secondary-button')).toBeDefined();
     expect(find(runtime.result.current, 'chat-primary-button')?.props.disabled).toBe(false);
-    expect(find(runtime.result.current, 'chat-secondary-button')?.props.disabled).toBe(true);
+    expect(find(runtime.result.current, 'chat-composer-approvals')).toBeUndefined();
+    expect(find(runtime.result.current, 'chat-composer-agent')).toBeUndefined();
+    expect(find(runtime.result.current, 'chat-composer-model')).toBeUndefined();
+    runtime.update({ draft: 'Keep this draft' });
+    expect(find(runtime.result.current, 'chat-composer-approvals')).toBeDefined();
+    expect(find(runtime.result.current, 'chat-composer-agent')).toBeDefined();
   });
 
-  it('keeps conversation mode disabled when only the missing system recognizer is selected', async () => {
-    const runtime = mount({ voiceWakeMode: 'phrase' });
+  it('opens agent and model pickers directly from the composer toolbar', () => {
+    const model: ModelOption = {
+      id: 'openai/gpt-4.1-mini', label: 'GPT-4.1 mini', providerID: 'openai', providerLabel: 'OpenAI',
+      modelID: 'gpt-4.1-mini', variants: [], supportsReasoning: false, supportsAttachments: false,
+      inputModalities: ['text'], supportsToolCalls: true,
+    };
+    const runtime = chatComposerProbe({ draft: 'Keep this draft', selectedModelId: model.id, visibleModels: [model] });
+    act(() => find(runtime.result.current, 'chat-composer-agent')!.props.onPress());
+    expect(find(runtime.result.current, 'chat-composer-agent')!.props.accessibilityState.expanded).toBe(true);
+    act(() => find(runtime.result.current, 'chat-composer-model')!.props.onPress());
+    expect(find(runtime.result.current, 'chat-composer-agent')!.props.accessibilityState.expanded).toBe(false);
+    expect(find(runtime.result.current, 'chat-composer-model')!.props.accessibilityState.expanded).toBe(true);
+  });
+
+  it('keeps quotes visible without enabling Send for a quote alone', () => {
+    const quotes = [{ id: 'quote-1', text: 'Quoted reply' }];
+    const runtime = chatComposerProbe({ quotes });
     expect(find(runtime.result.current, 'chat-primary-button')?.props.disabled).toBe(true);
-    expect(find(runtime.result.current, 'chat-secondary-button')?.props.disabled).toBe(true);
+    runtime.update({ quotes, draft: 'Explain this' });
+    expect(find(runtime.result.current, 'chat-primary-button')?.props.disabled).toBe(false);
   });
 
-  it('keeps dictation and conversation available when the system recognizer exists', async () => {
-    const runtime = mount({ isSpeechInputAvailable: true, voiceWakeMode: 'phrase' });
-    expect(find(runtime.result.current, 'chat-primary-button')?.props.disabled).toBe(false);
-    expect(find(runtime.result.current, 'chat-secondary-button')?.props.disabled).toBe(false);
+  it('only writes a different policy selected explicitly in Approvals', () => {
+    const onSetAutoApprove = vi.fn();
+    const { result } = chatComposerProbe({ onSetAutoApprove, draft: 'Keep this draft' });
+    const trigger = () => find(result.current, 'chat-composer-approvals')!;
+    const sheet = () => find(result.current, 'chat-composer-approvals-sheet')!;
+    const select = (index: number) => act(() => sheet().props.children.props.children[index].props.onPress());
+    act(() => trigger().props.onPress());
+    expect(sheet().props.visible).toBe(true);
+    act(() => sheet().props.onClose());
+    expect(onSetAutoApprove).not.toHaveBeenCalled();
+    act(() => trigger().props.onPress());
+    select(0);
+    expect(onSetAutoApprove).not.toHaveBeenCalled();
+    act(() => trigger().props.onPress());
+    select(1);
+    expect(onSetAutoApprove).toHaveBeenCalledExactlyOnceWith(true);
+    expect(sheet().props.visible).toBe(false);
   });
 
-  it('can stop an active on-device conversation without a system recognizer', async () => {
-    const runtime = mount({ conversationActive: true, voiceWakeMode: 'local' });
-    expect(find(runtime.result.current, 'chat-primary-button')?.props.disabled).toBe(false);
+  it('omits the Approvals trigger and sheet without the server capability', () => {
+    const { result } = chatComposerProbe({ autoApproveAvailable: false });
+    expect(find(result.current, 'chat-composer-approvals')).toBeUndefined();
+    expect(find(result.current, 'chat-composer-approvals-sheet')).toBeUndefined();
   });
 });

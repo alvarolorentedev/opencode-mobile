@@ -47,7 +47,7 @@ export function ConnectionCatalog({ entry, online, onCatalog, libraryVisible, mi
   const identity = useConnectionQueryIdentity(entry);
   const foreground = useQueryForeground();
   const sessions = useActiveSessions({ identity, catalogClient, connected: entry.enabled && lifecycle.connection.status === 'connected', currentSessionId: undefined, hideSubagentChats: false, visible: demanded && entry.enabled && foreground && libraryVisible });
-  const sessionCatalog = useMemo<WorkspaceCatalog>(() => ({ sessions: sessions.catalogSessions, statuses: sessions.catalogStatuses, complete: sessions.catalogComplete, refresh: sessions.refreshActiveSessions, removeSession: sessions.removeSession }), [sessions.catalogComplete, sessions.catalogSessions, sessions.catalogStatuses, sessions.refreshActiveSessions, sessions.removeSession]);
+  const sessionCatalog = useMemo<WorkspaceCatalog>(() => ({ sessions: sessions.catalogSessions, statuses: sessions.catalogStatuses, complete: sessions.catalogComplete, loading: sessions.catalogLoading, error: sessions.catalogError, refresh: sessions.refreshActiveSessions, removeSession: sessions.removeSession }), [sessions.catalogComplete, sessions.catalogError, sessions.catalogLoading, sessions.catalogSessions, sessions.catalogStatuses, sessions.refreshActiveSessions, sessions.removeSession]);
   const projects = useQuery({ ...projectsOptions(identity, catalogClient),
     enabled: entry.enabled && online && foreground && lifecycle.connection.status === 'connected' && lifecycle.serverContract === 'v2' }).data ?? EMPTY_PROJECTS;
   const knownDirectories = useMemo(() => projects.flatMap(({ worktree, sandboxes }) => [worktree, ...(sandboxes ?? [])]).filter(Boolean), [projects]);

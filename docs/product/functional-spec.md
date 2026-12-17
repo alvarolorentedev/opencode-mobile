@@ -84,7 +84,7 @@ A stale deep-link target that does not match any session returns a not-found err
 
 Manual behavior:
 
-- user opens `New chat` from the Chat header's plus button or the Chats overlay footer; the sheet mirrors `New terminal`, preselects the current server/project and lets the user choose another before confirming. The server selector is hidden with one configured connection. New worktree is listed first, followed by Local (main) and the remaining worktrees; the option list scrolls while Cancel and the confirm action stay pinned.
+- New chat opens an empty draft inside Chat. The workspace controls start on the current server and project and the project's primary checkout. Users can change any part of the destination before sending. Send creates the chat and submits the draft.
 - creating a chat switches chat focus to the selected server/project and opens the new session there. The sheet closes once the server returns the new session ID; transcript content hydrates in the background.
 - user can open the Chats overlay from the Chat title to search, switch, favorite, and manage sessions; its header opens a second overlay to change project. Opening a chat commits the selection immediately and closes the overlay; transcript, diff, todo, and pending-interaction reads continue behind the chat skeleton.
 - the three-dot Session actions menu contains Files changed, Plugin GUIs when available, Background work when jobs are running, Session media, Artifacts, Export session, and Import session on V2. Import and export use distinct incoming and outgoing tray icons.
@@ -290,7 +290,7 @@ the user to inspect both paths.
 
 ### 10. Manage Worktrees
 
-Projects uses a two-level workspace selector in one header line. The project picker lists projects only; a worktree selector appears beside it only when the project has more than one checkout. The Chat header reports the selected project/worktree as read-only context and does not attach selection actions. Worktree creation happens in New chat and accepts an optional name. Removal is in a separate management mode in the worktree switcher and runs immediately. These SDK operations use OpenCode's experimental worktree endpoints, so server availability and response stability are not guaranteed like the non-experimental contract.
+Projects uses a two-level workspace selector in one header line. The project picker lists projects only; a worktree selector appears beside it only when the project has more than one checkout. The Chat header reports the selected project/worktree as read-only context and does not attach selection actions. New chat accepts an optional worktree name and creates the checkout on Send. Removal is in a separate management mode in the worktree switcher and runs immediately. These SDK operations use OpenCode's experimental worktree endpoints, so server availability and response stability are not guaranteed like the non-experimental contract.
 
 ### 11. Use The Terminal Tab
 
@@ -307,10 +307,15 @@ and clears as requests resolve. Sessionless server requests appear separately.
 Choose Chat or Mission Control as the opening screen in Settings → Appearance or
 in onboarding. Chat is the default. Direct links open their own destinations.
 
-Mission Control puts server and project selectors first, followed by Attention,
-Running, Failed, Done and Automations in one joined row. The row shows icons and
-counts when labels would wrap. All five controls keep their full accessible
-names. Each opens a sheet with the rows represented by its count. A count that
+Mission Control starts with compact, searchable server and project selectors.
+A single server needs no separate selector unless a server scope is active.
+Attention, Running, Failed, Done and Automations share one row of five equal
+buttons. Each shows a status icon and count, provides a full accessible name
+and opens the matching sheet. The scope and status strip remain visible when
+a server-discovered plugin is selected. A compact horizontal selector appears
+when the workspace exposes plugin views, with Overview as the first option.
+The selected scope and plugin per workspace are remembered on the device. In the all-server scope,
+plugins belong to the focused workspace and identify their server. A count that
 is zero but not yet verifiable is shown as a dash. Sheets explain incomplete
 server coverage.
 
@@ -435,7 +440,7 @@ The composer includes:
 - agent picker (a mode bottom sheet ordered Build, Plan, General, Explore, custom agents, Summary, Title, Compaction; built-in modes use short app-local descriptions capped at two lines, and the current selection is marked)
 - model picker
 - reasoning picker
-- auto-approve toggle
+- Approvals shortcut with an explicit choice between Ask before actions and Auto-approve
 - optional conversation mode banner
 - server-backed suggestions when the draft starts with `/` (commands) or contains an `@` context token; the sessions group searches active root chats across the same server, including multi-word titles, and sends `@session:<id>`
 - shell mode when the draft starts with `!`
@@ -444,18 +449,15 @@ The composer includes:
 - text input; on iOS and Android, `@` mentions and leading `/` commands are bold
   in the accent color while typing. Web keeps the plain input.
 
-Agent, model, reasoning, and auto-approve use the original four visible controls. The outer composer button adds an attachment when the draft is empty, sends when it has content, and stops a running session.
-- primary and secondary action buttons
+An empty, unfocused composer places attachment, Approvals, the prompt and
+dictation on a centered row. Stop appears at the end of that row during a run.
+Focus or draft content expands the prompt above the toolbar, where the model
+label opens agent, model and reasoning controls. Narrow screens and large text
+use the expanded layout too. Attachment and dictation have dedicated buttons.
+Send and Stop share the primary action, and a shell draft uses Run shell.
 
-Primary action rules:
+Attachment behavior:
 
-- if the session is running and there is no draft content, the main action becomes `stop`
-- otherwise the main action is either `attach` or `send`
-
-Secondary action rules:
-
-- with content present, the secondary button attaches files
-- without content, the secondary button toggles microphone dictation
 - on native, an attach action offers Take Photo, Photo Library and Choose Files (an action sheet on iOS, a bottom sheet on Android). FOSS builds hide capture because `app.config.ts` removes the camera permission; web keeps the file picker.
 - captured and picked images pass through the same size check, compression, preview and submission path, are never sent automatically, and land in the chat that started the pick even if the composer changed meanwhile
 - a composer image can be annotated: draw with six inks and three widths, undo, clear, then add the flattened copy. The original stays untouched, and the annotated copy replaces that attachment only after a successful save.
@@ -550,9 +552,9 @@ Abort behavior:
 
 On OpenCode 2, Chat and the server's Approvals settings change the same
 device-local policy for that connection. When enabled, the app approves pending
-requests once. The composer toggle updates the policy immediately instead of
-blocking on profile persistence. Changing the toggle leaves server configuration
-and saved permission grants intact.
+requests once. Selecting a different policy in the composer sheet updates it
+immediately. Opening or dismissing the sheet leaves the policy as it was.
+Changing the policy leaves server configuration and saved permission grants intact.
 
 ## Provider / Model / Reasoning Selection
 
@@ -961,6 +963,12 @@ Entry requirements:
 
 Loop behavior:
 
+The full-screen view shows the voice target, a compact voice cue and waveform,
+and a small scrollable window of the target chat. A Working indicator reflects
+the target's busy or retrying server status. The window follows new messages
+until the user scrolls away, then offers Latest. Fades indicate overflow at
+each edge. Pending requests expose Review and pause the microphone.
+
 1. If the wake phrase is required, listen continuously for it; otherwise start
    listening immediately.
 2. Collect transcript from speech recognition. With a wake phrase, discard
@@ -1037,7 +1045,7 @@ Additional behavior:
 
 - screen is kept awake while conversation mode is active
 - a full-screen overlay is shown
-- conversation mode stops if a permission or question requires on-screen input
+- conversation mode pauses audio while a permission or question requires on-screen input, then resumes the same conversation
 - TTS failures surface feedback and leave input ready instead of silently ending
   the loop
 - a phrase-only turn re-arms after six seconds without a command

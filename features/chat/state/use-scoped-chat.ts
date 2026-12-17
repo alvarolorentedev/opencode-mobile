@@ -1,3 +1,5 @@
+import { getTranscript } from '@/shared/presentation/selectors';
+import { buildTranscriptRows, visibleSessionMessages } from '@/shared/presentation/transcript';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -107,10 +109,17 @@ export function useChat() {
     }),
     [approvals.pendingPermissionsBySession, approvals.pendingQuestionsBySession, conversationSessionId, messagesBySession, sessions],
   );
+  const voiceTranscriptRows = useMemo(() => {
+    if (!conversationSessionId) return [];
+    const session = sessions.find(({ id }) => id === conversationSessionId);
+    const messages = messagesBySession[conversationSessionId] ?? [];
+    const entries = getTranscript(visibleSessionMessages(messages, session?.revert?.messageID));
+    return buildTranscriptRows(entries, 'messages').filter((row) => row.type === 'message');
+  }, [conversationSessionId, messagesBySession, sessions]);
   return {
     view,
     voiceMessages: conversationSessionId ? messagesBySession[conversationSessionId] : undefined,
-    voiceTranscriptRows: voiceActivity.transcriptRows,
+    voiceTranscriptRows,
     voicePendingPermissions: voiceActivity.pendingPermissions,
     voicePendingQuestions: voiceActivity.pendingQuestions,
   };

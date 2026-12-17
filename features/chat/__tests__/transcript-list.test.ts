@@ -7,6 +7,7 @@ import { describe, expect, it, vi, onTestFinished } from 'vitest';
 import { NoticeCard } from '@/features/chat/ui/chat-cards';
 import { TranscriptList } from '@/features/chat/ui/content/transcript-list';
 import { TranscriptSkeleton } from '@/features/chat/ui/content/transcript-skeleton';
+import { ChatStarter } from '@/features/chat/ui/content/chat-starter';
 import { Card } from '@/shared/ui/card';
 import { Colors } from '@/shared/ui/theme/theme';
 import { renderHook } from '../../../tests/helpers/render-hook';
@@ -155,7 +156,7 @@ describe('transcript empty state', () => {
   it('only offers starter prompts for a session that has no transcript content', async () => {
     const { list } = mountTranscriptList();
     expect(list.type).toBe('FlashList');
-    expect(list.props.ListEmptyComponent.type).toBe(Card);
+    expect(list.props.ListEmptyComponent.type).toBe(ChatStarter);
   });
 
   it('does not show the skeleton while a refresh has held records but no display content', async () => {
@@ -187,7 +188,7 @@ describe('transcript empty state', () => {
   it('still offers starter prompts for a brand-new session', async () => {
     const { update } = mountTranscriptList({ currentSessionId: undefined });
     const list = update({ hasOlderMessages: false });
-    expect(list.props.ListEmptyComponent.type).toBe(Card);
+    expect(list.props.ListEmptyComponent.type).toBe(ChatStarter);
   });
 
   it('offers a jump-to-latest control after scrolling away and marks new activity', async () => {
@@ -213,7 +214,7 @@ describe('transcript empty state', () => {
 
   it('leaves tail following to the transcript instead of FlashList autoscroll', async () => {
     const { list } = mountTranscriptList();
-    expect(list.props.maintainVisibleContentPosition).toEqual({ startRenderingFromBottom: true });
+    expect(list.props.maintainVisibleContentPosition).toEqual({ startRenderingFromBottom: false });
   });
 
   it('does not chase the tail when new rows arrive during a drag, then resumes at the bottom', async () => {

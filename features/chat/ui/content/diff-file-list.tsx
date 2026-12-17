@@ -20,6 +20,7 @@ export function DiffFileList({ rows, stickyHeaderIndices, onToggleFile }: {
   const palette = usePalette();
 
   const renderItem = ({ item }: ListRenderItemInfo<DiffListRow>) => {
+    if (item.type === 'directory') return <Text className="text-muted-foreground px-3 pt-3 pb-1" variant="label">{item.path}</Text>;
     if (item.type === 'file') {
       return <SessionDiffHeader diff={item.diff} expanded={item.expanded} onPress={() => onToggleFile(item.expanded ? undefined : item.accordionId)} />;
     }

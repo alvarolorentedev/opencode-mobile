@@ -151,6 +151,7 @@
       "compaction": "Maintenance agent that compacts long context."
     },
     "autoApproveEnabled": "Auto-approve",
+    "autoApproveDescription": "Automatically allow pending requests once.",
     "askPermission": "Ask before actions",
     "conversationMode": "Conversation mode",
     "conversationHint": "Say “{{phrase}}”, then speak your turn. The app sends only what follows the phrase, reads the reply, and listens again.",
@@ -189,22 +190,33 @@
     "confirming": "Confirm command",
     "confirmHint": "Review the recognized command, then send, retry, edit, or cancel.",
     "noWakeHint": "Listening for your command. Confirmation protects what gets sent.",
-    "quotesWithCommands": "Remove the quotes before running a command."
+    "quotesWithCommands": "Remove the quotes before running a command.",
+    "messagePlaceholder": "Message OpenCode",
+    "settings": "Composer settings",
+    "model": "Model"
   },
   "newChat": {
     "title": "New chat",
-    "hint": "Choose where this chat starts.",
-    "create": "Start chat",
-    "runIn": "Run in",
     "newWorktree": "New worktree",
     "worktreeName": "Worktree name (optional)",
-    "worktreeHint": "Creates a branch and checkout on the server, then starts the chat there.",
-    "createWorktreeChat": "Create worktree & start chat",
+    "worktreeHint": "Created when you send.",
     "creatingWorktree": "Creating worktree…",
     "startingChat": "Starting chat…",
     "startChatFailed": "Could not start the chat.",
-    "worktreeCreatedChatFailed": "Worktree created. Start the chat to continue.",
-    "noCheckouts": "No checkouts available."
+    "worktreeCreatedChatFailed": "Worktree created. Send again to start the chat.",
+    "landingTitle": "What are we working on?",
+    "project": "Project",
+    "worktree": "Worktree",
+    "main": "Main",
+    "chooseServer": "Choose server",
+    "chooseProjectOnServer": "Choose a project on {{name}}.",
+    "chooseWorktree": "Choose a worktree.",
+    "searchServers": "Search servers",
+    "searchWorktrees": "Search worktrees",
+    "loadingWorktrees": "Loading worktrees…",
+    "serverUnavailable": "{{name}} disconnected.",
+    "useWorktree": "Use new worktree",
+    "discardDraft": "Discard draft"
   },
   "header": {
     "pricingUnavailable": "Pricing unavailable",
@@ -239,7 +251,7 @@
   },
   "library": {
     "title": "Chats",
-    "searchPlaceholder": "Search chats",
+    "searchPlaceholder": "Search conversations",
     "hideSubagents": "Hide subagents",
     "hideSubagentChats": "Hide subagent chats",
     "couldNotUpdate": "Could not update chat.",
@@ -260,9 +272,37 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "Conversation filters",
+    "clearFilters": "Clear filters",
+    "applyFilters": "Apply filters",
+    "section": {
+      "current": "Current conversation",
+      "favorites": "Favourites",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "history": "History",
+      "archived": "Archived",
+      "subagents": "Subagents"
+    },
+    "conversations": "Conversations",
+    "allWorkspaces": "All workspaces",
+    "workspace": "Workspace",
+    "showSubagents": "Show subagents",
+    "subagentConversation": "Subagent conversation",
+    "openParent": "Open parent conversation",
+    "clearSearch": "Clear search",
+    "scopeTitle": "Scope and visibility",
+    "loading": "Loading conversations",
+    "partial": "Some conversations may be unavailable."
   },
   "overlay": {
+    "working": "Working…",
+    "latest": "Latest",
+    "voiceCommands": "Voice commands",
+    "micPaused": "Mic paused",
+    "approvalNeeded": "Approval needed",
+    "reviewAction": "Review",
     "conversationMode": "Conversation mode",
     "phaseOff": "Off",
     "phaseArmed": "Say “{{phrase}}”",
@@ -336,7 +376,8 @@
     "filesChangedCompact_few": "{{files}} files changed, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} files changed, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} files changed, +{{additions}} / -{{deletions}}",
-    "turnNumber": "Turn {{number}}"
+    "turnNumber": "Turn {{number}}",
+    "largePreview": "This diff is too large to preview here."
   },
   "session": {
     "chooseProject": "Choose a project",
@@ -447,6 +488,8 @@
     "retryPrompt": "I didn’t catch a confirmation. Say yes, retry, edit, or cancel."
   },
   "mission": {
+    "overview": "Overview",
+    "pluginsOn": "Plugins on {{server}}",
     "currentJobs": "Current jobs",
     "activity": "Activity",
     "metricTitle": "Metric",
@@ -828,7 +871,11 @@
     "forbidden": "The server denied access to artifacts. Check this connection’s permissions.",
     "openExternalWarningTitle": "Open external link?",
     "openExternalWarning": "This link comes from an artifact and has not been verified as trusted. It will open in a browser without OpenCode credentials.",
-    "openExternalConfirm": "Open in browser"
+    "openExternalConfirm": "Open in browser",
+    "disconnected": "Disconnected from this server. Reconnect to load artifacts.",
+    "disabledSummary": "Artifacts are disabled on this server.",
+    "configuration": "Configuration details",
+    "configDocs": "Open configuration guide"
   },
   "annotation": {
     "action": "Annotate",
@@ -894,5 +941,14 @@
     "admissionUncertain": "The server may have accepted the instruction for {{session}}, but its response was lost. Check that session before retrying.",
     "admissionFailed": "The instruction was not submitted to the {{session}} session.",
     "commandFailed": "The voice command could not be completed."
+  },
+  "sessionActions": {
+    "outputs": "Outputs",
+    "management": "Management",
+    "loadedMedia": "{{count}} items in loaded history",
+    "details": "Details",
+    "costNote": "Cost may include estimates. Subscription charges can differ.",
+    "activeWork": "Active work",
+    "plugins": "Plugin interfaces"
   }
 }

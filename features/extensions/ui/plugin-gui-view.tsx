@@ -13,6 +13,8 @@ import { Text } from '@/shared/ui/text';
 import { FieldDescription } from '@/shared/ui/text-field';
 import { getErrorMessage } from '@/shared/utilities/error-message';
 import { pluginRpcAllowed, type PluginGuiBundle, type PluginGuiPanel, type PluginGuiTheme } from '@/features/extensions/model/plugin-gui';
+import type { WorkspaceTarget } from '@/shared/contracts/workspace';
+import { useWorkspaces } from '@/runtime/workspace';
 import PluginGuiDom from '@/features/extensions/ui/plugin-gui-dom';
 
 type SessionView = {
@@ -23,16 +25,19 @@ type SessionView = {
 
 type Props = {
   pluginId: string;
+  target?: WorkspaceTarget;
   session: SessionView;
   onClose: () => void;
   onOpenSession: (sessionID: string) => Promise<void>;
 };
 
 /** The bundle loader, panel switcher and WebView shared by the chat overlay and the deep-link route. */
-export function PluginGuiView({ pluginId, session, onClose, onOpenSession }: Props) {
+export function PluginGuiView({ pluginId, target, session, onClose, onOpenSession }: Props) {
   const { t, i18n } = useTranslation();
-  const { extensions } = useExtensions();
-  const { settings } = useConnection();
+  const { extensions } = useExtensions(target);
+  const { settings } = useConnection(target);
+  const { connections, focus } = useWorkspaces();
+  const server = connections?.find((entry) => entry.id === (target ?? focus)?.connectionId);
   const { scheme } = useAppearance();
   const palette = usePalette();
   const [bundle, setBundle] = useState<PluginGuiBundle>();
@@ -40,6 +45,7 @@ export function PluginGuiView({ pluginId, session, onClose, onOpenSession }: Pro
   const [selectedPanel, setSelectedPanel] = useState<string>();
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   const plugin = extensions.pluginGui.plugins.find((entry) => entry.id === pluginId);
   const read = extensions.pluginGui.read;
@@ -77,7 +83,7 @@ export function PluginGuiView({ pluginId, session, onClose, onOpenSession }: Pro
       live = false;
       controller.abort();
     };
-  }, [pluginId]);
+  }, [pluginId, attempt]);
 
   const theme = useMemo<PluginGuiTheme>(() => ({
     mode: scheme,
@@ -123,7 +129,10 @@ export function PluginGuiView({ pluginId, session, onClose, onOpenSession }: Pro
     return (
       <View className="flex-1 items-center justify-center gap-3 p-6">
         <Text variant="label" className="text-center">{t('settings:extensions.gui.failed', { message: error })}</Text>
-        <Button variant="outline" onPress={onClose}><Text>{t('common:actions.close')}</Text></Button>
+        <View className="flex-row gap-2">
+          <Button variant="outline" onPress={() => setAttempt((value) => value + 1)}><Text>{t('common:actions.retry')}</Text></Button>
+          <Button variant="outline" onPress={onClose}><Text>{t('common:actions.close')}</Text></Button>
+        </View>
       </View>
     );
   }
@@ -158,7 +167,7 @@ export function PluginGuiView({ pluginId, session, onClose, onOpenSession }: Pro
         label={plugin?.label ?? pluginId}
         options={bundle.options}
         session={{ id: session.id, directory: session.directory ?? settings.directory ?? '', title: session.title }}
-        server={{ id: 'sidecar', name: 'OpenCode', url: settings.serverUrl, builtin: true }}
+        server={{ id: server?.id ?? 'sidecar', name: server?.name ?? 'OpenCode', url: settings.serverUrl, builtin: !target }}
         theme={theme}
         locale={i18n.language}
         appVersion={Constants.expoConfig?.version ?? '0.0.0'}

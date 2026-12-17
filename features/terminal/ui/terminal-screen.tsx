@@ -5,7 +5,6 @@ import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
 import { APP_HEADER_TITLE_STYLE, ScreenHeader } from '@/shared/ui/screen-header';
 import { Spinner } from '@/shared/ui/spinner';
-import { CardHeader, CardTitle, CardDescription, CardContent, Card } from '@/shared/ui/card';
 import { Feedback } from '@/shared/ui/feedback';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -87,6 +86,14 @@ function TerminalContent({ target }: { target: WorkspaceTarget }) {
     }
   }
 
+  const terminalGroups = new Map<string, typeof terminalEntries>();
+  for (const entry of terminalEntries) {
+    const key = JSON.stringify([entry.connectionId, entry.projectPath]);
+    const group = terminalGroups.get(key) ?? [];
+    group.push(entry);
+    terminalGroups.set(key, group);
+  }
+  const serverName = registry.connections.find((entry) => entry.id === (registry.terminalTarget ?? registry.focus)?.connectionId)?.name;
   const activeTerminal = terminals.find((terminal) => terminal.id === activeTerminalId);
 
   return <>
@@ -94,14 +101,17 @@ function TerminalContent({ target }: { target: WorkspaceTarget }) {
       <KeyboardAvoidingView
         className={cn(stylesClasses.screen, "bg-background")}
         behavior="padding">
-        <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><View className={cn(stylesClasses.headerMain)}>
+        <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><Button variant="ghost" size="icon" accessibilityLabel={t('common:actions.back')} onPress={() => {
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+    }}><Icon name="arrow-left" size={24} /></Button><View className={cn(stylesClasses.headerMain)}>
             <Pressable
               testID="terminal-selector"
               accessibilityRole="button"
               accessibilityLabel={t('terminal:console.selectTerminal')}
               onPress={() => {
                 setTerminalPickerVisible(true);
-                void refreshTerminals().catch((reason) => setError(message(reason, t('terminal:errors.refresh'))));
+                if (connection.status === 'connected') void refreshTerminals().catch((reason) => setError(message(reason, t('terminal:errors.refresh'))));
               }}
               style={({ pressed }) => [styles.headerSelector, pressed && styles.headerSelectorPressed]}>
               <View className={cn(stylesClasses.headerCopy)}>
@@ -133,16 +143,24 @@ function TerminalContent({ target }: { target: WorkspaceTarget }) {
           </View>
         ) : (
           <ScrollView className={cn(stylesClasses.output)} contentContainerStyle={styles.outputContent}>
-            <Card className={cn("bg-surface rounded-[16px]")}><CardHeader><CardTitle>{t('terminal:screen.title')}</CardTitle><CardDescription>{activeProject?.label}</CardDescription></CardHeader><CardContent><Button disabled={isCreating || Boolean(busyId)} onPress={() => setCreating(true)} variant="default">{isCreating ? <Spinner size="small" /> : null}<Icon name={"plus"} size={20} /><Text>{t('terminal:console.new')}</Text></Button></CardContent></Card>
+            <View className="gap-3 px-2">
+              <Text variant="title">{t('terminal:screen.title')}</Text>
+              {activeProject ? <Text className="text-muted-foreground">{activeProject.label}</Text> : null}
+              <Button disabled={isCreating || Boolean(busyId)} onPress={() => setCreating(true)}>
+                {isCreating ? <Spinner size="small" /> : null}<Icon name="plus" size={20} /><Text>{t('terminal:console.new')}</Text>
+              </Button>
+            </View>
           </ScrollView>
         )}
         </View>
       </KeyboardAvoidingView>
       {creating ? <NewTerminalSheet target={registry.terminalTarget ?? (registry.focus && { ...registry.focus, projectPath: activeProject?.path ?? '' })} onClose={() => setCreating(false)} onCreate={handleCreate} /> : null}
-      <OverlaySheet visible={terminalPickerVisible} scrollable={false} testID="terminal-picker" title={t('terminal:sessions.title')} onClose={() => setTerminalPickerVisible(false)}>
+      <OverlaySheet visible={terminalPickerVisible} fullScreen scrollable={false} testID="terminal-picker" title={t('terminal:sessions.title')} onClose={() => setTerminalPickerVisible(false)}>
         <ScrollView className={cn("flex-1")} contentContainerStyle={styles.pickerContent}>
         {terminalEntries.length === 0 ? <Text className={cn("text-muted-foreground")}>{t('terminal:sessions.empty')}</Text> : null}
-        {terminalEntries.map(({ key, connectionId, projectPath, serverName, terminal, actions }) => {
+        {[...terminalGroups.entries()].map(([groupKey, entries]) => <View key={groupKey} className="gap-1">
+          <Text variant="label" className="text-muted-foreground px-2 pt-2">{entries[0].serverName} · {entries[0].projectPath}</Text>
+          {entries.map(({ key, connectionId, projectPath, serverName, terminal, actions }) => {
           const title = `${terminal.title || terminal.command}, ${terminal.id.slice(0, 8)}${multipleServers ? `, ${serverName}, ${projectPath}` : ''}`;
           const entryKey = `${key}:${terminal.id}`;
           const inFlight = openingKey === entryKey;
@@ -164,7 +182,7 @@ function TerminalContent({ target }: { target: WorkspaceTarget }) {
           return <SwipeRow key={entryKey} title={title} actions={[{ label: t('common:actions.close'), icon: 'close', onPress: () => void actions.closeTerminal(terminal.id).catch((reason) => setError(String(reason))) }]}>
             <Pressable accessibilityRole="button" accessibilityState={{ selected: active, busy: inFlight, disabled }}
               accessibilityLabel={`${t('terminal:sessions.openLabel', { terminal: title })}${active ? `, ${t('common:labels.active')}` : ''}`}
-              disabled={disabled} onPress={() => void open()} className={cn(stylesClasses.terminalOption)} style={[{ borderColor: active ? palette.tint : palette.border, opacity: disabled && !inFlight ? 0.6 : 1 }]}>
+              disabled={disabled} onPress={() => void open()} className={cn(stylesClasses.terminalOption)} style={[{ backgroundColor: active ? palette.surfaceAlt : 'transparent', opacity: disabled && !inFlight ? 0.6 : 1 }]}>
               {inFlight ? <Spinner size={20} color={palette.tint} /> : <MaterialCommunityIcons name={active ? 'check-circle' : 'console'} size={20} color={active ? palette.text : palette.muted} />}
               <View className={cn(stylesClasses.terminalOptionText)}>
                 <View className={cn(stylesClasses.terminalTitleLine)}>
@@ -175,7 +193,8 @@ function TerminalContent({ target }: { target: WorkspaceTarget }) {
               </View>
             </Pressable>
           </SwipeRow>;
-        })}
+          })}
+        </View>)}
         </ScrollView>
         <Button testID="terminal-picker-create-button" accessibilityLabel={t('terminal:console.create')} disabled={isCreating || Boolean(busyId) || Boolean(openingKey)} onPress={() => { setTerminalPickerVisible(false); setCreating(true); }} variant="ghost"><Icon name={"plus"} size={20} /><Text>{t('terminal:console.new')}</Text></Button>
       </OverlaySheet>
@@ -206,7 +225,7 @@ const stylesClasses = {
   "emptyScreen": "items-center flex-1 justify-center p-6",
   "emptyPanel": "gap-3 max-w-140 p-6 rounded-[16px] w-full",
   "connectionError": "p-2 gap-1",
-  "terminalOption": "min-h-16 border rounded-[14px] px-3.5 flex-row items-center gap-3",
+  "terminalOption": "min-h-target rounded-[12px] px-3 py-2 flex-row items-center gap-3",
   "terminalOptionText": "flex-1 min-w-0",
   "terminalTitleLine": "flex-row items-center gap-2",
   "serverChip": "max-w-30 text-[12px] border rounded-[12px] px-2 py-0.75"

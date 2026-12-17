@@ -151,6 +151,7 @@
       "compaction": "Agente de manutenção que compacta contexto longo."
     },
     "autoApproveEnabled": "Aprovar automaticamente",
+    "autoApproveDescription": "Permite automaticamente os pedidos pendentes uma única vez.",
     "askPermission": "Perguntar antes de agir",
     "conversationMode": "Modo conversa",
     "conversationHint": "Diga “{{phrase}}” e depois fale. O app envia apenas o que vem depois da frase, lê a resposta e volta a ouvir.",
@@ -189,22 +190,33 @@
     "noWakeHint": "Ouvindo seu comando. A confirmação protege o que é enviado.",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "Tirar foto",
-    "cameraUnavailable": "O acesso à câmara está desligado. Ative-o nas definições do sistema ou escolha uma foto ou ficheiro."
+    "cameraUnavailable": "O acesso à câmara está desligado. Ative-o nas definições do sistema ou escolha uma foto ou ficheiro.",
+    "messagePlaceholder": "Mensagem para o OpenCode",
+    "settings": "Configurações da mensagem",
+    "model": "Modelo"
   },
   "newChat": {
     "title": "Novo chat",
-    "hint": "Escolha onde este chat começa.",
-    "create": "Iniciar chat",
-    "runIn": "Executar em",
     "newWorktree": "Novo worktree",
     "worktreeName": "Nome do worktree (opcional)",
-    "worktreeHint": "Cria uma branch e um checkout no servidor e inicia o chat ali.",
-    "createWorktreeChat": "Criar worktree e iniciar chat",
+    "worktreeHint": "Criada ao enviar.",
     "creatingWorktree": "Criando worktree…",
     "startingChat": "Iniciando chat…",
     "startChatFailed": "Não foi possível iniciar o chat.",
-    "worktreeCreatedChatFailed": "Worktree criado. Inicie o chat para continuar.",
-    "noCheckouts": "Nenhum checkout disponível."
+    "worktreeCreatedChatFailed": "Árvore de trabalho criada. Envie novamente para iniciar a conversa.",
+    "landingTitle": "Em que vamos trabalhar?",
+    "project": "Projeto",
+    "worktree": "Árvore de trabalho",
+    "main": "Principal",
+    "chooseServer": "Escolher servidor",
+    "chooseProjectOnServer": "Escolha um projeto em {{name}}.",
+    "chooseWorktree": "Escolha uma árvore de trabalho.",
+    "searchServers": "Pesquisar servidores",
+    "searchWorktrees": "Pesquisar árvores de trabalho",
+    "loadingWorktrees": "A carregar árvores de trabalho…",
+    "serverUnavailable": "{{name}} foi desligado.",
+    "useWorktree": "Usar nova árvore de trabalho",
+    "discardDraft": "Descartar rascunho"
   },
   "header": {
     "pricingUnavailable": "Preço indisponível",
@@ -239,7 +251,7 @@
   },
   "library": {
     "title": "Chats",
-    "searchPlaceholder": "Buscar chats",
+    "searchPlaceholder": "Pesquisar conversas",
     "hideSubagents": "Ocultar subagentes",
     "hideSubagentChats": "Ocultar chats de subagentes",
     "couldNotUpdate": "Não foi possível atualizar o chat.",
@@ -260,9 +272,37 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "Filtros de conversas",
+    "clearFilters": "Limpar filtros",
+    "applyFilters": "Aplicar filtros",
+    "section": {
+      "current": "Conversa atual",
+      "favorites": "Favoritos",
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "history": "Histórico",
+      "archived": "Arquivadas",
+      "subagents": "Subagentes"
+    },
+    "conversations": "Conversas",
+    "allWorkspaces": "Todos os espaços de trabalho",
+    "workspace": "Espaço de trabalho",
+    "showSubagents": "Mostrar subagentes",
+    "subagentConversation": "Conversa de subagente",
+    "openParent": "Abrir conversa principal",
+    "clearSearch": "Limpar busca",
+    "scopeTitle": "Escopo e visibilidade",
+    "loading": "Carregando conversas",
+    "partial": "Algumas conversas podem estar indisponíveis."
   },
   "overlay": {
+    "working": "Trabalhando…",
+    "latest": "Mais recente",
+    "voiceCommands": "Comandos de voz",
+    "micPaused": "Microfone pausado",
+    "approvalNeeded": "Aprovação necessária",
+    "reviewAction": "Revisar",
     "conversationMode": "Modo conversa",
     "phaseOff": "Desativado",
     "phaseArmed": "Diga “{{phrase}}”",
@@ -336,7 +376,8 @@
     "filesChangedCompact_few": "{{files}} arquivos alterados, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} arquivos alterados, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} arquivos alterados, +{{additions}} / -{{deletions}}",
-    "turnNumber": "Turno {{number}}"
+    "turnNumber": "Turno {{number}}",
+    "largePreview": "Esta diferença é grande demais para ser visualizada aqui."
   },
   "session": {
     "chooseProject": "Escolha um projeto",
@@ -447,6 +488,8 @@
     "retryPrompt": "Não entendi a confirmação. Diga sim, tentar novamente, editar ou cancelar."
   },
   "mission": {
+    "overview": "Visão geral",
+    "pluginsOn": "Plugins em {{server}}",
     "currentJobs": "Tarefas atuais",
     "activity": "Atividade",
     "metricTitle": "Métrica",
@@ -847,7 +890,11 @@
     "forbidden": "O servidor negou o acesso aos artefactos. Verifique as permissões desta ligação.",
     "openExternalWarningTitle": "Abrir ligação externa?",
     "openExternalWarning": "Esta ligação vem de um artefacto e não foi verificada como fidedigna. Será aberta no navegador sem credenciais OpenCode.",
-    "openExternalConfirm": "Abrir no navegador"
+    "openExternalConfirm": "Abrir no navegador",
+    "disconnected": "Desconectado do servidor. Reconecte para carregar os artefatos.",
+    "disabledSummary": "Os artefatos estão desativados neste servidor.",
+    "configuration": "Detalhes da configuração",
+    "configDocs": "Abrir guia de configuração"
   },
   "voiceSupervision": {
     "grammar": {
@@ -894,5 +941,14 @@
     "admissionUncertain": "O servidor pode ter aceitado a instrução para {{session}}, mas a resposta foi perdida. Confira essa sessão antes de tentar novamente.",
     "admissionFailed": "A instrução não foi enviada para a sessão {{session}}.",
     "commandFailed": "Não foi possível concluir o comando de voz."
+  },
+  "sessionActions": {
+    "outputs": "Resultados",
+    "management": "Gestão",
+    "loadedMedia": "{{count}} itens no histórico carregado",
+    "details": "Detalhes",
+    "costNote": "O custo pode incluir estimativas. As cobranças da assinatura podem variar.",
+    "activeWork": "Trabalho ativo",
+    "plugins": "Interfaces de plugins"
   }
 }

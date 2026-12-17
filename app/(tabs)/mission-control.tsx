@@ -1,1 +1,1 @@
-export { MissionControlScreen as default } from '@/features/sessions/index';
+export { MissionControl as default } from '@/runtime/shell/mission-control';

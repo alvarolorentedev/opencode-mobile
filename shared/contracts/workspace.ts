@@ -50,6 +50,8 @@ export type WorkspaceCatalog = {
   // True only when the active-session list finished every cursor page. Missing
   // or partial reads must not be treated as a complete catalog.
   complete?: boolean;
+  loading?: boolean;
+  error?: boolean;
   refresh: (signal?: AbortSignal) => Promise<void>;
   removeSession: (sessionId: string) => void;
   mission?: MissionConnectionActivity;

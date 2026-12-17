@@ -2,12 +2,34 @@
 
 Route-level controllers and platform-specific presentation surfaces. Back to the [component inventory](../component-inventory.md).
 
+## New chat
+
+New chat opens a full-screen context chooser with server, project and workspace
+rows. These choices remain local until the user starts the conversation.
+Starting an empty chat remains supported. The chat composer is available once
+the new conversation opens.
+
+## Workspace selection
+
+The workspace picker shows the main checkout and existing worktrees using
+canonical directory paths. Selection is confirmed once. Creating a worktree
+from New chat is deferred until the chat is submitted. The project workspace
+picker also exposes management for existing worktrees.
+
+## Server selection
+
+The full-screen server picker lists configured profiles with their host and
+connection status. Only connected, enabled profiles can be selected. Selection
+is returned to the calling flow without changing the active chat. Connection
+management remains available from the picker.
+
 ## Screen Controllers
 
 ### `features/projects/ui/projects-screen.tsx`
 
 #### Responsibility
 
+- opens the project browser from More, with searchable server-scoped repositories and expandable worktrees; selecting a checkout opens its file browser
 - wire project selection to the provider
 - wire the provider browser, preview, and shared project picker
 - combine folder/search, file status, and project catalog refresh
@@ -69,7 +91,7 @@ Route-level controllers and platform-specific presentation surfaces. Back to the
 
 #### Responsibility
 
-- fourth tab over a scoped PTY controller, with the list in Query and opened
+- More destination over a scoped PTY controller, with the list in Query and opened
   instances in the app store
 - render a full-height PTY selector whose list scrolls internally with the New terminal action pinned below it; each terminal opens on tap and reveals Close on swipe
 - refresh the PTY list when the tab regains focus or the selector opens; there is no header refresh action
@@ -93,7 +115,7 @@ Discard cancels and clears staged content. Components never fetch or persist.
 
 ## Mission Control
 
-The Mission tab uses the native tab-bar badge and exposes its full localized
+The Mission tab displays an attention indicator and exposes its full localized
 count as part of the tab's accessible name. The dashboard starts with its
 filter row and one grouped strip with Attention, Running, Failed, Done and
 Automations. When localized labels no longer fit, the strip keeps all five
@@ -207,7 +229,7 @@ selection action. Terminal follows that directory.
 ## Multi-server V2 surfaces
 
 - `chat-library.tsx`: existing row and swipe treatment in one mixed list; server chips that stay visible below long titles, an in-flight row indicator while a chat opens or is managed, search, server/project dropdowns and the sole Hide subagents toggle. Its footer New chat button opens the New chat sheet; V2 Import stays in Session actions. The previous compatibility view is retained in `chat-library-v1.tsx`.
-- `new-chat-sheet.tsx`: confirms server, project, and checkout, and is the only worktree creation entry point. It can create a worktree and start the chat, with partial-success recovery.
+- `new-chat-draft.tsx`: stages the server, project and checkout in Chat. Send creates a requested worktree and opens the chat. A retry reuses any checkout already created.
 - `project-picker.tsx`: connected server groups, search, project-only rows with a device-local archive action, and one Show archived projects switch below the filters that reveals "Archived on this device" and the server-archived "Archived on OpenCode" rows with Restore. Re-adding a project's path also clears its device-local marker. The list scrolls internally and Add project stays pinned. Worktree selection is a separate second-level control.
 - `new-terminal-sheet.tsx`: confirms server, project and resolved cwd before PTY creation. `retained-terminals.tsx` holds the renderer hosts; the terminal picker lists all retained owners with New terminal pinned below the scrolling list.
 - `server-context-picker.tsx`: independent Settings server/project inspection. Server selection lives on Settings home; server category sheets keep its read-only context caption and only retain the project picker for MCP/diagnostics. AI & Providers, MCP, diagnostics and approvals receive that context; app preferences remain global.
@@ -215,3 +237,7 @@ selection action. Terminal follows that directory.
 - `workspace-select.tsx`: the house CatalogSelect with an outlined button trigger. `OverlaySheet` bridges workspace context through the RN Primitives portal host.
 
 Terminal selection uses one continuous list with a server chip on each row, without empty workspace headings. With one connected workspace connection, server filters, selectors, chips and redundant scope labels are hidden across Chat, Projects, Mission control, Terminal and Settings; both Settings section headings, project context and connection management remain available. Servers that are disconnected, connecting or unavailable are omitted from server and project selectors and from the chat library's rows and server filter; their saved favorites return when they reconnect, and Connection management still lists saved profiles for Connect and Reconnect. Multi-server controls return automatically when a second connection is connected.
+
+The terminal workspace keeps its output and keyboard controls in the retained
+renderer. Its full-screen selector groups terminals by server and project,
+with the active terminal highlighted and existing close actions available.

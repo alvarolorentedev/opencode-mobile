@@ -1,7 +1,7 @@
+import { attachFile, backendOrigin, chooseDiffSource, closeComposerSettings, connectToServer, ensureConnectionSection, expectComposerModel, getFreePort, goToTab, openChatLibrary, openComposerModel, openFilesChanged, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV1Server, spawnV2Server, swipeSheetHeaderDown, waitForServer, workspaceProjectButton } from './helpers/flows.mjs';
 import { Buffer } from 'node:buffer';
 import { expect, test } from './helpers/fixtures.mjs';
 
-import { attachFile, backendOrigin, chooseDiffSource, connectToServer, ensureConnectionSection, getFreePort, goToTab, openChatLibrary, openFilesChanged, openReadyChat, resetScenario, seedOnboarding, sendPrompt, spawnV1Server, spawnV2Server, swipeSheetHeaderDown, waitForServer, workspaceProjectButton } from './helpers/flows.mjs';
 
 test.beforeEach(async ({ page }, info) => {
   await seedOnboarding(page, info);
@@ -80,14 +80,15 @@ test('reverting a running reply stops it before staging the rewind', async ({ pa
   await expect(page.getByText('Working on: Keep working on the revert', { exact: true }).first()).toBeVisible({ timeout: 20_000 });
 
   const userMessage = page.locator('[data-testid^="transcript-message-"]').filter({ has: page.getByText('Keep working on the revert', { exact: true }) });
-  await userMessage.getByRole('button', { name: 'Revert from this message' }).click();
+  await userMessage.getByTestId(/^message-actions-/).click();
+  await page.getByRole('button', { name: 'Revert from this message' }).click();
 
   await expect(page.getByTestId('chat-revert-notice')).toBeVisible();
   await expect(userMessage).toHaveCount(0);
   await expect(page.getByText('Working on: Keep working on the revert', { exact: true })).toHaveCount(0);
   await expect(page.getByTestId('transcript-activity-session-status')).toHaveCount(0);
   await expect(page.getByText('Action failed', { exact: true })).toHaveCount(0);
-  await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('Keep working on the revert');
+  await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('Keep working on the revert');
   await expect(composer.getByTestId('attachment-tile')).toHaveCount(1);
   await composer.getByTestId('attachment-tile').click();
   await expect(page.getByTestId('attachment-text-preview')).toHaveText('Keep this attachment');
@@ -96,7 +97,7 @@ test('reverting a running reply stops it before staging the rewind', async ({ pa
   await page.getByTestId('chat-revert-cancel').click();
   await expect(page.getByTestId('chat-revert-notice')).toHaveCount(0);
   await expect(userMessage).toBeVisible();
-  await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('');
+  await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('');
 
   // Staging from another client and reopening the session must keep the same
   // boundary: hidden transcript, notice, and no composer prefilling.
@@ -109,7 +110,7 @@ test('reverting a running reply stops it before staging the rewind', async ({ pa
   await page.reload();
   await expect(page.getByTestId('chat-revert-notice')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Keep working on the revert', { exact: true })).toHaveCount(0);
-  await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('');
+  await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('');
   await page.getByTestId('chat-revert-cancel').click();
   await expect(page.getByTestId('chat-revert-notice')).toHaveCount(0);
   await expect(page.getByText('Keep working on the revert', { exact: true }).first()).toBeVisible();
@@ -134,7 +135,7 @@ test('OpenCode 2 keeps steer and append prompts pinned until delivery and recove
     const pending = page.getByTestId('pending-prompts');
     await expect(pending).toContainText('Waiting to be used… · Steer');
     await expect(pending.getByTestId('pending-prompt')).toHaveCount(1);
-    expect((await pending.boundingBox()).y).toBeLessThan((await page.getByPlaceholder('Ask anything...').boundingBox()).y);
+    expect((await pending.boundingBox()).y).toBeLessThan((await page.getByPlaceholder('Message OpenCode').boundingBox()).y);
     await goToTab(page, 'Settings');
     await page.getByTestId('settings-category-responses').click();
     await page.getByRole('button', { name: /Messages sent while working/ }).click();
@@ -148,7 +149,7 @@ test('OpenCode 2 keeps steer and append prompts pinned until delivery and recove
     await sendPrompt(page, 'Append the final task');
     await expect(pending.getByTestId('pending-prompt')).toHaveCount(3);
     await expect(pending).not.toContainText('Sending…');
-    await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('');
+    await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('');
     await expect(pending).toContainText('Waiting to be used… · Append');
     await page.reload();
     await expect(pending.getByTestId('pending-prompt')).toHaveCount(3, { timeout: 20_000 });
@@ -169,7 +170,7 @@ test('OpenCode 2 keeps steer and append prompts pinned until delivery and recove
     await expect(page.getByText('Append the final task', { exact: true })).toHaveCount(1);
     await page.route('**/api/session/*/prompt', (route) => route.fulfill({ status: 500, json: { error: 'Rejected prompt' } }));
     await sendPrompt(page, 'Retry my failed message');
-    await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('Retry my failed message');
+    await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('Retry my failed message');
     await expect(pending).not.toBeVisible();
   } finally {
     server.kill();
@@ -189,15 +190,13 @@ test('happy path keeps the main chat flow stable @smoke', async ({ page, request
   await page.getByTestId('chat-session-sheet-button').click();
   const filesChanged = page.getByTestId('chat-session-files-changed');
   await expect(filesChanged).toHaveAccessibleName('Review changes. 1 file changed, +6 / -1');
-  await expect(filesChanged).toContainText('1 file changed');
-  await expect(filesChanged.getByText('+6', { exact: true })).toBeVisible();
-  await expect(filesChanged.getByText('−1', { exact: true })).toBeVisible();
+  await expect(filesChanged.getByText('1', { exact: true })).toBeVisible();
   await filesChanged.click();
   await expect(page.getByTestId('changes-overlay')).toBeVisible();
   await page.getByText('app/(tabs)/index.tsx', { exact: true }).click();
   await expect(page.getByText(/export default function ChatLandingScreen/)).toBeVisible();
   await goToTab(page, 'Projects');
-  await expect(page.getByRole('tab', { name: 'Projects' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('more-tab')).toHaveAccessibleName('More');
   // The inactive tab stays mounted, so it must stay out of the accessibility
   // tree. expo-router 58.0.32 marks it inert on web instead of aria-hidden and
   // Playwright's role engine does not honour inert.
@@ -216,8 +215,8 @@ test('tab navigation preserves the mounted app and an unsent chat draft @smoke',
     }
   });
   const draft = 'Keep this draft while switching tabs';
-  await page.getByPlaceholder('Ask anything...').click();
-  await page.getByPlaceholder('Ask anything...').fill(draft);
+  await page.getByPlaceholder('Message OpenCode').click();
+  await page.getByPlaceholder('Message OpenCode').fill(draft);
   await expect(page.getByTestId('chat-primary-button')).toHaveAccessibleName('Send task');
 
   await goToTab(page, 'Settings');
@@ -225,7 +224,7 @@ test('tab navigation preserves the mounted app and an unsent chat draft @smoke',
   await goToTab(page, 'Projects');
   await expect(workspaceProjectButton(page)).toBeVisible();
   await goToTab(page, 'Chat');
-  await expect(page.getByPlaceholder('Ask anything...')).toHaveValue(draft);
+  await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue(draft);
   expect(documentRequests).toEqual([]);
 
   await page.getByTestId('chat-primary-button').click();
@@ -292,15 +291,13 @@ test('files changed menu preserves the composer and remains available for an emp
   await expect(page.getByRole('tab', { name: 'Session', exact: true })).toHaveCount(0);
   await sendPrompt(page, 'Review changes without losing my draft');
   await expect(page.getByText(/Finished:/).first()).toBeVisible({ timeout: 20_000 });
-  const input = page.getByPlaceholder('Ask anything...');
+  const input = page.getByPlaceholder('Message OpenCode');
   await input.fill('Keep this draft while reviewing');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByTestId('chat-session-sheet-button').click();
   const filesChanged = page.getByTestId('chat-session-files-changed');
   await expect(filesChanged).toHaveAccessibleName('Review changes. 1 file changed, +6 / -1');
-  await expect(filesChanged).toContainText('1 file changed');
-  await expect(filesChanged.getByText('+6', { exact: true })).toBeVisible();
-  await expect(filesChanged.getByText('−1', { exact: true })).toBeVisible();
+  await expect(filesChanged.getByText('1', { exact: true })).toBeVisible();
   const rowBounds = await filesChanged.boundingBox();
   expect(rowBounds.x).toBeGreaterThanOrEqual(0);
   expect(rowBounds.x + rowBounds.width).toBeLessThanOrEqual(390);
@@ -319,7 +316,7 @@ test('files changed menu preserves the composer and remains available for an emp
   const sheet = page.getByTestId('changes-overlay-sheet');
   const sheetBounds = await sheet.boundingBox();
   expect(sheetBounds.width).toBe(390);
-  expect(sheetBounds.y).toBeGreaterThan(300);
+  expect(sheetBounds.y).toBeLessThan(100);
   const fileRow = overlay.getByRole('button', { name: /app\/\(tabs\)\/index.tsx/ });
   expect((await fileRow.boundingBox()).height).toBeLessThanOrEqual(56);
   await expect(fileRow).toHaveAttribute('aria-expanded', 'false');
@@ -335,36 +332,32 @@ test('files changed menu preserves the composer and remains available for an emp
   await expect(overlay.getByText('No uncommitted changes.', { exact: true })).toBeVisible();
   await overlay.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByTestId('chat-session-sheet-button').click();
-  await expect(page.getByTestId('chat-session-files-changed')).toContainText('No file changes yet.');
+  await expect(page.getByTestId('chat-session-files-changed')).toHaveAccessibleName('Review changes. No file changes yet.');
   await page.getByTestId('chat-session-sheet').getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.getByTestId('chat-progress-button')).toBeVisible();
   await expect(input).toHaveValue('Keep this draft while reviewing');
   expect(errors).toEqual([]);
 });
 
-test('overlay sheets dismiss on a downward header swipe', async ({ page, request }) => {
+test('conversation drawer closes with Back', async ({ page, request }) => {
   await resetScenario(request, 'happy-path');
   await openReadyChat(page);
   await openChatLibrary(page);
   const library = page.getByTestId('chat-library');
   await expect(library).toBeVisible();
-  // The sheet carries the title as its accessible name and renders its header
-  // (the drag zone) at the top of the panel.
-  const sheet = page.getByTestId('chat-library-sheet');
-  await expect(sheet).toBeVisible();
-  await swipeSheetHeaderDown(page, sheet);
+  await page.keyboard.press('Escape');
   await expect(library).toBeHidden();
 });
 
 test('modal bottom sheets dismiss on a downward header swipe', async ({ page, request }) => {
   await resetScenario(request, 'happy-path');
   await openReadyChat(page);
-  await page.getByTestId('chat-model-picker-trigger').click();
+  await openComposerModel(page);
   const picker = page.getByTestId('chat-model-picker');
   await expect(picker).toBeVisible();
   await swipeSheetHeaderDown(page, picker);
   await expect(picker).toBeHidden();
-  await expect(page.getByTestId('chat-model-picker-trigger')).toBeVisible();
+  await expect(page.getByTestId('chat-prompt-input')).toBeVisible();
 });
 
 test('composer exposes agent selection without losing drafts', async ({ page, request }) => {
@@ -372,59 +365,53 @@ test('composer exposes agent selection without losing drafts', async ({ page, re
   await resetScenario(request, 'reasoning-variants');
   await openReadyChat(page);
   const prompt = page.getByTestId('chat-prompt-input');
-  const agent = page.getByTestId('chat-agent-button');
-  const model = page.getByTestId('chat-model-picker-trigger');
-  await expect(model).toHaveAccessibleName('GPT-4.1 mini · OpenAI');
+  await expect(page.getByTestId('chat-conversation-mode')).toHaveAccessibleName('Start conversation mode');
   await expect(page.getByTestId('chat-secondary-button')).toHaveAccessibleName('Start dictation');
-  await expect(page.getByTestId('chat-primary-button')).toHaveAccessibleName('Start conversation mode');
-  await expect(page.getByRole('button', { name: 'Start conversation mode', exact: true })).toHaveCount(1);
-  await expect(agent).toHaveAccessibleName('Agent: Build');
+  const [promptBox, attachBox, dictationBox] = await Promise.all([
+    prompt.boundingBox(),
+    page.getByTestId('chat-attach-button').boundingBox(),
+    page.getByTestId('chat-secondary-button').boundingBox(),
+  ]);
+  const centerY = (box) => box.y + box.height / 2;
+  for (const box of [attachBox, dictationBox]) {
+    expect(Math.abs(centerY(box) - centerY(promptBox))).toBeLessThanOrEqual(2);
+  }
+  await expect(page.getByTestId('chat-composer-approvals')).toBeHidden();
   await prompt.fill('Keep this draft');
+  await expect(page.getByTestId('chat-composer-approvals')).toBeVisible();
   await expect(page.getByTestId('chat-primary-button')).toHaveAccessibleName('Send task');
-  await expect(page.getByRole('button', { name: 'Start conversation mode', exact: true })).toHaveCount(0);
-  await expect(page.getByTestId('chat-secondary-button')).toHaveAccessibleName('Start dictation');
-  await model.click();
+  expect((await page.getByTestId('chat-primary-glyph-container').boundingBox()).width).toBe(36);
+  const modelTrigger = page.getByTestId('chat-composer-model');
+  const modelBox = await modelTrigger.boundingBox();
+  const labelBox = await modelTrigger.getByText(/\S/).last().boundingBox();
+  expect(Math.abs(modelBox.x + modelBox.width - (labelBox.x + labelBox.width))).toBeLessThanOrEqual(8);
+  await openComposerModel(page);
   const picker = page.getByTestId('chat-model-picker');
-  // The default catalog model has no variants, so no reasoning slider is shown.
   await expect(picker.getByRole('slider', { name: 'Reasoning', exact: true })).toHaveCount(0);
   await expect(picker.getByText('Selected', { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(picker).toHaveCount(0);
-  await expect(model).toHaveAccessibleName('GPT-4.1 mini · OpenAI');
-  await expect(prompt).toHaveValue('Keep this draft');
-  await model.click();
+  await expect(page.getByTestId('chat-composer-model')).toContainText('GPT-4.1 mini');
+  await openComposerModel(page);
   await picker.getByTestId('chat-model-picker-search').fill('deepseek');
   await picker.getByRole('button', { name: /DeepSeek V4\.1 Flash Free/ }).click();
-  // Picking a model keeps the sheet open so its reasoning level stays reachable.
   await expect(picker.getByRole('slider', { name: 'Reasoning', exact: true })).toBeVisible();
   const modelSwitch = page.waitForResponse((response) => response.request().method() === 'POST'
     && new URL(response.url()).pathname.endsWith('/model'));
   await page.keyboard.press('Escape');
   await modelSwitch;
-  await expect(picker).toHaveCount(0);
-  await expect(model).toHaveAccessibleName(/DeepSeek V4\.1 Flash Free/);
+  const agent = page.getByTestId('chat-composer-agent');
   await agent.click();
   const agentPicker = page.getByTestId('chat-agent-picker');
-  await expect(agentPicker).toBeVisible();
-  await expect(agentPicker.getByRole('radio')).toHaveCount(2);
   await expect(agentPicker.getByRole('radio', { name: 'Build', exact: true })).toBeChecked();
-  await expect(agentPicker.getByText('Choose agent', { exact: true })).toBeVisible();
   await agentPicker.getByRole('radio', { name: 'Plan', exact: true }).click();
-  await expect(agentPicker).toHaveCount(0);
-  await expect(agent).toHaveAccessibleName('Agent: Plan');
-  await expect(model).toHaveAccessibleName(/DeepSeek V4\.1 Flash Free/);
-  await expect(prompt).toHaveValue('Keep this draft');
+  await expect(agent).toHaveAccessibleName(/Plan/);
   await agent.click();
   await agentPicker.getByRole('radio', { name: 'Build', exact: true }).click();
-  await expect(agent).toHaveAccessibleName('Agent: Build');
-  await expect(model).toHaveAccessibleName(/DeepSeek V4\.1 Flash Free/);
   await agent.click();
   await agentPicker.getByRole('radio', { name: 'Plan', exact: true }).click();
-  await expect(agent).toHaveAccessibleName('Agent: Plan');
+  await closeComposerSettings(page);
   await expect(prompt).toHaveValue('Keep this draft');
-  await expect(prompt).toHaveValue('Keep this draft');
-  await expect(page.getByTestId('chat-primary-button')).toHaveAccessibleName('Send task');
-  await expect(page.getByTestId('chat-attach-button')).toHaveAccessibleName('Attach files');
   const selected = page.waitForRequest((request) => request.url().includes('/agent') && request.method() === 'POST' && request.postDataJSON()?.agent === 'plan');
   await page.getByTestId('chat-primary-button').click();
   await selected;
@@ -454,9 +441,8 @@ test('model and variant choices persist on the session', async ({ page, request 
   await resetScenario(request, 'reasoning-variants');
   await openReadyChat(page);
 
-  const model = page.locator('[data-testid="chat-model-picker-trigger"]:visible');
-  await expect(model).toHaveAccessibleName('GPT-4.1 mini · OpenAI');
-  await model.click();
+  await expectComposerModel(page, 'GPT-4.1 mini · OpenAI');
+  await openComposerModel(page);
   const picker = page.getByTestId('chat-model-picker');
   await expect(picker.getByRole('slider', { name: 'Reasoning', exact: true })).toHaveCount(0);
   await picker.getByTestId('chat-model-picker-search').fill('deepseek');
@@ -482,7 +468,7 @@ test('model and variant choices persist on the session', async ({ page, request 
   const selectedModelResponse = await selectedModelSwitch;
   expect(selectedModelResponse.request().postDataJSON()).toEqual({ model: { id: 'deepseek-v4.1-flash-free', providerID: 'opencode', variant: 'max' } });
   await expect(picker).toHaveCount(0);
-  await expect(model).toHaveAccessibleName('DeepSeek V4.1 Flash Free · OpenCode · Max');
+  await expectComposerModel(page, 'DeepSeek V4.1 Flash Free · OpenCode · Max');
 
   const switchCountBeforePrompt = modelSwitches.length;
   await sendPrompt(page, 'Use the maximum reasoning variant');
@@ -508,15 +494,15 @@ test('model and variant choices persist on the session', async ({ page, request 
   expect(otherModelResponse.ok()).toBeTruthy();
 
   await page.goto(`/session/${otherSession.id}?project=${encodeURIComponent(otherProject)}`, { waitUntil: 'domcontentloaded' });
-  await expect(model).toHaveAccessibleName('gpt-4.1-mini · openai', { timeout: 20_000 });
+  await expectComposerModel(page, 'gpt-4.1-mini · openai');
   await page.goto(`/session/${selectedSessionId}?project=${encodeURIComponent('/workspace/demo-project')}`, { waitUntil: 'domcontentloaded' });
-  await expect(model).toHaveAccessibleName('DeepSeek V4.1 Flash Free · OpenCode · Max', { timeout: 20_000 });
+  await expectComposerModel(page, 'DeepSeek V4.1 Flash Free · OpenCode · Max');
 
   await page.reload();
   await expect(page.getByTestId('chat-prompt-input')).toBeVisible();
-  await expect(model).toHaveAccessibleName('DeepSeek V4.1 Flash Free · OpenCode · Max');
+  await expectComposerModel(page, 'DeepSeek V4.1 Flash Free · OpenCode · Max');
 
-  await model.click();
+  await openComposerModel(page);
   const resetVariant = page.getByRole('slider', { name: 'Reasoning', exact: true });
   await resetVariant.focus();
   await resetVariant.press('Home');
@@ -525,6 +511,7 @@ test('model and variant choices persist on the session', async ({ page, request 
     && new URL(response.url()).pathname.endsWith('/model'));
   await page.keyboard.press('Escape');
   const defaultResponse = await defaultSwitch;
+  await closeComposerSettings(page);
   expect(defaultResponse.request().postDataJSON()).toEqual({ model: { id: 'deepseek-v4.1-flash-free', providerID: 'opencode' } });
   const switchCountBeforeDefaultPrompt = modelSwitches.length;
   await sendPrompt(page, 'Use the default reasoning variant');
@@ -546,6 +533,7 @@ test('starter examples fill without sending and library empty copy follows visib
   const library = page.getByTestId('chat-library');
   await expect(library.getByRole('button', { name: /^Open / }).first()).toBeVisible();
   await expect(library.getByText('No chats found.', { exact: true })).toHaveCount(0);
+  await page.getByTestId('chat-library-search').click();
   await page.getByTestId('chat-library-search').fill('not-a-chat-zz');
   await expect(library.getByText('No chats match your search.', { exact: true })).toBeVisible();
 });
@@ -688,7 +676,9 @@ test('quotes stay in the composer and render in the transcript', async ({ page, 
   await sendPrompt(page, 'Quote this reply');
   await expect(page.getByText(/Finished:/).first()).toBeVisible({ timeout: 20_000 });
 
-  await page.getByTestId(/^quote-message-/).last().click();
+  const reply = page.locator('[data-testid^="transcript-message-"]').filter({ hasText: 'Finished: Quote this reply' });
+  await reply.getByTestId(/^message-actions-/).click();
+  await page.getByTestId(/^quote-message-/).click();
   await expect(page.getByTestId('composer-quotes')).toContainText('Finished:');
   await page.getByTestId('chat-prompt-input').fill('Explain the quoted reply');
   await page.getByTestId('chat-primary-button').click();

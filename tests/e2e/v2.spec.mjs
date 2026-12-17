@@ -22,15 +22,16 @@ test('connects to an OpenCode 2 server and completes a prompt @smoke', async ({ 
     // Context utilization must carry session.model/tokens through the V2
     // adapter and measure the latest model call instead of "Unavailable".
     // Fake V2 usage: 1200 in + 800 cache read + 100 cache write + 240 out.
-    await page.getByLabel('Show session usage details').click();
+    await page.getByTestId('chat-session-sheet-button').click();
+    await page.getByTestId('chat-session-usage').click();
     const usageSheet = page.getByTestId('session-usage-overlay-sheet');
     await expect(usageSheet).toBeVisible();
-    expect((await usageSheet.boundingBox()).height).toBeLessThan(500);
     await expect(page.getByText('Context utilization', { exact: true })).toBeVisible();
     await expect(page.getByLabel('2 percent context utilization')).toBeVisible();
     await expect(page.getByText('2.3K of 128K input tokens', { exact: true })).toBeVisible();
     await expect(page.getByText('OpenCode did not provide a context limit for this model.')).toHaveCount(0);
     await page.getByText('Close', { exact: true }).click();
+    await page.getByTestId('chat-session-sheet').getByRole('button', { name: 'Close', exact: true }).click();
 
     // V2 prompts have no `system` field, so chat preferences must land in a
     // session instruction entry instead of being dropped.
@@ -42,14 +43,33 @@ test('connects to an OpenCode 2 server and completes a prompt @smoke', async ({ 
     // transcript's `todowrite` tool part.
     await expect(page.getByRole('button', { name: 'Open progress. 2 of 2 tasks completed' })).toBeVisible();
 
-    // V2 keeps auto-approve and hides V1-only archive/share actions.
-    await expect(page.getByTestId('chat-approve-button')).toHaveCount(1);
-    await expect(page.getByTestId('chat-agent-button')).toBeVisible();
+    const input = page.getByTestId('chat-prompt-input');
+    await input.fill('Keep this draft through approval changes');
+    const approvalButton = page.getByTestId('chat-composer-approvals');
+    const approvalSheet = page.getByTestId('chat-composer-approvals-sheet');
+    const ask = approvalSheet.getByRole('radio', { name: 'Ask before actions' });
+    const autoApprove = approvalSheet.getByRole('radio', { name: /^Auto-approve/ });
+    await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');
+    await approvalButton.click();
+    await expect(ask).toBeChecked();
+    await approvalSheet.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');
+    await approvalButton.click();
+    await autoApprove.click();
+    await expect(approvalSheet).toBeHidden();
+    await expect(approvalButton).toHaveAccessibleName('Approvals: Auto-approve');
+    await approvalButton.click();
+    await expect(autoApprove).toBeChecked();
+    await ask.click();
+    await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');
+    await expect(input).toHaveValue('Keep this draft through approval changes');
+
+    // V2 hides V1-only archive/share actions.
     await openChatLibrary(page);
     await expect(page.getByRole('button', { name: 'Archived', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Rename / }).first()).toBeVisible();
+    await expect(page.getByTestId('chat-library').getByRole('button', { name: /^More · / }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: /Share / })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Archive / })).toHaveCount(1);
+
     await page.goto('/settings', { waitUntil: 'domcontentloaded' });
     await page.getByTestId('settings-category-advanced').click();
     await expect(page.getByText(/LSP/)).toHaveCount(0);

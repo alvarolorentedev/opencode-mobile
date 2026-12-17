@@ -142,6 +142,8 @@
       "rootDirectory",
       "useProjectCheckouts",
       "useWorkspaceProjects",
+      "WorkspaceChoice",
+      "WorkspacePicker",
       "WorktreeCatalog"
     ],
     "features/settings/index.ts": [
@@ -194,7 +196,6 @@
       "OpeningScreenField",
       "CurrentSessionContextValue",
       "FavoriteSession",
-      "NewChatSheet",
       "PermissionActions",
       "PermissionRequestCard",
       "PermissionRequestDetails",
@@ -294,6 +295,7 @@
       "ConnectionStatusBanner",
       "DiagnosticsContextValue",
       "DiagnosticsSection",
+      "ServerPicker",
       "useLastJsError"
     ],
     "features/connections/runtime.ts": [
@@ -372,6 +374,7 @@
       "ExtensionsSection",
       "McpContextValue",
       "McpSection",
+      "MissionPluginWorkspace",
       "PluginGuiLauncher",
       "PluginGuiScreen"
     ],

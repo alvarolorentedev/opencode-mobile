@@ -153,26 +153,39 @@ export function buildDiffDisplayRows(patch: string): DiffDisplayRow[] {
 }
 
 export type DiffListRow =
+  | { type: 'directory'; key: string; path: string }
   | { type: 'file'; key: string; accordionId: string; diff: FileDiff; expanded: boolean }
   | { type: 'line'; key: string; line: DiffLine }
   | { type: 'collapsed'; key: string; block: CollapsedDiffBlock }
-  | { type: 'empty'; key: string; messageKey: 'chat:cards.noLineChanges' | 'chat:cards.previewUnavailable' };
+  | { type: 'empty'; key: string; messageKey: 'chat:cards.noLineChanges' | 'chat:cards.previewUnavailable' | 'chat:diff.largePreview' };
 
 // Files and lines share one flat list so the overlay has a single scroll
 // surface. Only the expanded patch is parsed; collapsed files stay one row.
-export function buildDiffList(diffs: FileDiff[], scope: string, expandedDiffId?: string) {
+export function buildDiffList(diffs: FileDiff[], scope: string, expandedDiffId?: string, groupDirectories = false) {
   const rows: DiffListRow[] = [];
   const stickyHeaderIndices: number[] = [];
 
-  diffs.forEach((diff, fileIndex) => {
+  const directory = (file?: string) => file?.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
+  const entries = diffs.map((diff, index) => ({ diff, index }));
+  if (groupDirectories) entries.sort((a, b) => directory(a.diff.file).localeCompare(directory(b.diff.file)));
+  let previousDirectory: string | undefined;
+  entries.forEach(({ diff, index: fileIndex }) => {
+    const path = directory(diff.file);
+    if (groupDirectories && path && path !== previousDirectory) rows.push({ type: 'directory', key: `directory:${path}`, path });
+    previousDirectory = path;
     const accordionId = `diff:${scope}:${diff.file ?? `file-${fileIndex}`}`;
     const expanded = expandedDiffId === accordionId;
     stickyHeaderIndices.push(rows.length);
     rows.push({ type: 'file', key: `${accordionId}:header:${fileIndex}`, accordionId, diff, expanded });
     if (!expanded) return;
-    const displayRows = buildDiffDisplayRows(diff.patch || '');
+    if (diff.patch && diff.patch.length > 1_000_000) {
+      rows.push({ type: 'empty', key: `${accordionId}:large`, messageKey: 'chat:diff.largePreview' });
+      return;
+    }
+    const binary = Boolean(diff.patch && /(?:GIT binary patch|Binary files .* differ)/.test(diff.patch));
+    const displayRows = binary ? [] : buildDiffDisplayRows(diff.patch || '');
     if (displayRows.length === 0) {
-      rows.push({ type: 'empty', key: `${accordionId}:empty`, messageKey: diff.patch ? 'chat:cards.noLineChanges' : 'chat:cards.previewUnavailable' });
+      rows.push({ type: 'empty', key: `${accordionId}:empty`, messageKey: diff.patch && !binary ? 'chat:cards.noLineChanges' : 'chat:cards.previewUnavailable' });
       return;
     }
     displayRows.forEach((row, index) => {

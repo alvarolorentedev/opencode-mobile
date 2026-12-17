@@ -1,0 +1,2 @@
+- Agent and model pickers now open directly from the composer toolbar.
+- The agent button shows an icon matching the selected agent.

@@ -159,6 +159,7 @@
       "compaction": "عامل الصيانة الذي يضغط السياق الطويل."
     },
     "autoApproveEnabled": "الموافقة التلقائية",
+    "autoApproveDescription": "اسمح تلقائيًا بالطلبات المعلّقة لمرة واحدة.",
     "askPermission": "اسأل قبل التصرفات",
     "conversationMode": "وضع المحادثة",
     "conversationHint": "قل \"{{phrase}}\"، ثم تحدث دورك. يرسل التطبيق فقط ما يلي العبارة، ويقرأ الرد، ويستمع مرة أخرى.",
@@ -197,22 +198,33 @@
     "noWakeHint": "الاستماع لأوامرك. التأكيد يحمي ما يتم إرساله.",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "التقاط صورة",
-    "cameraUnavailable": "الوصول إلى الكاميرا متوقف. فعّله من إعدادات النظام، أو اختر صورة أو ملفًا."
+    "cameraUnavailable": "الوصول إلى الكاميرا متوقف. فعّله من إعدادات النظام، أو اختر صورة أو ملفًا.",
+    "messagePlaceholder": "رسالة إلى OpenCode",
+    "settings": "إعدادات الرسالة",
+    "model": "النموذج"
   },
   "newChat": {
     "title": "دردشة جديدة",
-    "hint": "اختر مكان بدء هذه الدردشة.",
-    "create": "ابدأ الدردشة",
-    "runIn": "تشغيل في",
     "newWorktree": "شجرة عمل جديدة",
     "worktreeName": "اسم شجرة العمل (اختياري)",
-    "worktreeHint": "يقوم بإنشاء فرع والخروج على الخادم، ثم يبدأ الدردشة هناك.",
-    "createWorktreeChat": "أنشئ شجرة عمل وابدأ الدردشة",
+    "worktreeHint": "تُنشأ عند الإرسال.",
     "creatingWorktree": "إنشاء شجرة عمل...",
     "startingChat": "جارٍ بدء الدردشة…",
     "startChatFailed": "لا يمكن بدء الدردشة.",
-    "worktreeCreatedChatFailed": "تم إنشاء شجرة العمل. ابدأ الدردشة للمتابعة.",
-    "noCheckouts": "لا تتوفر عمليات السحب."
+    "worktreeCreatedChatFailed": "تم إنشاء شجرة العمل. أرسل مرة أخرى لبدء المحادثة.",
+    "landingTitle": "ما الذي سنعمل عليه؟",
+    "project": "المشروع",
+    "worktree": "شجرة العمل",
+    "main": "الرئيسية",
+    "chooseServer": "اختر الخادم",
+    "chooseProjectOnServer": "اختر مشروعًا على {{name}}.",
+    "chooseWorktree": "اختر شجرة عمل.",
+    "searchServers": "البحث عن الخوادم",
+    "searchWorktrees": "البحث عن أشجار العمل",
+    "loadingWorktrees": "جارٍ تحميل أشجار العمل…",
+    "serverUnavailable": "انقطع الاتصال بـ {{name}}.",
+    "useWorktree": "استخدام شجرة العمل الجديدة",
+    "discardDraft": "تجاهل المسودة"
   },
   "header": {
     "pricingUnavailable": "التسعير غير متوفر",
@@ -247,7 +259,7 @@
   },
   "library": {
     "title": "الدردشات",
-    "searchPlaceholder": "بحث في الدردشات",
+    "searchPlaceholder": "البحث في المحادثات",
     "hideSubagents": "إخفاء الوكلاء الفرعيين",
     "hideSubagentChats": "إخفاء محادثات الوكيل الفرعي",
     "couldNotUpdate": "لا يمكن تحديث الدردشة.",
@@ -268,9 +280,37 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "مرشحات المحادثات",
+    "clearFilters": "مسح المرشحات",
+    "applyFilters": "تطبيق المرشحات",
+    "section": {
+      "current": "المحادثة الحالية",
+      "favorites": "المفضلة",
+      "today": "اليوم",
+      "yesterday": "أمس",
+      "history": "السجل",
+      "archived": "المؤرشفة",
+      "subagents": "الوكلاء الفرعيون"
+    },
+    "conversations": "المحادثات",
+    "allWorkspaces": "كل مساحات العمل",
+    "workspace": "مساحة العمل",
+    "showSubagents": "إظهار الوكلاء الفرعيين",
+    "subagentConversation": "محادثة وكيل فرعي",
+    "openParent": "فتح المحادثة الأصلية",
+    "clearSearch": "مسح البحث",
+    "scopeTitle": "النطاق والظهور",
+    "loading": "جارٍ تحميل المحادثات",
+    "partial": "قد تكون بعض المحادثات غير متاحة."
   },
   "overlay": {
+    "working": "جارٍ العمل…",
+    "latest": "الأحدث",
+    "voiceCommands": "الأوامر الصوتية",
+    "micPaused": "الميكروفون متوقف مؤقتًا",
+    "approvalNeeded": "الموافقة مطلوبة",
+    "reviewAction": "مراجعة",
     "conversationMode": "وضع المحادثة",
     "phaseOff": "إيقاف",
     "phaseArmed": "قل \"{{phrase}}\"",
@@ -348,7 +388,8 @@
     "filesChangedSimple_zero": "{{files}} ملفات تم تغييرها",
     "filesChangedSimple_two": "تم تغيير {{files}} ملفين",
     "filesChangedCompact_zero": "{{files}} ملفات تم تغييرها، +{{additions}} / -{{deletions}}",
-    "filesChangedCompact_two": "{{files}} ملفين تم تغييرهما، +{{additions}} / -{{deletions}}"
+    "filesChangedCompact_two": "{{files}} ملفين تم تغييرهما، +{{additions}} / -{{deletions}}",
+    "largePreview": "هذا الفرق كبير جدًا للمعاينة هنا."
   },
   "session": {
     "chooseProject": "اختر مشروعًا",
@@ -459,6 +500,8 @@
     "retryPrompt": "لم أحصل على تأكيد. قل نعم، أو أعد المحاولة، أو قم بالتحرير، أو الإلغاء."
   },
   "mission": {
+    "overview": "نظرة عامة",
+    "pluginsOn": "الإضافات على {{server}}",
     "currentJobs": "المهام الحالية",
     "activity": "النشاط",
     "metricTitle": "المقياس",
@@ -859,7 +902,11 @@
     "forbidden": "رفض الخادم الوصول إلى العناصر المنشورة. تحقق من أذونات هذا الاتصال.",
     "openExternalWarningTitle": "فتح رابط خارجي؟",
     "openExternalWarning": "هذا الرابط من عنصر منشور ولم يُتحقق من أنه موثوق. سيُفتح في المتصفح دون بيانات اعتماد OpenCode.",
-    "openExternalConfirm": "فتح في المتصفح"
+    "openExternalConfirm": "فتح في المتصفح",
+    "disconnected": "تم قطع الاتصال بالخادم. أعد الاتصال لتحميل المخرجات.",
+    "disabledSummary": "المخرجات معطلة على هذا الخادم.",
+    "configuration": "تفاصيل التكوين",
+    "configDocs": "فتح دليل التكوين"
   },
   "voiceSupervision": {
     "grammar": {
@@ -906,5 +953,14 @@
     "admissionUncertain": "ربما قبل الخادم التعليمات الموجهة إلى {{session}}، لكن الرد فُقد. تحقق من الجلسة قبل إعادة المحاولة.",
     "admissionFailed": "لم تُرسل التعليمات إلى جلسة {{session}}.",
     "commandFailed": "تعذر إكمال الأمر الصوتي."
+  },
+  "sessionActions": {
+    "outputs": "المخرجات",
+    "management": "الإدارة",
+    "loadedMedia": "{{count}} عناصر في السجل المحمّل",
+    "details": "التفاصيل",
+    "costNote": "قد تتضمن التكلفة تقديرات. قد تختلف رسوم الاشتراك.",
+    "activeWork": "العمل النشط",
+    "plugins": "واجهات الإضافات"
   }
 }

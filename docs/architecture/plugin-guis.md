@@ -60,6 +60,11 @@ Known limits of this first profile:
 - The host renders one panel at a time. When a plugin contributes more than
   one panel, the screen shows a panel switcher and defaults to the first.
 
+The Chat action sheet lists each discovered plugin directly. Selection opens
+the same trusted host for that plugin and current workspace. Changing the
+connection, credentials or session closes the panel. Mission Control retains
+its independent workspace host.
+
 ## Security boundary
 
 Plugin panels are available on Android and iOS. Web builds hide the launcher
@@ -123,3 +128,10 @@ in the app page on web, where the native WebView boundary is absent.
   dialog. This is the device-independent smoke check for the host contract.
 - Device validation is still required for WebView lifecycle, memory, keyboard,
   safe areas and accessibility.
+
+Mission Control also hosts discovered GUI panels for the selected workspace on
+native platforms. The native overview remains available without plugins and
+does not show a single-tab strip. The host uses the selected server and project
+scope for bundle reads and session navigation. Session-only access remains in
+chat actions. Web retains the native overview because the WebView boundary is
+unavailable there.

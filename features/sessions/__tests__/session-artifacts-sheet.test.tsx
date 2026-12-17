@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SessionArtifactsSheet } from '@/features/sessions/ui/session-artifacts-sheet';
 
+const state = vi.hoisted(() => ({ connected: true, failure: undefined as string | undefined }));
 const openURL = vi.hoisted(() => vi.fn(async () => undefined));
 const artifact = {
   id: 'art_1',
@@ -18,7 +19,7 @@ const artifact = {
 
 vi.mock('@/features/connections/context', () => ({ useConnection: () => ({ settings: {} }) }));
 vi.mock('@/features/sessions/state/use-session-artifacts', () => ({
-  useSessionArtifacts: () => ({ artifacts: [artifact], loading: false, failure: undefined }),
+  useSessionArtifacts: () => ({ artifacts: state.failure ? [] : [artifact], loading: false, failure: state.failure, connected: state.connected, serverName: 'Server', retry: () => undefined }),
   useArtifactContent: () => ({ content: { info: artifact, files: { 'index.html': '<h1>Report</h1>' } }, loading: false, failed: false }),
 }));
 vi.mock('@/shared/presentation/format', () => ({ formatRelativeTime: () => 'today' }));
@@ -56,6 +57,8 @@ function click(id: string) {
 }
 
 beforeEach(() => {
+  state.connected = true;
+  state.failure = undefined;
   openURL.mockClear();
   host = document.createElement('div');
   document.body.append(host);
@@ -79,5 +82,21 @@ describe('artifact external opening', () => {
     click('session-artifact-open-external-confirm');
     expect(openURL).toHaveBeenCalledOnce();
     expect(openURL).toHaveBeenCalledWith('https://files.example.net/report');
+  });
+});
+
+describe('artifact capability states', () => {
+  it('explains an explicitly disabled capability with configuration guidance', () => {
+    state.failure = 'disabled';
+    act(() => root.render(createElement(SessionArtifactsSheet, { visible: true, sessionId: 'ses_1', onClose: () => undefined })));
+    expect(host.textContent).toContain('chat:artifacts.disabledSummary');
+    expect(host.textContent).toContain('chat:artifacts.configDocs');
+  });
+
+  it('shows reconnection when the server is disconnected', () => {
+    state.connected = false;
+    act(() => root.render(createElement(SessionArtifactsSheet, { visible: true, sessionId: 'ses_1', onClose: () => undefined })));
+    expect(host.textContent).toContain('chat:artifacts.disconnected');
+    expect(host.querySelector('[data-testid="session-artifact-row"]')).toBeNull();
   });
 });

@@ -13,6 +13,7 @@ import { Progress } from '@/shared/ui/progress';
 import { CatalogSelect } from '@/shared/ui/catalog-select';
 import { OverlaySheet } from '@/shared/ui/overlay-sheet';
 import { Feedback } from '@/shared/ui/feedback';
+import { ListRow } from '@/shared/ui/list-row';
 import { HeaderTitle, ScreenHeader } from '@/shared/ui/screen-header';
 
 function Controls() {
@@ -77,6 +78,18 @@ function Headers() {
   </View>;
 }
 
+function SurfaceRows() {
+  return <View className="bg-background p-4 gap-3">
+    <Text variant="heading">Workspace</Text>
+    <View className="bg-surface">
+      <ListRow title="Projects" description="Browse project workspaces" onPress={() => undefined} />
+      <View className="h-px bg-border" />
+      <ListRow title="Terminals" description="Open terminal sessions" onPress={() => undefined} />
+    </View>
+    <View className="self-end rounded-3xl bg-bubble-user px-4 py-3"><Text className="text-on-bubble-user">A conversation message</Text></View>
+  </View>;
+}
+
 const meta = { title: 'Controls/Shared primitives', component: Controls, parameters: { layout: 'fullscreen' } } satisfies Meta<typeof Controls>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -84,3 +97,16 @@ export const Default: Story = {};
 export const ScreenHeaders: Story = { render: () => <Headers /> };
 export const DialogsAndFeedback: Story = { render: () => <Overlays /> };
 export const ExpandableSheet: Story = { render: () => <ExpandableOverlay /> };
+
+export const WorkspaceSurfaces: Story = { render: () => <SurfaceRows /> };
+
+function FullScreenPicker() {
+  const [open, setOpen] = useState(false);
+  return <View className="p-4">
+    <Button onPress={() => setOpen(true)}><Text>Open selector</Text></Button>
+    <OverlaySheet visible={open} fullScreen title="Select server" onClose={() => setOpen(false)}>
+      <ListRow title="Desktop" description="Connected" onPress={() => setOpen(false)} />
+    </OverlaySheet>
+  </View>;
+}
+export const FullScreenSelector: Story = { render: () => <FullScreenPicker /> };

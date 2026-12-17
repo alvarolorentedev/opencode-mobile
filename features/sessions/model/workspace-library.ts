@@ -41,7 +41,7 @@ function sortLibrarySessions(rows: LibrarySession[]) {
 
 export function selectLibrarySessions(active: readonly LibrarySession[], archived: readonly LibrarySession[], filters: LibrarySessionFilters) {
   const needle = filters.query?.trim().toLowerCase() ?? '';
-  const source = filters.showArchived ? archived : active;
+  const source = filters.showArchived ? [...active, ...archived] : active;
   return sortLibrarySessions(source.filter((row) => (!filters.connectionId || row.connectionId === filters.connectionId)
     && (!filters.projectKey || workspaceKey(row) === filters.projectKey)
     && (!filters.hideSubagentChats || !row.session.parentID)
@@ -185,7 +185,7 @@ export function archivedLibrarySessions(
       .filter((favorite) => favorite.connectionScope === scope)
       .map((favorite) => favorite.sessionId));
     for (const session of catalog.sessions) {
-      if (!session.directory || !session.time.archived || session.parentID) continue;
+      if (!session.directory || !session.time.archived) continue;
       rows.push({
         connectionId: entry.id,
         projectPath: session.directory,

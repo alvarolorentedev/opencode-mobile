@@ -1,6 +1,6 @@
+import { closeComposerSettings, fakeV1Origin, fakeV2Origin, goToTab, openComposerModel, resetScenario } from './helpers/flows.mjs';
 import { expect, test } from './helpers/fixtures.mjs';
 
-import { resetScenario, fakeV1Origin, fakeV2Origin } from './helpers/flows.mjs';
 
 // First-run setup coverage. Unlike the flow specs, these tests intentionally do
 // NOT seed `opencode-mobile.onboarding-version`, so the assistant is exercised.
@@ -208,7 +208,7 @@ test('settings categories separate everyday preferences and review setup without
   await seedExistingInstall(page);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await waitForChat(page);
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await goToTab(page, 'Settings');
   await page.getByTestId('settings-category-responses').click();
   const sheet = page.getByTestId('settings-section-overlay');
   await expect(sheet.getByRole('slider', { name: 'Chat text size', exact: true })).toBeVisible();
@@ -343,7 +343,9 @@ test('onboarding embeds provider setup and persists the reviewed preferences', a
   await page.getByTestId('onboarding-voice-skip').click();
   await page.getByTestId('onboarding-privacy-skip').click();
   await page.getByTestId('onboarding-ready-start').click();
-  await expect(page.getByTestId('chat-model-picker-trigger')).toBeVisible();
+  await openComposerModel(page);
+  await expect(page.getByTestId('chat-composer-model')).toBeVisible();
+  await closeComposerSettings(page);
   await expect.poll(async () => JSON.parse(await page.evaluate(() => localStorage.getItem('opencode-mobile.chat-preferences')))).toMatchObject({
     accentColor: 'purple', language: 'en', promptDelivery: 'queue',
   });

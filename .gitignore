@@ -84,3 +84,6 @@ output/
 # Native Android module build artifacts
 /modules/**/android/build/
 /modules/**/android/.gradle/
+
+# Local QA artifacts
+.codex-attachments/

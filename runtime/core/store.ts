@@ -25,6 +25,7 @@ export type ShellState = {
   onboardingVersion: number;
   onboardingActive: boolean;
   chatPreferences: ChatPreferences;
+  missionView: { server: string; project: string; plugins: Record<string, string> };
   favoriteSessions: FavoriteSession[];
   sessionNotificationPolicies: SessionNotificationPreference[];
   hiddenProjects: HiddenProjectsByConnection;
@@ -224,6 +225,7 @@ export function createAppStore<T>(defaults: AppStoreDefaults, options?: PersistO
       ...defaults,
       onboardingVersion: 0,
       onboardingActive: false,
+      missionView: { server: '', project: '', plugins: {} },
       favoriteSessions: [],
       sessionNotificationPolicies: [],
       hiddenProjects: {},

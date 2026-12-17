@@ -151,6 +151,7 @@
       "compaction": "लंबे संदर्भ को संक्षिप्त करने वाला रखरखाव एजेंट।"
     },
     "autoApproveEnabled": "अपने आप अनुमति दें",
+    "autoApproveDescription": "लंबित अनुरोधों को अपने आप एक बार अनुमति दें।",
     "askPermission": "कार्रवाई से पहले पूछें",
     "conversationMode": "बातचीत मोड",
     "conversationHint": "“{{phrase}}” कहें, फिर अपनी बात कहें। ऐप केवल वाक्यांश के बाद की बात भेजता है, उत्तर पढ़ता है और फिर सुनता है।",
@@ -189,22 +190,33 @@
     "noWakeHint": "आपका कमांड सुन रहा हूँ। पुष्टि भेजे जाने वाले टेक्स्ट की सुरक्षा करती है।",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "फ़ोटो लें",
-    "cameraUnavailable": "कैमरा एक्सेस बंद है। सिस्टम सेटिंग्स में इसे चालू करें, या फ़ोटो या फ़ाइल चुनें।"
+    "cameraUnavailable": "कैमरा एक्सेस बंद है। सिस्टम सेटिंग्स में इसे चालू करें, या फ़ोटो या फ़ाइल चुनें।",
+    "messagePlaceholder": "OpenCode को संदेश",
+    "settings": "संदेश सेटिंग",
+    "model": "मॉडल"
   },
   "newChat": {
     "title": "नई चैट",
-    "hint": "चुनें कि यह चैट कहाँ शुरू हो.",
-    "create": "चैट शुरू करें",
-    "runIn": "इसमें चलाएँ",
     "newWorktree": "नई वर्कट्री",
     "worktreeName": "वर्कट्री नाम (वैकल्पिक)",
-    "worktreeHint": "सर्वर पर एक ब्रांच और चेकआउट बनाकर वहाँ चैट शुरू करता है।",
-    "createWorktreeChat": "वर्कट्री बनाएँ और चैट शुरू करें",
+    "worktreeHint": "आपके भेजने पर बनेगी।",
     "creatingWorktree": "वर्कट्री बन रही है…",
     "startingChat": "चैट शुरू हो रही है…",
     "startChatFailed": "चैट शुरू नहीं हो सकी।",
-    "worktreeCreatedChatFailed": "वर्कट्री बन गई। जारी रखने के लिए चैट शुरू करें।",
-    "noCheckouts": "कोई चेकआउट उपलब्ध नहीं।"
+    "worktreeCreatedChatFailed": "वर्कट्री बन गई। चैट शुरू करने के लिए फिर से भेजें।",
+    "landingTitle": "हम किस पर काम कर रहे हैं?",
+    "project": "प्रोजेक्ट",
+    "worktree": "वर्कट्री",
+    "main": "मुख्य",
+    "chooseServer": "सर्वर चुनें",
+    "chooseProjectOnServer": "{{name}} पर कोई प्रोजेक्ट चुनें।",
+    "chooseWorktree": "कोई वर्कट्री चुनें।",
+    "searchServers": "सर्वर खोजें",
+    "searchWorktrees": "वर्कट्री खोजें",
+    "loadingWorktrees": "वर्कट्री लोड हो रही हैं…",
+    "serverUnavailable": "{{name}} से कनेक्शन टूट गया।",
+    "useWorktree": "नई वर्कट्री इस्तेमाल करें",
+    "discardDraft": "ड्राफ़्ट छोड़ें"
   },
   "header": {
     "pricingUnavailable": "मूल्य निर्धारण अनुपलब्ध",
@@ -239,7 +251,7 @@
   },
   "library": {
     "title": "चैट",
-    "searchPlaceholder": "चैट खोजें",
+    "searchPlaceholder": "बातचीत खोजें",
     "hideSubagents": "सबएजेंट छिपाएँ",
     "hideSubagentChats": "सबएजेंट चैट छिपाएँ",
     "couldNotUpdate": "चैट अपडेट नहीं की जा सकी।",
@@ -260,9 +272,37 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "बातचीत फ़िल्टर",
+    "clearFilters": "फ़िल्टर साफ़ करें",
+    "applyFilters": "फ़िल्टर लागू करें",
+    "section": {
+      "current": "वर्तमान बातचीत",
+      "favorites": "पसंदीदा",
+      "today": "आज",
+      "yesterday": "कल",
+      "history": "इतिहास",
+      "archived": "संग्रहीत",
+      "subagents": "उप-एजेंट"
+    },
+    "conversations": "बातचीत",
+    "allWorkspaces": "सभी कार्यक्षेत्र",
+    "workspace": "कार्यक्षेत्र",
+    "showSubagents": "उप-एजेंट दिखाएँ",
+    "subagentConversation": "उप-एजेंट की बातचीत",
+    "openParent": "मूल बातचीत खोलें",
+    "clearSearch": "खोज साफ़ करें",
+    "scopeTitle": "दायरा और दृश्यता",
+    "loading": "बातचीत लोड हो रही है",
+    "partial": "कुछ बातचीत उपलब्ध नहीं हो सकती हैं।"
   },
   "overlay": {
+    "working": "काम जारी है…",
+    "latest": "नवीनतम",
+    "voiceCommands": "वॉइस कमांड",
+    "micPaused": "माइक रुका है",
+    "approvalNeeded": "अनुमोदन आवश्यक",
+    "reviewAction": "समीक्षा करें",
     "conversationMode": "बातचीत मोड",
     "phaseOff": "बंद",
     "phaseArmed": "“{{phrase}}” कहें",
@@ -336,7 +376,8 @@
     "filesChangedCompact_few": "{{files}} फ़ाइलें बदलीं, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} फ़ाइलें बदलीं, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} फ़ाइलें बदलीं, +{{additions}} / -{{deletions}}",
-    "turnNumber": "टर्न {{number}}"
+    "turnNumber": "टर्न {{number}}",
+    "largePreview": "यह बदलाव यहाँ पूर्वावलोकन के लिए बहुत बड़ा है।"
   },
   "session": {
     "chooseProject": "प्रोजेक्ट चुनें",
@@ -447,6 +488,8 @@
     "retryPrompt": "मुझे पुष्टि समझ नहीं आई। हाँ, पुनः प्रयास, संपादित करें या रद्द करें कहें।"
   },
   "mission": {
+    "overview": "अवलोकन",
+    "pluginsOn": "{{server}} पर प्लगइन",
     "currentJobs": "मौजूदा काम",
     "activity": "गतिविधि",
     "metricTitle": "मेट्रिक",
@@ -847,7 +890,11 @@
     "forbidden": "सर्वर ने आर्टिफ़ैक्ट तक पहुँच अस्वीकार की। इस कनेक्शन की अनुमतियाँ जाँचें।",
     "openExternalWarningTitle": "बाहरी लिंक खोलें?",
     "openExternalWarning": "यह लिंक आर्टिफ़ैक्ट से आया है और विश्वसनीय साबित नहीं है। इसे OpenCode क्रेडेंशियल के बिना ब्राउज़र में खोला जाएगा।",
-    "openExternalConfirm": "ब्राउज़र में खोलें"
+    "openExternalConfirm": "ब्राउज़र में खोलें",
+    "disconnected": "सर्वर से कनेक्शन टूट गया। आर्टिफैक्ट लोड करने के लिए फिर कनेक्ट करें।",
+    "disabledSummary": "इस सर्वर पर आर्टिफैक्ट अक्षम हैं।",
+    "configuration": "कॉन्फ़िगरेशन विवरण",
+    "configDocs": "कॉन्फ़िगरेशन मार्गदर्शिका खोलें"
   },
   "voiceSupervision": {
     "grammar": {
@@ -894,5 +941,14 @@
     "admissionUncertain": "संभव है सर्वर ने {{session}} के लिए निर्देश स्वीकार किया हो, लेकिन जवाब खो गया। दोबारा भेजने से पहले उस सत्र को जांचें।",
     "admissionFailed": "{{session}} को निर्देश नहीं भेजा गया।",
     "commandFailed": "वॉइस कमांड पूरा नहीं हो सका।"
+  },
+  "sessionActions": {
+    "outputs": "आउटपुट",
+    "management": "प्रबंधन",
+    "loadedMedia": "लोड किए गए इतिहास में {{count}} आइटम",
+    "details": "विवरण",
+    "costNote": "लागत में अनुमान शामिल हो सकते हैं। सदस्यता शुल्क अलग हो सकते हैं।",
+    "activeWork": "चल रहा काम",
+    "plugins": "प्लगइन इंटरफ़ेस"
   }
 }

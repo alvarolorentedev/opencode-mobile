@@ -5,10 +5,10 @@ import { Icon } from '@/shared/ui/icon';
 import { Button } from '@/shared/ui/button';
 import { Spinner } from '@/shared/ui/spinner';
 import { ListRow } from '@/shared/ui/list-row';
-import { OverlaySheet } from '@/shared/ui/overlay-sheet';
+import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
 import { withAlpha } from '@/shared/ui/theme/color';
 import Constants from 'expo-constants';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Platform, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 
@@ -16,14 +16,16 @@ import { Colors } from '@/shared/ui/theme/theme';
 
 import { AttachmentStrip, ImageAnnotationEditor } from '@/features/sharing/index';
 import { AgentPicker } from '@/features/chat/ui/agent-picker';
-import { ChatPromptInput } from '@/features/chat/ui/chat-prompt-input';
+import { agentIconName } from '@/features/chat/ui/agent-picker-utils';
+import { ComposerCard, ComposerTextArea } from '@/features/chat/ui/composer-card';
 import { ComposerSuggestions } from '@/features/chat/ui/composer-suggestions';
+import { ComposerPrimaryAction } from '@/features/chat/ui/composer-primary-action';
+import { getAutoApproveIcon } from '@/features/chat/ui/chat-view-utils';
 import { QuoteStrip } from '@/features/chat/ui/quote-strip';
 import type { ComposerSuggestion, ComposerSuggestionGroup } from '@/features/chat/ui/composer-suggestion-types';
 import { ATTACHMENT_SOURCE_LABEL, attachmentSources, type AttachmentSource } from '@/features/chat/model/attachment-source';
 import { ModelPicker , getModelVariantLabel } from '@/features/ai/index';
-import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
-import { getAutoApproveIcon } from '@/features/chat/ui/chat-view-utils';
+import { COMPOSER_ACTION_WIDTH, styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
 import type { AgentOption, ModelOption } from '@/shared/contracts/model-options';
 import type { ChatPreferences } from '@/shared/preferences/opencode-preferences';
 import type { Command } from '@/shared/protocol/opencode/types';
@@ -54,9 +56,8 @@ type ChatComposerProps = {
   onDraftChange: (value: string) => void;
   onRemoveAttachment: (index: number) => void;
   onSend: () => void;
-  onToggleAutoApprove: () => void;
+  onSetAutoApprove: (enabled: boolean) => void;
   onToggleRecording: () => void;
-  onToggleConversationMode: () => void;
   palette: Palette;
   selectedAgentLabel: string;
   selectedAgent?: string;
@@ -101,14 +102,13 @@ export function ChatComposer({
   isSpeechInputListening,
   isSpeechInputStarting,
   isStoppingSession,
-  autoApproveAvailable = true,
+  autoApproveAvailable = false,
   onAttach,
   onDraftChange,
   onRemoveAttachment,
   onSend,
-  onToggleAutoApprove,
+  onSetAutoApprove,
   onToggleRecording,
-  onToggleConversationMode,
   palette,
   selectedAgentLabel,
   selectedAgent,
@@ -134,28 +134,36 @@ export function ChatComposer({
   focusRequest,
 }: ChatComposerProps) {
   const { t } = useTranslation();
-  const { fontScale } = useWindowDimensions();
-  // Keep the compact composer floor while iOS sizes the multiline input.
-  const minInputHeight = 40;
-  const maxInputHeight = 90;
-  const hasComposerContent = Boolean(draft.trim()) || attachments.length > 0;
-  const primaryAction = !showSendAction ? 'stop' : hasComposerContent ? 'send' : 'voice';
+  const { width, fontScale } = useWindowDimensions();
+  const scale = Math.max(1, fontScale);
+  const minInputHeight = Math.round(32 * scale);
+  const hasComposerContent = Boolean(draft.trim()) || attachments.length > 0 || quotes.length > 0;
+  const primaryAction = !showSendAction ? 'stop' : 'send';
   // Conversation mode runs locally without the OS recognizer in on-device mode.
-  const voiceActionAvailable = conversation.active || isSpeechInputAvailable || chatPreferences.voiceWakeMode === 'local';
   const primaryDisabled = primaryAction === 'stop'
     ? !currentSessionId || isStoppingSession
-    : primaryAction === 'send'
-      ? connectionStatus !== 'connected' || isSpeechInputListening || workspaceMismatch
-      : connectionStatus !== 'connected' || !voiceActionAvailable;
+    : connectionStatus !== 'connected' || isSpeechInputListening || workspaceMismatch || !(Boolean(draft.trim()) || attachments.length > 0);
   const autoRoutingActive = autoRoutingEnabled && autoRoutingAvailable;
   const selectedModel = visibleModels.find((model) => model.id === selectedModelId);
   const reasoningLabel = !autoRoutingActive && selectedModel?.variants.length ? getModelVariantLabel(selectedVariant, t) : undefined;
+  const modelLabel = autoRoutingActive ? t('chat:modelPicker.autoRouting')
+    : selectedModel?.label || selectedModelFallbackLabel || t('chat:modelPicker.selectModel');
+  const autoApprove = Boolean(chatPreferences.autoApprove);
 
-  // Android/web size the input from content-size events. iOS lets the native
-  // multiline input grow and scroll at the cap instead of measuring a hidden
-  // copy, which lagged a layout pass behind the text on device.
-  const [inputHeight, setInputHeight] = useState(minInputHeight);
-  const [agentPickerVisible, setAgentPickerVisible] = useState(false);
+  const [settings, setSettings] = useState<'agent' | 'model' | 'approvals' | undefined>();
+  const [focused, setFocused] = useState(false);
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => { if (blurTimer.current) clearTimeout(blurTimer.current); }, []);
+  useEffect(() => {
+    if (Platform.OS === 'web' || !focused || settings) return;
+    const subscription = Keyboard.addListener('keyboardDidHide', () => {
+      Keyboard.dismiss();
+      setFocused(false);
+    });
+    return () => subscription.remove();
+  }, [focused, settings]);
+  const expanded = focused || (settings !== undefined && settings !== 'approvals') || hasComposerContent
+    || width < (primaryAction === 'stop' ? 380 : 360) || fontScale > 1.3;
   const [attachmentSourcesVisible, setAttachmentSourcesVisible] = useState(false);
   // The attachment identity is captured with the editor: the array may change
   // behind the modal, and the original file must not be replaced by index.
@@ -168,20 +176,11 @@ export function ChatComposer({
     if (Platform.OS !== 'android') onAttach(undefined, event.nativeEvent.target);
     else setAttachmentSourcesVisible(true);
   };
-  const displayedInputHeight = draft ? Math.min(maxInputHeight, Math.max(minInputHeight, inputHeight)) : minInputHeight;
-  // iOS sizes the multiline input itself, but it can keep the last tall frame
-  // after the draft is cleared (send, delete-all), so the empty state pins the
-  // floor height with an explicit height instead of min/max bounds.
-  const inputSizingStyle = Platform.OS === 'ios'
-    ? draft ? { minHeight: minInputHeight, maxHeight: maxInputHeight } : { height: minInputHeight }
-    : { height: displayedInputHeight };
-  function updateInputHeight(height: number) {
-    const nextHeight = Math.min(maxInputHeight, Math.max(minInputHeight, Math.ceil(height)));
-    setInputHeight((current) => (current === nextHeight ? current : nextHeight));
-  }
-
   const modelPicker = (
     <ModelPicker
+      hideTrigger
+      visible={settings === 'model'}
+      onVisibleChange={(visible) => { if (!visible) setSettings(undefined); }}
       compact
       reasoningLabel={reasoningLabel}
       selectedVariant={selectedVariant}
@@ -239,48 +238,89 @@ export function ChatComposer({
         <View className={cn(stylesClasses.voiceStatusRow)}>
           <Badge className={cn(stylesClasses.voiceStatusChip)} style={[{ backgroundColor: withAlpha(palette.tint, 0x14 / 255) }]} variant="secondary"><Icon name={"microphone"} size={18} /><Text>{conversation.active ? t('chat:composer.conversationActive') : t('chat:composer.listening')}</Text></Badge>
         </View>
-      ) : null}<View testID="chat-composer-card" className={cn(stylesClasses.composerCard, "bg-surface-alt")}>
-        <ChatPromptInput
-          editable={!isSpeechInputListening}
-          focusRequest={focusRequest}
-          onChangeText={onDraftChange}
-          onContentSizeChange={Platform.OS === 'ios' ? undefined : updateInputHeight}
-          onSelectionChange={onSelectionChange}
-          placeholder={t('chat:composer.placeholder')}
-          placeholderTextColor={palette.muted}
-          scrollEnabled={Platform.OS === 'ios' ? true : displayedInputHeight >= maxInputHeight}
-          style={[[
-            styles.composerTextArea,
-            inputSizingStyle,
-            { color: palette.text },
-          ], Platform.OS === 'ios' ? [styles.inputContentCompact, inputSizingStyle] : styles.inputContentCompact]}
-          tint={palette.tint}
-          value={draft}
-        />
-        {fontScale > 1.3 ? <View>{modelPicker}</View> : null}
-        <View className={cn(stylesClasses.composerToolbar)}>
-          <Button testID="chat-attach-button" accessibilityLabel={t('chat:composer.attachFiles')} onPress={openAttachmentSources} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} ><Icon name={"plus"} size={24} color={palette.text} /></Button>
-          {autoApproveAvailable ? (
-            <Button testID="chat-approve-button" accessibilityLabel={`${t('chat:composer.approvals')}: ${chatPreferences.autoApprove ? t('chat:composer.autoApproveEnabled') : t('chat:composer.askPermission')}`} accessibilityState={{ checked: chatPreferences.autoApprove }} onPress={onToggleAutoApprove} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} ><Icon name={getAutoApproveIcon(chatPreferences.autoApprove)} size={22} color={palette.text} /></Button>
-          ) : null}
-          <Button testID="chat-agent-button" accessibilityLabel={`${t('chat:composer.agent')}: ${selectedAgentLabel}`} onPress={() => { Keyboard.dismiss(); setAgentPickerVisible(true); }} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} ><Icon name={selectedAgent === 'build' ? 'hammer-wrench' : selectedAgent === 'plan' ? 'clipboard-text-outline' : 'robot-outline'} size={22} color={palette.text} /></Button>
-          <View className={cn(stylesClasses.composerModelSummary)}>
-            {fontScale <= 1.3 ? modelPicker : null}
-          </View>
-          <Button testID="chat-secondary-button" accessibilityLabel={t(isSpeechInputListening ? 'chat:composer.stopDictation' : 'chat:composer.startDictation')} accessibilityState={{ busy: isSpeechInputStarting }} disabled={conversation.active || isSpeechInputStarting || connectionStatus !== 'connected' || (!isSpeechInputListening && !isSpeechInputAvailable)} onPress={onToggleRecording} variant="ghost" size="icon" className={cn(stylesClasses.composerActionButton, "bg-transparent")} >{isSpeechInputStarting ? <Spinner size="small" /> : <Icon name={isSpeechInputListening ? 'microphone-off' : 'microphone-outline'} size={24} color={palette.muted} />}</Button>
-          <Button testID="chat-primary-button" accessibilityLabel={t(primaryAction === 'voice' ? (conversation.active ? 'chat:header.stopConversationMode' : 'chat:header.startConversationMode') : primaryAction === 'send' ? (shellMode ? 'chat:composer.runShell' : 'chat:composer.sendTask') : 'chat:composer.stopTask')} disabled={primaryDisabled} onPress={primaryAction === 'voice' ? onToggleConversationMode : onSend} variant="default" size="icon" className={cn(stylesClasses.composerPrimaryButton, "bg-foreground")} >{primaryAction === 'stop' && isStoppingSession ? <Spinner size="small" /> : <Icon name={primaryAction === 'voice' ? 'waveform' : primaryAction === 'send' ? (shellMode ? 'console-line' : 'arrow-up') : 'stop'} size={22} color={palette.surfaceAlt} />}</Button>
+      ) : null}<ComposerCard focused={focused} palette={palette} testID="chat-composer-card">
+        {/* The compact row leaves this slot open. Keep the native wrapper
+            mounted when expanding so Android does not reparent the focused input. */}
+        <View collapsable={false} style={expanded ? styles.composerExpandedInput : {
+          position: 'absolute',
+          start: 6 + COMPOSER_ACTION_WIDTH,
+          end: 6 + (primaryAction === 'stop' ? COMPOSER_ACTION_WIDTH * 2 : COMPOSER_ACTION_WIDTH),
+          top: 4 + (48 - minInputHeight) / 2,
+          zIndex: 1,
+        }}>
+          <ComposerTextArea
+            editable={!isSpeechInputListening}
+            focusRequest={focusRequest}
+            onFocus={() => { if (blurTimer.current) clearTimeout(blurTimer.current); setFocused(true); }}
+            onBlur={() => { blurTimer.current = setTimeout(() => setFocused(false), 150); }}
+            onChangeText={onDraftChange}
+            onSelectionChange={onSelectionChange}
+            placeholder={t('chat:composer.messagePlaceholder')}
+            placeholderTextColor={palette.muted}
+            style={{ color: palette.text }}
+            tint={palette.tint}
+            value={draft}
+          />
         </View>
-      </View>
+        <View pointerEvents="box-none" style={styles.composerToolbar}>
+          <Button hitSlop={4} testID="chat-attach-button" accessibilityLabel={t('chat:composer.attachFiles')} onPress={openAttachmentSources}
+            style={styles.composerActionTarget} variant="ghost" size="icon"><Icon name="plus" size={22} /></Button>
+          {expanded && autoApproveAvailable ? <Button hitSlop={4} testID="chat-composer-approvals"
+            accessibilityLabel={`${t('chat:composer.approvals')}: ${t(autoApprove ? 'chat:composer.autoApproveEnabled' : 'chat:composer.askPermission')}`}
+            accessibilityState={{ expanded: settings === 'approvals' }} disabled={workspaceMismatch}
+            onPress={() => { Keyboard.dismiss(); setFocused(false); setSettings('approvals'); }}
+            style={styles.composerActionTarget} variant="ghost" size="icon">
+            <Icon name={getAutoApproveIcon(autoApprove)} size={22} color={autoApprove ? palette.warning : palette.text} />
+          </Button> : null}
+          {expanded ? <Button hitSlop={4} testID="chat-composer-agent" accessibilityLabel={`${t('chat:composer.agent')}: ${selectedAgentLabel}`}
+            accessibilityState={{ expanded: settings === 'agent' }}
+            onPress={() => { Keyboard.dismiss(); setFocused(false); setSettings('agent'); }}
+            style={styles.composerActionTarget} variant="ghost" size="icon">
+            <Icon name={agentIconName(selectedAgent)} size={22} />
+          </Button> : null}
+          {expanded ? <Button testID="chat-composer-model" accessibilityLabel={`${t('chat:composer.model')}: ${modelLabel}`}
+            accessibilityState={{ expanded: settings === 'model' }}
+            disabled={!isV2 || !visibleModels.length}
+            variant="ghost" className="flex-1 min-w-0 justify-end px-1"
+            onPress={() => { Keyboard.dismiss(); setSettings('model'); }}>
+            <Text numberOfLines={1} className="min-w-0 shrink text-right">{!autoRoutingActive && selectedModel?.providerLabel ? `${modelLabel} · ${selectedModel.providerLabel}` : modelLabel}</Text>
+          </Button> : <View pointerEvents="none" style={styles.composerInputSpacer} />}
+          <Button hitSlop={4} testID="chat-secondary-button" accessibilityLabel={t(isSpeechInputListening ? 'chat:composer.stopDictation' : 'chat:composer.startDictation')}
+            accessibilityState={{ busy: isSpeechInputStarting }} disabled={conversation.active || isSpeechInputStarting || connectionStatus !== 'connected' || (!isSpeechInputListening && !isSpeechInputAvailable)}
+            onPress={onToggleRecording} style={styles.composerActionTarget} variant="ghost" size="icon">
+            {isSpeechInputStarting ? <Spinner size="small" /> : <Icon name={isSpeechInputListening ? 'microphone-off' : 'microphone-outline'} size={22} />}
+          </Button>
+          {expanded || primaryAction === 'stop' ? <ComposerPrimaryAction testID="chat-primary-button"
+            action={primaryAction === 'send' && shellMode ? 'shell' : primaryAction}
+            disabled={primaryDisabled} stopping={isStoppingSession} onPress={onSend} /> : null}
+        </View>
+      </ComposerCard>
+      {autoApproveAvailable && !workspaceMismatch ? <OverlaySheet variant="actions" fitContent testID="chat-composer-approvals-sheet"
+        visible={settings === 'approvals'} title={t('chat:composer.approvals')} onClose={() => setSettings(undefined)}>
+        <View accessibilityRole="radiogroup">
+          {[false, true].map((enabled) => <ListRow key={String(enabled)}
+            title={t(enabled ? 'chat:composer.autoApproveEnabled' : 'chat:composer.askPermission')}
+            description={enabled ? t('chat:composer.autoApproveDescription') : undefined}
+            accessibilityRole="radio" accessibilityState={{ checked: autoApprove === enabled }} aria-checked={autoApprove === enabled}
+            left={({ color }) => <Icon name={getAutoApproveIcon(enabled)} size={22} color={enabled ? palette.warning : color} />}
+            right={() => autoApprove === enabled ? <Icon name="check" size={20} color={palette.text} /> : null}
+            onPress={() => {
+              setSettings(undefined);
+              if (autoApprove !== enabled) onSetAutoApprove(enabled);
+            }} />)}
+        </View>
+      </OverlaySheet> : null}
+      {modelPicker}
       <AgentPicker
         agents={availableAgents}
-        onClose={() => setAgentPickerVisible(false)}
+        onClose={() => setSettings(undefined)}
         onSelect={(mode) => {
-          setAgentPickerVisible(false);
+          setSettings(undefined);
           onAgentSelect(mode);
         }}
         selectedValue={selectedAgent}
         loading={agentsLoading}
-        visible={agentPickerVisible}
+        visible={settings === 'agent'}
       />
       <OverlaySheet
         fitContent
@@ -320,3 +360,4 @@ export function ChatComposer({
     </View>
   );
 }
+

@@ -34,12 +34,13 @@ export function ProjectOptions({
         <View
           key={project.path}
           className={cn(stylesClasses.project)} style={[{
-              borderColor: project.path === activePath ? palette.tint : palette.border,
-              backgroundColor: project.path === activePath ? palette.background : 'transparent',
+              borderColor: palette.border,
+              backgroundColor: project.path === activePath ? palette.surfaceAlt : 'transparent',
             }]}>
           <Pressable
+            testID={project.path === activePath ? 'project-option-active' : undefined}
             disabled={disabled}
-            accessibilityState={{ disabled }}
+            accessibilityState={{ disabled, selected: project.path === activePath }}
             accessibilityRole="button"
             accessibilityLabel={t('project:picker.selectLabel', { name: project.label })}
             onPress={() => onSelect(project.path)}
@@ -71,7 +72,7 @@ export function ProjectOptions({
 }
 
 const stylesClasses = {
-  "project": "min-h-17 rounded-[16px] border flex-row items-center",
+  "project": "min-h-14 border-b flex-row items-center",
   "projectSelect": "flex-1 min-w-0 px-3.5 py-2.5 flex-row items-center gap-3",
   "projectText": "flex-1 gap-0.75",
   "projectTitle": "text-[16px] font-semibold",

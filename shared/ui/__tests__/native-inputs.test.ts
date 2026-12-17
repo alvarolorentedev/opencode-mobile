@@ -5,7 +5,7 @@ import { act, createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Content as DialogFrame } from '@rn-primitives/dialog';
-import { ChatPromptInput } from '@/features/chat/ui/chat-prompt-input';
+import { ComposerTextArea } from '@/features/chat/ui/composer-card';
 import { Input } from '@/shared/ui/input';
 import { OverlaySheet } from '@/shared/ui/overlay-sheet';
 import { SelectContent } from '@/shared/ui/select';
@@ -117,27 +117,32 @@ describe('native select layout', () => {
 
 describe('native input regressions', () => {
   let runtime: ReturnType<typeof chatComposerProbe>;
-  let input: () => Element;
+
+  const textArea = (props: Partial<Parameters<typeof ComposerTextArea>[0]> = {}) => renderHook(ComposerTextArea, {
+    editable: true, focusRequest: 0, onChangeText: () => undefined, onSelectionChange: () => undefined,
+    placeholder: 'Message OpenCode', placeholderTextColor: '#000', tint: '#000', value: 'hello', ...props,
+  });
 
   beforeEach(() => {
     device.platform = 'ios';
     runtime = chatComposerProbe({ draft: 'hello' });
-    input = () => findByType(runtime.result.current, ChatPromptInput)!;
   });
 
   it('lets iOS grow the native input between the compact caps', () => {
-    expect(find(runtime.result.current, 'chat-prompt-measurement')).toBeUndefined();
-    expect(input().props.onContentSizeChange).toBeUndefined();
-    expect(input().props.scrollEnabled).toBe(true);
-    const style = flatten(input().props.style);
+    const input = textArea().result.current;
+    expect(find(input, 'chat-prompt-measurement')).toBeUndefined();
+    expect(input.props.onContentSizeChange).toBeUndefined();
+    expect(input.props.scrollEnabled).toBe(true);
+    const style = flatten(input.props.style);
     expect(style.height).toBeUndefined();
-    expect(style).toMatchObject({ minHeight: 40, maxHeight: 90, fontSize: 15 });
-    expect(input().props.value).toBe('hello');
+    expect(style).toMatchObject({ minHeight: 32, maxHeight: 90, fontSize: 16, lineHeight: 22 });
+    expect(input.props.value).toBe('hello');
   });
 
   it.each(['android', 'web'])('retains content-size growth and scrolling on %s', (os) => {
     device.platform = os;
-    runtime.update();
+    const area = textArea();
+    const input = () => area.result.current;
     expect(flatten(input().props.style).minHeight).toBeUndefined();
     act(() => input().props.onContentSizeChange(80));
     expect(flatten(input().props.style).height).toBe(80);
@@ -146,8 +151,12 @@ describe('native input regressions', () => {
     expect(input().props.scrollEnabled).toBe(true);
   });
 
-  it('lets the composer keep both horizontal margins', () => {
-    expect(flatten(input().props.style).marginHorizontal).toBe(8);
+  it('centers the compact input and reserves space for the toolbar actions', () => {
+    runtime.update({ draft: '' });
+    const card = find(runtime.result.current, 'chat-composer-card')!;
+    expect(card.props.children[0].props.collapsable).toBe(false);
+    expect(card.props.children[0].props.style).toMatchObject({ start: 46, end: 46, top: 12 });
+    expect(flatten(textArea({ value: '' }).result.current.props.style)).toMatchObject({ height: 32, paddingTop: 5, includeFontPadding: false });
   });
 
   it('preserves credential bytes and explicit single-line alignment', () => {

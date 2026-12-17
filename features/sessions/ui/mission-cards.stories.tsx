@@ -24,9 +24,9 @@ export const NeedsAttention: Story = {};
 export const LastKnown: Story = { args: { row: { ...row, status: 'unknown', stale: true, permission: false, question: false }, error: true } };
 const counts = { attention: 2, running: 3, failed: 1, completed: 4, automations: 2 };
 const summaryActions = { onOpen: () => undefined, onOpenAutomations: () => undefined };
-export const Counts: Story = { render: () => <View style={{ width: 360 }}><MissionSummary counts={counts} {...summaryActions} /></View> };
-export const CompactCounts: Story = { render: () => <View style={{ width: 250 }}><MissionSummary
-  counts={{ ...counts, running: '—', automations: 0 }} {...summaryActions} /></View> };
+export const Counts: Story = { render: () => <View style={{ width: 361 }}><MissionSummary counts={counts} {...summaryActions} /></View> };
+export const CompactCounts: Story = { render: () => <View style={{ width: 288 }}><MissionSummary
+  counts={{ ...counts, running: '—', completed: 2400, automations: 0 }} {...summaryActions} /></View> };
 const chart = { hours: 24 as const, buckets: missionStatsBuckets(24, Date.now()), total: 4, loading: false, onRangeChange: () => undefined };
 export const Activity: Story = { render: () => <MissionActivityChart {...chart} checked={4} series={{
   total: { conversations: 12, tokens: 128_400, cost: 0.12 },

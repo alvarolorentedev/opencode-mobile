@@ -1,0 +1,5 @@
+- Redesigned navigation with a More hub and streamlined destinations.
+- New full-screen pickers for projects, workspaces, servers, terminal, media, usage and file review.
+- Grouped chat library with independent conversation filters.
+- Flatter settings categories with full-screen sections.
+- Scoped plugin panels on Mission Control and simpler chat surfaces.

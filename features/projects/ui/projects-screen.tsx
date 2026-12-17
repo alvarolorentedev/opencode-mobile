@@ -6,10 +6,11 @@ import { Text } from '@/shared/ui/text';
 import { Spinner } from '@/shared/ui/spinner';
 import { Feedback } from '@/shared/ui/feedback';
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ProjectPicker } from '@/features/projects/ui/project-picker';
 import { WorkspaceBreadcrumb } from '@/features/projects/ui/workspace-breadcrumb';
 import { FilesPanel } from '@/features/projects/ui/files-panel';
 import { FilePreview } from '@/features/projects/ui/file-preview';
@@ -22,10 +23,12 @@ import { useProjects, useProjectFiles } from '@/features/projects/context';
 export default function ProjectsScreen() {
   const { t } = useTranslation();
   const palette = usePalette();
+  const router = useRouter();
   const { connection, serverCapabilities, settings, connect } = useConnection();
   const { activeProject, refreshProjectCatalog, refreshProjectStatus } = useProjects();
   const { browser, projectFile, projectFileStatuses, vcsInfo } = useProjectFiles();
 
+  const [browsing, setBrowsing] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string>();
   const scope = JSON.stringify([getConnectionUiScope(settings), activeProject?.path]);
@@ -45,10 +48,25 @@ export default function ProjectsScreen() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : t('project:errors.refreshProject')); }
     finally { setRefreshing(false); }
   }
+  if (browsing) return <View className="flex-1 bg-background">
+    <ScreenHeader>
+      <Button variant="ghost" size="icon" accessibilityLabel={t('common:actions.back')} onPress={() => {
+        if (router.canGoBack()) router.back();
+        else router.replace('/');
+      }}><Icon name="arrow-left" size={24} /></Button>
+      <Text variant="heading" className="flex-1 px-2">{t('common:tabs.projects')}</Text>
+    </ScreenHeader>
+    <View className="flex-1 px-4">
+      <ProjectPicker embedded visible activePath={activeProject?.path} onClose={() => undefined} onSelected={() => setBrowsing(false)} />
+    </View>
+  </View>;
   return <>
-    <ScreenHeader style={{ backgroundColor: palette.surface }}><View className={cn(stylesClasses.breadcrumbHeader)}>
+    <ScreenHeader style={{ backgroundColor: palette.surface }}><Button variant="ghost" size="icon" accessibilityLabel={t('common:actions.back')} onPress={() => {
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+    }}><Icon name="arrow-left" size={24} /></Button><View className={cn(stylesClasses.breadcrumbHeader)}>
         <WorkspaceBreadcrumb testIDPrefix="projects-workspace" />
-      </View><Button testID="project-refresh-button" disabled={refreshing || connection.status !== 'connected'} accessibilityLabel={t('project:screen.refreshProject')} onPress={() => void refresh()} variant="ghost" size="icon"><Icon name={"refresh"} size={24} /></Button></ScreenHeader>
+      </View><Button variant="ghost" size="icon" accessibilityLabel={t('project:picker.changeProject')} onPress={() => setBrowsing(true)}><Icon name="folder-outline" size={24} /></Button><Button testID="project-refresh-button" disabled={refreshing || connection.status !== 'connected'} accessibilityLabel={t('project:screen.refreshProject')} onPress={() => void refresh()} variant="ghost" size="icon"><Icon name={"refresh"} size={24} /></Button></ScreenHeader>
     {ready ? <FilesPanel key={scope} browser={browser} projectLabel={activeProject!.label} statuses={serverCapabilities.fileStatus ? projectFileStatuses : []}
       contentStyle={styles.content}
       header={<Text className={cn("font-bold text-foreground")} variant="display">{t('project:screen.filesTab')}</Text>}

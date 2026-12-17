@@ -1,3 +1,5 @@
+import { Button } from '@/shared/ui/button';
+import { Icon } from '@/shared/ui/icon';
 import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
 import type { WorkspaceTarget } from '@/shared/contracts/workspace';
 import { cn } from '@/shared/ui/cn';
@@ -41,6 +43,7 @@ export default function SettingsScreen() {
 
 function SettingsContent({ target }: { target: WorkspaceTarget }) {
   const palette = usePalette();
+  const { connections } = useWorkspaces();
   const { t } = useTranslation();
   const { configuredProviders, currentConfig, availableModels, modelRouting } = useCapabilities(target);
   const mcp = useMcp(target);
@@ -144,6 +147,7 @@ function SettingsContent({ target }: { target: WorkspaceTarget }) {
     t,
     palette,
     connection,
+    connectionName: connections.find((entry) => entry.id === target.connectionId)?.name,
     connectSetup,
     serviceManagement,
     configuredProviders,
@@ -183,12 +187,15 @@ function SettingsContent({ target }: { target: WorkspaceTarget }) {
 
   return (
     <>
-      <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><View className={cn(stylesClasses.headerMain)}>
+      <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><Button variant="ghost" size="icon" accessibilityLabel={t('common:actions.back')} onPress={() => {
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+    }}><Icon name="arrow-left" size={24} /></Button><View className={cn(stylesClasses.headerMain)}>
           <Text maxFontSizeMultiplier={1.5} className={cn("text-foreground")} style={APP_HEADER_TITLE_STYLE} variant="title">{t('common:tabs.settings')}</Text>
         </View></ScreenHeader>
       <SettingsHome sections={sections} onOpen={(section, target) => { setSearchTarget(target); section.onPress(); }} />
 
-      <OverlaySheet visible={Boolean(activeSection)} fitContent scrollable={false} testID="settings-section-overlay" title={activeSection?.title ?? t('common:tabs.settings')} onClose={() => { setOpenSection(undefined); setSearchTarget(undefined); }}>
+      <OverlaySheet visible={Boolean(activeSection)} fullScreen scrollable={false} testID="settings-section-overlay" title={activeSection?.title ?? t('common:tabs.settings')} onClose={() => { setOpenSection(undefined); setSearchTarget(undefined); }}>
         <SettingsPanel target={searchTarget}>
           {activeSection?.group === 'server' ? <ServerContextPicker server={false} /> : null}
           <View key={activeSection?.group === 'server' ? `${activeSection.id}:${getConnectionUiScope(settings)}:${activeProjectPath ?? ''}` : activeSection?.id}>{activeSection?.render?.() ?? null}</View>

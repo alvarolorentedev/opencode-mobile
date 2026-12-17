@@ -10,9 +10,12 @@ import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { MarkdownText } from '@/features/chat/ui/chat-markdown';
 import { usePalette } from '@/shared/ui/theme/use-palette';
+import type { Palette } from '@/shared/ui/theme/theme';
 import { formatMessageTime, type TranscriptEntry } from '@/shared/presentation/format';
 
 type NoticeCardProps = {
+  paletteOverride?: Palette;
+  readOnly?: boolean;
   copied?: boolean;
   entry: TranscriptEntry;
   flat?: boolean;
@@ -20,9 +23,10 @@ type NoticeCardProps = {
   onCopy: (entry: TranscriptEntry) => void;
 };
 
-function NoticeCardImpl({ copied = false, entry, flat = false, fontSize, onCopy }: NoticeCardProps) {
+function NoticeCardImpl({ paletteOverride, readOnly = false, copied = false, entry, flat = false, fontSize, onCopy }: NoticeCardProps) {
   const { t } = useTranslation();
-  const palette = usePalette();
+  const defaultPalette = usePalette();
+  const palette = paletteOverride ?? defaultPalette;
 
   return (
     <View
@@ -40,7 +44,7 @@ function NoticeCardImpl({ copied = false, entry, flat = false, fontSize, onCopy 
           <Icon name="information-outline" size={14} color={palette.muted} />
           <Text className={cn('text-muted-foreground')} style={{ color: palette.muted }} variant="label">{t('chat:cards.notice')}</Text>
           <View className={cn(stylesClasses.headerRight)}>
-            {copied ? (
+            {readOnly ? null : copied ? (
               <View className={cn(stylesClasses.copiedPill)} style={{ backgroundColor: withAlpha(palette.tint, 0x18 / 255) }}>
                 <MaterialCommunityIcons name="check" size={12} color={palette.text} />
                 <Text style={{ color: palette.tint }} variant="label">{t('chat:cards.copied')}</Text>
@@ -77,6 +81,8 @@ function NoticeCardImpl({ copied = false, entry, flat = false, fontSize, onCopy 
 
 function areNoticeCardPropsEqual(prev: NoticeCardProps, next: NoticeCardProps) {
   return (
+    prev.paletteOverride === next.paletteOverride &&
+    prev.readOnly === next.readOnly &&
     prev.entry === next.entry &&
     prev.copied === next.copied &&
     prev.flat === next.flat &&

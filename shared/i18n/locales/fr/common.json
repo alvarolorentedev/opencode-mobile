@@ -3,7 +3,8 @@
     "chat": "Chat",
     "terminal": "Terminal",
     "projects": "Projets",
-    "settings": "Réglages"
+    "settings": "Réglages",
+    "more": "Plus"
   },
   "actions": {
     "cancel": "Annuler",

@@ -1,7 +1,7 @@
 ---
 description: Reviews committed implementation for material defects
 mode: primary
-model: opencode-go/deepseek-v4.1-flash#high
+model: opencode-go/subq-savant-1.4-free
 permissions:
   - action: shell
     resource: "*"

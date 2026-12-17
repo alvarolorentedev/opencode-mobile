@@ -32,12 +32,13 @@ export function ProjectPickerButton({ onPress }: { onPress: () => void }) {
   </Pressable>;
 }
 
-export function ProjectPicker({ visible, onClose, activePath, onSelected, testID }: {
+export function ProjectPicker({ visible, onClose, activePath, onSelected, testID, embedded = false }: {
   visible: boolean;
   onClose: () => void;
   activePath?: string;
   onSelected?: () => void;
   testID?: string;
+  embedded?: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -50,6 +51,7 @@ export function ProjectPicker({ visible, onClose, activePath, onSelected, testID
   const multipleServers = groups.length > 1;
   const [server, setServer] = useState('');
   const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState<string>();
   const [addServer, setAddServer] = useState('');
   const [adding, setAdding] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -81,7 +83,7 @@ export function ProjectPicker({ visible, onClose, activePath, onSelected, testID
   const hiddenRows = visibleGroups.flatMap((group) => splitHiddenProjects(group.projects, hiddenPathsFor(group.id)).hidden
     .map((project) => ({ group, project })));
   const filteredHiddenRows = query.trim() ? hiddenRows.filter(({ project }) => matches(project.path, project.label)) : hiddenRows;
-  return <OverlaySheet visible={visible} title={t('project:picker.title')} testID={testID} onClose={close} scrollable={false}>
+  const content = <>
     {adding ? <View className={cn(stylesClasses.addForm, "flex-1")}>
       {multipleServers ? <WorkspaceSelect title={t('common:servers.server')} value={addServer} options={groups.map((group) => ({ value: group.id, label: group.name }))} onChange={setAddServer} /> : null}
       {addTarget ? <ProjectDirectoryPicker key={`${addTarget}:${startPath}`} startPath={startPath ?? ''} testID="project-directory-picker"
@@ -109,7 +111,10 @@ export function ProjectPicker({ visible, onClose, activePath, onSelected, testID
       {!groups.length ? <Text className={cn("text-muted-foreground")}>{t('project:picker.empty')}</Text> : null}
       {visibleGroups.map((group) => <View key={group.id} className={cn("gap-2.5")}>
         {multipleServers ? <Text  variant="title">{group.name}</Text> : null}
-        <ProjectOptions projects={splitHiddenProjects(group.projects, hiddenPathsFor(group.id)).visible.filter((project) => matches(project.path, project.label))}
+        {splitHiddenProjects(group.projects, hiddenPathsFor(group.id)).visible
+          .filter((project) => matches(project.path, project.label) || project.checkouts.some((checkout) => matches(checkout.directory, checkout.name)))
+          .map((project) => <View key={project.path}>
+        <ProjectOptions projects={[project]}
           activePath={registry.focus?.connectionId === group.id ? group.projects.find((project) => project.checkouts.some((checkout) => checkout.directory === activePath))?.path : undefined}
           onSelect={(path) => { void activate({ connectionId: group.id, projectPath: path }).catch((reason) => setError(String(reason))); }}
           onArchive={(path) => {
@@ -123,6 +128,17 @@ export function ProjectPicker({ visible, onClose, activePath, onSelected, testID
               void registry.activate({ connectionId: group.id, projectPath: remaining[0].path }).catch((reason) => setError(String(reason)));
             }
           }} />
+          {project.checkouts.length > 1 ? <Button variant="ghost" onPress={() => setExpanded(expanded === JSON.stringify([group.id, project.path]) ? undefined : JSON.stringify([group.id, project.path]))}>
+            <Icon name="source-branch" /><Text>{t('project:worktrees.title')}</Text>
+            <Icon name={expanded === JSON.stringify([group.id, project.path]) ? 'chevron-up' : 'chevron-down'} />
+          </Button> : null}
+          {expanded === JSON.stringify([group.id, project.path]) ? project.checkouts.map((checkout) =>
+            <ListRow key={checkout.directory} title={checkout.isMain ? t('project:worktrees.local') : checkout.name}
+              description={[checkout.branch, checkout.directory].filter(Boolean).join(' · ')}
+              left={({ color }) => <Icon name="source-branch" color={color} />}
+              onPress={() => { void activate({ connectionId: group.id, projectPath: checkout.directory }).catch((reason) => setError(String(reason))); }} />
+          ) : null}
+        </View>)}
       </View>)}
       {showArchived && hiddenRows.length ? <View className={cn(stylesClasses.hiddenSection)}>
         <View className={cn(stylesClasses.archivedToggleText)}>
@@ -153,7 +169,9 @@ export function ProjectPicker({ visible, onClose, activePath, onSelected, testID
       setAdding(true);
     }} variant="ghost"><Icon name={"plus"} size={20} /><Text>{t('project:picker.add')}</Text></Button>
     </>}
-  </OverlaySheet>;
+  </>;
+  return embedded ? <View className="flex-1 gap-2" testID={testID}>{content}</View>
+    : <OverlaySheet visible={visible} fullScreen title={t('project:picker.title')} testID={testID} onClose={close} scrollable={false}>{content}</OverlaySheet>;
 }
 
 const stylesClasses = {

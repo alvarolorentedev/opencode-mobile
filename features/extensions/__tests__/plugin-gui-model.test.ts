@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatPluginMessage, activePluginGui, pluginRpcAllowed } from '@/features/extensions/model/plugin-gui';
+import { formatPluginMessage, activePluginGui, pluginGuiLabel, pluginRpcAllowed } from '@/features/extensions/model/plugin-gui';
 
 const plugins = [
   { id: 'flowgraph', label: 'Flowgraph', source: { type: 'package' as const, target: 'flowgraph' } },
@@ -20,6 +20,11 @@ describe('plugin GUI rules', () => {
     expect(formatPluginMessage('Quota {{word}} / {{count}} row', { word: 'left', count: 3 }))
       .toBe('Quota left / 3 row');
     expect(formatPluginMessage('Quota {word}', { word: 'left' })).toBe('Quota left');
+  });
+
+  it('labels GUI plugins by id, falling back to a shortened package target', () => {
+    expect(pluginGuiLabel({ id: 'taskfeed', source: { type: 'package', target: '@alvarolorentedev/opencode-taskfeed@next' }, state: { status: 'active' } })).toBe('taskfeed');
+    expect(pluginGuiLabel({ source: { type: 'package', target: '@scope/name@next' }, state: { status: 'active' } })).toBe('name');
   });
 
   it('uses the remembered plugin while it is available', () => {

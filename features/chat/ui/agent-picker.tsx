@@ -10,7 +10,7 @@ import { Fonts } from '@/shared/ui/theme/theme';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 import { withAlpha } from '@/shared/ui/theme/color';
 import type { AgentOption } from '@/shared/contracts/model-options';
-import { agentDescriptionKey, orderAgentsForPicker } from '@/features/chat/ui/agent-picker-utils';
+import { agentDescriptionKey, agentIconName, orderAgentsForPicker } from '@/features/chat/ui/agent-picker-utils';
 
 export function AgentPicker({ agents, onClose, onSelect, selectedValue, visible, loading = false }: {
   agents: AgentOption[];
@@ -48,6 +48,7 @@ export function AgentPicker({ agents, onClose, onSelect, selectedValue, visible,
                 opacity: pressed ? 0.82 : 1,
               },
             ]}>
+            <Icon name={agentIconName(agent.id)} size={20} color={selected ? palette.tint : palette.text} />
             <View className={cn(stylesClasses.optionText)}>
               <Text className={cn("text-foreground")} style={[styles.optionLabel]}>{agent.label}</Text>
               {description ? <Text numberOfLines={2} ellipsizeMode="tail" className={cn("text-muted-foreground")} style={[styles.optionDescription]}>{description}</Text> : null}

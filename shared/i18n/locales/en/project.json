@@ -81,7 +81,7 @@
     "manage": "Manage {{name}}",
     "title": "Worktree",
     "subtitle": "{{project}}",
-    "local": "Local",
+    "local": "Main checkout",
     "localHint": "Main checkout on this server",
     "change": "Change worktree. {{name}}",
     "manageTitle": "Manage worktrees",

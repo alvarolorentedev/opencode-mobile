@@ -56,7 +56,8 @@ test('files changed follows the latest user turn', async ({ page, request }) => 
     }
   };
 
-  const compactHeight = (await sheet.boundingBox()).height;
+  const screenHeight = (await sheet.boundingBox()).height;
+  expect(screenHeight).toBeGreaterThan(600);
   await file.click();
   await expect(lastLine).not.toBeInViewport();
   await firstLine.hover();
@@ -66,20 +67,9 @@ test('files changed follows the latest user turn', async ({ page, request }) => 
   await expect(lastLine).toBeInViewport();
   await scrollIntoSheet(followingFile);
   await expect(followingFile).toBeInViewport();
-
-  const expand = overlay.getByRole('button', { name: 'Expand sheet' });
-  const collapse = overlay.getByRole('button', { name: 'Collapse sheet' });
-  await expand.click();
-  await expect.poll(async () => (await sheet.boundingBox()).height).toBeGreaterThan(compactHeight);
-  await expect(file).toHaveAttribute('aria-expanded', 'true');
-  await expect(lastLine).toBeInViewport();
-  await collapse.click();
-  await expect.poll(async () => (await sheet.boundingBox()).height).toBe(compactHeight);
-
-  await expand.click();
   await overlay.getByRole('button', { name: 'Close', exact: true }).click();
   await openFilesChanged(page);
-  await expect(expand).toBeVisible();
+  await expect(page.getByTestId('changes-overlay')).toBeVisible();
 });
 
 test('files changed switches between turn, uncommitted, and branch diffs', async ({ page, request }) => {

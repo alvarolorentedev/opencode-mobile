@@ -2,6 +2,8 @@ import { StyleSheet } from 'react-native';
 
 import { Fonts } from '@/shared/ui/theme/theme';
 
+export const COMPOSER_ACTION_WIDTH = 40;
+
 export const styles = StyleSheet.create({
   header: { elevation: 0 },
   headerTitle: { flexShrink: 1, fontFamily: Fonts.display, fontWeight: '700' },
@@ -23,8 +25,18 @@ export const styles = StyleSheet.create({
   promptStack: { gap: 10 },
   promptCard: { borderWidth: 1, borderRadius: 18 },
   promptCardInner: { flexDirection: 'row', gap: 12, alignItems: 'center', padding: 14 },
-  composerTextArea: { backgroundColor: 'transparent', borderWidth: 0, fontSize: 15, marginHorizontal: 8, paddingVertical: 0 },
-  inputContentCompact: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, fontFamily: Fonts.sans },
+  composerCard: { borderWidth: 1, borderRadius: 24, paddingHorizontal: 6, paddingVertical: 4 },
+  composerExpandedInput: { paddingHorizontal: 9, marginBottom: 4, zIndex: 1 },
+  composerTextArea: {
+    backgroundColor: 'transparent', borderWidth: 0, fontSize: 16, lineHeight: 22,
+    paddingHorizontal: 0, paddingBottom: 0, fontFamily: Fonts.sans, includeFontPadding: false,
+  },
+  composerToolbar: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  composerInputSpacer: { flex: 1, minWidth: 0 },
+  // The icon buttons keep a 48 dp effective target through hitSlop while the
+  // layout gives the model label the freed width.
+  composerActionTarget: { width: COMPOSER_ACTION_WIDTH, minWidth: COMPOSER_ACTION_WIDTH, height: 48, minHeight: 48, padding: 0 },
+  composerPrimaryGlyph: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   changesList: { paddingBottom: 12 },
   todoOverlay: { position: 'absolute', left: 12, right: 12, bottom: 12, zIndex: 2, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
   permissionInline: { borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
@@ -32,18 +44,13 @@ export const styles = StyleSheet.create({
 });
 
 export const stylesClasses = {
-  "composer": "px-1.5 pt-1 pb-1 gap-1",
+  "composer": "px-3 pt-2 pb-2 gap-1",
   "conversationBanner": "border rounded-[18px] px-3.5 py-3 gap-2",
   "conversationBannerHeader": "flex-row justify-between gap-3 items-center",
   "attachmentRow": "flex-row flex-wrap gap-2 px-0.5",
   "shellBanner": "border rounded-[14px] px-3 py-2.25 gap-0.5",
   "voiceStatusRow": "px-0.5",
   "voiceStatusChip": "self-start",
-  "composerCard": "rounded-[22px] px-2 pt-2 pb-1",
-  "composerToolbar": "flex-row items-center gap-0 mt-3",
-  "composerActionButton": "m-0",
-  "composerModelSummary": "flex-1 min-w-0",
-  "composerPrimaryButton": "m-0 w-11 h-11 rounded-full self-center",
   "headerMain": "flex-1 min-w-0 self-stretch justify-center pl-3",
   "headerCopy": "flex-1 min-w-0",
   "headerTitleRow": "flex-row items-center gap-1",

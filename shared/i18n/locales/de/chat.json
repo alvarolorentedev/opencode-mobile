@@ -151,6 +151,7 @@
       "compaction": "Wartungsagent, der langen Kontext komprimiert."
     },
     "autoApproveEnabled": "Automatisch freigeben",
+    "autoApproveDescription": "Ausstehende Anfragen automatisch einmalig erlauben.",
     "askPermission": "Vor Aktionen fragen",
     "conversationMode": "Konversationsmodus",
     "conversationHint": "Sage „{{phrase}}“ und sprich dann deinen Zug. Die App sendet nur, was nach der Phrase folgt, liest die Antwort vor und hört erneut zu.",
@@ -189,22 +190,33 @@
     "noWakeHint": "Ich höre auf deinen Befehl. Die Bestätigung schützt das Gesendete.",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "Foto aufnehmen",
-    "cameraUnavailable": "Der Kamerazugriff ist aus. Aktiviere ihn in den Systemeinstellungen oder wähle ein Foto oder eine Datei."
+    "cameraUnavailable": "Der Kamerazugriff ist aus. Aktiviere ihn in den Systemeinstellungen oder wähle ein Foto oder eine Datei.",
+    "messagePlaceholder": "Nachricht an OpenCode",
+    "settings": "Nachrichteneinstellungen",
+    "model": "Modell"
   },
   "newChat": {
     "title": "Neuer Chat",
-    "hint": "Wähle, wo dieser Chat startet.",
-    "create": "Chat starten",
-    "runIn": "Ausführen in",
     "newWorktree": "Neuer Worktree",
     "worktreeName": "Worktree-Name (optional)",
-    "worktreeHint": "Erstellt einen Branch und Checkout auf dem Server und startet den Chat dort.",
-    "createWorktreeChat": "Worktree erstellen und Chat starten",
+    "worktreeHint": "Wird beim Senden erstellt.",
     "creatingWorktree": "Worktree wird erstellt…",
     "startingChat": "Chat wird gestartet…",
     "startChatFailed": "Der Chat konnte nicht gestartet werden.",
-    "worktreeCreatedChatFailed": "Worktree erstellt. Starte den Chat, um fortzufahren.",
-    "noCheckouts": "Keine Checkouts verfügbar."
+    "worktreeCreatedChatFailed": "Arbeitsbaum erstellt. Sende die Nachricht erneut, um den Chat zu starten.",
+    "landingTitle": "Woran arbeiten wir?",
+    "project": "Projekt",
+    "worktree": "Arbeitsbaum",
+    "main": "Haupt",
+    "chooseServer": "Server auswählen",
+    "chooseProjectOnServer": "Wähle ein Projekt auf {{name}}.",
+    "chooseWorktree": "Wähle einen Arbeitsbaum.",
+    "searchServers": "Server suchen",
+    "searchWorktrees": "Arbeitsbäume suchen",
+    "loadingWorktrees": "Arbeitsbäume werden geladen…",
+    "serverUnavailable": "{{name}} wurde getrennt.",
+    "useWorktree": "Neuen Arbeitsbaum verwenden",
+    "discardDraft": "Entwurf verwerfen"
   },
   "header": {
     "pricingUnavailable": "Preise nicht verfügbar",
@@ -239,7 +251,7 @@
   },
   "library": {
     "title": "Chats",
-    "searchPlaceholder": "Chats durchsuchen",
+    "searchPlaceholder": "Unterhaltungen suchen",
     "hideSubagents": "Subagenten ausblenden",
     "hideSubagentChats": "Subagenten-Chats ausblenden",
     "couldNotUpdate": "Chat konnte nicht aktualisiert werden.",
@@ -260,9 +272,37 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "Unterhaltungsfilter",
+    "clearFilters": "Filter zurücksetzen",
+    "applyFilters": "Filter anwenden",
+    "section": {
+      "current": "Aktuelles Gespräch",
+      "favorites": "Favoriten",
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "history": "Verlauf",
+      "archived": "Archiviert",
+      "subagents": "Unteragenten"
+    },
+    "conversations": "Unterhaltungen",
+    "allWorkspaces": "Alle Arbeitsbereiche",
+    "workspace": "Arbeitsbereich",
+    "showSubagents": "Unteragenten anzeigen",
+    "subagentConversation": "Unteragenten-Unterhaltung",
+    "openParent": "Übergeordnete Unterhaltung öffnen",
+    "clearSearch": "Suche löschen",
+    "scopeTitle": "Geltungsbereich und Sichtbarkeit",
+    "loading": "Unterhaltungen werden geladen",
+    "partial": "Einige Unterhaltungen sind möglicherweise nicht verfügbar."
   },
   "overlay": {
+    "working": "In Arbeit…",
+    "latest": "Neueste",
+    "voiceCommands": "Sprachbefehle",
+    "micPaused": "Mikrofon pausiert",
+    "approvalNeeded": "Freigabe erforderlich",
+    "reviewAction": "Prüfen",
     "conversationMode": "Konversationsmodus",
     "phaseOff": "Aus",
     "phaseArmed": "Sage „{{phrase}}“",
@@ -336,7 +376,8 @@
     "filesChangedCompact_few": "{{files}} Dateien geändert, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "{{files}} Dateien geändert, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "{{files}} Dateien geändert, +{{additions}} / -{{deletions}}",
-    "turnNumber": "Zug {{number}}"
+    "turnNumber": "Zug {{number}}",
+    "largePreview": "Dieser Diff ist für die Vorschau zu groß."
   },
   "session": {
     "chooseProject": "Projekt wählen",
@@ -447,6 +488,8 @@
     "retryPrompt": "Ich habe die Bestätigung nicht verstanden. Sage ja, wiederholen, bearbeiten oder abbrechen."
   },
   "mission": {
+    "overview": "Übersicht",
+    "pluginsOn": "Plugins auf {{server}}",
     "currentJobs": "Aktuelle Aufgaben",
     "activity": "Aktivität",
     "metricTitle": "Kennzahl",
@@ -847,7 +890,11 @@
     "forbidden": "Der Server hat den Zugriff auf Artefakte verweigert. Prüfe die Berechtigungen dieser Verbindung.",
     "openExternalWarningTitle": "Externen Link öffnen?",
     "openExternalWarning": "Dieser Link stammt aus einem Artefakt und ist nicht als vertrauenswürdig bestätigt. Er wird ohne OpenCode-Zugangsdaten im Browser geöffnet.",
-    "openExternalConfirm": "Im Browser öffnen"
+    "openExternalConfirm": "Im Browser öffnen",
+    "disconnected": "Die Verbindung zum Server ist getrennt. Verbinden Sie sich erneut, um Artefakte zu laden.",
+    "disabledSummary": "Artefakte sind auf diesem Server deaktiviert.",
+    "configuration": "Konfigurationsdetails",
+    "configDocs": "Konfigurationsanleitung öffnen"
   },
   "voiceSupervision": {
     "grammar": {
@@ -894,5 +941,14 @@
     "admissionUncertain": "Der Server hat die Anweisung für {{session}} möglicherweise angenommen, aber die Antwort ging verloren. Prüfe die Sitzung, bevor du es erneut versuchst.",
     "admissionFailed": "Die Anweisung wurde nicht an {{session}} gesendet.",
     "commandFailed": "Der Sprachbefehl konnte nicht ausgeführt werden."
+  },
+  "sessionActions": {
+    "outputs": "Ausgaben",
+    "management": "Verwaltung",
+    "loadedMedia": "{{count}} Elemente im geladenen Verlauf",
+    "details": "Details",
+    "costNote": "Die Kosten können Schätzungen enthalten. Abonnementgebühren können abweichen.",
+    "activeWork": "Aktive Arbeit",
+    "plugins": "Plugin-Oberflächen"
   }
 }

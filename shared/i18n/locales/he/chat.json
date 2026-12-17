@@ -155,6 +155,7 @@
       "compaction": "סוכן תחזוקה שדוחס הקשר ארוך."
     },
     "autoApproveEnabled": "אישור אוטומטי",
+    "autoApproveDescription": "אפשר אוטומטית בקשות ממתינות באופן חד־פעמי.",
     "askPermission": "שאל לפני פעולות",
     "conversationMode": "מצב שיחה",
     "conversationHint": "אמור \"{{phrase}}\", ואז אמור את תורך. האפליקציה שולחת רק את מה שעוקב אחר הביטוי, קוראת את התשובה ומאזינה שוב.",
@@ -193,22 +194,33 @@
     "noWakeHint": "מקשיב לפקודה שלך. אישור מגן על מה שנשלח.",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "צילום תמונה",
-    "cameraUnavailable": "הגישה למצלמה כבויה. הפעילו אותה בהגדרות המערכת, או בחרו תמונה או קובץ."
+    "cameraUnavailable": "הגישה למצלמה כבויה. הפעילו אותה בהגדרות המערכת, או בחרו תמונה או קובץ.",
+    "messagePlaceholder": "הודעה ל־OpenCode",
+    "settings": "הגדרות הודעה",
+    "model": "מודל"
   },
   "newChat": {
     "title": "צ'אט חדש",
-    "hint": "בחר היכן יתחיל הצ'אט הזה.",
-    "create": "התחל צ'אט",
-    "runIn": "רוץ פנימה",
     "newWorktree": "עץ עבודה חדש",
     "worktreeName": "שם עץ העבודה (אופציונלי)",
-    "worktreeHint": "יוצר סניף וקופה בשרת, ואז מתחיל את הצ'אט שם.",
-    "createWorktreeChat": "צור עץ עבודה והתחל בצ'אט",
+    "worktreeHint": "ייווצר בעת השליחה.",
     "creatingWorktree": "יוצר עץ עבודה...",
     "startingChat": "מתחיל צ'אט...",
     "startChatFailed": "לא ניתן היה להתחיל את הצ'אט.",
-    "worktreeCreatedChatFailed": "עץ העבודה נוצר. התחל את הצ'אט כדי להמשיך.",
-    "noCheckouts": "אין קופה זמינה."
+    "worktreeCreatedChatFailed": "עץ העבודה נוצר. יש לשלוח שוב כדי להתחיל את הצ׳אט.",
+    "landingTitle": "על מה נעבוד?",
+    "project": "פרויקט",
+    "worktree": "עץ עבודה",
+    "main": "ראשי",
+    "chooseServer": "בחירת שרת",
+    "chooseProjectOnServer": "יש לבחור פרויקט בשרת {{name}}.",
+    "chooseWorktree": "יש לבחור עץ עבודה.",
+    "searchServers": "חיפוש שרתים",
+    "searchWorktrees": "חיפוש עצי עבודה",
+    "loadingWorktrees": "עצי העבודה נטענים…",
+    "serverUnavailable": "החיבור אל {{name}} נותק.",
+    "useWorktree": "שימוש בעץ עבודה חדש",
+    "discardDraft": "מחיקת טיוטה"
   },
   "header": {
     "pricingUnavailable": "תמחור לא זמין",
@@ -243,7 +255,7 @@
   },
   "library": {
     "title": "צ'אטים",
-    "searchPlaceholder": "חפש בצ'אטים",
+    "searchPlaceholder": "חיפוש שיחות",
     "hideSubagents": "הסתר סוכני משנה",
     "hideSubagentChats": "הסתר צ'אטים של סוכן משנה",
     "couldNotUpdate": "לא ניתן היה לעדכן את הצ'אט.",
@@ -264,9 +276,37 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "מסנני שיחות",
+    "clearFilters": "ניקוי מסננים",
+    "applyFilters": "החלת מסננים",
+    "section": {
+      "current": "השיחה הנוכחית",
+      "favorites": "מועדפים",
+      "today": "היום",
+      "yesterday": "אתמול",
+      "history": "היסטוריה",
+      "archived": "בארכיון",
+      "subagents": "סוכני משנה"
+    },
+    "conversations": "שיחות",
+    "allWorkspaces": "כל סביבות העבודה",
+    "workspace": "סביבת עבודה",
+    "showSubagents": "הצגת סוכני משנה",
+    "subagentConversation": "שיחת סוכן משנה",
+    "openParent": "פתיחת שיחת האב",
+    "clearSearch": "ניקוי החיפוש",
+    "scopeTitle": "היקף ונראות",
+    "loading": "טוען שיחות",
+    "partial": "ייתכן שחלק מהשיחות אינן זמינות."
   },
   "overlay": {
+    "working": "העבודה מתבצעת…",
+    "latest": "האחרון",
+    "voiceCommands": "פקודות קוליות",
+    "micPaused": "המיקרופון מושהה",
+    "approvalNeeded": "נדרש אישור",
+    "reviewAction": "סקירה",
     "conversationMode": "מצב שיחה",
     "phaseOff": "כבוי",
     "phaseArmed": "אמור \"{{phrase}}\"",
@@ -342,7 +382,8 @@
     "filesChangedCompact_other": "קבצי {{files}} השתנו, +{{additions}} / -{{deletions}}",
     "turnNumber": "סובב את {{number}}",
     "filesChangedSimple_two": "{{files}} קבצים השתנו",
-    "filesChangedCompact_two": "{{files}} קבצים השתנו, +{{additions}} / -{{deletions}}"
+    "filesChangedCompact_two": "{{files}} קבצים השתנו, +{{additions}} / -{{deletions}}",
+    "largePreview": "ההבדל גדול מדי לתצוגה מקדימה כאן."
   },
   "session": {
     "chooseProject": "בחר פרויקט",
@@ -453,6 +494,8 @@
     "retryPrompt": "לא קיבלתי אישור. אמור כן, נסה שוב, ערוך או בטל."
   },
   "mission": {
+    "overview": "סקירה",
+    "pluginsOn": "תוספים ב־{{server}}",
     "currentJobs": "משימות נוכחיות",
     "activity": "פעילות",
     "metricTitle": "מדד",
@@ -853,7 +896,11 @@
     "forbidden": "השרת דחה את הגישה לפריטים המפורסמים. בדקו את הרשאות החיבור הזה.",
     "openExternalWarningTitle": "לפתוח קישור חיצוני?",
     "openExternalWarning": "הקישור מגיע מפריט מפורסם ואימות כמהימן לא בוצע. הוא ייפתח בדפדפן ללא פרטי התחברות של OpenCode.",
-    "openExternalConfirm": "פתיחה בדפדפן"
+    "openExternalConfirm": "פתיחה בדפדפן",
+    "disconnected": "החיבור לשרת נותק. יש להתחבר מחדש כדי לטעון תוצרים.",
+    "disabledSummary": "התוצרים מושבתים בשרת זה.",
+    "configuration": "פרטי תצורה",
+    "configDocs": "פתיחת מדריך התצורה"
   },
   "voiceSupervision": {
     "grammar": {
@@ -900,5 +947,14 @@
     "admissionUncertain": "ייתכן שהשרת קיבל את ההוראה עבור {{session}}, אך התשובה אבדה. בדוק את הפעילות לפני ניסיון חוזר.",
     "admissionFailed": "ההוראה לא נשלחה אל {{session}}.",
     "commandFailed": "לא ניתן להשלים את הפקודה הקולית."
+  },
+  "sessionActions": {
+    "outputs": "תוצרים",
+    "management": "ניהול",
+    "loadedMedia": "{{count}} פריטים בהיסטוריה שנטענה",
+    "details": "פרטים",
+    "costNote": "העלות עשויה לכלול הערכות. חיובי המינוי עשויים להיות שונים.",
+    "activeWork": "עבודה פעילה",
+    "plugins": "ממשקי תוספים"
   }
 }

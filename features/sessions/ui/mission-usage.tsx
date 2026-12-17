@@ -69,15 +69,17 @@ export function MissionUsageCard({ go, description, onOpen }: {
         <Icon name="chevron-right" size={16} />
       </View> : null}
     </View>
-    {go ? <View className={cn('gap-2', fontScale < 1.5 && 'flex-row flex-wrap')}>
+    {go ? <View className="gap-2">
       {GO_WINDOWS.map((key) => {
         const { limited, percent } = go[key];
-        return <View key={key} className={cn('gap-0.5', fontScale < 1.5 && 'grow basis-20')} testID={`mission-go-meter-${key}`}>
-          <Text variant="label" className="text-muted-foreground">{t(`usage.${key}`)}</Text>
-          <Text variant="title" className={limited ? 'text-warning' : 'text-primary'}>
+        return <View key={key} className={cn('gap-1', fontScale < 1.5 && 'flex-row items-center gap-3')} testID={`mission-go-meter-${key}`}>
+          <Text variant="description" className="text-muted-foreground" style={fontScale < 1.5 ? { flex: 1 } : undefined}>{t(`usage.${key}`)}</Text>
+          <View style={fontScale < 1.5 ? { flex: 3 } : undefined}>
+            <Progress value={clampUsagePercent(percent)} className="h-2" indicatorClassName={limited ? 'bg-warning' : 'bg-primary'} />
+          </View>
+          <Text variant="description" className={limited ? 'text-warning' : 'text-foreground'} style={fontScale < 1.5 ? { textAlign: 'right', minWidth: 42 } : undefined}>
             {new Intl.NumberFormat(getFormatLocale(), { style: 'percent', maximumFractionDigits: 2 }).format(percent / 100)}
           </Text>
-          <Progress value={clampUsagePercent(percent)} className="h-1" indicatorClassName={limited ? 'bg-warning' : 'bg-primary'} />
           {limited ? <Text variant="label" className="text-warning">{t('usage.limited')}</Text> : null}
         </View>;
       })}

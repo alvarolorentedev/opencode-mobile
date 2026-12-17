@@ -81,7 +81,7 @@
     "manage": "Gestionar {{name}}",
     "title": "Árbol de trabajo",
     "subtitle": "{{project}}",
-    "local": "Local",
+    "local": "Copia principal",
     "localHint": "Checkout principal en este servidor",
     "change": "Cambiar árbol de trabajo. {{name}}",
     "manageTitle": "Gestionar árboles de trabajo",

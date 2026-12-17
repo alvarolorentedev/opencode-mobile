@@ -4,6 +4,8 @@ import { useQueries } from '@tanstack/react-query';
 import { buildClient, withReadSignal } from '@/shared/protocol/opencode/client';
 import { combineProjectCatalog, resolveProjectLocation } from '@/shared/protocol/services/session-service';
 import { useAppCore, useConnectedProjectScopes } from '@/runtime/core';
+import type { WorkspaceTarget } from '@/shared/contracts/workspace';
+import { projectCheckouts } from '@/shared/protocol/opencode/project';
 
 import { buildOpencodeProjects, describeWorktrees } from '../model/project-utils';
 import { buildWorkspaceProjectGroups, type ProjectGroupInventory } from '../model/workspace-project-groups';
@@ -15,7 +17,7 @@ import { vcsInfoOptions } from '../services/queries/status';
 // Project rows come from the server catalog only. The app keeps no opened or
 // closed list: every server project is selectable, and closing is a no-op
 // because there is no local entry to remove.
-export function useWorkspaceProjects() {
+export function useWorkspaceProjects(worktreeTarget?: WorkspaceTarget) {
   const { connections: managers, store, commands: { workspace: { ensure }, connection: { restoreProject } } } = useAppCore();
   const { connections, lifecycles, servers } = useConnectedProjectScopes();
   const sources = useMemo(() => servers.flatMap(({ projects }, catalogIndex) => projects.map((project) => ({ ...project, catalogIndex }))), [servers]);
@@ -23,6 +25,11 @@ export function useWorkspaceProjects() {
   const locations = useQueries({ queries: sources.map(({ identity, client }) => ({ ...locationOptions(identity, client), enabled: false })) });
   const worktrees = useQueries({ queries: sources.map(({ identity, client }) => ({ ...worktreeOptions(identity, client), enabled: false })) });
   const vcs = useQueries({ queries: sources.map(({ identity, client }) => ({ ...vcsInfoOptions(identity, client), enabled: false })) });
+  // A picker can inspect a project on another connection without opening it.
+  // Use the owning worktree query and the authenticated scoped client.
+  const access = worktreeTarget && managers.get(worktreeTarget.connectionId)?.getProjectAccess(worktreeTarget.projectPath);
+  const worktreeQueries: ReturnType<typeof worktreeOptions>[] = access ? [worktreeOptions(access.identity, access.client)] : [];
+  const [pickedWorktrees] = useQueries({ queries: worktreeQueries });
   const groups = useMemo(() => {
     const inventories = Object.fromEntries(sources.map(({ scopeKey, client, catalogIndex }, index): [string, ProjectGroupInventory] => {
       const remote = catalogs[catalogIndex]?.data;
@@ -80,5 +87,11 @@ export function useWorkspaceProjects() {
   const options = useMemo(() => groups.flatMap((group) => group.projects.map((project) => ({
     ...project, connectionId: group.id, serverName: group.name,
   }))), [groups]);
-  return { groups, options, add, listDirectories };
+  const selectedWorktrees = pickedWorktrees ? {
+    checkouts: pickedWorktrees.data && projectCheckouts(pickedWorktrees.data.project.worktree, pickedWorktrees.data.entries),
+    loading: pickedWorktrees.isPending || pickedWorktrees.isFetching,
+    error: pickedWorktrees.isError,
+    retry: pickedWorktrees.refetch,
+  } : undefined;
+  return { groups, options, add, listDirectories, selectedWorktrees };
 }

@@ -1,110 +1,54 @@
-import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
-import { cn } from '@/shared/ui/cn';
-import { Text } from '@/shared/ui/text';
-import { Button } from '@/shared/ui/button';
-import { Spinner } from '@/shared/ui/spinner';
-import { ListRow } from '@/shared/ui/list-row';
-import { Icon } from '@/shared/ui/icon';
-import { Separator } from '@/shared/ui/separator';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { usePalette } from '@/shared/ui/theme/use-palette';
 import { useProjectCheckouts } from '@/features/projects/state/use-project-checkouts';
+import { WorkspacePicker } from '@/features/projects/ui/workspace-picker';
 import { useWorkspaces } from '@/runtime/workspace';
+import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
+import { Button } from '@/shared/ui/button';
+import { Icon } from '@/shared/ui/icon';
+import { ListRow } from '@/shared/ui/list-row';
+import { Text } from '@/shared/ui/text';
 
 export function WorktreeSwitcher({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const palette = usePalette();
   const registry = useWorkspaces();
   const { activeProject, checkouts, activeCheckout, worktrees, refreshWorktrees, removeWorktree } = useProjectCheckouts();
   const [managing, setManaging] = useState(false);
-  const [busy, setBusy] = useState<string>();
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-
-  useEffect(() => {
-    void refreshWorktrees().catch(() => undefined);
-  }, [refreshWorktrees]);
+  useEffect(() => { void refreshWorktrees().catch(() => undefined); }, [refreshWorktrees]);
 
   async function select(directory: string) {
-    if (busy || directory === activeCheckout?.directory) {
-      if (directory === activeCheckout?.directory) onClose();
-      return;
-    }
+    if (busy) return;
+    if (directory === activeCheckout?.directory) { onClose(); return; }
     const connectionId = registry.focus?.connectionId;
-    if (!connectionId) {
-      setError(t('project:errors.refreshProject'));
-      return;
-    }
-    setBusy(directory);
-    setError(undefined);
-    try {
-      await registry.activate({ connectionId, projectPath: directory });
-      onClose();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('project:errors.refreshProject'));
-    } finally {
-      setBusy(undefined);
-    }
+    if (!connectionId) { setError(t('project:errors.refreshProject')); return; }
+    setBusy(true);
+    try { await registry.activate({ connectionId, projectPath: directory }); onClose(); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : t('project:errors.refreshProject')); }
+    finally { setBusy(false); }
   }
-
   function remove(directory: string) {
-    setBusy(directory);
-    setError(undefined);
-    void removeWorktree(directory)
-      .catch((reason) => setError(reason instanceof Error ? reason.message : t('project:errors.removeWorktree')))
-      .finally(() => setBusy(undefined));
+    setBusy(true); setError(undefined);
+    void removeWorktree(directory).catch((reason) => setError(reason instanceof Error ? reason.message : t('project:errors.removeWorktree')))
+      .finally(() => setBusy(false));
   }
-
-  const title = managing ? t('project:worktrees.manageTitle') : t('project:worktrees.title');
-  const linked = checkouts.filter((checkout) => !checkout.isMain);
-  return (
-    <OverlaySheet
-      visible
-      title={title}
-      testID="worktree-picker"
-      onClose={() => { if (!busy) onClose(); }}>
-      <Text className={cn("text-muted-foreground")}>{t('project:worktrees.subtitle', { project: activeProject?.label ?? '' })}</Text>
-      {worktrees.error ? <Text accessibilityLiveRegion="polite" className={cn("text-destructive")}>{worktrees.error}</Text> : null}
-      {error ? <Text accessibilityLiveRegion="polite" className={cn("text-destructive")}>{error}</Text> : null}
-      {worktrees.error && !worktrees.loading ? (
-        <Button onPress={() => void refreshWorktrees().catch((reason) => setError(reason instanceof Error ? reason.message : t('project:errors.refreshProject')))} variant={"ghost"}><Text>{t('common:actions.retry')}</Text></Button>
-      ) : null}
-      {worktrees.loading && !checkouts.length ? <Spinner /> : null}
-      {!checkouts.length && !worktrees.loading ? <Text className={cn("text-muted-foreground")}>{t('project:worktrees.empty')}</Text> : null}
-      {checkouts.map((checkout) => {
-        const selected = checkout.directory === activeCheckout?.directory;
-        const name = checkout.isMain ? t('project:worktrees.local') : checkout.name;
-        const description = checkout.isMain ? t('project:worktrees.localHint') : [checkout.branch, checkout.directory].filter(Boolean).join(' · ');
-        const protectedCheckout = checkout.isMain || selected;
-        if (managing) {
-          return (
-            <View key={checkout.directory}>
-              <View className={cn("items-center flex-row")}>
-                <ListRow testID={`worktree-manage-${checkout.directory}`} className={cn("flex-1")} title={name} description={description} left={(props) => <Icon {...props} color={checkout.isMain ? palette.text : palette.muted} name={checkout.isMain ? 'home-outline' : 'source-branch'}></Icon>}></ListRow>
-                <Button accessibilityLabel={t('project:worktrees.removeLabel', { name })} disabled={protectedCheckout || Boolean(busy)} onPress={() => remove(checkout.directory)} variant={"ghost"} size="icon"><Icon name={"delete-outline"} size={24} /></Button>
-              </View>
-              {selected && !checkout.isMain ? <Text className={cn("text-muted-foreground px-4 pb-2")}>{t('project:worktrees.cannotRemoveActive')}</Text> : null}
-              <Separator></Separator>
-            </View>
-          );
-        }
-        return (
-          <View key={checkout.directory}>
-            <ListRow testID={`worktree-option-${checkout.directory}`} accessibilityRole="button" accessibilityState={{ selected, disabled: Boolean(busy) }} accessibilityLabel={t('project:picker.selectLabel', { name })} title={name} description={description} left={(props) => <Icon {...props} color={selected ? palette.text : palette.muted} name={selected ? 'check-circle' : checkout.isMain ? 'home-outline' : 'source-branch'}></Icon>} disabled={Boolean(busy)} onPress={() => void select(checkout.directory)}></ListRow>
-            <Separator></Separator>
-          </View>
-        );
-      })}
-      {!managing && linked.length ? (
-        <Button onPress={() => setManaging(true)} variant={"ghost"}><Icon name={"cog-outline"} size={20} /><Text>{t('project:worktrees.manageTitle')}</Text></Button>
-      ) : null}
-      {managing ? (
-        <Button onPress={() => setManaging(false)} variant={"ghost"}><Text>{t('common:actions.done')}</Text></Button>
-      ) : !linked.length ? (
-        <Text className={cn("text-muted-foreground")}>{t('project:worktrees.noOther')}</Text>
-      ) : null}
-    </OverlaySheet>
-  );
+  if (!managing) return <WorkspacePicker checkouts={checkouts} selected={activeCheckout?.directory}
+    context={activeProject?.label} busy={busy} error={error || worktrees.error}
+    onClose={onClose} onManage={checkouts.some((entry) => !entry.isMain) ? () => setManaging(true) : undefined}
+    onConfirm={(choice) => { if ('directory' in choice) void select(choice.directory); }} />;
+  return <OverlaySheet visible fullScreen title={t('project:worktrees.manageTitle')} onClose={() => { if (!busy) setManaging(false); }}>
+    {error || worktrees.error ? <Text accessibilityRole="alert" className="text-destructive">{error || worktrees.error}</Text> : null}
+    {checkouts.filter((entry) => !entry.isMain).map((entry) => {
+      const current = entry.directory === activeCheckout?.directory;
+      return <View key={entry.directory} className="flex-row items-center">
+        <ListRow className="flex-1" title={entry.name} description={[entry.branch, entry.directory].filter(Boolean).join(' · ')} />
+        <Button variant="ghost" size="icon" disabled={busy || current} accessibilityLabel={t('project:worktrees.removeLabel', { name: entry.name })}
+          onPress={() => remove(entry.directory)}><Icon name="delete-outline" /></Button>
+      </View>;
+    })}
+    <Button variant="outline" onPress={() => setManaging(false)} disabled={busy}><Text>{t('common:actions.done')}</Text></Button>
+  </OverlaySheet>;
 }

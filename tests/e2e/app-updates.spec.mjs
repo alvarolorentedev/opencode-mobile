@@ -1,3 +1,4 @@
+import { goToTab } from './helpers/flows.mjs';
 import { expect, test } from './helpers/fixtures.mjs';
 
 import { resetScenario } from './helpers/flows.mjs';
@@ -9,7 +10,7 @@ async function boot(page, request, snapshot = { phase: 'available', version: '59
     globalThis.__appUpdateTest = { snapshot, startResult, nativeConsent, checks: 0, events: [] };
   }, { snapshot, startResult, nativeConsent });
   await page.goto('/');
-  await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByPlaceholder('Message OpenCode')).toBeVisible({ timeout: 30000 });
   if (!nativeConsent) await expect(notice(page)).toBeVisible();
   else {
     await expect.poll(() => page.evaluate(() => globalThis.__appUpdateTest.events)).toEqual(['start']);
@@ -21,7 +22,7 @@ const notice = (page) => page.getByTestId('app-update-notice');
 
 test('open sheets suppress immediate native consent until safely closed', async ({ page, request }) => {
   await boot(page, request);
-  await page.getByRole('tab', { name: /Settings/ }).click();
+  await goToTab(page, 'Settings');
   await page.getByTestId('settings-category-advanced').click();
   await expect(page.getByTestId('settings-section-overlay')).toBeVisible();
   await page.evaluate(() => globalThis.__appUpdateTest.emit({ phase: 'available', version: '60' }));
@@ -33,11 +34,11 @@ test('open sheets suppress immediate native consent until safely closed', async 
 
 test('a draft suppresses immediate updates until cleared', async ({ page, request }) => {
   await boot(page, request);
-  await page.getByPlaceholder('Ask anything...').fill('Unsaved work');
+  await page.getByPlaceholder('Message OpenCode').fill('Unsaved work');
   await page.evaluate(() => globalThis.__appUpdateTest.emit({ phase: 'available', version: '60' }));
   expect(await page.evaluate(() => globalThis.__appUpdateTest.events)).toEqual(['start']);
-  await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('Unsaved work');
-  await page.getByPlaceholder('Ask anything...').fill('');
+  await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('Unsaved work');
+  await page.getByPlaceholder('Message OpenCode').fill('');
   await expect.poll(() => page.evaluate(() => globalThis.__appUpdateTest.events)).toEqual(['start', 'start']);
 });
 
@@ -52,7 +53,7 @@ test('interrupted immediate recovery bypasses discovery cadence and respects can
   await page.evaluate(() => globalThis.__appUpdateTest.emit({ phase: 'cancelled' }));
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('opencode-mobile.app-updates') || '{}').dismissal?.attempted ?? false)).toBe(false);
   await page.reload();
-  await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
+  await expect(page.getByPlaceholder('Message OpenCode')).toBeVisible();
   await expect.poll(() => page.evaluate(() => globalThis.__appUpdateTest.checks)).toBeGreaterThan(0);
   expect(await page.evaluate(() => globalThis.__appUpdateTest.events)).toEqual([]);
 });
@@ -61,7 +62,7 @@ test('cancelled native consent does not repeatedly offer the same update', async
   await boot(page, request, { phase: 'available', version: '59' }, false);
   await expect(notice(page)).toHaveCount(0);
   await expect(page.getByText('Opening the update…', { exact: true })).toHaveCount(0);
-  await page.getByRole('tab', { name: /Project/ }).click();
+  await goToTab(page, 'Projects');
   await expect(notice(page)).toHaveCount(0);
   expect(await page.evaluate(() => globalThis.__appUpdateTest.events)).toEqual(['start']);
 });
@@ -86,11 +87,11 @@ test('the nonmodal banner fits a small screen and keeps navigation usable', asyn
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(304);
   }
   await page.screenshot({ path: test.info().outputPath('updates-mobile-small.png') });
-  await page.getByPlaceholder('Ask anything...').fill('Keep composing');
+  await page.getByPlaceholder('Message OpenCode').fill('Keep composing');
   await expect(notice(page)).toHaveCount(0);
-  await page.getByPlaceholder('Ask anything...').fill('');
+  await page.getByPlaceholder('Message OpenCode').fill('');
   await expect(notice(page)).toBeVisible();
-  await page.getByRole('tab', { name: /Project/ }).click();
+  await goToTab(page, 'Projects');
   await expect(page).toHaveURL(/projects/);
   await expect(notice(page)).toBeVisible();
   expect(await page.evaluate(() => globalThis.__appUpdateTest.events)).toEqual([]);
@@ -103,7 +104,7 @@ test('a finished download offers a restart toast that hands off on tap', async (
     globalThis.__appUpdateTest = { snapshot: { phase: 'downloaded', version: '60' }, startResult: true, nativeConsent: true, checks: 0, events: [] };
   });
   await page.goto('/');
-  await expect(page.getByPlaceholder('Ask anything...')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByPlaceholder('Message OpenCode')).toBeVisible({ timeout: 30000 });
   await expect(page.getByText('Restart to install the update.', { exact: true })).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
   expect(await page.evaluate(() => globalThis.__appUpdateTest.events)).toEqual([]);

@@ -110,12 +110,11 @@ test('Chat and Project use the same project picker @smoke', async ({ page, reque
   await expect(page.getByText('secondary-project', { exact: true }).first()).toBeVisible();
 
   await goToTab(page, 'Chat');
+  await expect(chatWorkspaceContext(page)).toContainText('secondary-project');
   await openChatLibrary(page);
-  await page.getByTestId('chat-library-project-button').click();
-  await expect(page.getByTestId('chat-project-picker')).toBeVisible();
-  await page.getByTestId('chat-project-picker').getByRole('button', { name: 'Select demo-project' }).click();
+  await page.getByTestId('chat-library').getByRole('button', { name: 'Close' }).click();
   await goToTab(page, 'Projects');
-  await expect(page.getByText('demo-project', { exact: true }).first()).toBeVisible();
+  await expect(projectDropdown).toContainText('secondary-project');
 
   await projectDropdown.click();
   await page.getByTestId('project-add-button').click();
@@ -157,25 +156,58 @@ test('project files save through a conflict-checked VCS patch', async ({ page, r
 test('worktrees are created from New chat and MCP servers can be created', async ({ page, request }) => {
   await resetScenario(request, 'happy-path');
   await openReadyChat(page);
-  await page.locator('#root').getByRole('button', { name: 'New chat', exact: true }).click();
-  await expect(page.getByTestId('new-chat-sheet')).toBeVisible();
-  await page.getByTestId('new-chat-new-worktree').click();
-  await page.getByTestId('new-chat-worktree-name').fill('mobile-test');
-  await page.getByTestId('new-chat-confirm').click();
-  await expect(page.getByTestId('new-chat-sheet')).not.toBeVisible({ timeout: 20_000 });
+  await openChatLibrary(page);
+  await page.getByTestId('chat-library-new-chat').click();
+  const draft = page.getByTestId('new-chat-draft');
+  const worktrees = async () => (await (await request.get(`${backendOrigin()}/__control/state`)).json()).worktrees;
+  const before = (await worktrees()).length;
+  const stageWorktree = async (name) => {
+    await draft.getByTestId('new-chat-workspace-picker').click();
+    await page.getByTestId('workspace-picker').getByTestId('new-chat-new-worktree').click();
+    await page.getByTestId('new-chat-worktree-name').fill(name);
+    await page.getByTestId('new-chat-use-worktree').click();
+    await expect(draft.getByTestId('new-chat-workspace-picker')).toContainText(name);
+  };
+  await stageWorktree('cancelled-worktree');
+  await page.keyboard.press('Escape');
+  expect((await worktrees()).length).toBe(before);
+  await openChatLibrary(page);
+  await page.getByTestId('chat-library-new-chat').click();
+  await stageWorktree('mobile-test');
+  expect((await worktrees()).length).toBe(before);
+  await draft.getByTestId('chat-prompt-input').fill('Start the new worktree chat');
+  const setup = (url) => url.pathname === '/api/session';
+  const failCreate = (route) => route.request().method() === 'POST'
+    ? route.fulfill({ status: 503, json: { error: 'Test session creation failed' } }) : route.continue();
+  await page.route(setup, failCreate);
+  await draft.getByTestId('new-chat-send').click();
+  await expect(draft.getByTestId('new-chat-status')).toContainText('Worktree created.');
+  await expect(draft.getByTestId('chat-prompt-input')).toHaveValue('Start the new worktree chat');
+  expect((await worktrees()).length).toBe(before + 1);
+  await page.unroute(setup, failCreate);
+  await draft.getByTestId('new-chat-send').click();
+  await expect(draft).not.toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Finished: Start the new worktree chat/).first()).toBeVisible();
+  expect((await worktrees()).length).toBe(before + 1);
   await expect(chatWorkspaceContext(page)).toContainText('mobile-test');
+  await openChatLibrary(page);
+  await page.getByTestId('chat-library-new-chat').click();
+  await expect(draft.getByTestId('new-chat-project-picker')).toContainText('demo-project');
+  await expect(draft.getByTestId('new-chat-workspace-picker')).toContainText('Main');
+  await page.keyboard.press('Escape');
   // Chat only reports the workspace. Selection lives on the Projects header.
   await expect(page.getByTestId('chat-workspace-project-button')).toHaveCount(0);
   await expect(page.getByTestId('chat-workspace-worktree-button')).toHaveCount(0);
   await goToTab(page, 'Projects');
   await workspaceWorktreeButton(page).click();
-  await expect(page.getByTestId('worktree-picker')).toContainText('mobile-test');
-  await page.getByTestId('worktree-picker').getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByTestId('workspace-picker')).toContainText('mobile-test');
+  await page.getByTestId('workspace-picker').getByRole('button', { name: 'Close', exact: true }).click();
   // The fake server exposes project extensions only for the canonical project
   // root, so return to Local before exercising the Extensions surface.
   await workspaceWorktreeButton(page).click();
-  await page.getByTestId('worktree-picker').getByRole('button', { name: 'Select Local' }).click();
-  await expect(workspaceWorktreeButton(page)).toContainText('Local');
+  await page.getByTestId('workspace-picker').getByRole('radio', { name: /^Main checkout/ }).click();
+  await page.getByTestId('workspace-picker').getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(workspaceWorktreeButton(page)).toContainText('Main checkout');
 
   await goToTab(page, 'Settings');
   await page.getByText('Extensions', { exact: true }).click();
@@ -198,10 +230,13 @@ test('OpenCode 2 adds a server project from the shared picker @smoke', async ({ 
     await openReadyChat(page);
     await connectToServer(page, `http://127.0.0.1:${port}`);
     await openChatLibrary(page);
-    await page.getByTestId('chat-library-project-button').click();
+    await page.getByTestId('chat-library').getByRole('button', { name: 'Close' }).click();
+    await goToTab(page, 'Projects');
+    await workspaceProjectButton(page).click();
     await page.getByTestId('project-add-button').click();
     await page.getByTestId('project-directory-path').fill('/workspace/v2-new-project');
     await page.getByTestId('project-directory-add').click();
+    await goToTab(page, 'Chat');
     await expect(chatWorkspaceContext(page)).toContainText('v2-new-project');
     const serverProjects = await (await request.get(`http://127.0.0.1:${port}/api/project`)).json();
     expect(serverProjects.some((project) => project.canonical === '/workspace/v2-new-project')).toBe(true);
@@ -213,7 +248,7 @@ test('OpenCode 2 adds a server project from the shared picker @smoke', async ({ 
     const { data: { sessionID: retainedSessionId } } = await promptResponse.json();
     const { data: promptedSession } = await (await request.get(`http://127.0.0.1:${port}/api/session/${retainedSessionId}`)).json();
     expect(promptedSession.location.directory).toBe('/workspace/v2-new-project');
-    await expect(page.getByPlaceholder('Ask anything...')).toHaveValue('');
+    await expect(page.getByPlaceholder('Message OpenCode')).toHaveValue('');
     await expect(page.getByText(/Finished: Retained project chat/).first()).toBeVisible({ timeout: 30_000 });
     await goToTab(page, 'Projects');
     await Promise.all([
@@ -375,11 +410,17 @@ for (const contract of ['v1', 'v2']) {
 
       // Worktree creation lives in New chat, not in the Projects picker.
       await goToTab(page, 'Chat');
-      await page.locator('#root').getByRole('button', { name: 'New chat', exact: true }).click();
-      await page.getByTestId('new-chat-new-worktree').click();
+      await openChatLibrary(page);
+  await page.getByTestId('chat-library-new-chat').click();
+      await page.getByTestId('new-chat-workspace-picker').click();
+      await page.getByTestId('workspace-picker').getByTestId('new-chat-new-worktree').click();
       await page.getByTestId('new-chat-worktree-name').fill('scoped-task');
-      await page.getByTestId('new-chat-confirm').click();
-      await expect(page.getByTestId('new-chat-sheet')).not.toBeVisible({ timeout: 20_000 });
+      await page.getByTestId('new-chat-use-worktree').click();
+      const newDraft = page.getByTestId('new-chat-draft');
+      await newDraft.getByTestId('chat-prompt-input').fill('Start the scoped chat');
+      await newDraft.getByTestId('new-chat-send').click();
+      await expect(newDraft).not.toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText(/Finished: Start the scoped chat/).first()).toBeVisible({ timeout: 20_000 });
       await expect(chatWorkspaceContext(page)).toContainText('secondary-project');
       await expect(chatWorkspaceContext(page)).toContainText('scoped-task');
       await expect(page.getByTestId('chat-workspace-project-button')).toHaveCount(0);
@@ -401,25 +442,28 @@ for (const contract of ['v1', 'v2']) {
       await expect(page.getByTestId('terminal-output')).toBeVisible();
       await goToTab(page, 'Projects');
       await page.reload();
-      // Cold start derives the project from the server (default location
-      // first), not from local memory: demo-project is back.
+      // Cold start opens the project picker and derives the project from the
+      // server (default location first), not from local memory: demo-project
+      // is back.
+      await page.getByTestId('project-option-active').click();
       await expect(workspaceProjectButton(page)).toContainText('demo-project');
       await workspaceProjectButton(page).click();
       await expect(picker.getByRole('button', { name: 'Select secondary-project' })).toBeVisible();
       await picker.getByRole('button', { name: 'Select secondary-project' }).click();
       await expect(workspaceProjectButton(page)).toContainText('secondary-project');
-      await expect(workspaceWorktreeButton(page)).toContainText('Local');
+      await expect(workspaceWorktreeButton(page)).toContainText('Main checkout');
 
       // The active worktree is protected in management. Switch to Local first.
       await workspaceWorktreeButton(page).click();
-      await expect(page.getByTestId('worktree-picker')).toBeVisible();
-      await page.getByTestId('worktree-picker').getByRole('button', { name: 'Select Local' }).click();
-      await expect(page.getByTestId('worktree-picker')).not.toBeVisible();
-      await expect(workspaceWorktreeButton(page)).toContainText('Local');
+      await expect(page.getByTestId('workspace-picker')).toBeVisible();
+      await page.getByTestId('workspace-picker').getByRole('radio', { name: /^Main checkout/ }).click();
+      await page.getByTestId('workspace-picker').getByRole('button', { name: 'Done', exact: true }).click();
+      await expect(page.getByTestId('workspace-picker')).not.toBeVisible();
+      await expect(workspaceWorktreeButton(page)).toContainText('Main checkout');
       await workspaceWorktreeButton(page).click();
-      await page.getByTestId('worktree-picker').getByRole('button', { name: 'Manage worktrees' }).click();
+      await page.getByTestId('workspace-picker').getByRole('button', { name: 'Manage worktrees' }).click();
       await page.getByRole('button', { name: 'Remove scoped-task' }).click();
-      await expect(page.getByTestId('worktree-picker')).not.toBeVisible();
+      await expect(page.getByTestId('workspace-picker')).not.toBeVisible();
       await expect(workspaceWorktreeButton(page)).toHaveCount(0);
 
       // The picker renders the server catalog; there is no local close

@@ -1,9 +1,9 @@
+import { backendOrigin, connectToServer, ensureAiSection, ensureConnectionSection, expectComposerModel, fakeV1Origin, getFreePort, goToTab, openComposerModel, openReadyChat, reconnectActiveConnection, resetScenario, seedOnboarding, sendPrompt, setActiveServerUrl, waitForServer } from './helpers/flows.mjs';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { expect, test } from './helpers/fixtures.mjs';
 
-import { backendOrigin, connectToServer, ensureAiSection, ensureConnectionSection, fakeV1Origin, getFreePort, goToTab, openReadyChat, reconnectActiveConnection, resetScenario, seedOnboarding, sendPrompt, setActiveServerUrl, waitForServer } from './helpers/flows.mjs';
 
 test.beforeEach(async ({ page }, info) => {
   await seedOnboarding(page, info);
@@ -92,7 +92,7 @@ test('chat model picker searches and groups models by provider', async ({ page, 
   await expect(page.getByRole('button', { name: 'OpenRouter 1 of 1 selected' })).toBeVisible();
 
   await goToTab(page, 'Chat');
-  await page.getByTestId('chat-model-picker-trigger').click();
+  await openComposerModel(page);
   const modelPicker = page.getByTestId('chat-model-picker');
   await expect(modelPicker.getByText('OpenAI', { exact: true })).toBeVisible();
   await expect(modelPicker.getByText('OpenRouter', { exact: true })).toBeVisible();
@@ -103,16 +103,16 @@ test('chat model picker searches and groups models by provider', async ({ page, 
   await modelPicker.getByRole('button', { name: /^Auto / }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('chat-model-picker')).toHaveCount(0);
-  await expect(page.getByTestId('chat-model-picker-trigger')).toHaveAccessibleName('Auto · OpenRouter');
+  await expectComposerModel(page, 'Auto · OpenRouter');
 
-  await page.getByTestId('chat-model-picker-trigger').click();
+  await openComposerModel(page);
   await expect(page.getByTestId('chat-model-picker-search')).toHaveValue('');
   await modelPicker.getByRole('button', { name: /^GPT-4\.1 mini / }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('chat-model-picker')).toHaveCount(0);
-  await expect(page.getByTestId('chat-model-picker-trigger')).toContainText('GPT-4.1 mini');
+  await expectComposerModel(page, 'GPT-4.1 mini');
 
-  await page.getByTestId('chat-model-picker-trigger').click();
+  await openComposerModel(page);
   await expect(modelPicker.getByText('Selected', { exact: true })).toBeVisible();
   await expect(modelPicker.getByText('Recent', { exact: true })).toBeVisible();
   await expect(modelPicker.getByText('OpenRouter · openrouter/auto', { exact: false })).toBeVisible();
@@ -282,6 +282,8 @@ test('appearance changes persist and settings remain usable at narrow widths', a
   await goToTab(page, 'Settings');
   await page.getByTestId('settings-category-appearance').click();
   const sheet = page.getByTestId('settings-section-overlay');
+  const bounds = await sheet.getByTestId('settings-section-overlay-sheet').boundingBox();
+  expect(bounds.height).toBeGreaterThan(600);
   await page.getByTestId('settings-theme-mode').click();
   await page.getByRole('option', { name: 'Light', exact: true }).click();
   await page.getByTestId('settings-accent-purple').click();
@@ -308,7 +310,7 @@ test('appearance changes persist and settings remain usable at narrow widths', a
   await page.getByRole('option', { name: 'Chat', exact: true }).click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('opencode-mobile.chat-preferences')).openingScreen)).toBe('chat');
   await page.goto('/');
-  await expect(page.getByPlaceholder('Ask anything...')).toBeVisible();
+  await expect(page.getByPlaceholder('Message OpenCode')).toBeVisible();
 });
 
 test('search follows the interface language and opens the matching category', async ({ page, request }) => {

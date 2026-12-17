@@ -2,6 +2,31 @@
 
 Chat transcript, composer, cards, and attachment presentation. Back to the [component inventory](../component-inventory.md).
 
+## Conversation discovery
+
+The header opens a leading-edge drawer over the mounted chat. The drawer
+shows the current conversation, favourites, date-grouped history and optional
+archived and subagent conversations. Search matches titles, cached previews,
+server names and known project/worktree labels and paths. It includes favourites
+and never fetches transcripts just to search.
+
+The scope panel stages server, project, worktree, archive and subagent choices
+until Apply. Changing a server clears its project and worktree; changing a
+project clears its worktree. Reset restores all workspaces with archives and
+subagents hidden. A disconnected selection remains visible until changed.
+The row menu opens an action sheet. Rename and notification choices replace
+its content, Move uses the existing workspace picker, and Delete asks for
+confirmation. Subagent actions can open the parent on the same server.
+
+## Conversation layout
+
+The header provides the drawer, current title and workspace details, conversation
+mode and session actions. The composer keeps dictation separate from conversation
+mode and exposes agent, model and reasoning through its settings
+sheet while writing. Drafts and attachments remain scoped to their workspace.
+The transcript places user messages on a neutral surface and assistant responses
+on the canvas. Two compact tabs provide Chat and Mission Control. The adjacent More button opens a utility sheet for Terminal, Projects and Settings.
+
 ## Chat attachments and pending messages
 
 `attachment-strip.tsx` renders shared 56 px square tiles in the composer,
@@ -49,8 +74,12 @@ placeholder tile until someone opens them, then resolve through the connection.
 Optional `bytes`, `width` and `height` metadata stays with the attachment;
 known oversized blobs are rejected before retrieval.
 
-The chat header's Session actions menu (`chat-session-sheet.tsx`) holds Files
-changed, Plugin GUIs when available, Background work when jobs are running,
+The chat header's session action sheet groups running background work,
+discovered plugin interfaces, outputs and session operations. Each plugin
+opens directly in its existing trusted host. Files changed opens the diff
+sheet. Media uses loaded history, and artifacts load on demand. The sheet
+closes when the connection or session identity changes.
+
 Session media, Artifacts, Export session, and Import session on V2. Files changed
 shows the selected scope's file count and structured line totals before opening
 the existing diff sheet. All rows use the shared list-row presentation; actions
@@ -190,14 +219,21 @@ declared once, at the leaves.
 
 #### Responsibility
 
-- render a rounded text area with a bottom toolbar: attachment, direct approval toggle and agent-mode icon, model/reasoning summary, dictation, and voice/send/stop
-- expose supported Approvals only through a direct toolbar toggle (shield when asking, warning when auto-approving); hide it for unsupported V2 servers
-- open the Choose agent sheet beside Approvals; show only explicit primary/all
-  agents that are not hidden. Build and Plan come first, followed by eligible
-  agents sorted by label/ID. Server descriptions take precedence over localized
-  built-in fallbacks. Loading/empty catalogs show feedback without a checked row;
-  draft, keyboard, and Back behavior stay local to the composer
-- open the model picker from the selected model/reasoning summary, with a reasoning slider above model search for the chosen model
+- show a single centered row when the draft is empty and unfocused, including Stop
+  if the session is running. That compact row keeps only attach, the prompt input
+  and dictation/Stop; Approvals, agent and model appear in the toolbar once the
+  composer expands from focus, draft content, a narrow screen or large text. The
+  primary action uses a 36 dp circle within a 48 dp target. Icon actions lay out
+  at 40 dp with hit slop for a 48 dp effective target, so the model label keeps
+  the remaining width. The model trigger is a single tappable label.
+- open Approvals directly from the toolbar when the capability is available. The
+  shield indicates Ask before actions, and the amber triangle indicates
+  Auto-approve. The sheet marks the current policy and saves only a different
+  selection. It shares the active connection's policy with Settings.
+- open the agent picker from its toolbar icon and the model and reasoning picker
+  from the model label; each opens a single sheet, never a menu that opens
+  another overlay. The Choose agent sheet lists eligible, visible primary/all
+  agents in its existing order.
 - reflect the active session's model and variant; the sheet stages model and effort choices and applies them together when dismissed, and switching sessions restores each server-owned choice
 - paint the model, variant and agent choices immediately from the project session list; a rejected switch restores the previous value only if that choice is still selected, matching the shared optimistic path
 - use OpenCode's agent/config defaults for sessions without explicit configuration, except that a newly created session inherits the newest same-project session's agent, model/variant and (when auto-approve is off) V2 permission rules; model selection is available on OpenCode 2, which exposes `session.switchModel`
@@ -211,14 +247,9 @@ declared once, at the leaves.
 - render the prompt through `chat-prompt-input.tsx`: native uses the live
   markdown input so `@` mentions and leading `/` commands are bold in the accent
   color; web keeps the plain input
-- On iOS the native multiline input grows itself between 40 and 90 px and
-  scrolls at the cap, so height never lags a layout pass behind the text. An
-  empty draft pins that floor height with an explicit height, because iOS can
-  otherwise keep the last tall frame after the draft is cleared (send or
-  delete-all). Android and web retain content-size events and the explicit
-  measured height.
-- keep a 12-point gap between the prompt input and the bottom action row so a
-  cursor-placement tap near the end of the last line cannot trigger send
+- The expanded input grows from 32 to 90 dp at default text size and scrolls at
+  the cap. iOS sizes the input natively. Android and web use content-size events.
+  The explicit empty height resets the input after sending or clearing text.
 
 #### Prop contract
 
@@ -233,14 +264,13 @@ type ChatComposerProps = {
   isSpeechInputAvailable: boolean
   isSpeechInputListening: boolean
   isStoppingSession: boolean
-  isUpdatingAutoApprove: boolean
+  autoApproveAvailable?: boolean
   onAttach: () => void
   onDraftChange: (value: string) => void
   onRemoveAttachment: (index: number) => void
   onSend: () => void
-  onToggleAutoApprove: () => Promise<boolean>
+  onSetAutoApprove: (enabled: boolean) => void
   onToggleRecording: () => void
-  onToggleConversationMode: () => void
   palette: Palette
   selectedAgentLabel: string
   showSendAction: boolean
@@ -268,6 +298,11 @@ type ChatComposerProps = {
 - there is no dedicated composer palette button; the text triggers are the only entry point
 - model selection uses a searchable sheet grouped by provider; choosing a model keeps the sheet open, and its reasoning slider shows that model's server variants, including a synthetic Default, hiding when it has none
 - the composer trigger includes the selected variant in its accessible name when the model provides variants
+
+### `features/chat/ui/composer-card.tsx`
+
+- `ComposerCard` is the bordered prompt card shared by the chat composer and the new-chat dock; it owns the focused border and surface color.
+- `ComposerTextArea` is the shared prompt input: 32 to 90 dp growth at default text size, scroll at the cap, native iOS sizing and content-size events on Android/web. `chat-prompt-input.tsx` supplies the platform input underneath.
 
 ### `features/chat/ui/chat-prompt-input.tsx`
 
@@ -317,7 +352,7 @@ type ChatComposerProps = {
 
 #### Responsibility
 
-- top app bar with New chat and usage actions; New chat opens the server/project sheet instead of creating immediately, and voice chat starts from the composer waveform only
+- Chat library opens New chat in the current tab. Conversation mode remains in the header.
 - active session title that opens the Chats overlay, with read-only project/worktree context below it
 - compact current-session usage summary and usage breakdown sheet
 - mounting point for conversation overlay; the overlay's End action stops the mode immediately without a confirmation dialog, and Android back first collapses a visible expanded activity group, then closes the details panel, then stops
@@ -345,19 +380,29 @@ type ChatHeaderProps = {
 the title. It has no press handler, picker, or chevron; workspace selection
 stays in Projects and New chat.
 
+New chat uses the existing Chat header, drawer and keyboard layout. It keeps
+the previous conversation mounted. Opening an existing conversation from
+the drawer keeps a typed new draft available from New chat.
+The staged text composer shows the selected server, project and worktree above
+Send. It uses the same `ComposerCard` and `ComposerTextArea` as the chat
+composer. It defaults to the current server and project and the project's main
+checkout. Each control opens a searchable contextual sheet. Selecting a
+destination keeps the draft intact.
+
+Sending creates the chat and hands the draft to the regular composer submission
+path. Naming a worktree stages the choice until Send. If chat creation fails
+after the worktree is created, retry uses the existing checkout. Attachment,
+model and voice controls are available after the conversation opens.
+
 ### `features/chat/ui/chat-workspace-context.tsx`
 
 - renders the active project, worktree, and branch as one muted subtitle under the session title
 - reads the shared checkout catalog but owns no state
 - exposes no press handler, picker, or chevron; Chat cannot change the workspace from its header
 
-`new-chat-sheet.tsx` reuses the terminal creation-sheet pattern: server
-selector (only with multiple connections), project selector, resolved working
-directory, and an explicit confirm action. New worktree is offered first,
-followed by Local (main) and the remaining worktrees. The option list scrolls
-inside the sheet while Cancel and confirm stay pinned at the bottom. Selection
-stays local until confirm; the provider then creates and opens the session in
-that workspace.
+The in-tab draft lives in `new-chat-draft.tsx`. Workspace options come from the
+shared connection and project catalogs. The worktree picker uses the existing
+scoped project query when opening a project on another server.
 
 ### `features/sessions/ui/chat-library.tsx`
 
@@ -551,3 +596,25 @@ This is important to parity because the chat layout is intentionally dense and h
 - composer dock
 - conversation banner
 - task overlay
+
+### Session actions and usage
+
+The chat overflow groups outputs, usage details and management. The actions
+sheet carries no header title: the chat title and workspace stay in the chat
+header. Usage opens a
+full-screen view with context utilization and expandable model token details.
+Costs can include estimates and can differ from subscription charges. Media
+counts cover the loaded transcript.
+
+Session media opens in a full-screen, date-grouped gallery. Its columns adapt to
+the available width and its count and history controls reflect loaded messages.
+Opening an item uses the existing attachment preview.
+
+Artifacts open in a full-screen read-only browser. Disconnected servers offer
+reconnection, and an explicitly disabled capability exposes configuration
+details and the OpenCode configuration guide. Published content is inspected
+on demand.
+
+File review opens full-screen from the transcript or session actions. Files are
+grouped by relative directory, with expandable virtualized diff rows. Binary,
+missing and oversized patches show a preview-unavailable message.

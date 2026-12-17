@@ -91,6 +91,18 @@ export function pluginTarget(entry: unknown): string | undefined {
   return typeof target === 'string' && target.trim() ? target.trim() : undefined;
 }
 
+/**
+ * A plugin name for display: drops the npm scope and version tag
+ * (`@scope/name@next` -> `name`). A trailing `@` segment is only treated as a
+ * version when it has no slash after it, so paths containing `@` stay intact.
+ */
+export function pluginDisplayName(value: string): string {
+  const slash = value.startsWith('@') ? value.indexOf('/') : -1;
+  const unscoped = slash > 0 ? value.slice(slash + 1) : value;
+  const at = unscoped.lastIndexOf('@');
+  return at > 0 && !unscoped.slice(at + 1).includes('/') ? unscoped.slice(0, at) : unscoped;
+}
+
 export function readMcpServers(config: Record<string, unknown>) {
   const mcp = config.mcp;
   if (!mcp || typeof mcp !== 'object' || Array.isArray(mcp)) return {} as Record<string, Record<string, unknown>>;

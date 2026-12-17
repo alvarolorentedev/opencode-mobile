@@ -68,16 +68,11 @@ deprecates `setContentCaptureEnabled` for newly targeted apps.
 
 ## Navigation Architecture
 
-The app has one tab group in `app/(tabs)/_layout.tsx`:
-
-- `index` -> Chat
-- `project` -> Project
-- `settings` -> Settings
-- `terminal` -> Terminal
-
-Navigation uses independent chat, terminal and inspection selections. Terminal
-passes its resolved workspace target to the screen and retained PTY renderers.
-Settings passes its inspection target to the relevant sections and dialogs.
+The app has one tab group in `app/(tabs)/_layout.tsx` with Chat,
+Mission Control and More as its three visible destinations. More opens
+Terminals and Projects, with Settings available from its header. The existing
+terminal, project and settings paths remain addressable for deep links. Their
+routes retain their own state and workspace scope.
 
 This matters because state continuity is expected across tabs. Switching tabs does not reset active session context.
 
@@ -527,7 +522,7 @@ independent of onboarding completion. See [Cloud Link pilot](../product/cloud-li
   Prompt input, attachments, and controls.
 - `features/chat/ui/chat-header.tsx`
   Session picker, New chat entry point, and conversation overlay mount point.
-- `features/sessions/ui/new-chat-sheet.tsx`
+- `features/chat/ui/new-chat-draft.tsx`
   Server/project selection for creating a chat in a chosen workspace, mirroring the terminal creation sheet.
 - `features/chat/ui/chat-cards.tsx`
   Barrel over `features/chat/ui/cards/` (message, diff, session-diff, permission, question-flow cards).
@@ -1185,7 +1180,7 @@ services and protocol modules own requests and response normalization.
 ## App update integration
 
 The existing provider owns `useAppUpdates` and its `useUpdates()` domain hook.
-The tab shell renders the nonmodal banner above its default tab bar without
+The tab shell renders the nonmodal banner above its workspace tab bar without
 covering screen controls on Chat, Project, Settings and Terminal; the root
 shell owns route eligibility, the restart toast, the transparent handoff gate and failure snackbar.
 Available Play candidates open native consent

@@ -1,3 +1,4 @@
+import { goToTab } from './helpers/flows.mjs';
 import { expect, test } from './helpers/fixtures.mjs';
 import { Buffer } from 'node:buffer';
 
@@ -689,7 +690,7 @@ test('live renewal preserves the machine connection and selected session across 
   const chat = page.getByRole('button', { name: /^Open chats/ });
   await expect(chat).toBeVisible();
   const sessionLabel = await chat.getAttribute('aria-label');
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await goToTab(page, 'Settings');
   const overlay = page.getByTestId('settings-section-overlay');
   await page.getByRole('button', { name: /^Connection/ }).click();
   const row = page.getByTestId(`connection-row-${previous.id}`);
@@ -808,7 +809,7 @@ test('a subscriber can reopen pairing after connecting without a subscription ov
   await openPair(page);
   await page.getByTestId('connect-purchase').click();
   await expect(page).toHaveURL(/\/projects$/, { timeout: 30_000 });
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await goToTab(page, 'Settings');
   await page.getByRole('button', { name: /^Connection/ }).click();
   await page.getByTestId('connection-add-button').click();
   await page.getByTestId('connection-method-connect').click();
@@ -993,7 +994,7 @@ test('a paired device adds, edits and removes an exposed service', async ({ page
   await page.goto(`/pair?${pairingLink().searchParams}`);
   await expect(page).toHaveURL(/\/projects$/, { timeout: 30_000 });
 
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await goToTab(page, 'Settings');
   await page.getByRole('button', { name: /^Cloud Link/ }).click();
   await expect(page.getByTestId('services-section')).toBeVisible();
   await expect(page.getByTestId('service-api')).toHaveCount(0);
@@ -1059,7 +1060,7 @@ test('exposed services stay available while a different connection is active', a
   await expect(page).toHaveURL(/\/projects$/, { timeout: 30_000 });
 
   // Expose one service while Cloud Link is the active connection.
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await goToTab(page, 'Settings');
   await page.getByRole('button', { name: /^Cloud Link/ }).click();
   await page.getByTestId('service-add').click();
   await page.getByTestId('service-id-input').fill('api');
@@ -1105,7 +1106,7 @@ async function useAccessConnector(request, api) {
 }
 
 async function openServices(page) {
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await goToTab(page, 'Settings');
   await page.getByRole('button', { name: /^Cloud Link/ }).click();
   await expect(page.getByTestId('services-section')).toBeVisible();
 }

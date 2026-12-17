@@ -1,0 +1,3 @@
+- Mission Control now remembers your selected view.
+- Simplified voice conversation progress and transcript.
+- Workspace utilities open in a compact sheet from navigation.

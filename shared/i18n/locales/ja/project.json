@@ -81,7 +81,7 @@
     "manage": "{{name}} を管理",
     "title": "ワークツリー",
     "subtitle": "{{project}}",
-    "local": "ローカル",
+    "local": "メインチェックアウト",
     "localHint": "このサーバーのメインチェックアウト",
     "change": "ワークツリーを変更。{{name}}",
     "manageTitle": "ワークツリーを管理",

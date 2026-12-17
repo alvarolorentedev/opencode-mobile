@@ -57,5 +57,5 @@ export function useArchivedLibrarySessions({ visible = true } = {}) {
   const refresh = useMemo(() => async () => {
     await Promise.all(archived.map((query) => query.refetch().catch(() => undefined)));
   }, [archived]);
-  return { sessions, refresh };
+  return { sessions, refresh, loading: archived.some((query) => query.isLoading), error: archived.some((query) => query.isError) };
 }

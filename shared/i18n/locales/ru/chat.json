@@ -151,6 +151,7 @@
       "compaction": "Служебный агент, который сжимает длинный контекст."
     },
     "autoApproveEnabled": "Автоодобрение",
+    "autoApproveDescription": "Автоматически разрешает ожидающие запросы один раз.",
     "askPermission": "Спрашивать перед действиями",
     "conversationMode": "Режим разговора",
     "conversationHint": "Скажите «{{phrase}}», затем произнесите реплику. Приложение отправит только то, что идёт после фразы, прочитает ответ и снова начнёт слушать.",
@@ -189,22 +190,33 @@
     "noWakeHint": "Слушаю команду. Подтверждение защищает отправку.",
     "quotesWithCommands": "Remove the quotes before running a command.",
     "takePhoto": "Сделать фото",
-    "cameraUnavailable": "Доступ к камере отключён. Включите его в системных настройках или выберите фото либо файл."
+    "cameraUnavailable": "Доступ к камере отключён. Включите его в системных настройках или выберите фото либо файл.",
+    "messagePlaceholder": "Сообщение OpenCode",
+    "settings": "Настройки сообщения",
+    "model": "Модель"
   },
   "newChat": {
     "title": "Новый чат",
-    "hint": "Выберите, где начать этот чат.",
-    "create": "Начать чат",
-    "runIn": "Где запустить",
     "newWorktree": "Новая рабочая копия",
     "worktreeName": "Название рабочей копии (необязательно)",
-    "worktreeHint": "Создаёт ветку и рабочую копию на сервере, затем запускает там чат.",
-    "createWorktreeChat": "Создать рабочую копию и начать чат",
+    "worktreeHint": "Будет создано при отправке.",
     "creatingWorktree": "Создаём рабочую копию…",
     "startingChat": "Запускаем чат…",
     "startChatFailed": "Не удалось запустить чат.",
-    "worktreeCreatedChatFailed": "Рабочая копия создана. Начните чат, чтобы продолжить.",
-    "noCheckouts": "Нет доступных рабочих копий."
+    "worktreeCreatedChatFailed": "Рабочее дерево создано. Отправьте сообщение ещё раз, чтобы начать чат.",
+    "landingTitle": "Над чем мы будем работать?",
+    "project": "Проект",
+    "worktree": "Рабочее дерево",
+    "main": "Основное",
+    "chooseServer": "Выбрать сервер",
+    "chooseProjectOnServer": "Выберите проект на сервере {{name}}.",
+    "chooseWorktree": "Выберите рабочее дерево.",
+    "searchServers": "Поиск серверов",
+    "searchWorktrees": "Поиск рабочих деревьев",
+    "loadingWorktrees": "Загрузка рабочих деревьев…",
+    "serverUnavailable": "Сервер {{name}} отключён.",
+    "useWorktree": "Использовать новое рабочее дерево",
+    "discardDraft": "Удалить черновик"
   },
   "header": {
     "pricingUnavailable": "Цена недоступна",
@@ -239,7 +251,7 @@
   },
   "library": {
     "title": "Чаты",
-    "searchPlaceholder": "Поиск чатов",
+    "searchPlaceholder": "Поиск бесед",
     "hideSubagents": "Скрыть субагентов",
     "hideSubagentChats": "Скрыть чаты субагентов",
     "couldNotUpdate": "Не удалось обновить чат.",
@@ -260,9 +272,37 @@
     "restore": "Restore",
     "archivedAt": "Archived {{time}}",
     "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats."
+    "noArchivedChats": "No archived chats.",
+    "filters": "Фильтры бесед",
+    "clearFilters": "Сбросить фильтры",
+    "applyFilters": "Применить фильтры",
+    "section": {
+      "current": "Текущая беседа",
+      "favorites": "Избранное",
+      "today": "Сегодня",
+      "yesterday": "Вчера",
+      "history": "История",
+      "archived": "Архив",
+      "subagents": "Субагенты"
+    },
+    "conversations": "Беседы",
+    "allWorkspaces": "Все рабочие области",
+    "workspace": "Рабочая область",
+    "showSubagents": "Показать субагентов",
+    "subagentConversation": "Беседа субагента",
+    "openParent": "Открыть родительскую беседу",
+    "clearSearch": "Очистить поиск",
+    "scopeTitle": "Область и видимость",
+    "loading": "Загрузка бесед",
+    "partial": "Некоторые беседы могут быть недоступны."
   },
   "overlay": {
+    "working": "В работе…",
+    "latest": "Последнее",
+    "voiceCommands": "Голосовые команды",
+    "micPaused": "Микрофон на паузе",
+    "approvalNeeded": "Требуется одобрение",
+    "reviewAction": "Проверить",
     "conversationMode": "Режим разговора",
     "phaseOff": "Выкл.",
     "phaseArmed": "Скажите «{{phrase}}»",
@@ -336,7 +376,8 @@
     "filesChangedCompact_few": "Изменено {{files}} файла, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_many": "Изменено {{files}} файлов, +{{additions}} / -{{deletions}}",
     "filesChangedCompact_other": "Изменено {{files}} файла, +{{additions}} / -{{deletions}}",
-    "turnNumber": "Шаг {{number}}"
+    "turnNumber": "Шаг {{number}}",
+    "largePreview": "Различия слишком велики для просмотра здесь."
   },
   "session": {
     "chooseProject": "Выберите проект",
@@ -447,6 +488,8 @@
     "retryPrompt": "Я не расслышал подтверждение. Скажите «да», «повторить», «изменить» или «отмена»."
   },
   "mission": {
+    "overview": "Обзор",
+    "pluginsOn": "Плагины на {{server}}",
     "currentJobs": "Текущие задачи",
     "activity": "Активность",
     "metricTitle": "Показатель",
@@ -847,7 +890,11 @@
     "forbidden": "Сервер запретил доступ к артефактам. Проверьте права этого подключения.",
     "openExternalWarningTitle": "Открыть внешнюю ссылку?",
     "openExternalWarning": "Ссылка взята из артефакта и не проверена как доверенная. Она откроется в браузере без учётных данных OpenCode.",
-    "openExternalConfirm": "Открыть в браузере"
+    "openExternalConfirm": "Открыть в браузере",
+    "disconnected": "Нет соединения с сервером. Подключитесь снова для загрузки артефактов.",
+    "disabledSummary": "Артефакты отключены на этом сервере.",
+    "configuration": "Сведения о конфигурации",
+    "configDocs": "Открыть руководство по настройке"
   },
   "voiceSupervision": {
     "grammar": {
@@ -894,5 +941,14 @@
     "admissionUncertain": "Сервер мог принять инструкцию для {{session}}, но ответ потерян. Проверьте сессию, прежде чем отправлять повторно.",
     "admissionFailed": "Инструкция не отправлена в сессию {{session}}.",
     "commandFailed": "Не удалось выполнить голосовую команду."
+  },
+  "sessionActions": {
+    "outputs": "Результаты",
+    "management": "Управление",
+    "loadedMedia": "Элементов в загруженной истории: {{count}}",
+    "details": "Подробности",
+    "costNote": "Стоимость может включать оценки. Плата за подписку может отличаться.",
+    "activeWork": "Текущая работа",
+    "plugins": "Интерфейсы плагинов"
   }
 }
