@@ -6,12 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatLibrary } from '@/features/sessions/ui/chat-library';
 
 const state = vi.hoisted(() => ({
-  preferences: { hideSubagentChats: true }, update: vi.fn(), onNewChat: vi.fn(),
+  preferences: { hideSubagentChats: true }, update: vi.fn(), onNewChat: vi.fn(), dismiss: undefined as (() => void) | undefined,
   library: { sessions: [], archivedSessions: [], servers: [{ id: 'c', name: 'Server' }], canArchive: true,
     refresh: vi.fn(), manage: vi.fn(), move: vi.fn(), notificationPolicy: vi.fn(() => 'default') },
 }));
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/shared/ui/drawer-surface', () => ({ DrawerSurface: ({ visible, children }: { visible: boolean; children: ReactNode }) => visible ? children : null }));
+vi.mock('@/shared/ui/portal', () => ({ useOverlayDismiss: (_visible: boolean, close: () => void) => { state.dismiss = close; } }));
+vi.mock('@/features/updates/context', () => ({ useUpdateBlocker: vi.fn() }));
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 vi.mock('react-native', () => ({
   View: 'div', ScrollView: 'div', Keyboard: { dismiss: vi.fn() },
@@ -23,7 +25,7 @@ vi.mock('@/shared/ui/button', () => ({ Button: ({ children, onPress, testID, dis
   createElement('button', { 'data-testid': testID, onClick: onPress, disabled }, children) }));
 vi.mock('@/shared/ui/switch', () => ({ Switch: ({ testID, checked, onCheckedChange }: any) =>
   createElement('button', { 'data-testid': testID, 'data-checked': String(checked), onClick: () => onCheckedChange(!checked) }) }));
-vi.mock('@/shared/ui/list-row', () => ({ ListRow: ({ title, onPress }: any) => createElement('button', { onClick: onPress }, title) }));
+vi.mock('@/shared/ui/list-row', () => ({ ListRow: ({ title, onPress, testID }: any) => createElement('button', { onClick: onPress, 'data-testid': testID }, title) }));
 vi.mock('@/shared/presentation/format', () => ({ formatRelativeTime: () => 'recently' }));
 vi.mock('@/shared/ui/input', () => ({ Input: () => null }));
 vi.mock('@/shared/ui/icon', () => ({ Icon: () => null }));
@@ -54,6 +56,15 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
 describe('conversation drawer', () => {
+  it('backs out of filter options without discarding staged choices', () => {
+    toggle('chat-filters-button');
+    toggle('chat-show-archived');
+    toggle('chat-scope-server');
+    act(() => state.dismiss?.());
+    expect(checked('chat-show-archived')).toBe('true');
+    act(() => state.dismiss?.());
+    expect(checked('chat-show-archived')).toBeUndefined();
+  });
   it('stages independent archive and subagent visibility until Apply', () => {
     toggle('chat-filters-button');
     expect(checked('chat-show-archived')).toBe('false');

@@ -45,6 +45,9 @@ test('sessions can be archived and restored from the on-demand archived view', a
 
   await page.getByTestId('chat-filters-button').click();
   await page.getByTestId('chat-show-archived').click();
+  await page.getByTestId('chat-scope-server').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('conversation-filters')).toBeVisible();
   await page.getByTestId('chat-apply-filters').click();
   await expect(page.getByRole('button', { name: /^Open Create a session to,/ })).toBeVisible();
   await chatAction(page, 'Create a session to archive', 'Restore');

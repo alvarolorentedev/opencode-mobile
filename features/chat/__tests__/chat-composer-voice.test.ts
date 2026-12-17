@@ -42,4 +42,12 @@ describe('conversation mode and dictation', () => {
     const runtime = chatComposerProbe({ showSendAction: false });
     expect(find(runtime.result.current, 'chat-primary-button')?.props.disabled).toBe(false);
   });
+
+  it('keeps quotes visible without enabling Send for a quote alone', () => {
+    const quotes = [{ id: 'quote-1', text: 'Quoted reply' }];
+    const runtime = chatComposerProbe({ quotes });
+    expect(find(runtime.result.current, 'chat-primary-button')?.props.disabled).toBe(true);
+    runtime.update({ quotes, draft: 'Explain this' });
+    expect(find(runtime.result.current, 'chat-primary-button')?.props.disabled).toBe(false);
+  });
 });
