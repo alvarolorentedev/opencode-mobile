@@ -189,7 +189,7 @@ function SettingsContent({ target }: { target: WorkspaceTarget }) {
     <>
       <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><Button variant="ghost" size="icon" accessibilityLabel={t('common:actions.back')} onPress={() => {
       if (router.canGoBack()) router.back();
-      else router.replace('/(tabs)/more');
+      else router.replace('/');
     }}><Icon name="arrow-left" size={24} /></Button><View className={cn(stylesClasses.headerMain)}>
           <Text maxFontSizeMultiplier={1.5} className={cn("text-foreground")} style={APP_HEADER_TITLE_STYLE} variant="title">{t('common:tabs.settings')}</Text>
         </View></ScreenHeader>

@@ -25,7 +25,7 @@ mode and session actions. The composer keeps dictation separate from conversatio
 mode and exposes agent, model, reasoning and permissions through its settings
 sheet while writing. Drafts and attachments remain scoped to their workspace.
 The transcript places user messages on a neutral surface and assistant responses
-on the canvas. Three compact tabs provide Chat, Mission Control and More.
+on the canvas. Two compact tabs provide Chat and Mission Control. The adjacent More button opens a utility sheet for Terminal, Projects and Settings.
 
 ## Chat attachments and pending messages
 

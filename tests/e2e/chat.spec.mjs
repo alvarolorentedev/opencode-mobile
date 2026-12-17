@@ -196,7 +196,7 @@ test('happy path keeps the main chat flow stable @smoke', async ({ page, request
   await page.getByText('app/(tabs)/index.tsx', { exact: true }).click();
   await expect(page.getByText(/export default function ChatLandingScreen/)).toBeVisible();
   await goToTab(page, 'Projects');
-  await expect(page.getByRole('tab', { name: 'More' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('more-tab')).toHaveAccessibleName('More');
   // The inactive tab stays mounted, so it must stay out of the accessibility
   // tree. expo-router 58.0.32 marks it inert on web instead of aria-hidden and
   // Playwright's role engine does not honour inert.

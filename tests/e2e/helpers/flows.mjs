@@ -102,7 +102,7 @@ export async function goToTab(page, name) {
   if (await changes.isVisible().catch(() => false)) await changes.getByRole('button', { name: 'Close', exact: true }).click();
   const nested = { Terminal: 'terminal', Projects: 'projects', Settings: 'settings' }[name];
   if (nested) {
-    await page.getByRole('tab', { name: 'More', exact: true }).click();
+    await page.getByTestId('more-tab').click();
     await page.getByRole('button', { name: nested === 'terminal' ? 'Terminal' : name, exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === '/' + nested);
     if (name === 'Projects') {

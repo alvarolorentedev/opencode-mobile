@@ -310,7 +310,11 @@ in onboarding. Chat is the default. Direct links open their own destinations.
 Mission Control puts server and project selectors first, followed by Attention,
 Running, Failed, Done and Automations in one joined row. The row shows icons and
 counts when labels would wrap. All five controls keep their full accessible
-names. Each opens a sheet with the rows represented by its count. A count that
+names. Each opens a sheet with the rows represented by its count. The scope and status
+strip remain visible when a server-discovered plugin is selected. Overview and
+available plugin views share a horizontal selector. The selected scope and
+plugin per workspace are remembered on the device. In the all-server scope,
+plugins belong to the focused workspace and identify their server. A count that
 is zero but not yet verifiable is shown as a dash. Sheets explain incomplete
 server coverage.
 
@@ -959,6 +963,12 @@ Entry requirements:
 
 Loop behavior:
 
+The full-screen view shows the voice target, a compact voice cue and waveform,
+and a small scrollable window of the target chat. A Working indicator reflects
+the target's busy or retrying server status. The window follows new messages
+until the user scrolls away, then offers Latest. Fades indicate overflow at
+each edge. Pending requests expose Review and pause the microphone.
+
 1. If the wake phrase is required, listen continuously for it; otherwise start
    listening immediately.
 2. Collect transcript from speech recognition. With a wake phrase, discard
@@ -1035,7 +1045,7 @@ Additional behavior:
 
 - screen is kept awake while conversation mode is active
 - a full-screen overlay is shown
-- conversation mode stops if a permission or question requires on-screen input
+- conversation mode pauses audio while a permission or question requires on-screen input, then resumes the same conversation
 - TTS failures surface feedback and leave input ready instead of silently ending
   the loop
 - a phrase-only turn re-arms after six seconds without a command

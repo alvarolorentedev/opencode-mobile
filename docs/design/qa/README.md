@@ -1,5 +1,7 @@
 # Design QA
 
+The [Mission Control, conversation mode and More review](mission-voice-utilities/README.md) includes the approved references and Android screenshots.
+
 Design QA is the evidence trail for visual and interaction acceptance. It is
 not a substitute for physical-device, screen-reader, or store acceptance.
 

@@ -52,7 +52,7 @@ export default function ProjectsScreen() {
     <ScreenHeader>
       <Button variant="ghost" size="icon" accessibilityLabel={t('common:actions.back')} onPress={() => {
         if (router.canGoBack()) router.back();
-        else router.replace('/(tabs)/more');
+        else router.replace('/');
       }}><Icon name="arrow-left" size={24} /></Button>
       <Text variant="heading" className="flex-1 px-2">{t('common:tabs.projects')}</Text>
     </ScreenHeader>
@@ -63,7 +63,7 @@ export default function ProjectsScreen() {
   return <>
     <ScreenHeader style={{ backgroundColor: palette.surface }}><Button variant="ghost" size="icon" accessibilityLabel={t('common:actions.back')} onPress={() => {
       if (router.canGoBack()) router.back();
-      else router.replace('/(tabs)/more');
+      else router.replace('/');
     }}><Icon name="arrow-left" size={24} /></Button><View className={cn(stylesClasses.breadcrumbHeader)}>
         <WorkspaceBreadcrumb testIDPrefix="projects-workspace" />
       </View><Button variant="ghost" size="icon" accessibilityLabel={t('project:picker.changeProject')} onPress={() => setBrowsing(true)}><Icon name="folder-outline" size={24} /></Button><Button testID="project-refresh-button" disabled={refreshing || connection.status !== 'connected'} accessibilityLabel={t('project:screen.refreshProject')} onPress={() => void refresh()} variant="ghost" size="icon"><Icon name={"refresh"} size={24} /></Button></ScreenHeader>
