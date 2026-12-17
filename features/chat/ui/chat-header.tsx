@@ -19,6 +19,7 @@ type ChatHeaderProps = {
   connectionStatus: 'idle' | 'connecting' | 'connected' | 'error';
   conversation: {
     active: boolean;
+    sessionId?: string;
     confirmation?: ConversationConfirmationState;
     feedback?: string;
     inputPhase: ConversationInputPhase;
@@ -29,6 +30,7 @@ type ChatHeaderProps = {
     wakePhrase: string;
   };
   voiceTargetTitle: string;
+  voiceWorking: boolean;
   voiceTranscriptRows?: any[];
   voicePendingPermissions?: any[];
   voicePendingQuestions?: any[];
@@ -59,6 +61,7 @@ export function ChatHeader({
   onSwitchSession,
   palette,
   selectedSession,
+  voiceWorking,
   voiceTranscriptRows,
   voicePendingPermissions,
   voicePendingQuestions,
@@ -94,17 +97,16 @@ export function ChatHeader({
             feedback={conversation.feedback}
             inputPhase={conversation.inputPhase}
             insetsTop={insetsTop}
-            latestUserText={conversation.latestHeardText}
             level={conversation.level}
             onStop={onStopConversation}
             phase={conversation.phase}
-            readbackPhase={conversation.readbackPhase}
             sessionTitle={voiceTargetTitle}
+            targetKey={conversation.sessionId}
             wakePhrase={conversation.wakePhrase}
+            working={voiceWorking}
             transcriptRows={voiceTranscriptRows}
             currentPendingPermissions={voicePendingPermissions}
             currentPendingQuestions={voicePendingQuestions}
-            currentTodos={undefined}
             onReplyToPermission={onReplyToPermission}
             onReplyToQuestion={onReplyToQuestion}
             onRejectQuestion={onRejectQuestion}

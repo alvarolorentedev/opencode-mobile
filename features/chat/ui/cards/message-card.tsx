@@ -13,12 +13,15 @@ import { AttachmentStrip } from '@/features/sharing/index';
 import { MarkdownText } from '@/features/chat/ui/chat-markdown';
 import { QuoteStrip } from '@/features/chat/ui/quote-strip';
 import { usePalette } from '@/shared/ui/theme/use-palette';
+import type { Palette } from '@/shared/ui/theme/theme';
 import { formatMessageTime, type TranscriptEntry } from '@/shared/presentation/format';
 import { summarizeTranscriptDetails } from '@/shared/presentation/transcript';
 import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
 import { ListRow } from '@/shared/ui/list-row';
 
 type TranscriptMessageProps = {
+  paletteOverride?: Palette;
+  readOnly?: boolean;
   canSpeak?: boolean;
   copied?: boolean;
   entry: TranscriptEntry;
@@ -34,6 +37,8 @@ type TranscriptMessageProps = {
 };
 
 function TranscriptMessageImpl({
+  paletteOverride,
+  readOnly = false,
   canSpeak = false,
   copied = false,
   entry,
@@ -48,7 +53,8 @@ function TranscriptMessageImpl({
   speaking = false,
 }: TranscriptMessageProps) {
   const { t } = useTranslation();
-  const palette = usePalette();
+  const defaultPalette = usePalette();
+  const palette = paletteOverride ?? defaultPalette;
   const [actionFor, setActionFor] = useState<string>();
   const actionsOpen = actionFor === entry.id;
   const isUser = entry.role === 'user';
@@ -79,6 +85,7 @@ function TranscriptMessageImpl({
         <View testID={`transcript-message-${entry.id}`} className={cn(stylesClasses.messageBubble)} style={[flat ? styles.messageFlat : isUser ? styles.messageBubbleUser : styles.messageBubbleAssistant, flat
               ? null
               : { backgroundColor: isUser ? palette.bubbleUser : 'transparent', borderWidth: 0 },
+              readOnly && isUser && !flat ? { paddingRight: 14 } : null,
               copied && !flat ? styles.messageBubbleCopied : null]}>{entry.quotes?.length ? <QuoteStrip quotes={entry.quotes} testID={`message-quotes-${entry.id}`} /> : null}{attachments.length > 0 ? <AttachmentStrip attachments={attachments} /> : null}{entry.text ? (
             <MarkdownText
               codePalette={codePalette}
@@ -102,12 +109,12 @@ function TranscriptMessageImpl({
                   <Text style={{ color: accentColor }} variant="label">{t('chat:cards.copied')}</Text>
                 </View>
               ) : null}
-              <Button testID={`message-actions-${entry.id}`} accessibilityLabel={t('chat:sessionMore.more')} onPress={() => setActionFor(entry.id)}
+              {!readOnly ? <Button testID={`message-actions-${entry.id}`} accessibilityLabel={t('chat:sessionMore.more')} onPress={() => setActionFor(entry.id)}
                 variant="ghost" size="icon" style={{ minWidth: 36, minHeight: 32, padding: 4 }} hitSlop={6}>
                 <Icon name="dots-horizontal" size={18} color={palette.muted} />
-              </Button>
+              </Button> : null}
             </View>
-            {actionsOpen ? <OverlaySheet variant="actions" fitContent visible title={t('chat:sessionMore.more')}
+            {!readOnly && actionsOpen ? <OverlaySheet variant="actions" fitContent visible title={t('chat:sessionMore.more')}
               subtitle={formatMessageTime(entry.createdAt)} onClose={() => setActionFor(undefined)}>
               {action(t('common:actions.copy'), 'content-copy', () => onCopy(entry))}
               {onQuote && entry.text.trim() ? action(t('chat:quotes.quote'), 'format-quote-close', () => onQuote(entry), `quote-message-${entry.id}`) : null}
@@ -125,6 +132,8 @@ function TranscriptMessageImpl({
 // Review actions also depend on the current session's parent-message mapping.
 function areTranscriptMessagePropsEqual(prev: TranscriptMessageProps, next: TranscriptMessageProps) {
   return (
+    prev.paletteOverride === next.paletteOverride &&
+    prev.readOnly === next.readOnly &&
     prev.entry === next.entry &&
     prev.fontSize === next.fontSize &&
     prev.flat === next.flat &&

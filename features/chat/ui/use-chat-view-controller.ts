@@ -435,12 +435,12 @@ export function useChatViewController() {
     void selectionAsync().catch(() => undefined);
     void openSession(sessionId).catch(() => setSendFeedback(t('chat:header.switchFailed')));
   }, [currentSessionId, openSession, sessions, t]);
-
   return {
     sharedDraft: { connectionScope, projectPath: activeProject?.path, sessionId: currentSessionId, apply: applySharedDraft },
     header: {
       activeProject, connection, contextModel, contextTokens, conversation,
-      voiceTargetTitle: sessions.find(({ id }) => id === conversation.sessionId)?.title || t('chat:voiceSupervision.unknownTarget'),
+      voiceTargetTitle: sessions.find(({ id }) => id === conversation.sessionId)?.title || t('chat:header.untitledChat'),
+      voiceWorking: Boolean(conversation.sessionId && sessionStatuses[conversation.sessionId] && sessionStatuses[conversation.sessionId].type !== 'idle'),
       voiceTranscriptRows, voicePendingPermissions: voicePendingPermissions ?? [], voicePendingQuestions: voicePendingQuestions ?? [], currentUsage, latestAssistantTurnUsage, selectedSession,
     },
     content: {

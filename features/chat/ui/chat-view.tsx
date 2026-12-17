@@ -134,6 +134,7 @@ export function ChatView() {
           palette={palette}
           selectedSession={header.selectedSession}
           voiceTargetTitle={header.voiceTargetTitle}
+          voiceWorking={header.voiceWorking}
           voiceTranscriptRows={header.voiceTranscriptRows}
           voicePendingPermissions={header.voicePendingPermissions}
           voicePendingQuestions={header.voicePendingQuestions}
