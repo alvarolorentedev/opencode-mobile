@@ -1,0 +1,3 @@
+- Refined conversation discovery with a reworked chat library, filters and row actions.
+- Improved chat controls, composer behavior and drawer navigation.
+- Fixed interaction and accessibility issues across chat screens.
