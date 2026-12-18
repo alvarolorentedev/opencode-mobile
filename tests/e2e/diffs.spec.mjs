@@ -45,7 +45,9 @@ test('files changed follows the latest user turn', async ({ page, request }) => 
   const lastLine = overlay.getByText('Added line 75', { exact: true });
   const followingFile = overlay.getByText('src/following.ts', { exact: true });
   const inSheet = async (locator) => {
-    const [box, viewport] = await Promise.all([locator.boundingBox(), sheet.boundingBox()]);
+    // The list clips its rows, so the sheet alone would report a row just below
+    // the scroll viewport as visible and stop the wheel loop one step early.
+    const [box, viewport] = await Promise.all([locator.boundingBox(), list.boundingBox()]);
     return Boolean(box && viewport && box.y >= viewport.y && box.y + box.height <= viewport.y + viewport.height);
   };
   const scrollIntoSheet = async (locator) => {
