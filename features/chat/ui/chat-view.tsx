@@ -66,7 +66,7 @@ export function ChatView() {
   const sessionSwipe = useSessionSwipe(actions.switchSession);
   const [newChat, setNewChat] = useRetainedState<NewChatDraftState | undefined>(NEW_CHAT_DRAFT, undefined);
   const newChatActive = newChat?.active === true;
-  const [pendingNewChatSend, setPendingNewChatSend] = useRetainedState<Omit<NewChatSubmission, 'draft'> | undefined>(NEW_CHAT_SEND, undefined);
+  const [pendingNewChatSend, setPendingNewChatSend] = useRetainedState<Omit<NewChatSubmission, 'draft' | 'attachments'> | undefined>(NEW_CHAT_SEND, undefined);
   const pendingConnection = pendingNewChatSend && connections.find(({ id }) => id === pendingNewChatSend.connectionId);
   useSessionViewed(isFocused && !newChatActive);
   useEffect(() => {
@@ -361,11 +361,12 @@ export function ChatView() {
           <View className="flex-1" style={newChatActive ? undefined : { display: 'none' }} aria-hidden={!newChatActive}>
             <NewChatDraft state={newChat} active={isFocused && newChatActive && !overlay.sessionMenuVisible}
               onChange={(draft) => setNewChat((current) => current && { ...current, draft })}
+              onStateChange={(updater) => setNewChat((current) => current && updater(current))}
               onDestinationChange={(picked, createdPath) => setNewChat((current) => current && { ...current, picked, createdPath })}
               onBusyChange={(busy) => setNewChat((current) => current && { ...current, busy })}
-              onCreated={({ draft, ...submission }) => {
+              onCreated={({ draft, attachments, ...submission }) => {
                 presentation.set(composerDraftKey(submission.scope, submission.sessionId), {
-                  draft, attachments: [], context: [], quotes: [],
+                  draft, attachments, context: [], quotes: [],
                 });
                 setPendingNewChatSend(submission);
                 setNewChat(undefined);
@@ -387,7 +388,7 @@ export function ChatView() {
           setPendingNewChatSend(undefined);
           setNewChat((current) => current ? { ...current, active: true } : {
             origin: { connectionId: focus?.connectionId, checkoutPath: focus?.projectPath, project: header.activeProject },
-            draft: '', active: true,
+            draft: '', attachments: [], active: true,
           });
         }}
       />

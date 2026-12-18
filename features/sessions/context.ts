@@ -4,6 +4,7 @@ import { hashKey, useQuery } from '@tanstack/react-query';
 
 import { useActiveWorkspaceTarget, useAppCore, useAppStore, useProjectScope } from '@/runtime/core';
 import { mcpOptions } from '@/shared/server-data/diagnostics';
+import type { SessionChatConfig } from './model/chat-config';
 import type { CurrentSessionContextValue, SessionLibraryContextValue } from './model/types';
 import { projectSessionsOptions } from './services/queries';
 import { usePermissionRulesState } from './state/use-permission-rules-state';
@@ -23,7 +24,11 @@ export function useCurrentSession(): CurrentSessionContextValue {
   const activeSession = currentSessionId ? sessions?.find(({ id }) => id === currentSessionId) : undefined;
   const { session, connection: { openSession: openDeepLinkSession } } = useAppCore().commands;
   const { ensureActiveSession, openSession, revalidateSession } = useMemo(() => session.navigation(target, scopeKey, revision), [revision, scopeKey, session, target]);
-  const { createSession } = useMemo(() => session.creation(target, scopeKey, revision), [revision, scopeKey, session, target]);
+  const { createSession: createSessionInScope } = useMemo(() => session.creation(target, scopeKey, revision), [revision, scopeKey, session, target]);
+  const createSession = useMemo(
+    () => (title?: string, config?: SessionChatConfig) => createSessionInScope(title, config),
+    [createSessionInScope],
+  );
   return useMemo(() => ({ currentSessionId, activeSession, ensureActiveSession, openSession, revalidateSession, openDeepLinkSession, createSession }),
     [activeSession, createSession, currentSessionId, ensureActiveSession, openDeepLinkSession, openSession, revalidateSession]);
 }

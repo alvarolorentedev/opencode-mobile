@@ -1,12 +1,9 @@
 import { getPrimaryAgents, type AgentOption, type ModelOption } from '@/shared/contracts/model-options';
+import type { NewChatConfiguration } from '@/shared/contracts/workspace';
 import type { Session } from '@/shared/protocol/opencode/types';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
 
-export type SessionChatConfig = {
-  agent?: string;
-  model?: NonNullable<Session['model']>;
-  permissions?: NonNullable<Session['permissions']>;
-};
+export type SessionChatConfig = NewChatConfiguration;
 
 function optionModel(option: ModelOption): NonNullable<Session['model']> {
   return { providerID: option.providerID, id: option.modelID };

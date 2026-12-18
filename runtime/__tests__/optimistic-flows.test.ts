@@ -393,6 +393,26 @@ describe('local-first session selection', () => {
     fixture.cache.clear();
   });
 
+  it('createSession applies an explicitly staged agent and model over the inherited configuration', async () => {
+    const inherited: SessionChatConfig = {
+      agent: 'plan',
+      model: { providerID: 'openai', id: 'gpt-5', variant: 'high' },
+      permissions: [{ action: 'edit', resource: '*', effect: 'allow' }],
+    };
+    const staged = { agent: 'build', model: { providerID: 'anthropic', id: 'claude-sonnet' } };
+    const fixture = sessionCreationFixture({ inherited });
+    await expect(fixture.createSession(undefined, staged)).resolves.toMatchObject({
+      agent: 'build', model: staged.model,
+    });
+    expect(fixture.api.session.create).toHaveBeenCalledExactlyOnceWith({
+      location: { directory: '/repo' },
+      agent: 'build',
+      model: staged.model,
+      permissions: inherited.permissions,
+    });
+    fixture.cache.clear();
+  });
+
   it('createSession keeps the server defaults without inherited configuration', async () => {
     const fixture = sessionCreationFixture();
     await expect(fixture.createSession()).resolves.toEqual(sessionData('new'));

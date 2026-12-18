@@ -84,7 +84,7 @@ A stale deep-link target that does not match any session returns a not-found err
 
 Manual behavior:
 
-- New chat opens an empty draft inside Chat. The workspace controls start on the current server and project and the project's primary checkout. Users can change any part of the destination before sending. Send creates the chat and submits the draft.
+- New chat opens an empty draft inside Chat with the same composer as an open conversation. The empty state holds the workspace controls, which start on the current server and project and the project's primary checkout. Users can change any part of the destination before sending, and can stage attachments, model, agent and approvals in the composer. Send creates the chat with the staged configuration and submits the draft.
 - creating a chat switches chat focus to the selected server/project and opens the new session there. The sheet closes once the server returns the new session ID; transcript content hydrates in the background.
 - user can open the Chats overlay from the Chat title to search, switch, favorite, and manage sessions; its header opens a second overlay to change project. Opening a chat commits the selection immediately and closes the overlay; transcript, diff, todo, and pending-interaction reads continue behind the chat skeleton.
 - the three-dot Session actions menu contains Files changed, Plugin GUIs when available, Background work when jobs are running, Session media, Artifacts, Export session, and Import session on V2. Import and export use distinct incoming and outgoing tray icons.

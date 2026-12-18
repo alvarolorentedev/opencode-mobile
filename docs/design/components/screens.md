@@ -4,10 +4,11 @@ Route-level controllers and platform-specific presentation surfaces. Back to the
 
 ## New chat
 
-New chat opens a full-screen context chooser with server, project and workspace
-rows. These choices remain local until the user starts the conversation.
-Starting an empty chat remains supported. The chat composer is available once
-the new conversation opens.
+New chat opens a full-screen draft with the same composer as an open
+conversation. Its empty state holds the server, project and workspace controls.
+Destination, attachment, model, agent and approval choices remain local until
+the user starts the conversation; Send applies them in the session create call.
+Starting an empty chat remains supported.
 
 ## Workspace selection
 
@@ -229,7 +230,7 @@ selection action. Terminal follows that directory.
 ## Multi-server V2 surfaces
 
 - `chat-library.tsx`: existing row and swipe treatment in one mixed list; server chips that stay visible below long titles, an in-flight row indicator while a chat opens or is managed, search, server/project dropdowns and the sole Hide subagents toggle. Its footer New chat button opens the New chat sheet; V2 Import stays in Session actions. The previous compatibility view is retained in `chat-library-v1.tsx`.
-- `new-chat-draft.tsx`: stages the server, project and checkout in Chat. Send creates a requested worktree and opens the chat. A retry reuses any checkout already created.
+- `new-chat-draft.tsx`: stages the server, project, checkout, attachments, model and agent in Chat, rendering the shared `ChatComposer` above the destination empty state. Send creates a requested worktree and opens the chat with the staged configuration. A retry reuses any checkout already created.
 - `project-picker.tsx`: connected server groups, search, project-only rows with a device-local archive action, and one Show archived projects switch below the filters that reveals "Archived on this device" and the server-archived "Archived on OpenCode" rows with Restore. Re-adding a project's path also clears its device-local marker. The list scrolls internally and Add project stays pinned. Worktree selection is a separate second-level control.
 - `new-terminal-sheet.tsx`: confirms server, project and resolved cwd before PTY creation. `retained-terminals.tsx` holds the renderer hosts; the terminal picker lists all retained owners with New terminal pinned below the scrolling list.
 - `server-context-picker.tsx`: independent Settings server/project inspection. Server selection lives on Settings home; server category sheets keep its read-only context caption and only retain the project picker for MCP/diagnostics. AI & Providers, MCP, diagnostics and approvals receive that context; app preferences remain global.

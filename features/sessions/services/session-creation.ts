@@ -66,12 +66,16 @@ export function sessionCreationCommands({ cache, identity, client, isCurrent, cl
   }
 
   return {
-    createSession(title?: string) {
+    createSession(title?: string, config?: SessionChatConfig) {
       const error = 'The active project changed before the session was created.';
       return publishCreated(async () => {
         const created = await createRemoteSession(client, {
           ...(title?.trim() ? { title: title.trim() } : {}),
           ...inheritedConfig(),
+          // Explicit staged fields win; absent fields keep the inherited value.
+          ...(config?.agent ? { agent: config.agent } : {}),
+          ...(config?.model ? { model: config.model } : {}),
+          ...(config?.permissions ? { permissions: config.permissions } : {}),
         });
         if (!created) throw new Error('OpenCode did not return the created session.');
         if (!isCurrent()) throw new Error(error);

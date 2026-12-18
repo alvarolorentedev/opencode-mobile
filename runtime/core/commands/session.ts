@@ -2,7 +2,7 @@ import type { CommandContext } from '@/runtime/core/commands/context';
 import { agentsOptions, capabilitiesOptions } from '@/features/ai/runtime';
 import { forgetSessionContent } from '@/features/chat/runtime';
 import type { FavoriteSession } from '@/features/sessions/index';
-import { approvalsAccess, createInteractionCommands, forgetSessionCreation, pendingInteractionsKey, projectSessionsKey, resolveNewSessionConfig, savedPermissionOptions, sessionCatalogOptions, sessionCreationCommands, sessionEditCommands, sessionRefreshCommands } from '@/features/sessions/runtime';
+import { approvalsAccess, createInteractionCommands, forgetSessionCreation, pendingInteractionsKey, projectSessionsKey, resolveNewSessionConfig, savedPermissionOptions, sessionCatalogOptions, sessionCreationCommands, sessionEditCommands, sessionRefreshCommands, type SessionChatConfig } from '@/features/sessions/runtime';
 import type { PendingQuestionAnswer, ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { WorkspaceTarget } from '@/shared/contracts/workspace';
 import type { QueryIdentity } from '@/shared/server-data/keys';
@@ -83,7 +83,7 @@ export function createSessionCommands(context: CommandContext) {
       });
     }
     return {
-      async createSession(title?: string) { return requireCommands().createSession(title); },
+      async createSession(title?: string, config?: SessionChatConfig) { return requireCommands().createSession(title, config); },
       async forkSession(sessionId: string, messageId?: string) {
         const session = await requireCommands().forkSession(sessionId, messageId);
         await navigation(target, scopeKey, revision).openSession(session.id);

@@ -301,7 +301,7 @@ type ChatComposerProps = {
 
 ### `features/chat/ui/composer-card.tsx`
 
-- `ComposerCard` is the bordered prompt card shared by the chat composer and the new-chat dock; it owns the focused border and surface color.
+- `ComposerCard` is the bordered prompt card used by the chat composer on both the conversation and new-chat surfaces; it owns the focused border and surface color.
 - `ComposerTextArea` is the shared prompt input: 32 to 90 dp growth at default text size, scroll at the cap, native iOS sizing and content-size events on Android/web. `chat-prompt-input.tsx` supplies the platform input underneath.
 
 ### `features/chat/ui/chat-prompt-input.tsx`
@@ -383,16 +383,19 @@ stays in Projects and New chat.
 New chat uses the existing Chat header, drawer and keyboard layout. It keeps
 the previous conversation mounted. Opening an existing conversation from
 the drawer keeps a typed new draft available from New chat.
-The staged text composer shows the selected server, project and worktree above
-Send. It uses the same `ComposerCard` and `ComposerTextArea` as the chat
-composer. It defaults to the current server and project and the project's main
-checkout. Each control opens a searchable contextual sheet. Selecting a
-destination keeps the draft intact.
+The empty state shows the selected server, project and worktree. The composer
+below it is the same `ChatComposer` used by an open conversation, so attachments,
+model, agent and approvals can be staged before Send. It defaults to the current
+server and project and the project's main checkout. Each destination control
+opens a searchable contextual sheet. Selecting a destination keeps the draft and
+attachments intact; changing the server clears the staged agent and model
+because those identifiers belong to the previous server's catalog.
 
-Sending creates the chat and hands the draft to the regular composer submission
-path. Naming a worktree stages the choice until Send. If chat creation fails
-after the worktree is created, retry uses the existing checkout. Attachment,
-model and voice controls are available after the conversation opens.
+Sending creates the chat with the staged configuration and hands the draft and
+attachments to the regular composer submission path. Unstaged fields keep the
+ADR 0054 inheritance. Naming a worktree stages the choice until Send. If chat
+creation fails after the worktree is created, retry uses the existing checkout.
+Voice controls remain an open-conversation feature.
 
 ### `features/chat/ui/chat-workspace-context.tsx`
 

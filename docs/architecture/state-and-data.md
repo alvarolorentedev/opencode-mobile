@@ -500,7 +500,10 @@ Supporting refs and timers hold important transient control state for:
 Chat dictation and conversation mode share `shared/platform/voice/transcript-accumulate.ts`.
 Interims replace only the current segment; finals commit it. A recognition `end`
 checkpoints any unfinished interim before a native, network-fallback, or provider
-restart. New segments append verbatim: Unicode letters, combining marks, numbers,
+restart. Android before API 33 has no segmented continuous finals and can restart
+partials after a pause inside one session; dictation checkpoints the unfinished
+interim on the recovered `speechstart` after `speechend` before the new utterance
+appends. New segments append verbatim: Unicode letters, combining marks, numbers,
 punctuation and intentional repeated words are preserved. Text overlap alone is
 not evidence of replay, so it never removes words.
 
@@ -1540,7 +1543,7 @@ metadata and the per-connection file clipboard. Async chat and project actions
 read the current selection and diff preferences from the app store and the
 current session list from Query.
 
-New chat creation is provider-owned: `createChat(target)` resolves and connects the target runtime, creates and opens the session there, then selects that workspace so the Chat screen follows it. The New chat sheet only holds a local draft target; no project is selected and no session is created before confirmation.
+New chat creation is provider-owned: `createChat(target, config?)` resolves and connects the target runtime, creates and opens the session there, then selects that workspace so the Chat screen follows it. The New chat draft only holds local destination and composer state; no project is selected and no session is created before confirmation. A staged `agent` or `model` is merged over the inherited session configuration in the single create call ([ADR 0073](../adr/0073-new-chat-stages-composer-configuration.md)).
 
 
 ## Voice and response onboarding preferences

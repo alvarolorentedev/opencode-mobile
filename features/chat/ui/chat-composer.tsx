@@ -82,6 +82,12 @@ type ChatComposerProps = {
   onSelectionChange: (selection: { start: number; end: number }) => void;
   shellMode: boolean;
   focusRequest: number;
+  /** Keeps the full toolbar visible without focus, used by the new-chat draft. */
+  alwaysExpanded?: boolean;
+  /** Hides the dictation action when the surface has no voice input. */
+  showVoice?: boolean;
+  primaryTestID?: string;
+  primaryDisabledOverride?: boolean;
 };
 
 export function ChatComposer({
@@ -132,6 +138,10 @@ export function ChatComposer({
   onSelectionChange,
   shellMode,
   focusRequest,
+  alwaysExpanded = false,
+  showVoice = true,
+  primaryTestID = 'chat-primary-button',
+  primaryDisabledOverride,
 }: ChatComposerProps) {
   const { t } = useTranslation();
   const { width, fontScale } = useWindowDimensions();
@@ -162,7 +172,7 @@ export function ChatComposer({
     });
     return () => subscription.remove();
   }, [focused, settings]);
-  const expanded = focused || (settings !== undefined && settings !== 'approvals') || hasComposerContent
+  const expanded = alwaysExpanded || focused || (settings !== undefined && settings !== 'approvals') || hasComposerContent
     || width < (primaryAction === 'stop' ? 380 : 360) || fontScale > 1.3;
   const [attachmentSourcesVisible, setAttachmentSourcesVisible] = useState(false);
   // The attachment identity is captured with the editor: the array may change
@@ -285,14 +295,14 @@ export function ChatComposer({
             onPress={() => { Keyboard.dismiss(); setSettings('model'); }}>
             <Text numberOfLines={1} className="min-w-0 shrink text-right">{!autoRoutingActive && selectedModel?.providerLabel ? `${modelLabel} · ${selectedModel.providerLabel}` : modelLabel}</Text>
           </Button> : <View pointerEvents="none" style={styles.composerInputSpacer} />}
-          <Button hitSlop={4} testID="chat-secondary-button" accessibilityLabel={t(isSpeechInputListening ? 'chat:composer.stopDictation' : 'chat:composer.startDictation')}
+          {showVoice ? <Button hitSlop={4} testID="chat-secondary-button" accessibilityLabel={t(isSpeechInputListening ? 'chat:composer.stopDictation' : 'chat:composer.startDictation')}
             accessibilityState={{ busy: isSpeechInputStarting }} disabled={conversation.active || isSpeechInputStarting || connectionStatus !== 'connected' || (!isSpeechInputListening && !isSpeechInputAvailable)}
             onPress={onToggleRecording} style={styles.composerActionTarget} variant="ghost" size="icon">
             {isSpeechInputStarting ? <Spinner size="small" /> : <Icon name={isSpeechInputListening ? 'microphone-off' : 'microphone-outline'} size={22} />}
-          </Button>
-          {expanded || primaryAction === 'stop' ? <ComposerPrimaryAction testID="chat-primary-button"
+          </Button> : null}
+          {expanded || primaryAction === 'stop' ? <ComposerPrimaryAction testID={primaryTestID}
             action={primaryAction === 'send' && shellMode ? 'shell' : primaryAction}
-            disabled={primaryDisabled} stopping={isStoppingSession} onPress={onSend} /> : null}
+            disabled={primaryDisabledOverride ?? primaryDisabled} stopping={isStoppingSession} onPress={onSend} /> : null}
         </View>
       </ComposerCard>
       {autoApproveAvailable && !workspaceMismatch ? <OverlaySheet variant="actions" fitContent testID="chat-composer-approvals-sheet"

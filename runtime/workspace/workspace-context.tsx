@@ -1,6 +1,6 @@
 import type { Session } from '@/shared/protocol/opencode/types';
 import type { useWorkspaceConnections } from '@/runtime/workspace/use-workspace-connections';
-import type { NewWorktreeChatResult, NewWorktreeChatTarget, WorkspaceCatalog, WorkspaceTarget } from '@/shared/contracts/workspace';
+import type { NewChatConfiguration, NewWorktreeChatResult, NewWorktreeChatTarget, WorkspaceCatalog, WorkspaceTarget } from '@/shared/contracts/workspace';
 import type { SharedInput } from '@/features/sharing/index';
 import type { ConnectionContextValue } from '@/features/connections/index';
 import { createContext, useCallback, useContext, useMemo } from 'react';
@@ -20,7 +20,7 @@ export type WorkspaceRegistry = ReturnType<typeof useWorkspaceConnections> & {
   mission: MissionOverview;
 };
 export type WorkspaceActions = {
-  createChat: (target: WorkspaceTarget) => Promise<Session>;
+  createChat: (target: WorkspaceTarget, config?: NewChatConfiguration) => Promise<Session>;
   createChatInWorktree: (target: NewWorktreeChatTarget) => Promise<NewWorktreeChatResult>;
   focus?: WorkspaceTarget;
 };

@@ -1,20 +1,29 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, ScrollView, useWindowDimensions, View } from 'react-native';
+import { getVisibleModels, recordRecentModelId } from '@/features/ai/index';
+import { useCapabilities } from '@/features/ai/context';
 import { ServerPicker } from '@/features/connections/index';
+import { useConnection } from '@/features/connections/context';
 import { useWorkspaceProjects } from '@/features/projects/index';
+import { useAutoApprove } from '@/features/sessions/context';
 import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
-import { useWorkspaceActions, useWorkspaces } from '@/runtime/workspace';
+import { useWorkspaceActions, useWorkspacePreferences, useWorkspaces } from '@/runtime/workspace';
 import { getConnectionUiScope } from '@/shared/contracts/connection-scope';
 import type { SessionTarget } from '@/shared/contracts/workspace';
+import type { ModelOption } from '@/shared/contracts/model-options';
+import type { PromptAttachment } from '@/shared/protocol/opencode/prompt-inbox';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
 import { ListRow } from '@/shared/ui/list-row';
 import { Text } from '@/shared/ui/text';
 import { TextField } from '@/shared/ui/text-field';
+import { usePalette } from '@/shared/ui/theme/use-palette';
 import { useDismissOnBack } from '@/shared/ui/hooks/use-dismiss-on-back';
 import { destinationForProject, destinationForServer, existingCheckout, type DraftDestination } from '../model/new-chat-destination';
-import { NewChatDock } from './new-chat-dock';
+import { ChatComposer } from './chat-composer';
+import { useChatViewActions } from './use-chat-view-actions';
+import type { ComposerOrigin } from './use-chat-draft';
 
 type Picker = 'server' | 'project' | 'worktree' | 'name' | 'discard';
 export type NewChatOrigin = {
@@ -22,20 +31,30 @@ export type NewChatOrigin = {
   project?: { path: string; label: string };
   checkoutPath?: string;
 };
-export type NewChatSubmission = SessionTarget & { scope: string; authRevision: number; draft: string };
+export type NewChatModel = { id: string; variant?: string };
+export type NewChatSubmission = SessionTarget & {
+  scope: string;
+  authRevision: number;
+  draft: string;
+  attachments: PromptAttachment[];
+};
 export type NewChatDraftState = {
   origin: NewChatOrigin;
   active: boolean;
   draft: string;
+  attachments: PromptAttachment[];
   picked?: DraftDestination;
   createdPath?: string;
   busy?: 'worktree' | 'chat';
+  agent?: string;
+  model?: NewChatModel;
 };
 
-export function NewChatDraft({ state, active, onChange, onDestinationChange, onBusyChange, onClose, onCreated }: {
+export function NewChatDraft({ state, active, onChange, onStateChange, onDestinationChange, onBusyChange, onClose, onCreated }: {
   state: NewChatDraftState;
   active: boolean;
   onChange: (value: string) => void;
+  onStateChange: (updater: (current: NewChatDraftState) => NewChatDraftState) => void;
   onDestinationChange: (destination: DraftDestination, createdPath?: string) => void;
   onBusyChange: (busy: NewChatDraftState['busy']) => void;
   onClose: () => void;
@@ -45,7 +64,8 @@ export function NewChatDraft({ state, active, onChange, onDestinationChange, onB
   const { height } = useWindowDimensions();
   const { connections } = useWorkspaces();
   const { createChat, createChatInWorktree } = useWorkspaceActions();
-  const { origin, draft, picked, createdPath, busy } = state;
+  const palette = usePalette();
+  const { origin, draft, attachments = [], picked, createdPath, busy, agent, model } = state;
   const [picker, setPicker] = useState<Picker>();
   const [query, setQuery] = useState('');
   const [worktreeName, setWorktreeName] = useState('');
@@ -84,7 +104,48 @@ export function NewChatDraft({ state, active, onChange, onDestinationChange, onB
     : !worktreeValid ? { message: t('chat:newChat.chooseWorktree') }
     : undefined;
 
+  // Destination-scoped catalogs and preferences: the draft may target another
+  // server or project than the chat underneath it.
+  const composerTarget = connectionId && project ? { connectionId, projectPath: project.path } : undefined;
+  const { availableAgents, availableModels, configuredProviders, currentConfig, modelRouting } = useCapabilities(composerTarget);
+  const { chatPreferences, updateChatPreferences } = useWorkspacePreferences(composerTarget);
+  const { serverCapabilities } = useConnection(composerTarget);
+  const setAutoApprove = useAutoApprove(composerTarget);
+  const visibleModels = getVisibleModels(availableModels, configuredProviders, chatPreferences.enabledModelIds);
+  const selectedModel = model ? visibleModels.find((option) => option.id === model.id) : undefined;
+  const selectedAgentLabel = availableAgents.find((option) => option.id === agent)?.label
+    ?? t('chat:composer.chooseAgent');
+  const composerOrigin: ComposerOrigin = { owner: 'chat:new-chat' };
+  const appendAttachments = useCallback((_origin: ComposerOrigin, items: PromptAttachment[]) => {
+    if (!items.length || busy) return;
+    onStateChange((current) => {
+      const existing = current.attachments ?? [];
+      return {
+        ...current,
+        attachments: [...existing, ...items.filter((item) => !existing.some((seen) => seen.uri === item.uri))],
+      };
+    });
+  }, [busy, onStateChange]);
+  const { handleAttach } = useChatViewActions({
+    t,
+    chatPreferences,
+    conversationActive: false,
+    currentSessionId: undefined,
+    speakingMessageId: undefined,
+    abortSession: async () => undefined,
+    toggleConversationMode: async () => undefined,
+    composerOrigin,
+    appendAttachments,
+    setSendFeedback: setError,
+    setIsStoppingSession: () => undefined,
+    setSpeakingMessageId: () => undefined,
+    setVoiceFeedback: () => undefined,
+  });
+
   function choose(next: DraftDestination) {
+    // Model and agent identifiers belong to the server catalog; a different
+    // server starts from its own inherited configuration again.
+    if (next.connectionId !== connectionId) onStateChange((current) => ({ ...current, agent: undefined, model: undefined }));
     onDestinationChange(next);
     setError(undefined);
     setNotice(undefined);
@@ -112,14 +173,22 @@ export function NewChatDraft({ state, active, onChange, onDestinationChange, onB
     onBusyChange(checkout.kind === 'new' ? 'worktree' : 'chat');
     const scope = getConnectionUiScope(connection.settings);
     const authRevision = connection.authRevision ?? 0;
+    const config = {
+      ...(agent ? { agent } : {}),
+      ...(selectedModel ? { model: {
+        providerID: selectedModel.providerID,
+        id: selectedModel.modelID,
+        ...(model?.variant && model.variant !== 'default' ? { variant: model.variant } : {}),
+      } } : {}),
+    };
     setError(undefined);
     setNotice(undefined);
     Keyboard.dismiss();
     try {
       if (checkout.kind === 'new') {
-        const result = await createChatInWorktree({ connectionId, projectRoot: project.path, name: checkout.name.trim() || undefined });
+        const result = await createChatInWorktree({ connectionId, projectRoot: project.path, name: checkout.name.trim() || undefined, config });
         if (result.checkout && result.session) {
-          onCreated({ connectionId, scope, authRevision, projectPath: result.checkout.directory, sessionId: result.session.id, draft });
+          onCreated({ connectionId, scope, authRevision, projectPath: result.checkout.directory, sessionId: result.session.id, draft, attachments });
           return;
         }
         if (result.checkout) {
@@ -130,8 +199,8 @@ export function NewChatDraft({ state, active, onChange, onDestinationChange, onB
         return;
       }
       const target = { connectionId, projectPath: checkout.directory };
-      const session = await createChat(target);
-      onCreated({ ...target, scope, authRevision, sessionId: session.id, draft });
+      const session = await createChat(target, config);
+      onCreated({ ...target, scope, authRevision, sessionId: session.id, draft, attachments });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('chat:newChat.startChatFailed'));
     } finally {
@@ -155,21 +224,102 @@ export function NewChatDraft({ state, active, onChange, onDestinationChange, onB
       checked: checkout?.kind === 'existing' && checkout.directory === entry.directory,
       select: () => choose({ ...destination, checkout: existingCheckout(entry) }),
     }));
+  const scopeControls = [
+    { id: 'server', icon: 'server-outline' as const, title: t('common:servers.server'), value: connection?.name ?? t('chat:newChat.chooseServer'), onPress: () => openPicker('server') },
+    { id: 'project', icon: 'folder-outline' as const, title: t('chat:newChat.project'), value: destination.project?.label ?? t('chat:header.chooseProject'),
+      disabled: !server, onPress: () => openPicker('project') },
+    { id: 'workspace', icon: 'source-branch' as const, title: t('chat:newChat.worktree'), value: checkout?.kind === 'new' ? checkout.name || t('chat:newChat.newWorktree')
+      : checkout?.isMain ? t('chat:newChat.main') : checkout?.label ?? t('chat:newChat.worktree'),
+      disabled: !project, onPress: () => openPicker('worktree') },
+  ];
 
   return <View testID="new-chat-draft" className="flex-1 bg-background">
-    <View className="flex-1 items-center justify-center px-6">
+    <View className="flex-1 items-center justify-center px-6 gap-4">
       {!draft ? <Text variant="heading" className="text-center text-muted-foreground">{t('chat:newChat.landingTitle')}</Text> : null}
+      <View className="w-full max-w-[520px] flex-row flex-wrap gap-2">
+        {scopeControls.map(({ id, icon, title, value, disabled, onPress }) => (
+          <Button key={id} testID={`new-chat-${id}-picker`} accessibilityLabel={`${title}, ${value}`}
+            disabled={Boolean(busy) || disabled} onPress={onPress} variant="ghost"
+            style={{ flex: 1, flexBasis: 120, minWidth: 0, minHeight: 56, paddingVertical: 6, paddingHorizontal: 6,
+              flexDirection: 'column', gap: 2, backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1 }}>
+            <Icon name={icon} size={16} color={palette.muted} />
+            <Text variant="label" numberOfLines={1} style={{ maxWidth: '100%' }}>{value}</Text>
+          </Button>
+        ))}
+      </View>
     </View>
-    <NewChatDock draft={draft} onChange={(value) => { onChange(value); setError(undefined); setNotice(undefined); }}
-      onSend={() => void send()} canSend={canSend} busy={Boolean(busy)} status={status}
-      controls={[
-        { id: 'server', title: t('common:servers.server'), value: connection?.name ?? t('chat:newChat.chooseServer'), onPress: () => openPicker('server') },
-        { id: 'project', title: t('chat:newChat.project'), value: destination.project?.label ?? t('chat:header.chooseProject'),
-          disabled: !server, onPress: () => openPicker('project') },
-        { id: 'workspace', title: t('chat:newChat.worktree'), value: checkout?.kind === 'new' ? checkout.name || t('chat:newChat.newWorktree')
-          : checkout?.isMain ? t('chat:newChat.main') : checkout?.label ?? t('chat:newChat.worktree'),
-          disabled: !project, onPress: () => openPicker('worktree') },
-      ]} />
+    {status ? <Text testID="new-chat-status" accessibilityLiveRegion="polite" accessibilityRole={status.tone === 'error' ? 'alert' : undefined}
+      variant="description" className="px-3" style={{ color: status.tone === 'error' ? palette.danger : status.tone === 'warning' ? palette.warning : palette.muted }}>
+      {status.message}
+    </Text> : null}
+    <ChatComposer
+      alwaysExpanded
+      showVoice={false}
+      primaryTestID="new-chat-send"
+      primaryDisabledOverride={Boolean(busy) || !canSend}
+      attachments={attachments}
+      composerOrigin={composerOrigin}
+      onReplaceAttachment={(_origin, previousUri, next) => onStateChange((current) => ({
+        ...current,
+        attachments: (current.attachments ?? []).map((item) => item.uri === previousUri ? next : item),
+      }))}
+      onAttach={(source, anchor) => { if (!busy) handleAttach(source, anchor); }}
+      onRemoveAttachment={(index) => onStateChange((current) => ({
+        ...current,
+        attachments: (current.attachments ?? []).filter((_, itemIndex) => itemIndex !== index),
+      }))}
+      availableAgents={availableAgents}
+      selectedAgent={agent}
+      selectedAgentLabel={selectedAgentLabel}
+      agentsLoading={currentConfig === undefined}
+      onAgentSelect={(next) => {
+        if (busy) return;
+        onStateChange((current) => ({ ...current, agent: next }));
+        updateChatPreferences({ mode: next });
+      }}
+      visibleModels={visibleModels}
+      selectedModelId={model?.id}
+      selectedVariant={model?.variant}
+      selectedModelFallbackLabel={selectedModel ? `${selectedModel.label} · ${selectedModel.providerLabel}` : undefined}
+      onModelSelect={(option: ModelOption, variant?: string) => {
+        if (busy) return;
+        onStateChange((current) => ({ ...current, model: { id: option.id, variant } }));
+        updateChatPreferences({
+          recentModelIds: recordRecentModelId(chatPreferences.recentModelIds, option.id),
+          ...(chatPreferences.autoModel.enabled ? { autoModel: { ...chatPreferences.autoModel, enabled: false } } : {}),
+        });
+      }}
+      autoRoutingEnabled={chatPreferences.autoModel.enabled}
+      autoRoutingAvailable={modelRouting.available}
+      onAutoRoutingChange={(enabled) => updateChatPreferences({ autoModel: { ...chatPreferences.autoModel, enabled } })}
+      autoApproveAvailable={serverCapabilities.autoApprove}
+      onSetAutoApprove={(enabled) => { void setAutoApprove(enabled); }}
+      chatPreferences={chatPreferences}
+      connectionStatus="connected"
+      conversation={{ active: false, isListening: false, phase: 'idle', readbackPhase: 'idle', wakePhrase: '', wakePhraseRequired: false }}
+      currentSessionId={undefined}
+      commands={[]}
+      draft={draft}
+      isSpeechInputAvailable={false}
+      isSpeechInputListening={false}
+      isSpeechInputStarting={false}
+      isStoppingSession={false}
+      onDraftChange={(value) => { if (busy) return; onChange(value); setError(undefined); setNotice(undefined); }}
+      onSelectionChange={() => undefined}
+      onSend={() => void send()}
+      onToggleRecording={() => undefined}
+      palette={palette}
+      quotes={[]}
+      onRemoveQuote={() => undefined}
+      showSendAction
+      shellMode={false}
+      focusRequest={0}
+      isV2={serverCapabilities.contract === 'v2'}
+      suggestions={[]}
+      suggestionsActive={false}
+      suggestionsSearching={false}
+      onSuggestionSelect={() => undefined}
+    />
     <ServerPicker compact visible={active && picker === 'server'} value={connectionId} onClose={closePicker}
       onSelect={(id) => { if (id !== connectionId) choose(destinationForServer(groups.find((group) => group.id === id))); }} />
     {picking ? <OverlaySheet visible={active} variant="actions" fitContent scrollable={false} testID={choosingProject ? 'new-chat-project-sheet' : 'workspace-picker'}

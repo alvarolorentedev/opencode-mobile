@@ -4,7 +4,7 @@ import { createWorktreeCommands } from '@/features/projects/runtime';
 import { projectSessionsKey, sessionCatalogOptions } from '@/features/sessions/runtime';
 import { createWorkspaceWaiters } from '@/runtime/workspace/workspace-lifecycle';
 import { getConnectionScope } from '@/shared/contracts/connection-scope';
-import { resolveWorkspaceProjectKey, type ConnectionRecord, type NewWorktreeChatResult, type NewWorktreeChatTarget, type SessionTarget, type WorkspaceTarget } from '@/shared/contracts/workspace';
+import { resolveWorkspaceProjectKey, type ConnectionRecord, type NewChatConfiguration, type NewWorktreeChatResult, type NewWorktreeChatTarget, type SessionTarget, type WorkspaceTarget } from '@/shared/contracts/workspace';
 import { findSessionForNavigation } from '@/shared/protocol/services/session-service';
 import type { Session } from '@/shared/protocol/opencode/types';
 
@@ -244,10 +244,10 @@ export function createWorkspaceCommands({ store, connections, queryClient }: Pic
   async function createSession(target: WorkspaceTarget) {
     return bindSession(target, await ensure(target)).createSession();
   }
-  async function createChat(target: WorkspaceTarget) {
+  async function createChat(target: WorkspaceTarget, config?: NewChatConfiguration) {
     if (!target.projectPath) throw new Error('Choose a project before creating a chat.');
     const commands = bindSession(target, await connectedWorkspace(target));
-    const session = await commands.createSession();
+    const session = await commands.createSession(undefined, config);
     await commands.openSession(session.id);
     await activate(target);
     return session;
@@ -269,7 +269,7 @@ export function createWorkspaceCommands({ store, connections, queryClient }: Pic
         shouldRefresh: () => manager.realtime.getProjectSources(directory, scopeKey)?.demanded === true,
       }).createWorktree(target.name);
       const project = { connectionId: target.connectionId, projectPath: checkout.directory };
-      const session = await createChat(project);
+      const session = await createChat(project, target.config);
       return { session, checkout };
     } catch (reason) {
       return { checkout, error: reason instanceof Error ? reason.message : 'Could not create the worktree chat.' };

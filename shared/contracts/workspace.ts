@@ -15,7 +15,14 @@ export type WorkspaceTarget = { connectionId: string; projectPath: string };
 
 export type SessionTarget = WorkspaceTarget & { sessionId: string };
 
-export type NewWorktreeChatTarget = { connectionId: string; projectRoot: string; name?: string };
+/** Chat configuration staged before a session exists, applied in the create call. */
+export type NewChatConfiguration = {
+  agent?: string;
+  model?: NonNullable<Session['model']>;
+  permissions?: NonNullable<Session['permissions']>;
+};
+
+export type NewWorktreeChatTarget = { connectionId: string; projectRoot: string; name?: string; config?: NewChatConfiguration };
 
 export type NewWorktreeChatResult = { session?: Session; checkout?: ProjectWorktree; error?: string };
 

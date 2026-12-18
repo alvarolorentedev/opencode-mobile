@@ -104,6 +104,7 @@ All current decisions are `Accepted`.
 | [0070](0070-native-automation-management.md) | Native OpenCode automation management in Mission Control |
 | [0071](0071-local-x86_64-emulator-builds.md) | Local x86_64 emulator builds |
 | [0072](0072-restore-last-opened-chat.md) | Restore the last opened chat within its workspace |
+| [0073](0073-new-chat-stages-composer-configuration.md) | New chat stages the full composer configuration |
 
 ## Superseded history
 

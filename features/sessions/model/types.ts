@@ -1,6 +1,7 @@
 import type { Session, SessionStatus } from '@/shared/protocol/opencode/types';
 
 import type { SavedPermissionRule } from '@/shared/protocol/opencode/client';
+import type { SessionChatConfig } from './chat-config';
 
 export type SessionDeepLinkTarget = {
   sessionId: string;
@@ -44,7 +45,7 @@ export type CurrentSessionContextValue = {
   openDeepLinkSession: (target: SessionDeepLinkTarget, signal?: AbortSignal) => Promise<{ ok: boolean; error?: string }>;
   openSession: (sessionId: string) => Promise<void>;
   revalidateSession: (sessionId: string, options?: { silent?: boolean; force?: boolean }) => Promise<void>;
-  createSession: (title?: string) => Promise<Session>;
+  createSession: (title?: string, config?: SessionChatConfig) => Promise<Session>;
 };
 
 export type SessionLibraryContextValue = {
