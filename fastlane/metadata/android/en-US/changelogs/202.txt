@@ -1,0 +1,2 @@
+- Chat dictation keeps everything you said across short pauses on older Android devices.
+- New chat can stage attachments, model, agent and approvals before you send.
