@@ -17,7 +17,11 @@ it('keeps the existing chat draft and checkpoints unfinished dictation across re
   }
   visit(ast);
   assert.ok(declaration);
-  let callbacks: { onResult: (text: string, final: boolean) => void; onEnd: () => void };
+  let callbacks: {
+    onResult: (text: string, final: boolean) => void;
+    onEnd: () => void;
+    onSegmentBoundary: () => void;
+  };
   let draft = 'Typed prefix ';
   const context = {
     conversationActiveRef: { current: false },
@@ -42,4 +46,12 @@ it('keeps the existing chat draft and checkpoints unfinished dictation across re
   context.dictationAccumulatorRef.current.reset();
   callbacks!.onResult('你好', true);
   assert.equal(draft, 'Typed prefix Привет мир мир 你好');
+  context.speechDraftPrefixRef.current = '';
+  context.dictationAccumulatorRef.current.reset();
+  callbacks!.onResult('first half draft', false);
+  callbacks!.onResult('first half', false);
+  callbacks!.onSegmentBoundary();
+  callbacks!.onResult('second half', false);
+  callbacks!.onResult('second half.', true);
+  assert.equal(draft, 'first half second half.', 'a pause without a final keeps both halves');
 });

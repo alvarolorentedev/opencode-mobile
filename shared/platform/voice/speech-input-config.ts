@@ -19,6 +19,11 @@ export function resolveContinuousRecognition(
     : requested;
 }
 
+/** Android before 33 lacks segmented continuous sessions: pauses restart partials without a final. */
+export function needsSpeechPauseCheckpoint(platform: string, version: number | string) {
+  return platform === 'android' && Number(version) < 33;
+}
+
 /**
  * Resolve the recognizer locale. The empty preference means "follow the
  * system", matching the settings copy and the system-playback behavior.

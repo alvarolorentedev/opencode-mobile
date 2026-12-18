@@ -7,6 +7,7 @@ import { canFallbackToNetwork, describeVoiceInputError, type VoiceRecoveryAction
 import { nextStartAttempt, readRecognitionServices, type StartAttempt } from '@/shared/platform/voice/recognition-service';
 import { armStopFallback, clearStopFallback, drainRecognition, type RecognitionSession } from '@/shared/platform/voice/recognition-teardown';
 import { IOS_RECOGNITION_CATEGORY, resolveContinuousRecognition, resolveSpeechInputLocale, resultTranscripts } from '@/shared/platform/voice/speech-input-config';
+import { useSpeechStartBoundary } from '@/shared/platform/voice/use-speech-start-boundary';
 import { recognitionErrorReason, recordVoiceDiagnostic, recordWakeDiagnostic, type VoiceCancellation, type VoiceSource } from '@/shared/platform/voice/voice-diagnostics';
 import { readVoiceCapabilityFlags } from '@/shared/platform/voice/voice-capability-read';
 
@@ -24,7 +25,7 @@ type UseSpeechInputOptions = {
   locale?: string;
   onEnd?: (heardTranscript: boolean) => void;
   onResult: (transcript: string, isFinal: boolean, alternatives?: readonly string[]) => void;
-  onSpeechStart?: () => void;
+  onSegmentBoundary?: () => void; onSpeechStart?: () => void;
   preferOnDevice: boolean;
   source?: Exclude<VoiceSource, 'enrollment'>;
   volumeUpdateIntervalMillis?: number;
@@ -42,7 +43,7 @@ export function useSpeechInput({
   locale,
   onEnd,
   onResult,
-  onSpeechStart,
+  onSegmentBoundary, onSpeechStart,
   preferOnDevice,
   source = 'dictation',
   volumeUpdateIntervalMillis = 120,
@@ -144,9 +145,9 @@ export function useSpeechInput({
     if (activeOwner === ownerId && acceptingResultsRef.current) {
       if (evidenceRef.current === 'silence') evidenceRef.current = 'speech-without-transcript';
       markStarted();
-      onSpeechStart?.();
     }
   });
+  const resetSpeechBoundary = useSpeechStartBoundary(() => activeOwner === ownerId && acceptingResultsRef.current, onSegmentBoundary, onSpeechStart);
   useSpeechRecognitionEvent('result', (event) => {
     if (activeOwner !== ownerId || !acceptingResultsRef.current) return;
     markStarted();
@@ -243,7 +244,7 @@ export function useSpeechInput({
         activeOwner = ownerId;
         recognitionReserved = true;
         activeOnDevice = wantsOnDevice;
-        acceptingResultsRef.current = true;
+        acceptingResultsRef.current = true; resetSpeechBoundary();
         readyAtRef.current = undefined;
         evidenceRef.current = 'silence';
         attemptedAtRef.current = Date.now();
@@ -266,7 +267,7 @@ export function useSpeechInput({
           }
           clearStartWatchdog();
           recognitionReserved = startPendingRef.current || Boolean(fallbackTimeoutRef.current);
-          acceptingResultsRef.current = false; clearStopFallback(session);
+          acceptingResultsRef.current = false; resetSpeechBoundary(); clearStopFallback(session);
           if (mountedRef.current) {
             setIsListening(false);
             setIsStarting(Boolean(fallbackTimeoutRef.current) || (startPendingRef.current && superseded));
@@ -329,7 +330,7 @@ export function useSpeechInput({
         }
       }
     },
-    [clearError, clearPendingFallback, clearStartWatchdog, contextualStrings, locale, ownerId, preferOnDevice, resetLevel, source, volumeUpdateIntervalMillis],
+    [clearError, clearPendingFallback, clearStartWatchdog, contextualStrings, locale, ownerId, preferOnDevice, resetLevel, resetSpeechBoundary, source, volumeUpdateIntervalMillis],
   );
   const beginStartRecovery = useCallback((attempt: StartAttempt, failure: StartFailure) => {
     clearStartWatchdog();

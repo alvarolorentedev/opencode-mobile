@@ -138,6 +138,14 @@ Bluetooth and speakerphone routes.
 - [ ] A Google recognizer is only selected when it is visible to the app; FOSS
       or AOSP devices without it keep the system default.
 
+### Issue #175 device reproduction
+
+- [ ] On Android 11 (for example Redmi Note 9 Pro with MIUI) and an Android 33+
+      control, dictate a sentence in chat using System speech with a ~2 s pause
+      in the middle. Both halves stay in the draft.
+- [ ] A correction before the resumed speech still revises the first segment,
+      and stopping during or after the pause keeps the accumulated dictation.
+
 ### Issue #93 device reproduction
 
 - [ ] On the Samsung S21 Ultra and Asus Zenfone 10 (Android 15), try dictation,

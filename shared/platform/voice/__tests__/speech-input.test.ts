@@ -498,6 +498,47 @@ it('surfaces a retryable start failure when no Android recovery is available', a
   assert.equal(clock.countTimers(250), 0);
 });
 
+it('signals resumed Android speech pauses before segmented sessions', async () => {
+  for (const [version, expected] of [[30, 1], [33, 0]] as const) {
+    const listeners = new Map<string, Set<Listener>>();
+    const native = {
+      addListener: (event: string, listener: Listener) => {
+        if (!listeners.has(event)) listeners.set(event, new Set());
+        listeners.get(event)!.add(listener);
+        return { remove: () => listeners.get(event)!.delete(listener) };
+      },
+      supportsOnDeviceRecognition: () => false,
+      isRecognitionAvailable: () => true,
+      start: () => emit('start'),
+      stop: () => {},
+      abort: () => {},
+    };
+    function emit(event: string, payload: Parameters<Listener>[0] = null) {
+      act(() => { for (const listener of [...(listeners.get(event) ?? [])]) listener(payload); });
+    }
+    const appState = { currentState: 'active', addEventListener: () => ({ remove() {} }) };
+    const { useSpeechInput } = await speechInput('android', version, appState, native);
+    const boundary = vi.fn();
+    const runtime = renderHook(useSpeechInput, {
+      preferOnDevice: false,
+      onResult: () => {},
+      onSegmentBoundary: boundary,
+    });
+    await invoke(() => runtime.result.current.start()); await settleReact();
+    emit('speechstart');
+    emit('result', { isFinal: false, results: [{ transcript: 'first half' }] });
+    emit('speechend');
+    emit('result', { isFinal: false, results: [{ transcript: 'first half corrected' }] });
+    emit('speechstart');
+    assert.equal(boundary.mock.calls.length, expected);
+    emit('speechstart');
+    assert.equal(boundary.mock.calls.length, expected, 'repeated starts without an end do not split the segment');
+    act(() => runtime.result.current.stop());
+    emit('end'); await settleReact();
+    runtime.unmount();
+  }
+});
+
 it('recovers when the recognizer ends before emitting start', async () => {
   type Listener = (payload: unknown) => void;
   const listeners = new Map<string, Set<Listener>>();

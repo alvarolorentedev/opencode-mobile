@@ -56,6 +56,9 @@ export function useChatViewVoice({
     source: 'dictation',
     locale: chatPreferences.speechLocale,
     onEnd: () => dictationAccumulatorRef.current.checkpoint(),
+    // Older Android recognizers restart partials at a pause without a final or
+    // end. Commit the previous utterance before the resumed one appends.
+    onSegmentBoundary: () => dictationAccumulatorRef.current.checkpoint(),
     onResult: (transcript, isFinal) => {
       if (conversationActiveRef.current) return;
       // The recognizer resets its segment on every pause; accumulate so a
