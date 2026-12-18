@@ -1,0 +1,2 @@
+- Android voice conversations are more reliable, including how they finish and when the speaker model updates.
+- The app reopens your last chat when you launch it.
