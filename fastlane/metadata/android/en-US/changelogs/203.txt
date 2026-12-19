@@ -1,0 +1,3 @@
+- Chat history loads in smaller pages, so long conversations open faster and use less memory.
+- Scroll up to load earlier messages, or tap the new Load earlier button.
+- Background syncing is lighter, reducing data use and battery drain while the app is idle.
