@@ -241,7 +241,8 @@ describe('local-first session selection', () => {
   it('revalidates one chat boundary and suppresses the immediate focus duplicate', async () => {
     const refreshSessionSummary = vi.fn(async (_sessionId: string) => {});
     const refreshSessionStatuses = vi.fn(async () => {});
-    const refreshMessages = vi.fn(async (_sessionId: string, _silent?: boolean) => []);
+    const transcript = deferredGate<unknown[]>();
+    const refreshMessages = vi.fn((_sessionId: string, _silent?: boolean) => transcript.promise);
     const refreshSessionDiff = vi.fn(async (_sessionId: string, _silent?: boolean) => []);
     const refreshSessionTodos = vi.fn(async (_sessionId: string) => []);
     const refreshPendingInteractions = vi.fn(async () => {});
@@ -249,7 +250,10 @@ describe('local-first session selection', () => {
       refreshSessionSummary, refreshSessionStatuses, refreshMessages, refreshSessionDiff, refreshSessionTodos, refreshPendingInteractions,
     });
 
-    await context.revalidateSession('target', { silent: true });
+    const opened = context.revalidateSession('target', { silent: true });
+    expect(refreshSessionDiff).not.toHaveBeenCalled();
+    transcript.resolve([]);
+    await opened;
     await context.revalidateSession('target', { silent: true });
 
     expect(refreshSessionSummary).toHaveBeenCalledOnce();

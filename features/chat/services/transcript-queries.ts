@@ -2,7 +2,7 @@ import { infiniteQueryOptions, type InfiniteData, type QueryClient } from '@tans
 
 import { prependSessionMessageHistory, type SessionMessageRecord } from '@/shared/presentation/format';
 import { withReadSignal, type ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
-import { getSessionMessages, MAX_MESSAGE_PAGE_LIMIT, type SessionMessagePage } from '@/shared/protocol/services/session-service';
+import { getSessionMessages, TRANSCRIPT_PAGE_LIMIT, type SessionMessagePage } from '@/shared/protocol/services/session-service';
 import type { QueryIdentity } from '@/shared/server-data/keys';
 
 import { transcriptKey, transcriptPrefix } from './queries';
@@ -19,7 +19,7 @@ export function transcriptQueryOptions(identity: QueryIdentity, client: ScopedOp
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }): Promise<TranscriptPage> =>
       getSessionMessages(withReadSignal(client, signal), sessionId, {
-        limit: MAX_MESSAGE_PAGE_LIMIT, before: pageParam ?? undefined,
+        limit: TRANSCRIPT_PAGE_LIMIT, before: pageParam ?? undefined,
       }),
     getNextPageParam: (page) => page.hasMore && !page.restored ? page.nextBefore : undefined,
     gcTime: TRANSCRIPT_GC_TIME,

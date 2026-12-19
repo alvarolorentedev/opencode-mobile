@@ -138,6 +138,7 @@ export function TranscriptList({
   const transcriptRef = useRef<FlashListRef<TranscriptListItem>>(null);
   const followTailRef = useRef(true);
   const draggingRef = useRef(false);
+  const canLoadOnDrag = useRef(false);
   const lastOffsetRef = useRef(0);
   const { boundaryKey, markSeen } = useUnreadDivider({
     identity, sessionIdentity, positions, focused, followingTail: followTailRef, rows: transcriptRows,
@@ -169,6 +170,7 @@ export function TranscriptList({
   useLayoutEffect(() => {
     cancelTailSettle();
     draggingRef.current = false;
+    canLoadOnDrag.current = false;
     const saved = positions?.get(identity) as { follow: boolean; offset: number } | undefined;
     const followsTail = saved?.follow ?? true;
     followTailRef.current = followsTail;
@@ -276,6 +278,11 @@ export function TranscriptList({
 
   const applyScrollPosition = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>, gestureSettled = false) => {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+    if (hasOlderMessages && !isLoadingOlderMessages && draggingRef.current && canLoadOnDrag.current
+      && contentOffset.y < lastOffsetRef.current && contentOffset.y <= layoutMeasurement.height / 2) {
+      canLoadOnDrag.current = false;
+      onLoadOlderMessages?.();
+    }
     lastOffsetRef.current = contentOffset.y;
     const preserveFollow = preserveFollowOnScroll(layoutMeasurement.height) && !gestureSettled;
     // While a finger is down, a drag always wins even if it is still inside the
@@ -290,7 +297,7 @@ export function TranscriptList({
     }
     positions?.set(identity, { offset: lastOffsetRef.current, follow: followsTail });
     updatePinnedActivity();
-  }, [identity, markSeen, positions, preserveFollowOnScroll, updatePinnedActivity]);
+  }, [hasOlderMessages, identity, isLoadingOlderMessages, markSeen, onLoadOlderMessages, positions, preserveFollowOnScroll, updatePinnedActivity]);
 
   const handleScrollBeginDrag = useCallback(() => {
     draggingRef.current = true;
@@ -343,11 +350,9 @@ export function TranscriptList({
       onMomentumScrollBegin={handleScrollBeginDrag}
       onMomentumScrollEnd={handleScrollSettled}
       onScroll={applyScrollPosition}
-      onScrollBeginDrag={handleScrollBeginDrag}
+      onScrollBeginDrag={() => { canLoadOnDrag.current = true; handleScrollBeginDrag(); }}
       onScrollEndDrag={handleScrollSettled}
       scrollEventThrottle={16}
-      onStartReached={hasOlderMessages ? onLoadOlderMessages : undefined}
-      onStartReachedThreshold={0.5}
       renderItem={({ item: row }) => {
         if (row.type === 'activityStatus') {
           return (
@@ -447,6 +452,8 @@ export function TranscriptList({
             <View style={{ alignItems: 'center', paddingVertical: 12 }}>
               <Spinner color={palette.tint} />
             </View>
+          ) : hasOlderMessages && rows.length > 0 ? (
+            <Button variant="ghost" onPress={onLoadOlderMessages}><Text>{t('chat:content.loadEarlierAction')}</Text></Button>
           ) : null}
           {connection.status === 'error' ? (
             <Card style={[styles.noticeCard, styles.transcriptItem, { backgroundColor: palette.surface }]}><CardContent><Text style={{ color: palette.text }} variant="title">{t('chat:content.connectionIssue')}</Text><Text style={{ color: palette.muted }} variant="description">{connection.message}</Text></CardContent></Card>

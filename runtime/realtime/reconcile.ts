@@ -7,6 +7,7 @@ export type ReconcileSources = {
   // A connected stream paints live V2 turns, so the safety poll does not read
   // transcripts. Reconnect/foreground passes (full) still reconcile.
   streamConnected?: boolean;
+  contract?: 'v1' | 'v2';
   // A connected stream paints live turns; only a still-live message needs a
   // targeted retry (heals a missed turn-end or failed reconcile).
   refreshLiveMessages?: (sessionId: string) => Promise<unknown>;
@@ -72,8 +73,12 @@ export function createReconciler({
       );
       // Tier 2: diff/todo detail waits for the transcript, so a 3G link does
       // not carry several large bodies at once.
-      const details = await Promise.allSettled([...sessions].flatMap((id) => [sources.refreshSessionDiff(id, true), sources.refreshSessionTodos(id)]));
-      if (details.some((entry) => entry.status === 'rejected')) onPollFailure(true);
+      // V2 stream events refresh turn diffs and carry todo changes. Keep
+      // the detail recovery pass when reconnecting or the stream is down.
+      if (full || !sources.streamConnected || sources.contract !== 'v2') {
+        const details = await Promise.allSettled([...sessions].flatMap((id) => [sources.refreshSessionDiff(id, true), sources.refreshSessionTodos(id)]));
+        if (details.some((entry) => entry.status === 'rejected')) onPollFailure(true);
+      }
       // Tier 3: native surfaces/widgets are useful but never block the chat.
       if (sources.refreshNativeSurfaces) {
         await Promise.resolve(sources.refreshNativeSurfaces(full)).catch(() => undefined);

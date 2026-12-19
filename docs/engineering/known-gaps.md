@@ -91,7 +91,7 @@ smoke test before release.
 ## Transcript merge micro-optimizations
 
 Deferred while the transcript refresh policy was simplified
-(single tail-merge, one 200-record initial window, no backward bridging). The remaining
+(single tail-merge, one 20-record initial window, no backward bridging). The remaining
 render-cost machinery is intentionally untouched because it is not the source of
 the stale/empty-transcript behavior and is harder to validate:
 

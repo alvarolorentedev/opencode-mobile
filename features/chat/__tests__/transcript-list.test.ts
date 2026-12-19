@@ -101,6 +101,30 @@ describe('Android transcript viewport', () => {
     nativeEvent: { contentOffset: { y }, contentSize: { height: 1200 }, layoutMeasurement: { height } },
   });
 
+  it('loads one older page per upward gesture and ignores layout or tail scrolling', () => {
+    const loadOlder = vi.fn();
+    const { list } = mountTranscriptList({
+      hasMessages: true, hasOlderMessages: true, transcriptRows: [{ key: 'a' }], onLoadOlderMessages: loadOlder,
+    }, 'android');
+    act(() => list.props.onScroll(scroll(400, 0)));
+    act(() => list.props.onScroll(scroll(400, 800)));
+    act(() => list.props.onScroll(scroll(400, 100)));
+    expect(loadOlder).not.toHaveBeenCalled();
+
+    act(() => list.props.onScrollBeginDrag());
+    act(() => list.props.onScroll(scroll(400, 180)));
+    expect(loadOlder).not.toHaveBeenCalled();
+    act(() => list.props.onScroll(scroll(400, 90)));
+    act(() => list.props.onScroll(scroll(400, 10)));
+    expect(loadOlder).toHaveBeenCalledOnce();
+
+    act(() => list.props.onScrollEndDrag(scroll(400, 10)));
+    act(() => list.props.onScroll(scroll(400, 300)));
+    act(() => list.props.onScrollBeginDrag());
+    act(() => list.props.onScroll(scroll(400, 100)));
+    expect(loadOlder).toHaveBeenCalledTimes(2);
+  });
+
   async function mountAndroidTranscript() {
     const mounted = mountTranscriptList({ hasMessages: true, transcriptRows: [{ key: 'a' }] }, 'android');
     const scrollToEnd = vi.fn();

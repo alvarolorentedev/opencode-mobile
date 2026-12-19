@@ -2,6 +2,7 @@ import type { SessionInfo } from '@opencode/client';
 
 import { compareLabels } from '@/shared/utilities/compare-labels';
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
+import { isChatResponseTooLarge } from '@/shared/protocol/opencode/client/chat-response';
 import { toFileDiffs } from '@/shared/protocol/opencode/diff';
 import type { NativeOpencodeApi } from '@/shared/protocol/opencode/client/types';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
@@ -143,12 +144,25 @@ export function createSessionAdapter(client: ScopedOpencodeClient): SessionAdapt
     const limit = Math.min(options.limit ?? TRANSCRIPT_PAGE_LIMIT, MAX_MESSAGE_PAGE_LIMIT);
     const read = async (): Promise<SessionMessagePage> => {
       if (compatibility) return v1.getSessionMessages(compatibility, sessionId, { limit, before, fresh: options.fresh });
-      const page = await client.api!.message.list(before ? { sessionID: sessionId, limit, cursor: before } : { sessionID: sessionId, limit, order: 'desc' });
+      const list = (size: number) => client.api!.message.list(before
+        ? { sessionID: sessionId, limit: size, cursor: before }
+        : { sessionID: sessionId, limit: size, order: 'desc' });
+      let size = limit;
+      let page;
+      for (;;) {
+        try {
+          page = await list(size);
+          break;
+        } catch (error) {
+          if (!isChatResponseTooLarge(error) || size <= 1) throw error;
+          size = Math.max(1, Math.min(TRANSCRIPT_PAGE_LIMIT, Math.floor(size / 4)));
+        }
+      }
       const records = [...page.data].reverse().map((message) => toMessageRecord(message, sessionId)).filter((record): record is SessionMessageRecord => Boolean(record));
       const nextBefore = page.cursor.next && page.cursor.next !== before ? page.cursor.next : undefined;
       // Older history is possible only when the page is full. V2 returns
       // cursor.next for every non-empty page, including the last one.
-      const hasMore = Boolean(nextBefore) && records.length >= limit;
+      const hasMore = Boolean(nextBefore) && page.data.length >= size;
       return { records, hasMore, nextBefore: hasMore ? nextBefore : undefined };
     };
     // A rewrite must not reuse a page read before the server-side change (for

@@ -464,9 +464,8 @@ emulator or self-hosted device job.
 
 ### Memory Profiling Targets
 
-The chat loads the newest 200 raw records per session on open, reconciles with
-the newest 20, and lazily pages older history in 200-record batches as the user
-scrolls up. Loaded history is retained for the session so the first message stays
+The chat loads up to 20 raw records on open or reconciliation and pages older
+history in batches of up to 20 on demand. Loaded history is retained for the session so the first message stays
 reachable. The persisted transcript cache remains tail-bounded. Provider caches
 are pruned to the current/conversation sessions, non-idle sessions, and one spare
 session; the active transcript still keeps its raw records and derived transcript

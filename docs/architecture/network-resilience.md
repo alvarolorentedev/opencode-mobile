@@ -167,7 +167,10 @@ Polling is state-driven:
 
 Reconciliation is tiered. Session identity, pending interactions, and the
 visible transcript start together. Diff/todo detail waits for the transcript,
-and native surfaces/widgets run last. A reconnect pass is queued behind an
+and native surfaces/widgets run last. With a healthy V2 stream, safety polls
+check execution and pending interactions and retry unresolved live messages.
+Stream events drive diff and todo updates during that poll. Opening Changes
+explicitly refreshes the selected diff. A reconnect pass is queued behind an
 in-flight poll instead of being swallowed by it.
 
 ### Mission Control reconciliation

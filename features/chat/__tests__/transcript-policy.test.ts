@@ -103,7 +103,7 @@ describe('transcript refresh policy', () => {
     await value.refreshMessages('s');
     expect(ids(view.messages())).toEqual(['a', 'b']);
     expect(getSessionMessages).toHaveBeenCalledTimes(1);
-    expect(getSessionMessages.mock.calls[0][2]).toEqual({ limit: 200, fresh: true });
+    expect(getSessionMessages.mock.calls[0][2]).toEqual({ limit: 20, fresh: true });
   });
 
   it('reconciles one live message without re-reading the newest page', async () => {
@@ -195,7 +195,7 @@ describe('transcript refresh policy', () => {
 
     await value.refreshMessages('s', true, { messageIds: value.liveMessageIds('s') });
 
-    expect(getSessionMessages).toHaveBeenCalledExactlyOnceWith(client, 's', { limit: 200 });
+    expect(getSessionMessages).toHaveBeenCalledExactlyOnceWith(client, 's', { limit: 20 });
     expect(getSessionMessage).not.toHaveBeenCalled();
     expect(value.liveMessageIds('s')).toEqual([]);
   });
@@ -213,7 +213,7 @@ describe('transcript refresh policy', () => {
     await value.refreshMessages('s', true, { messageIds: ['a'] });
 
     expect(getSessionMessage).toHaveBeenCalledOnce();
-    expect(getSessionMessages).toHaveBeenCalledExactlyOnceWith(client, 's', { limit: 200 });
+    expect(getSessionMessages).toHaveBeenCalledExactlyOnceWith(client, 's', { limit: 20 });
     expect(value.liveMessageIds('s')).toEqual([]);
   });
 
@@ -462,7 +462,7 @@ describe('transcript refresh policy', () => {
 
     await value.loadOlderMessages('s');
     expect(getSessionMessages.mock.calls[0][2]).toEqual({ limit: 20 });
-    expect(getSessionMessages.mock.calls[1][2]).toEqual({ limit: 200, before: 'older-cursor' });
+    expect(getSessionMessages.mock.calls[1][2]).toEqual({ limit: 20, before: 'older-cursor' });
     expect(ids(view.messages())).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k']);
     expect(view.window()!.hasMore).toBe(false);
   });
@@ -478,13 +478,13 @@ describe('transcript refresh policy', () => {
     await value.loadOlderMessages('s');
     // The repair is one newest-window read; it does not chain an older page.
     expect(getSessionMessages).toHaveBeenCalledTimes(1);
-    expect(getSessionMessages.mock.calls[0][2]).toEqual({ limit: 200, fresh: true });
+    expect(getSessionMessages.mock.calls[0][2]).toEqual({ limit: 20, fresh: true });
     expect(ids(view.messages())).toEqual(['b', 'c']);
     expect(view.window()).toEqual({ nextBefore: 'older-cursor', hasMore: true });
 
     await value.loadOlderMessages('s');
     expect(getSessionMessages).toHaveBeenCalledTimes(2);
-    expect(getSessionMessages.mock.calls[1][2]).toEqual({ limit: 200, before: 'older-cursor' });
+    expect(getSessionMessages.mock.calls[1][2]).toEqual({ limit: 20, before: 'older-cursor' });
     expect(ids(view.messages())).toEqual(['a', 'b', 'c']);
     expect(view.window()!.hasMore).toBe(false);
   });
@@ -530,25 +530,25 @@ describe('transcript refresh policy', () => {
   });
 
   it('loads history older than the initial window and reaches the first record', async () => {
-    const history = Array.from({ length: 320 }, (_value, index) => textRecord(`m${index}`));
+    const history = Array.from({ length: 35 }, (_value, index) => textRecord(`m${index}`));
     const getSessionMessages = vi.fn(async (_client, _id, options: { before?: string }) => {
       if (!options.before) {
-        return page(history.slice(20), true, 'cursor-300');
+        return page(history.slice(15), true, 'cursor-20');
       }
-      return page(history.slice(0, 20), false);
+      return page(history.slice(0, 15), false);
     });
     const { view, value } = await mountTranscript({}, getSessionMessages);
     await value.refreshMessages('s');
     expect(getSessionMessages).toHaveBeenCalledTimes(1);
-    expect(getSessionMessages.mock.calls[0][2]).toEqual({ limit: 200, fresh: true });
-    expect(view.messages()).toHaveLength(300);
+    expect(getSessionMessages.mock.calls[0][2]).toEqual({ limit: 20, fresh: true });
+    expect(view.messages()).toHaveLength(20);
 
     await value.loadOlderMessages('s');
     expect(getSessionMessages).toHaveBeenCalledTimes(2);
-    expect(getSessionMessages.mock.calls[1][2]).toEqual({ limit: 200, before: 'cursor-300' });
-    expect(view.messages()).toHaveLength(320);
+    expect(getSessionMessages.mock.calls[1][2]).toEqual({ limit: 20, before: 'cursor-20' });
+    expect(view.messages()).toHaveLength(35);
     expect(view.messages()[0].info.id).toBe('m0');
-    expect(view.messages().at(-1)?.info.id).toBe('m319');
+    expect(view.messages().at(-1)?.info.id).toBe('m34');
     expect(view.window()!.hasMore).toBe(false);
 
     await value.loadOlderMessages('s');
@@ -561,7 +561,7 @@ describe('transcript refresh policy', () => {
     await value.refreshMessages('s', true, { mode: 'replace' });
     expect(ids(view.messages())).toEqual(['z']);
     expect(getSessionMessages).toHaveBeenCalledTimes(1);
-    expect(getSessionMessages.mock.calls[0][2]).toEqual({ limit: 200, fresh: true });
+    expect(getSessionMessages.mock.calls[0][2]).toEqual({ limit: 20, fresh: true });
   });
 
   it('keeps the initial prompt above assistant records when an older tail resolves late', async () => {

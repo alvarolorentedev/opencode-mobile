@@ -12,7 +12,7 @@ vi.mock('@/shared/i18n/index', () => ({ getFormatLocale: () => 'en' }));
 vi.mock('@/shared/protocol/opencode/client', () => ({ withReadSignal: (client: ScopedOpencodeClient) => client }));
 vi.mock('@/shared/protocol/services/session-service', () => ({
   getSessionMessages: vi.fn(),
-  MAX_MESSAGE_PAGE_LIMIT: 200,
+  TRANSCRIPT_PAGE_LIMIT: 20,
 }));
 
 const identity = { connectionId: 'server', connectionScope: 'scope', authRevision: 2 };
@@ -34,7 +34,7 @@ describe('session transcript infinite queries', () => {
     const key = transcriptKey(identity, client, session);
     expect(cache.getQueryData<TranscriptData>(key)?.pageParams).toEqual([null, 'cursor']);
     expect(transcriptAccess(cache, identity, client).read(session).map(({ info }) => info.id)).toEqual(['oldest', 'first', 'newest']);
-    expect(getSessionMessages).toHaveBeenLastCalledWith(client, session, { limit: 200, before: 'cursor' });
+    expect(getSessionMessages).toHaveBeenLastCalledWith(client, session, { limit: 20, before: 'cursor' });
     observer.destroy();
     cache.clear();
   });

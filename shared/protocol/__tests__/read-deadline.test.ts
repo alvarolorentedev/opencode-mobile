@@ -2,19 +2,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OpenCode } from '@opencode/client';
 import { createOpencodeClient } from '@opencode-ai/sdk/v2/client';
 import { createAuthHeader, createPrefixFetch, createScopedFetch, fetchConnection, getRequestHeaders } from '@/shared/protocol/opencode/client/fetch';
+import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
+import { isChatResponseTooLarge } from '@/shared/protocol/opencode/client/chat-response';
 import { READ_TIMEOUT_MS } from '@/shared/protocol/opencode/client/read-deadline';
 import { coalesceRead } from '@/shared/protocol/opencode/in-flight';
+import { getSessionMessages } from '@/shared/protocol/services/session-service';
 import { normalizeServerUrl } from '@/shared/contracts/server-url';
 import { deferred } from '../../../tests/helpers/controlled-clock';
 
-vi.mock('react-native', () => ({ Platform: { OS: 'web' } }));
+const platform = vi.hoisted(() => ({ OS: 'web' }));
+vi.mock('react-native', () => ({ Platform: platform }));
 const counters = vi.hoisted(() => ({ recordBytes: vi.fn(), recordRequest: vi.fn() }));
 vi.mock('@/shared/network/data-usage', () => counters);
 vi.mock('@/shared/contracts/cloud-link', () => ({ getConnectCredentialError: () => undefined }));
 vi.mock('@/shared/protocol/opencode/client/types', () => ({ defaultConnectionSettings: { serverUrl: 'http://localhost' } }));
 vi.mock('expo/fetch', () => ({ fetch: (...args: any[]) => (globalThis.fetch as any)(...args) }));
 
-beforeEach(() => { vi.useFakeTimers(); vi.clearAllMocks(); });
+beforeEach(() => { platform.OS = 'web'; vi.useFakeTimers(); vi.clearAllMocks(); });
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('finite SDK reads', () => {
@@ -81,6 +85,65 @@ describe('finite SDK reads', () => {
     expect(transport.mock.calls[1][1]?.signal).toBeDefined();
     await failed;
     gate.resolve(new Response(null)); await stream;
+  });
+});
+
+describe('Android chat response memory', () => {
+  const byteLimit = 16 * 1024 * 1024;
+  const chatUrl = 'http://server/api/session/s';
+
+  it('cancels a diff whose advertised size exceeds the budget without reading it', async () => {
+    platform.OS = 'android';
+    const pull = vi.fn(), cancel = vi.fn();
+    const stream = new ReadableStream<Uint8Array>({ pull, cancel }, { highWaterMark: 0 });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(stream, {
+      headers: { 'content-type': 'application/json', 'content-length': String(byteLimit + 1) },
+    })));
+    const response = await fetchConnection(`${chatUrl}/diff`);
+    const error = await response.text().catch((reason: unknown) => reason);
+    expect(isChatResponseTooLarge(error)).toBe(true);
+    expect(pull).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it('stops an oversized streamed page and asks the SDK for a smaller page at the same cursor', async () => {
+    platform.OS = 'android';
+    const cancel = vi.fn();
+    let pulls = 0;
+    const largeBody = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        controller.enqueue(new Uint8Array(pulls === 1 ? byteLimit : 1));
+      },
+      cancel,
+    }, { highWaterMark: 0 });
+    const records = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}`, type: 'user', text: 'héllo', time: { created: 5 - i } }));
+    const json = new TextEncoder().encode(JSON.stringify({ data: records, cursor: { next: 'older' } }));
+    const split = json.indexOf(195) + 1;
+    const smallerBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(json.subarray(0, split));
+        controller.enqueue(json.subarray(split));
+        controller.close();
+      },
+    });
+    const headers = { 'content-type': 'application/json' };
+    const transport = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
+      .mockResolvedValueOnce(new Response(largeBody, { headers }))
+      .mockResolvedValueOnce(new Response(smallerBody, { headers }));
+    vi.stubGlobal('fetch', transport);
+    const api = OpenCode.make({ baseUrl: 'http://server', fetch: createPrefixFetch('http://server', '') });
+    const client = { api, __opencode: { contract: 'v2', directory: '/repo' } } as ScopedOpencodeClient;
+
+    const page = await getSessionMessages(client, 's', { limit: 20, before: 'opaque/cursor' });
+
+    expect(pulls).toBe(2);
+    expect(cancel).toHaveBeenCalledOnce();
+    const queries = transport.mock.calls.map(([url]) => Object.fromEntries(new URL(url).searchParams));
+    expect(queries).toEqual([{ limit: '20', cursor: 'opaque/cursor' }, { limit: '5', cursor: 'opaque/cursor' }]);
+    expect(page.records.map(({ info }) => info.id)).toEqual(['m4', 'm3', 'm2', 'm1', 'm0']);
+    expect(page.records[0].parts[0]).toMatchObject({ text: 'héllo' });
+    expect(page).toMatchObject({ hasMore: true, nextBefore: 'older' });
   });
 });
 

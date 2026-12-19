@@ -399,8 +399,8 @@ The completion version, preference schema and first-run migration are unchanged.
   capped at four, subagent filtering). The Chat Library de-duplicates
   these IDs out of the current-project Chat list.
 - `features/chat/services/transcript-lifecycle.ts`
-  Paginated transcript state machine: one newest 200-record window on open,
-  scroll-up history paging in 200-record batches without a cap, a single newest
+  Paginated transcript state machine with one newest 20-record page on open,
+  older 20-record pages on demand, a single newest
   20-record tail merge with anchor-aware placement, a read generation that
   discards pre-rewrite responses, cursor repair for cached or retained records
   that have no paging window, and accumulation of session usage steps and V2

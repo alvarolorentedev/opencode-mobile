@@ -53,8 +53,10 @@ export function createSessionNavigationCommands({ store, queryClient, connection
         await Promise.allSettled([
           sources.refreshSessionSummary?.(sessionId),
           sources.refreshSessionStatuses?.(),
-          sources.refreshMessages(sessionId, options.silent ?? true, { reconcileLive: true }),
-          sources.refreshSessionDiff(sessionId, true),
+          sources.refreshMessages(sessionId, options.silent ?? true, { reconcileLive: true }).then(() => {
+            // Resolve the diff turn from the transcript that just loaded.
+            if (scope.access.isCurrent()) return sources.refreshSessionDiff(sessionId, true);
+          }),
           sources.refreshSessionTodos(sessionId),
           sources.refreshPendingInteractions(),
         ]);

@@ -61,17 +61,19 @@ describe('reconcile session set', () => {
   it('retries only the live message while the stream is connected', async () => {
     const live = vi.fn(async () => undefined);
     const pages = vi.fn(async () => undefined);
+    const diff = vi.fn(async () => undefined);
     const reconciler = createReconciler({
       getSources: () => ({
         pendingSessionIds: [],
         currentSessionId: 's',
         streamConnected: true,
+        contract: 'v2',
         refreshSessions: async () => undefined,
         refreshSessionStatuses: async () => undefined,
         refreshPendingInteractions: async () => undefined,
         refreshMessages: pages,
         refreshLiveMessages: live,
-        refreshSessionDiff: async () => undefined,
+        refreshSessionDiff: diff,
         refreshSessionTodos: async () => undefined,
       }),
       onPollFailure: () => {},
@@ -79,8 +81,10 @@ describe('reconcile session set', () => {
     await reconciler.reconcile();
     expect(live).toHaveBeenCalledWith('s');
     expect(pages).not.toHaveBeenCalled();
+    expect(diff).not.toHaveBeenCalled();
     await reconciler.reconcile(true);
     expect(pages).toHaveBeenCalledWith('s', true, { reconcileLive: true });
+    expect(diff).toHaveBeenCalledOnce();
   });
 
   it('queues a full reconcile behind an in-flight poll', async () => {

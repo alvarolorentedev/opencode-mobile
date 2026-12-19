@@ -185,7 +185,7 @@ export function ChatView() {
             onForkMessage={handleForkMessage}
             onLoadOlderMessages={() => {
               if (!content.currentSessionId || content.transcriptPaging.isLoadingOlder || !content.transcriptPaging.hasOlder) return;
-              void content.transcriptPaging.loadOlder(content.currentSessionId);
+              void content.transcriptPaging.loadOlder(content.currentSessionId).catch(() => undefined);
             }}
             onOpenSubagent={content.openSubagent}
             onRetryTranscript={() => { void content.retryTranscript(); }}
@@ -411,13 +411,16 @@ export function ChatView() {
         diffs={content.currentDiffs}
         diffAdditions={content.diffAdditions}
         diffDeletions={content.diffDeletions}
-        onOpenChanges={() => actions.setChangesVisible(true)}
+        onOpenChanges={() => {
+          actions.setChangesVisible(true);
+          void actions.refreshDiffs().catch(() => undefined);
+        }}
         messages={content.currentMessages}
         hasOlder={content.transcriptPaging.hasOlder}
         loadingOlder={content.transcriptPaging.isLoadingOlder}
         onLoadOlder={() => {
           if (!content.currentSessionId || content.transcriptPaging.isLoadingOlder || !content.transcriptPaging.hasOlder) return;
-          void content.transcriptPaging.loadOlder(content.currentSessionId);
+          void content.transcriptPaging.loadOlder(content.currentSessionId).catch(() => undefined);
         }}
         onClose={() => actions.setSessionSheetVisible(false)}
       />

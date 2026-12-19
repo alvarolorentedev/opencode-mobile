@@ -173,7 +173,7 @@ array references are preserved, changed records are replaced, unseen records are
 inserted relative to their page anchors, a stale page fills gaps without rolling
 content back, and scrolled-up history is prepended without duplicates.
 the Vitest `transcript-policy` suite covers the refresh modes: a cold load issues
-one 200-record newest-window read, tail reconcile issues one 20-record read and
+one 20-record newest-window read, tail reconcile issues one 20-record read and
 keeps held history, a late tail that still holds the initial prompt inserts it
 above the assistant reply, responses from before a window rewrite are discarded,
 a missing paging window is repaired with one read before the next scroll pages

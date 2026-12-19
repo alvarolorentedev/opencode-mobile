@@ -26,9 +26,8 @@ export function createChatRefresh({ client, isCurrentClient, setIsRefreshingDiff
       // request can never ask the server for a different turn than the one the
       // overlay highlights.
       const targetMessageId = messageId ?? resolveDiffTurn(messages, pinned);
-      // An empty held window cannot name its turn; let the adapter read the
-      // newest page instead of caching an empty diff forever.
-      const data = await svcGetSessionDiff(client, sessionId, targetMessageId, messages.length ? messages : undefined);
+      // Only a requested diff may fetch a transcript to find its turn.
+      const data = await svcGetSessionDiff(client, sessionId, targetMessageId, silent || messages.length ? messages : undefined);
       if (!isCurrentClient(client)) {
         return data;
       }

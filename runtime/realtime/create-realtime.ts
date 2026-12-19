@@ -6,7 +6,7 @@ import { nextPollDelay, shouldPoll } from '@/runtime/realtime/polling';
 import { createReconciler, type ReconcileSources } from '@/runtime/realtime/reconcile';
 import { startRealtimeTransport, type Foreground, type StreamStatus } from '@/runtime/realtime/transport';
 
-export type RealtimeScopeInput = Omit<ReconcileSources, 'pendingSessionIds' | 'streamConnected'> & {
+export type RealtimeScopeInput = Omit<ReconcileSources, 'pendingSessionIds' | 'streamConnected' | 'contract'> & {
   workspaceKey?: string;
   demanded?: boolean;
   projectPath?: string;
@@ -56,7 +56,10 @@ export function createRealtime(foreground: Foreground, onFatalError: Parameters<
     let stopPoll: (() => void) | undefined;
     let pollFailed = false;
     const reconciler = createReconciler({
-      getSources: () => ({ ...input!, pendingSessionIds: input?.pendingSessionIds ?? [], streamConnected: status === 'connected' }),
+      getSources: () => ({
+        ...input!, pendingSessionIds: input?.pendingSessionIds ?? [], streamConnected: status === 'connected',
+        contract: transport?.client.__opencode?.contract,
+      }),
       onPollFailure: (failed) => { pollFailed = failed; },
     });
 

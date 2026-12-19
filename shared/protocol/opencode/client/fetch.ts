@@ -1,10 +1,12 @@
 import { fetch as expoFetch } from 'expo/fetch';
+import { Platform } from 'react-native';
 
 import { recordBytes, recordRequest } from '@/shared/network/data-usage';
 import { recordRequestStart } from '@/shared/network/request-stats';
 import { telemetry } from '@/shared/observability/client';
 import { getConnectCredentialError } from '@/shared/contracts/cloud-link';
 import { assertOidcRequestTarget, resolveAuthorizedHeaders, refreshOidcAuthorization } from '@/shared/protocol/opencode/client/authorization';
+import { boundChatResponse } from '@/shared/protocol/opencode/client/chat-response';
 import { classifyConnectionFailure } from '@/shared/protocol/opencode/client/errors';
 import { classifyHttpOperation } from '@/shared/protocol/opencode/client/operation';
 import { oidcTokenHeader } from '@/shared/contracts/connection-oidc';
@@ -85,11 +87,17 @@ async function fetchConnectionInner(input: RequestInfo | URL, init?: RequestInit
   // Cloud Link and one-use pairing; legacy manual transports stay unchanged.
   // Attachment reads pass expo/fetch explicitly because they need a streaming
   // body even when no connection settings select it.
-  const transport = transportOverride ?? (settings?.connect || settings?.oidc || init?.redirect === 'error'
-    ? (input: RequestInfo | URL, init?: RequestInit) => expoFetch(input, { ...init, redirect: 'error' })
-    : fetch);
   const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
   const method = init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET');
+  const rejectRedirect = Boolean(settings?.connect || settings?.oidc || init?.redirect === 'error');
+  const boundChatRead = !transportOverride && Platform.OS === 'android' && method.toUpperCase() === 'GET'
+    && /\/api\/session\/[^/]+\/(?:message(?:\/[^/]+)?|diff)\/?$/.test(new URL(url, 'http://localhost').pathname);
+  const transport = transportOverride ?? (rejectRedirect || boundChatRead
+    ? async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await expoFetch(input, rejectRedirect ? { ...init, redirect: 'error' } : init);
+      return boundChatRead ? boundChatResponse(response, init?.signal) : response;
+    }
+    : fetch);
   const signal = init?.signal ?? (typeof input === 'object' && 'signal' in input ? input.signal : undefined);
   const timeoutMs = timeoutOverride ?? getRequestTimeout(url, method);
   const startedAt = Date.now();

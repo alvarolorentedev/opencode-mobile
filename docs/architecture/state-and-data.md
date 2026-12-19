@@ -291,7 +291,7 @@ Important behavior:
 
 - data is fetched lazily when a session is opened or refreshed
 - selecting a chat, or returning to a chat that stayed selected, reads that session's summary, status, inbox, newest transcript page, diff, todos and pending interactions; the explicit open and the focus effect that follows it are deduplicated
-- the transcript window is paginated (one newest window of up to 200 on open, older 200-record batches per scroll-up); see Message And Transcript Transformation
+- opening a transcript loads up to 20 newest records. Older pages load on demand through the server cursor
 - message/diff/todo caches are updated by explicit refreshes, SSE events, and polling fallback
 - an incoming `session.diff` event only overwrites the turn diff when the surface is not pinned to an earlier turn
 - on V2 the server has no todo endpoint, so `currentTodos` derives from the accumulated `todowrite` tool records (`deriveTodosFromMessages`), not just the loaded window; V1 stays server-authoritative
@@ -982,13 +982,11 @@ Derived from phase plus latest non-display transcript activity.
 ## Message And Transcript Transformation
 
 Session history is paginated. Opening a session makes one newest-window read of
-up to 200 raw records and stores the backward cursor; there is no display-target
-backfill loop. A read reports older history only when it returned a full page,
-because V2 returns a positional cursor for every non-empty page. Scrolling to the
-top pulls one older 200-record batch through the server's backward cursor and
-prepends it. A single scroll trigger never chains additional reads. The loaded window is not capped: records the user has paged
-through stay in memory so the first message remains reachable and scrolling back
-down needs no forward re-fetch. Tail activity (SSE part/message updates, the
+up to 20 raw records and stores the backward cursor. V2 reports older history
+when the server fills the page and provides a cursor. Scrolling toward the top
+or tapping **Load earlier messages** prepends one older page of up to 20 records.
+Already loaded records stay in memory so the first message remains reachable and
+scrolling back down needs no forward fetch. Tail activity (SSE part/message updates, the
 safety poll, idle completion) fetches exactly one newest page of 20 records and
 union-merges it, so reconcile is bounded and older loaded records are never
 re-downloaded or trimmed. When a burst is larger than one page and the newest
@@ -1001,7 +999,7 @@ cursor; if scroll-up runs first, it repairs the newest window once and returns,
 and the next scroll pages back. This keeps older history reachable instead of
 leaving `hasOlder` false. Only server-side history rewrites rebuild the window
 instead of merging: compaction, revert/unrevert, and (on V1) explicit message
-removal. A rebuild is one newest-window read of up to 200 records, never a scan.
+removal. A rebuild reads up to 20 newest records.
 Reconnects and foreground returns tail-merge. Canonical records live in an
 infinite query for each connection, credential revision, contract, project and
 session. Scoped selectors keep the current and conversation sessions plus up to
@@ -1056,9 +1054,10 @@ V1 pages backwards with `limit`/`before` and an `x-next-cursor` header; V2
 translates descending API pages and opaque cursors into the same contract,
 omitting `order` on cursor requests. Concurrent equivalent message, diff, todo,
 and session-list reads share only outstanding requests within a client identity;
-settled results are not cached. Diff refreshes reuse the loaded transcript (or
-one newest page on a cold cache) to locate the latest user turn; V2 session
-status and listing share their session-list request.
+settled results are not cached. Background diff refreshes reuse the loaded
+transcript to locate the latest user turn. An explicit diff request may read a
+newest page when the cache is cold. V2 session status and listing share their
+session-list request.
 
 The server returns message records shaped as:
 

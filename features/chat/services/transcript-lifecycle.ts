@@ -7,19 +7,12 @@ import { hydrateTranscriptCache } from '@/features/chat/services/transcript-cach
 import { coalesceRead } from '@/shared/protocol/opencode/in-flight';
 import { isV2Client } from '@/shared/protocol/opencode/contracts/contract';
 import { toMessageRecord } from '@/shared/protocol/opencode/v2/mappers';
-import { getSessionMessage as svcGetSessionMessage, getSessionMessages as svcGetSessionMessages, MAX_MESSAGE_PAGE_LIMIT, TRANSCRIPT_PAGE_LIMIT } from '@/shared/protocol/services/session-service';
+import { getSessionMessage as svcGetSessionMessage, getSessionMessages as svcGetSessionMessages, TRANSCRIPT_PAGE_LIMIT } from '@/shared/protocol/services/session-service';
 import type { createLiveTranscript } from './live-transcript-controller';
 import type { transcriptAccess } from './transcript-queries';
 import type { createTranscriptMetadata } from './transcript-metadata';
 
-// One newest-window read when a session opens (or history is rewritten).
-// Older history is fetched in full batches of the same size, one per explicit
-// scroll-to-top, so reaching the first message never triggers a page loop.
-// The native message endpoint rejects pages larger than 200.
-const INITIAL_TRANSCRIPT_LIMIT = MAX_MESSAGE_PAGE_LIMIT;
-const OLDER_TRANSCRIPT_LIMIT = MAX_MESSAGE_PAGE_LIMIT;
 const MAX_LIVE_TARGET_READS = 20;
-const RECOVERY_PAGE_LIMIT = MAX_MESSAGE_PAGE_LIMIT;
 
 type TranscriptFlags = Record<string, boolean>;
 const EMPTY_FLAGS: TranscriptFlags = {};
@@ -192,7 +185,7 @@ export function createTranscriptLifecycle({
     const snapshots = live.snapshotSession(sessionId);
     const previous = readCanonicalSession(sessionId);
     const known = new Set(previous.map((record) => record.info.id));
-    const page = await svcGetSessionMessages(client, sessionId, { limit: RECOVERY_PAGE_LIMIT });
+    const page = await svcGetSessionMessages(client, sessionId, { limit: TRANSCRIPT_PAGE_LIMIT });
     if (!isCurrentClient(client) || operationGeneration !== generation) return;
     // Never replace the held window from a disjoint recovery page. A gap is
     // handled by the normal open/foreground read, not by this bounded fallback.
@@ -297,7 +290,7 @@ export function createTranscriptLifecycle({
           if (mode === 'replace') live.clearSession(sessionId);
           // Bypass read coalescing: an in-flight page could have been read
           // before the compaction/revert this rewrite is reconciling.
-          const page = await svcGetSessionMessages(client, sessionId, { limit: INITIAL_TRANSCRIPT_LIMIT, fresh: true });
+          const page = await svcGetSessionMessages(client, sessionId, { limit: TRANSCRIPT_PAGE_LIMIT, fresh: true });
           if (!isCurrentClient(client) || !isCurrentGeneration()) {
             return page.records;
           }
@@ -401,7 +394,7 @@ export function createTranscriptLifecycle({
         }
         const generation = readStateFor(sessionId).generation;
         const liveSnapshots = live.snapshotSession(sessionId);
-        const page = await svcGetSessionMessages(client, sessionId, { limit: OLDER_TRANSCRIPT_LIMIT, before: meta.nextBefore });
+        const page = await svcGetSessionMessages(client, sessionId, { limit: TRANSCRIPT_PAGE_LIMIT, before: meta.nextBefore });
         // A rewrite (compaction, revert, repair) invalidates this cursor; the
         // next scroll repairs the window instead of prepending pre-rewrite
         // history above it.
