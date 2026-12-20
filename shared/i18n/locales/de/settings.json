@@ -944,7 +944,8 @@
       "unavailable": "Diese Plugin-Oberfläche ist auf Mobilgeräten nicht verfügbar.",
       "failed": "Plugin-Oberfläche fehlgeschlagen: {{message}}",
       "noPanel": "Dieses Plugin hat kein Panel für Mobilgeräte.",
-      "sessionRequired": "Öffne zuerst eine Chat-Sitzung, bevor du ein Plugin-Panel öffnest."
+      "sessionRequired": "Öffne zuerst eine Chat-Sitzung, bevor du ein Plugin-Panel öffnest.",
+      "renderTimeout": "The plugin did not render a panel in time."
     },
     "title": "Erweiterungen",
     "description": "Verwalte MCP-Server, Plugins, Fähigkeiten und Slash-Befehle für diesen Server.",

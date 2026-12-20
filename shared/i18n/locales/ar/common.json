@@ -28,7 +28,9 @@
     "expandSheet": "توسيع اللوحة",
     "collapseSheet": "طي اللوحة",
     "closeWithName": "إغلاق {{title}}",
-    "openSettings": "افتح الإعدادات"
+    "openSettings": "افتح الإعدادات",
+    "confirm": "Confirm",
+    "ok": "OK"
   },
   "select": {
     "chooseOption": "اختر خيارًا"

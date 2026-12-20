@@ -1,5 +1,6 @@
 import { pluginDisplayName } from '@/shared/protocol/opencode/extensions/jsonc';
 import type { RawPluginInfo, RawPluginSource } from '@/shared/protocol/opencode/extensions/types';
+import type { PluginGuiHostEvent } from '@/features/extensions/model/plugin-gui-host';
 
 /** The Psychoscript GUI contract implemented by this host. */
 export const PSYCHOSCRIPT_GUI_CONTRACT = { major: 1, minor: 22 } as const;
@@ -50,6 +51,7 @@ export type PluginGuiManifest = {
   version: string;
   contract: string;
   entry: string;
+  app?: string;
   description?: string;
   capabilities: string[];
   os: string[];
@@ -92,7 +94,7 @@ type PluginGuiSession = {
   title?: string;
 };
 
-type PluginGuiServer = {
+export type PluginGuiServer = {
   id: string;
   name: string;
   url: string;
@@ -115,6 +117,8 @@ export type PluginGuiPanel = {
 
 export type PluginGuiHostProps = {
   bundle: PluginGuiBundle;
+  instanceId?: string;
+  hostState?: unknown;
   pluginId: string;
   label: string;
   session: PluginGuiSession;
@@ -131,6 +135,9 @@ export type PluginGuiHostProps = {
   onOpenExternal: (url: string) => Promise<void>;
   onRpc: (request: PluginGuiRpcRequest) => Promise<unknown>;
   onSessionGet: (request: { sessionID: string }) => Promise<unknown>;
+  onHostCall?: (request: { instanceId: string; kind: string; payload: unknown }) => Promise<unknown>;
+  hostEvents?: readonly PluginGuiHostEvent[];
+  onRendered?: () => void;
 };
 
 /**

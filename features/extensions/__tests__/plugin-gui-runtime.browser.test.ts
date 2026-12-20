@@ -82,3 +82,122 @@ export default plugin.defineWindow((ctx) => {
     }
   });
 });
+
+async function runSandbox(page: import('@playwright/test').Page, html: string) {
+  await page.evaluate((documentHtml) => {
+    const messages: any[] = [];
+    (window as unknown as { __messages: any[] }).__messages = messages;
+    window.addEventListener('message', (event) => {
+      const message = event.data as Record<string, any>;
+      if (!message || typeof message !== 'object') return;
+      messages.push(message);
+      if (message.type === 'host') {
+        const frame = document.querySelector('iframe');
+        const value = message.kind === 'server-request' && message.payload?.path === '/api/location'
+          ? { ok: true, status: 200, json: { directory: '/repo', project: { id: 'p', canonical: '/repo', directory: '/repo' } } }
+          : message.kind === 'server-request' || message.kind === 'server-rpc'
+            ? { ok: false, status: 503, text: '', error: 'offline fixture' }
+            : null;
+        frame?.contentWindow?.postMessage({ type: 'host-result', id: message.id, ok: true, value }, '*');
+      }
+    });
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('sandbox', 'allow-scripts');
+    iframe.srcdoc = documentHtml;
+    document.body.appendChild(iframe);
+  }, html);
+}
+
+describe('Psychoscript sandbox compatibility', () => {
+  browserTest('runs an app half with service checks, host calls and disposal signals', async () => {
+    const source = `const plugin = require('@opencode/plugin').default
+module.exports = plugin.defineApp((ctx) => {
+  const Toast = ctx.GetService('Toast')
+  const Notifications = ctx.GetService('Notifications')
+  const Sessions = ctx.GetService('Sessions')
+  const Console = ctx.GetService('Console')
+  const Server = ctx.GetService('Server')
+  ctx.Disposing.Connect((reason) => Toast.Show({ title: 'disposed:' + reason }))
+  void Server.RequestAsync('GET', '/api/location').catch(() => undefined)
+  Server.OnEvent('prefix', { server: 'a' }).Connect(() => undefined)
+  Toast.Show({ title: 'app-ready' })
+  Notifications.Notify({ id: 'n1', title: 'Alert', body: 'Body', sessionId: 's1' })
+  Sessions.SetOwner('s1', { badge: 'Plugin working' })
+  let denied = ''
+  try { ctx.GetService('Layout') } catch (error) { denied = error.message }
+  Console.Log('denied=' + denied)
+})
+`;
+    const html = createPsychoscriptDocument({
+      instanceId: 'app:demo', pluginId: 'demo', half: 'app', contract: '1.22', capabilities: ['server-rpc'],
+      entry: 'init.js', app: 'app.js', options: {}, modules: { 'app.js': source }, locale: 'en', translations: {},
+      appVersion: '1.0.0', platform: 'linux', session: { id: '', directory: '/repo' }, dark: false,
+      state: { servers: [], current: null, sessions: [], routed: null, route: { kind: 'home' }, connected: true, visible: true, locale: 'en' },
+    });
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body></body></html>');
+      await runSandbox(page, html);
+      await page.waitForFunction(() => (window as any).__messages.some((message: any) => message.type === 'ready'));
+      await page.waitForFunction(() => (window as any).__messages.some((message: any) => message.type === 'host' && message.kind === 'console-write'));
+      const calls = await page.evaluate(() => (window as any).__messages.filter((message: any) => message.type === 'host').map((message: any) => ({ kind: message.kind, payload: message.payload })));
+      expect(calls.some((call: any) => call.kind === 'toast-show' && call.payload.spec.title === 'app-ready')).toBe(true);
+      expect(calls.some((call: any) => call.kind === 'notification-notify' && call.payload.title === 'Alert')).toBe(true);
+      expect(calls.some((call: any) => call.kind === 'sessions-set-owner' && call.payload.spec.badge === 'Plugin working')).toBe(true);
+      expect(calls.some((call: any) => call.kind === 'console-write' && call.payload.message.includes('Layout'))).toBe(true);
+      expect(calls.some((call: any) => call.kind === 'server-request' && call.payload.path === '/api/location')).toBe(true);
+      expect(calls.some((call: any) => call.kind === 'subscribe' && call.payload.topic === 'server-event')).toBe(true);
+      await page.evaluate(() => {
+        const frame = document.querySelector('iframe') as HTMLIFrameElement;
+        frame.contentWindow?.postMessage({ type: 'dispose', reason: 'reload' }, '*');
+      });
+      await page.waitForFunction(() => (window as any).__messages.some((message: any) => message.type === 'host' && message.kind === 'toast-show' && message.payload.spec.title === 'disposed:reload'));
+      const errors = await page.evaluate(() => (window as any).__messages.filter((message: any) => message.type === 'error'));
+      expect(errors).toEqual([]);
+    } finally {
+      await browser.close();
+    }
+  });
+
+});
+
+describe('Psychoscript lifecycle', () => {
+  browserTest('pauses app timers off-screen and resumes them on foreground', async () => {
+    const source = `const plugin = require('@opencode/plugin').default
+module.exports = plugin.defineApp((ctx) => {
+  const Toast = ctx.GetService('Toast')
+  let count = 0
+  setInterval(() => { count += 1; Toast.Show({ title: 'tick-' + count }) }, 40)
+})
+`;
+    const html = createPsychoscriptDocument({
+      instanceId: 'app:timers', pluginId: 'timers', half: 'app', contract: '1.22', capabilities: [],
+      entry: 'init.js', app: 'app.js', options: {}, modules: { 'app.js': source }, locale: 'en', translations: {},
+      appVersion: '1.0.0', platform: 'linux', state: { visible: true, locale: 'en' }, dark: false,
+    });
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body></body></html>');
+      await runSandbox(page, html);
+      const ticks = () => page.evaluate(() => (window as any).__messages.filter((message: any) => message.type === 'host' && message.kind === 'toast-show' && String(message.payload.spec.title).startsWith('tick-')).length);
+      await page.waitForFunction(() => (window as any).__messages.some((message: any) => message.type === 'host' && message.kind === 'toast-show' && String(message.payload.spec.title).startsWith('tick-')));
+      await page.evaluate(() => {
+        const frame = document.querySelector('iframe') as HTMLIFrameElement;
+        frame.contentWindow?.postMessage({ type: 'host-state', state: { visible: false } }, '*');
+      });
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 120)));
+      const pausedAt = await ticks();
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 160)));
+      expect(await ticks()).toBe(pausedAt);
+      await page.evaluate(() => {
+        const frame = document.querySelector('iframe') as HTMLIFrameElement;
+        frame.contentWindow?.postMessage({ type: 'host-state', state: { visible: true } }, '*');
+      });
+      await page.waitForFunction((count: number) => (window as any).__messages.filter((message: any) => message.type === 'host' && message.kind === 'toast-show' && String(message.payload.spec.title).startsWith('tick-')).length > count, pausedAt, { timeout: 5_000 });
+    } finally {
+      await browser.close();
+    }
+  });
+});

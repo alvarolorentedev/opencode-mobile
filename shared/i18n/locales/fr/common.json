@@ -28,7 +28,9 @@
     "expandSheet": "Agrandir le panneau",
     "collapseSheet": "Réduire le panneau",
     "closeWithName": "Fermer {{title}}",
-    "openSettings": "Ouvrir les réglages"
+    "openSettings": "Ouvrir les réglages",
+    "confirm": "Confirm",
+    "ok": "OK"
   },
   "select": {
     "chooseOption": "Choisissez une option"

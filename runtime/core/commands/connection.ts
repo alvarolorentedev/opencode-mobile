@@ -329,6 +329,7 @@ export function createConnectionCommands(
     const settings = registry().connections.find((entry) => entry.id === id)?.settings;
     await disconnect(id);
     if (settings) void clearMissionStatsCaches(getConnectionScope(settings));
+    store.getState().clearPluginSessionOwners(id);
     change((current) => current.filter((entry) => entry.id !== id));
   }
 

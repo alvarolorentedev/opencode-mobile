@@ -28,7 +28,9 @@
     "expandSheet": "Expand sheet",
     "collapseSheet": "Collapse sheet",
     "closeWithName": "Close {{title}}",
-    "openSettings": "Open settings"
+    "openSettings": "Open settings",
+    "confirm": "Confirm",
+    "ok": "OK"
   },
   "select": {
     "chooseOption": "Choose an option"

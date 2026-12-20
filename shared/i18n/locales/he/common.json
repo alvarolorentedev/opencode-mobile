@@ -28,7 +28,9 @@
     "expandSheet": "הרחבת החלונית",
     "collapseSheet": "צמצום החלונית",
     "closeWithName": "סגור את {{title}}",
-    "openSettings": "פתח את ההגדרות"
+    "openSettings": "פתח את ההגדרות",
+    "confirm": "Confirm",
+    "ok": "OK"
   },
   "select": {
     "chooseOption": "בחר אפשרות"

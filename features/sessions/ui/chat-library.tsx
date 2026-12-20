@@ -10,9 +10,11 @@ import { librarySections, type LibraryEntry } from '@/features/sessions/model/li
 import { defaultLibraryScope, libraryLocations, scopedLibraryRows, type LibraryScope } from '@/features/sessions/model/library-scope';
 import type { LibrarySession } from '@/features/sessions/model/workspace-library';
 import { useWorkspaceLibrary } from '@/features/sessions/state/use-workspace-library';
+import { usePluginSessionOwners } from '@/features/sessions/state/use-plugin-session-owners';
 import { useUpdateBlocker } from '@/features/updates/context';
 import { useWorkspacePreferences, useWorkspaces } from '@/runtime/workspace';
 import { sessionKey } from '@/shared/contracts/workspace';
+import { mergePluginSessionOwners, pluginSessionOwnerKey } from '@/shared/contracts/plugin-session-owner';
 import { formatRelativeTime } from '@/shared/presentation/format';
 import { Button } from '@/shared/ui/button';
 import { DrawerSurface } from '@/shared/ui/drawer-surface';
@@ -37,6 +39,7 @@ export function ChatLibrary({ visible, onClose, onNewChat, onSessionOpened }: {
   const registry = useWorkspaces();
   const { groups } = useWorkspaceProjects();
   const { chatPreferences, updateChatPreferences } = useWorkspacePreferences();
+  const pluginOwners = usePluginSessionOwners();
   const [scope, setScope] = useState<LibraryScope>(() => defaultLibraryScope(!chatPreferences.hideSubagentChats));
   const [filtering, setFiltering] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -58,7 +61,9 @@ export function ChatLibrary({ visible, onClose, onNewChat, onSessionOpened }: {
 
   const allRows = useMemo(() => [...library.sessions, ...(scope.archived ? library.archivedSessions : [])],
     [library.sessions, library.archivedSessions, scope.archived]);
-  const rows = useMemo(() => scopedLibraryRows(allRows, scope, groups, query), [allRows, scope, groups, query]);
+  const rows = useMemo(() => scopedLibraryRows(allRows, scope, groups, query).filter((row) =>
+    !mergePluginSessionOwners(pluginOwners[pluginSessionOwnerKey(row.connectionId, row.sessionId)]).hideFromList),
+  [allRows, scope, groups, query, pluginOwners]);
   const entries = useMemo(() => librarySections(rows, now, Boolean(query.trim())), [rows, now, query]);
   const locations = useMemo(() => libraryLocations(groups), [groups]);
   const serverName = registry.connections.find((entry) => entry.id === scope.server)?.name;
@@ -93,6 +98,7 @@ export function ChatLibrary({ visible, onClose, onNewChat, onSessionOpened }: {
   function renderRow(row: LibrarySession) {
     const key = sessionKey(row);
     const label = row.session.title || t('chat:library.untitledChat');
+    const owner = mergePluginSessionOwners(pluginOwners[pluginSessionOwnerKey(row.connectionId, row.sessionId)]);
     const location = locations.find((entry) => entry.server === row.connectionId &&
       (entry.root === row.projectPath || entry.checkouts.some((checkout) => checkout.directory === row.projectPath)));
     const parent = row.session.parentID ? parentOf(row)?.session.title : undefined;
@@ -103,7 +109,7 @@ export function ChatLibrary({ visible, onClose, onNewChat, onSessionOpened }: {
       borderRadius: 14, backgroundColor: row.current ? palette.bubbleUser : 'transparent' }}>
       <Pressable accessibilityRole="button" accessibilityState={{ selected: row.current, busy: busy === key }}
         accessibilityLabel={[t('chat:library.open', { title: label }), row.serverName, row.projectPath,
-          row.status.type !== 'idle' ? t('chat:library.running') : undefined, row.unread ? t('chat:library.unread') : undefined].filter(Boolean).join(', ')}
+          ...owner.badges, row.status.type !== 'idle' ? t('chat:library.running') : undefined, row.unread ? t('chat:library.unread') : undefined].filter(Boolean).join(', ')}
         onPress={() => openRow(row)} style={{ flex: 1, minWidth: 0, paddingVertical: 8, paddingHorizontal: 8, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0, width: '100%' }}>
           {row.favorite ? <Icon testID={`chat-library-favorite-${row.sessionId}`} name="star" size={16} color={palette.tint} /> : null}
@@ -112,7 +118,7 @@ export function ChatLibrary({ visible, onClose, onNewChat, onSessionOpened }: {
           <Text numberOfLines={1} variant="title" style={{ flex: 1, minWidth: 0 }}>{label}</Text>
         </View>
         <Text numberOfLines={1} variant="label" className="text-muted-foreground">
-          {[...metadata, row.status.type !== 'idle' ? t('chat:library.running') : undefined, row.archived ? t('chat:library.archivedAt', { time: formatRelativeTime(row.session.time.archived ?? row.session.time.updated) })
+          {[...owner.badges, ...metadata, row.status.type !== 'idle' ? t('chat:library.running') : undefined, row.archived ? t('chat:library.archivedAt', { time: formatRelativeTime(row.session.time.archived ?? row.session.time.updated) })
             : formatRelativeTime(row.session.time.updated)].filter(Boolean).join(' · ')}
         </Text>
       </Pressable>

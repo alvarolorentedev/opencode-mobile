@@ -37,6 +37,7 @@ vi.mock('@/runtime/workspace', () => ({
   useWorkspaces: () => ({ catalogs: {}, connections: [{ id: 'c', name: 'Server' }], navigate: vi.fn() }),
 }));
 vi.mock('@/features/sessions/state/use-workspace-library', () => ({ useWorkspaceLibrary: () => state.library }));
+vi.mock('@/features/sessions/state/use-plugin-session-owners', () => ({ usePluginSessionOwners: () => ({}) }));
 vi.mock('@/features/sessions/ui/library-action-sheet', () => ({ LibraryActionSheet: () => null }));
 vi.mock('@/features/sessions/ui/session-move-sheet', () => ({ SessionMoveSheet: () => null }));
 

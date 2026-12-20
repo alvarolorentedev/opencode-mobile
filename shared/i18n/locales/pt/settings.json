@@ -944,7 +944,8 @@
       "unavailable": "A interface deste plugin não está disponível no celular.",
       "failed": "Falha na interface do plugin: {{message}}",
       "noPanel": "Este plugin não tem painel para celular.",
-      "sessionRequired": "Abra uma sessão de chat antes de abrir um painel de plugin."
+      "sessionRequired": "Abra uma sessão de chat antes de abrir um painel de plugin.",
+      "renderTimeout": "The plugin did not render a panel in time."
     },
     "title": "Extensões",
     "description": "Gerencie servidores MCP, plugins, habilidades e comandos de barra para este servidor.",

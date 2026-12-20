@@ -16,6 +16,8 @@ import type { ConnectionProfile } from '@/shared/contracts/connection-profiles';
 import type { TerminalInstance } from '@/features/terminal/index';
 import type { LiveTranscriptBuffer } from '@/features/chat/runtime';
 import type { VoiceRecoveryAction } from '@/shared/platform/voice/speech-errors';
+import type { PluginSessionOwner, PluginSessionOwnerMap, PluginSessionOwnerSpec } from '@/shared/contracts/plugin-session-owner';
+import { pluginSessionOwnerKey } from '@/shared/contracts/plugin-session-owner';
 
 // Device-local state only. Server facts belong to TanStack Query; anything in
 // this store is a user or device decision. See docs/architecture/state-and-data.md.
@@ -188,6 +190,7 @@ export type AppState = {
   transcriptUi: Record<string, TranscriptUiState | undefined>;
   transcriptLive: Map<string, LiveTranscriptBuffer>;
   workspaceUi: Record<string, WorkspaceUiState | undefined>;
+  pluginSessionOwners: PluginSessionOwnerMap;
   localClassifierReady?: boolean;
   fileClipboard: FileClipboardState;
   presentation: Map<string, unknown>;
@@ -212,6 +215,8 @@ export type AppState = {
   setTranscriptUi: (scopeKey: string, patch: Partial<TranscriptUiState> | ((current: TranscriptUiState) => Partial<TranscriptUiState>)) => void;
   setWorkspaceUi: (scopeKey: string, patch: Partial<WorkspaceUiState>) => void;
   clearWorkspaceUi: (connectionId: string) => void;
+  setPluginSessionOwner: (connectionId: string, sessionId: string, pluginId: string, spec: PluginSessionOwnerSpec | null) => void;
+  clearPluginSessionOwners: (connectionId: string, pluginId?: string, sessionId?: string) => void;
   setLocalClassifierReady: (ready: boolean) => void;
   setFileClipboard: (patch: (current: FileClipboardState) => Partial<FileClipboardState>) => void;
 };
@@ -246,6 +251,7 @@ export function createAppStore<T>(defaults: AppStoreDefaults, options?: PersistO
     transcriptUi: {},
     transcriptLive: new Map(),
     workspaceUi: {},
+    pluginSessionOwners: {},
     fileClipboard: { entries: {}, busy: {} },
     mcpAuthPrompt: undefined,
     // Mutated in place; the hook only needs the stable map identity.
@@ -340,6 +346,43 @@ export function createAppStore<T>(defaults: AppStoreDefaults, options?: PersistO
       workspaceUi: Object.fromEntries(Object.entries(state.workspaceUi).filter(([key]) => (JSON.parse(key) as string[])[0] !== connectionId)),
       ...(state.mcpAuthPrompt && (JSON.parse(state.mcpAuthPrompt.scopeKey) as string[])[0] === connectionId ? { mcpAuthPrompt: undefined } : {}),
     })),
+    setPluginSessionOwner: (connectionId, sessionId, pluginId, spec) => set((state) => {
+      const key = pluginSessionOwnerKey(connectionId, sessionId);
+      const current = state.pluginSessionOwners[key] ?? {};
+      const existing = current[pluginId];
+      if (!spec) {
+        if (!existing) return state;
+        const next = { ...current };
+        delete next[pluginId];
+        const owners = { ...state.pluginSessionOwners };
+        if (Object.keys(next).length) owners[key] = next;
+        else delete owners[key];
+        return { pluginSessionOwners: owners };
+      }
+      const owner: PluginSessionOwner = {
+        pluginId, connectionId, sessionId, updatedAt: Date.now(),
+        ...(typeof spec.badge === 'string' && spec.badge.trim() ? { badge: spec.badge.trim().slice(0, 80) } : {}),
+        ...(spec.hideFromList === true ? { hideFromList: true } : {}),
+        ...(typeof spec.icon === 'string' && spec.icon.trim() ? { icon: spec.icon.trim().slice(0, 80) } : {}),
+      };
+      if (existing && existing.badge === owner.badge && existing.hideFromList === owner.hideFromList && existing.icon === owner.icon) return state;
+      return { pluginSessionOwners: { ...state.pluginSessionOwners, [key]: { ...current, [pluginId]: owner } } };
+    }),
+    clearPluginSessionOwners: (connectionId, pluginId, sessionId) => set((state) => {
+      let changed = false;
+      const owners: PluginSessionOwnerMap = {};
+      for (const [key, value] of Object.entries(state.pluginSessionOwners)) {
+        if (!key.startsWith(`${connectionId}\u0000`)) { owners[key] = value; continue; }
+        if (sessionId && key !== pluginSessionOwnerKey(connectionId, sessionId)) { owners[key] = value; continue; }
+        if (!pluginId) { changed = true; continue; }
+        if (!(pluginId in value)) { owners[key] = value; continue; }
+        changed = true;
+        const next = { ...value };
+        delete next[pluginId];
+        if (Object.keys(next).length) owners[key] = next;
+      }
+      return changed ? { pluginSessionOwners: owners } : state;
+    }),
     setLocalClassifierReady: (ready) => set((state) => state.localClassifierReady === ready ? state : { localClassifierReady: ready }),
     setFileClipboard: (patch) => set((state) => ({ fileClipboard: { ...state.fileClipboard, ...patch(state.fileClipboard) } })),
   });

@@ -525,7 +525,12 @@ and reset open media/artifact/export state:
   neutral filename.
 - **Plugin GUIs** opens the active plugin panel whenever the connection has at
   least one installed plugin advertising a GUI. It is not gated on the open
-  session, is hidden on web, and opens above the actions menu.
+  session, is hidden on web, and opens above the actions menu. Optional
+  application halves run once per connected server installation in the
+  background host (pausing timers off-screen) so supervision, notifications and
+  session-status badges keep working without an open panel; plugin panels and
+  application halves share the sandboxed capability-scoped host documented in
+  [plugin GUIs](../architecture/plugin-guis.md).
 
 Session actions adds **Import session** only on V2: choose a JSON transfer,
 review the parsed title and destination, then import. Existing chats are never

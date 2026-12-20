@@ -22,6 +22,7 @@ import { serverPreferences, workspaceChatPreferences } from '@/runtime/core/comm
 import { useWorkspaceShellState } from '@/runtime/workspace/use-workspace-shell-state';
 import { WorkspaceContext, type WorkspaceRegistry } from '@/runtime/workspace/workspace-context';
 import { useLibrarySessions, useMissionOverview } from '@/features/sessions/runtime';
+import { PluginGuiAppRuntime } from '@/features/extensions/runtime';
 import { MISSION_PATH } from '@/shared/contracts/mission-control';
 import { WorkspaceNative } from '@/runtime/shell/workspace-native';
 import { WorkspaceConversation } from '@/runtime/shell/workspace-conversation';
@@ -177,6 +178,7 @@ export function WorkspaceProvider({ children }: PropsWithChildren) {
     <WorkspaceContext.Provider value={registry}>
     {connections.map((entry) => <ConnectionCatalog key={entry.id} entry={entry} demanded={readTarget?.connectionId === entry.id} online={network.online} libraryVisible={pathname === '/' && focus?.connectionId === entry.id && Boolean(selection?.activeSessionsVisible)} missionVisible={pathname === MISSION_PATH} chatVisible={pathname === '/' || pathname.startsWith('/session/')} onCatalog={publishCatalog} />)}
     <WorkspaceCatalogReads target={readTarget} hydrated={isHydrated} />
+    <PluginGuiAppRuntime />
     {manager.ready && focus ? <UpdatesContext.Provider value={updates}>
       <ClientMcpRuntime>
         <WorkspaceConversation />

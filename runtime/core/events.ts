@@ -76,6 +76,7 @@ export function createCoreEvents({ store, queryClient }: Pick<CommandContext, 's
       const id = event.data.sessionID;
       store.getState().setShellValue('sessionNotificationPolicies', (items) =>
         removeSessionNotificationPolicies(items, connectionScope ?? '', new Set([id])));
+      store.getState().clearPluginSessionOwners((JSON.parse(workspaceKey) as [string, string])[0], undefined, id);
     }
     if (event.type === 'session.moved' && event.data.sessionID) {
       const id = event.data.sessionID;

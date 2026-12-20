@@ -28,7 +28,9 @@
     "expandSheet": "Развернуть панель",
     "collapseSheet": "Свернуть панель",
     "closeWithName": "Закрыть {{title}}",
-    "openSettings": "Открыть настройки"
+    "openSettings": "Открыть настройки",
+    "confirm": "Confirm",
+    "ok": "OK"
   },
   "select": {
     "chooseOption": "Выберите вариант"

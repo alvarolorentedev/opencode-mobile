@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { compilePluginModules, parsePluginTranslations } from '@/features/extensions/ui/plugin-gui-runtime';
 import {
   MAX_GUI_FILES,
   MAX_GUI_FILE_BYTES,
@@ -24,6 +25,18 @@ describe('Psychoscript plugin package validation', () => {
       entry: 'init.js',
       capabilities: ['server-rpc'],
     });
+  });
+
+  it('compiles arbitrary multi-module packages and parses their locales', () => {
+    const files = parsePluginGuiFiles([
+      manifest('app = "app.ts"\n'),
+      { path: 'init.ts', content: "import { label } from './ui/parts'; export default label;" },
+      { path: 'ui/parts.ts', content: "export const label = 'example';" },
+      { path: 'app.ts', content: "export default {};" },
+      { path: 'locales/en.json', content: '{"greeting":"Hello"}' },
+    ]);
+    expect(Object.keys(compilePluginModules(files)).sort()).toEqual(['app.ts', 'init.ts', 'ui/parts.ts']);
+    expect(parsePluginTranslations(files)).toEqual({ en: { greeting: 'Hello' } });
   });
 
   it('accepts earlier 1.x contracts and rejects newer or other contracts', () => {
@@ -83,7 +96,7 @@ describe('Psychoscript plugin package validation', () => {
     ])).toThrowError(expect.objectContaining({ code: 'file-transfer-failed' }));
   });
 
-  it('reports missing manifests, entries, desktop-only plugins and app halves', () => {
+  it('reports missing manifests, entries, desktop-only plugins and validates app halves', () => {
     expect(() => parsePluginGuiManifest([{ path: 'init.js', content: '' }]))
       .toThrowError(expect.objectContaining({ code: 'manifest-missing' }));
     expect(() => parsePluginGuiManifest([manifest()]))
@@ -92,9 +105,27 @@ describe('Psychoscript plugin package validation', () => {
       { ...manifest('os = ["macos"]\n'), path: 'plugin.toml' },
       { path: 'init.js', content: '' },
     ])).toThrowError(expect.objectContaining({ code: 'unsupported-platform' }));
+    expect(parsePluginGuiManifest([
+      { ...manifest('app = "app.js"\n'), path: 'plugin.toml' },
+      { path: 'init.js', content: '' },
+      { path: 'app.js', content: '' },
+    ])).toMatchObject({ entry: 'init.js', app: 'app.js' });
     expect(() => parsePluginGuiManifest([
       { ...manifest('app = "app.js"\n'), path: 'plugin.toml' },
       { path: 'init.js', content: '' },
-    ])).toThrowError(expect.objectContaining({ code: 'unsupported-component' }));
+    ])).toThrowError(expect.objectContaining({ code: 'manifest-missing' }));
+    expect(() => parsePluginGuiManifest([
+      { ...manifest('app = "../escape.js"\n'), path: 'plugin.toml' },
+      { path: 'init.js', content: '' },
+    ])).toThrowError(expect.objectContaining({ code: 'manifest-invalid' }));
+    expect(() => parsePluginGuiManifest([
+      { ...manifest('app = 42\n'), path: 'plugin.toml' },
+      { path: 'init.js', content: '' },
+    ])).toThrowError(expect.objectContaining({ code: 'manifest-invalid' }));
+    expect(parsePluginGuiManifest([
+      { ...manifest('app = "app.tsx"\n'), path: 'plugin.toml' },
+      { path: 'init.js', content: '' },
+      { path: 'app.tsx', content: '' },
+    ])).toMatchObject({ app: 'app.tsx' });
   });
 });

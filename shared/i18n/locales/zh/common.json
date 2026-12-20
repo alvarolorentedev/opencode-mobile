@@ -28,7 +28,9 @@
     "expandSheet": "展开面板",
     "collapseSheet": "收起面板",
     "closeWithName": "关闭 {{title}}",
-    "openSettings": "打开设置"
+    "openSettings": "打开设置",
+    "confirm": "Confirm",
+    "ok": "OK"
   },
   "select": {
     "chooseOption": "选择一个选项"

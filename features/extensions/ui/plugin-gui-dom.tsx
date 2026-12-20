@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DOMProps } from 'expo/dom';
 import { PluginGuiError, type PluginGuiHostProps } from '@/features/extensions/model/plugin-gui';
+import type { PluginGuiHostEvent } from '@/features/extensions/model/plugin-gui-host';
 import { createPluginHost } from '@/features/extensions/ui/plugin-gui-runtime';
 
-type Props = PluginGuiHostProps & { dom?: DOMProps };
+type Props = PluginGuiHostProps & { dom?: DOMProps; hostState?: unknown; hostEvents?: readonly PluginGuiHostEvent[] };
 
 export default function PluginGuiDom(props: Props) {
   const host = useRef<HTMLDivElement>(null);
@@ -56,8 +57,14 @@ export default function PluginGuiDom(props: Props) {
         },
         onRpc: (request) => callbacks.current.onRpc(request),
         onSessionGet: (request) => callbacks.current.onSessionGet(request),
+        ...(callbacks.current.onHostCall ? { onHostCall: (request: { instanceId: string; kind: string; payload: unknown }) => callbacks.current.onHostCall!(request) } : {}),
+        onRendered: () => {
+          if (live) callbacks.current.onRendered?.();
+        },
       });
       running.current = created;
+      if (callbacks.current.hostState !== undefined) created.pushState(callbacks.current.hostState);
+      if (callbacks.current.hostEvents) created.pushEvents(callbacks.current.hostEvents);
     } catch (cause) {
       queueMicrotask(() => report(cause));
     }
@@ -67,7 +74,15 @@ export default function PluginGuiDom(props: Props) {
       running.current = undefined;
       created?.dispose();
     };
-  }, [props.bundle, props.pluginId, props.session.id, props.session.directory, props.theme.mode, props.theme.background, props.theme.tint, props.locale]);
+  }, [props.bundle, props.instanceId, props.pluginId, props.session.id, props.session.directory, props.server.id, props.theme.mode, props.theme.background, props.theme.tint, props.locale]);
+
+  useEffect(() => {
+    if (props.hostState !== undefined) running.current?.pushState(props.hostState);
+  }, [props.hostState]);
+
+  useEffect(() => {
+    if (props.hostEvents) running.current?.pushEvents(props.hostEvents);
+  }, [props.hostEvents]);
 
   useEffect(() => {
     if (props.panelId) running.current?.selectPanel(props.panelId);

@@ -166,15 +166,20 @@ export function parsePluginGuiManifest(files: PluginGuiFile[]): PluginGuiManifes
   }
   const contract = parseContract(raw.contract);
   const entry = raw.entry ?? 'init.js';
-  if (typeof entry !== 'string' || !ENTRY_PATTERN.test(entry) || entry.split('/').some((part) => part === '..' || part === '.')) {
-    fail('manifest-invalid', 'The plugin manifest has an invalid entry module.');
+  function validateEntry(value: unknown, field: 'entry' | 'app'): string {
+    if (typeof value !== 'string') {
+      fail('manifest-invalid', `The plugin manifest has an invalid ${field} module.`);
+    }
+    if (!ENTRY_PATTERN.test(value) || value.split('/').some((part) => part === '..' || part === '.')) {
+      fail('manifest-invalid', `The plugin manifest has an invalid ${field} module.`);
+    }
+    if (!files.some((file) => file.path === value)) {
+      fail('manifest-missing', `The plugin package does not contain its ${field} module: ${value}.`);
+    }
+    return value;
   }
-  if (!files.some((file) => file.path === entry)) {
-    fail('manifest-missing', `The plugin package does not contain its entry module: ${entry}.`);
-  }
-  if (raw.app !== undefined) {
-    fail('unsupported-component', 'Plugin app halves are not supported by the mobile host.');
-  }
+  const validatedEntry = validateEntry(entry, 'entry');
+  const app = raw.app === undefined ? undefined : validateEntry(raw.app, 'app');
 
   const os = stringArray(raw.os, 'os', KNOWN_OS);
   if (os.length > 0) {
@@ -201,7 +206,8 @@ export function parsePluginGuiManifest(files: PluginGuiFile[]): PluginGuiManifes
     name: raw.name,
     version: raw.version,
     contract,
-    entry,
+    entry: validatedEntry,
+    ...(app ? { app } : {}),
     ...(description ? { description } : {}),
     capabilities,
     os,

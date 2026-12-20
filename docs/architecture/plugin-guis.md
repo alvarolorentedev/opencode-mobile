@@ -5,10 +5,11 @@ Back to the [architecture index](README.md). Decision:
 [ADR 0027](../adr/0027-sandboxed-mobile-plugin-gui-host.md).
 
 OpenCode Mobile supports the Psychoscript `./gui-experimental` package contract
-introduced in OpenCode 2.6 and used by 2.6.6 remote clients. Legacy CommonJS GUI
-bundles and their `MOBILE_GUI_API` profile are no longer supported.
+introduced in OpenCode 2.6 and used by 2.6.6 remote clients (contract 1.22).
+Legacy CommonJS GUI bundles and their `MOBILE_GUI_API` profile are no longer
+supported.
 
-## Transport
+## Transport and package validation
 
 1. Extensions lists active plugins whose `features.gui` is true.
 2. `plugin.gui({ id, include: "files" })` returns a descriptor with `directory`,
@@ -22,75 +23,157 @@ bundles and their `MOBILE_GUI_API` profile are no longer supported.
      package icon directory;
    - only source (`.js`, `.jsx`, `.ts`, `.tsx`), documented assets and SVG icons;
    - at most 512 files, 2 MiB per file and 16 MiB total, counted as UTF-8 bytes;
-   - a `plugin.toml` manifest, valid contract no newer than 1.22, a present entry
-     module, no app half and no desktop/web-only `os` restriction.
+   - a `plugin.toml` manifest, valid contract no newer than 1.22, a present
+     `entry` window module and an optional present `app` module validated with
+     the same path, extension, existence and size rules;
+   - no desktop/web-only `os` restriction.
 
 Server absolute paths are opaque descriptors and are never opened on the device.
 The file cache belongs to one scoped SDK client and plugin id, so changing
 server, credentials or project cannot reuse another scope's package.
 
-## Runtime
+## Runtime and lifecycle
 
-`plugin-gui-runtime.ts` compiles source with Sucrase, then creates an iframe with
-`sandbox="allow-scripts"` and a CSP that permits no network access. The iframe
-has an opaque origin and receives no credentials. `plugin-gui-sandbox.ts` runs
-inside it:
+`plugin-gui-runtime.ts` compiles source modules with Sucrase and runs windows
+in an opaque-origin iframe with `sandbox="allow-scripts"` and a no-network CSP.
+`plugin-gui-app-runtime.ts` runs application halves in the same kind of iframe,
+inside one background DOM WebView owned by the application shell. Plugin code
+never enters the React Native realm or receives server credentials.
 
-- resolves only package-relative modules plus the virtual `@opencode/plugin`,
-  `@opencode/ui` and `@rune/signal` imports;
-- runs `plugin.defineWindow`, collects `ctx.AddPanel` registrations and invokes
-  the selected panel's synchronous render callback;
-- provides the documented `ui.*` constructors, `view.Memo`, `view.Handler`,
-  `ctx.CreateSignal`, local locale catalogs and a scoped memory store;
-- serializes a declarative tree, converting event callbacks to handler ids;
-- provides `Server.RpcAsync`, current-session reads and session listing through
-  the native bridge.
+### Window halves
 
-The parent WebView owns `plugin-gui-renderer.ts`, which builds DOM nodes with
-text content and allowlisted properties only. It never inserts plugin HTML.
-Unsupported nodes fail with `unsupported-component`; external image URLs are
-rejected because they would bypass the plugin sandbox.
+`PluginGuiView`/`PluginGuiDom` run the window entry (`entry`, default `init.js`)
+inside the mounted panel view. Opening a panel creates one window runtime;
+closing or replacing the panel disposes its iframe, host subscriptions, pending
+requests, timers and contributions with `Disposing("window-close")`. Multiple
+panels and panel switches do not create application-half runtimes.
 
-RPC calls require a declared `server-rpc` or `server-write` capability and an RPC
-id in the manifest's namespace. Session reads are restricted to the routed
-session. The bridge has no filesystem, process, arbitrary network or
-cross-server operation. Closing or replacing the owning view removes the iframe,
-listeners and rendered tree; switching panels only sends a selection message.
+Mission Control panel hosts pass a workspace target even when no chat session
+is selected (`session.id` is empty, `directory` is the target project). Global
+services use that server/project context rather than fabricating a session id.
 
-## Supported profile and diagnostics
+### Application halves
 
-The host currently renders layout, text, badges, buttons, fields, toggles,
-progress, lists/tabs/selects, collapsible groups, code, plain-text Markdown,
-embedded images and declarative canvas shapes. It does not implement desktop
-surfaces, native terminals/browsers/editors, shaders, embeds, arbitrary
-contributions or host services outside `Server`, `Sessions`, `I18n` and `Store`.
-These report `unsupported-component`, `unsupported-capability`,
-`unsupported-contract`, `unsupported-platform`, `manifest-invalid`,
-`file-transfer-failed`, `runtime-initialization-failed`,
-`plugin-execution-failed` or `rpc-connection-failed`. A valid Psychoscript
-descriptor is never reported as an empty bundle.
+`PluginGuiAppRuntime` is mounted once by `WorkspaceProvider` and uses one generic
+`usePluginGuiAppRuntime` manager for every enabled connection:
+
+- application instances are keyed by connection/installation plus plugin id,
+  with `authRevision` and package `revision` tracked separately;
+- each connection can host its own installation, and its `Servers`/`Server`
+  services only expose that server context (server-specific state is isolated);
+- one instance is created per connected server installation, not per panel,
+  tab or chat selection;
+- plugin updates/reloads dispose the old runtime (`Disposing("reload")`) and
+  start one with the new revision; removal, disable, logout/auth-revision
+  changes and connection removal dispose it (`Disposing("disable")`);
+- backgrounded applications pause wrapped timers through the app sandbox and
+  reschedule them on foreground return; there is no permanent background
+  service keeping arbitrary plugin timers alive;
+- app runtime failures are captured and surfaced as a persistent host toast,
+  while the affected runtime remains isolated from other plugins.
+
+### Context and services
+
+`psychoscriptSandbox` supports `plugin.defineWindow` and `plugin.defineApp`
+with separate allowed service sets. `GetService` fails closed with
+`unsupported-component` instead of returning a no-op proxy. Signals implement
+`Connect`, `Once`, `Wait`, `Fire`, `Version` and connection `Disconnect`; host
+signals unsubscribe when their last listener disconnects or the half disposes.
+`CreateEditor`, `Context.Disposing`, `FocusChanged` and task timers follow the
+documented synchronous/asynchronous contracts (including `task.wait` /
+`task.delay` seconds).
+
+Implemented host services and methods used by current packages:
+
+| Service | Implemented | Notes |
+| --- | --- | --- |
+| `Server` | `RequestAsync`, `RpcAsync`, `OnEvent`, `EncodeUri`, `Version`, `IsLocal`, `IsLive`, `CanWrite`, `Connected`, `PairAsync` | Requests use the scoped connection client, explicit `server`/`directory`, V2 endpoints, capability checks and path-origin validation. Non-GET/HEAD requires `server-write`; RPC requires `server-rpc`/`server-write` and the plugin id namespace. |
+| `Servers` | `List`, `Current`, `Health`, `Connect`, `Endpoint`, `Changed` | Window halves see enabled mobile connections; app halves see only their owning server installation. `Connect` requires `servers`. |
+| `Sessions` | `Get`, `List`, `Routed`, `Open`, `SetOwner`, `Changed`, `RoutedChanged` | Synchronous views come from the existing session catalogs, not fabricated sessions. `Get/List` accept explicit server (`*` for all in window halves) and directory filters. Owner markers merge by plugin id in app state and appear on chat and Mission Control rows. |
+| `Toast` | `Show`, `Info`, `Success`, `Error` | Persistent/auto-dismiss toasts, action handlers and dismiss/update handles use the shared mobile host overlay. |
+| `Dialog` | `ConfirmAsync`, `AlertAsync`, `PromptAsync`, `SelectAsync` | Mobile modal host; `Open`/plugin-authored dialogs remain unsupported and fail closed. |
+| `Tabs` | `List`, `Open`, `Changed` | `Open` navigates to the validated session on its server; tab-strip-only operations fail closed as desktop-only. |
+| `Layout` | `OpenPanel`, `TogglePanel`, `ClosePanel`, `PanelState`, `OpenSettings`, `Narrow` | `OpenPanel` routes to the generic plugin screen with the target connection/project/session; desktop pane sizing/focus APIs are desktop-only. |
+| `Notifications` | `Notify` | Uses the existing local notification infrastructure and session policies, deduplicates declared ids, carries server/project/session routing and callback identity, respects permission/sound settings, and never includes credentials. Works without an open panel while the app runtime is active. Terminated-app delivery is not claimed. |
+| `System` | `OpenExternal`, `CopyText`, `Now`, `UtcOffset`, `RandomId`, `ClipboardTextAsync` | `ClipboardTextAsync` requires `clipboard-read`; file-manager reveal/open-path remain desktop-only. |
+| `Console` | `Log`, `Warn`, `Error`, `Lines`, `Clear` | Writes through the plugin console prefix and keeps bounded local lines. `Eval` is desktop/local-only and fails closed. |
+| `App` | `Version`, `Channel`, `Platform`, `Locale`, `LocaleChanged`, `Route`, `RouteChanged`, `VisibilityChanged`, `ReducedMotion`, `PluginOptions`, `SetBadge`, `Announce` | Route/visibility/locale updates flow from host state. Desktop data directories and process info remain unavailable on mobile. |
+| `Composer` | `Active`, `Directory`, `IsEmpty` | Read-only mobile equivalents from route/session state. |
+| `Qr` | `Encode` | Returns a `qr:` icon reference rendered as a real QR matrix in the trusted renderer (byte mode, EC L, versions 1-10). |
+| `I18n` | `T`, `Has`, `Locale`, `Direction`, `Plural`, `Number`, `Changed` | Uses package `locales/*.json` and locale fallback; plural categories use `Intl.PluralRules`. |
+| `Store` | `Value`, `SessionValue`, `Memory`, `Changed` | Runtime-local reactive values; cross-half/restart SQLite persistence is not claimed. |
+| `ctx` | `CreateSignal`, `CreateEditor`, `BindHotState`, `Disposing`, `FocusChanged`, contributions | Panels render; unsupported desktop-only contributions return handles and emit a host console diagnostic instead of crashing the panel. |
+
+UI nodes rendered safely by the declarative DOM renderer include layout/text,
+buttons, badges, pills, fields bound to editors, switches/checkboxes/radios,
+progress, tabs/segmented controls, selects, collapsible sections, settings
+rows/lists, virtual-list row windows, tables, sliders, code/markdown text,
+embedded data images, canvas shapes and QR icons. Native/desktop nodes
+(`terminalSurface`, `browserSurface`, `codeView`, `diffView`, `fileTree`,
+`shader`, `embed`, `perfChart`, `office*`, etc.) remain unsupported and report
+`unsupported-component`; remote image URLs are rejected.
+
+## Initialization diagnostics and security
+
+The iframe document installs bootstrap error/unhandled-rejection forwarding and
+a release-safe serialized bootstrap wrapper. The host reports manifest,
+compile, initialization, render, bridge and serialization failures with typed
+`PluginGuiError` codes. A window remains in loading only until its first
+meaningful render; a bounded timeout produces a retryable error instead of a
+blank panel, and an empty panel produces an explicit no-panel state.
+
+The iframe has an opaque origin, no network access and no credentials. Host
+requests are capability-checked in both sandbox and native host, RPC ids are
+namespace-checked, server paths must stay on the configured server origin,
+extra headers ignore authorization/hop-by-hop names, and server/project context
+stays scoped to the owning connection. All subscriptions, timers, callbacks,
+session owners, notification callbacks and pending UI requests are disposed
+with their owning runtime.
+
+## Compatibility profile and known unsupported features
+
+The host is plugin-agnostic: packages and their module graphs are loaded from the
+installed server revision at runtime, with no per-plugin code paths or bundled
+plugin sources. Contract-1.22 window and optional app halves share the same
+generic service, renderer and lifecycle implementation.
+
+Still unsupported or desktop-only (reported rather than silently no-op where a
+method/contribution is invoked): desktop pane sizing/focus/tab-strip control,
+plugin-authored modal dialogs and popovers, native menus/titlebar/composer
+pill/slot surfaces, native terminals/browsers/editors/diff/file-tree views,
+shaders/embeds, process spawning/Askpass, workspace file IO, secrets, audio/
+video, updater/diagnostics/plugins admin, persistent `Store` across halves or
+restarts, cross-window `Contracts`/registries, `Console.Eval` and auxiliary
+windows. `Notifications` are local notifications while JS is alive; Android/iOS
+terminated delivery and browser/device WebView behavior still require device
+verification.
 
 ## UI integration
 
-The chat action sheet, deep-link screen and Mission Control retain their existing
-entry points. The selected plugin and panel use the shared loader and renderer;
-multiple panels use the existing switcher. Session/project navigation, retry,
-close, theme selection and localized chrome stay in the native view. A retry
-disposes the failed host before creating another.
+The chat action sheet, deep-link screen, Mission Control workspace and the
+global plugin screen retain their existing entry points. Multiple panels use
+the shared switcher. The global app runtime host and overlay are mounted once at
+the application shell; navigation, retry, close, theme selection and localized
+chrome stay in native views. Retry disposes the failed host before creating
+another. Session owner badges appear in Chat Library and Mission Control rows,
+and `hideFromList` removes the row from the Chat Library.
 
 ## Validation
 
-- `features/extensions/__tests__/plugin-gui-package.test.ts`: manifest, paths,
-  contract, platform and transfer limits.
-- `plugin-gui-service.test.ts`: descriptor classification, legacy rejection,
-  revisions, scoped cache, transfer errors and cancellation.
-- `plugin-gui-renderer.test.ts`: safe tree mapping, events and unsupported nodes.
-- `plugin-gui-runtime.browser.test.ts`: real Chromium iframe, compiled
-  TypeScript/ESM plugin, render, handler and signal-driven re-render. It is
-  enabled with `OPENCODE_BROWSER_TEST=1` where Chromium is installed.
-- The fake OpenCode server serves the 2.6.6 descriptor with `include=files` and
-  revision-conditional file omission.
-
-Android/iOS WebView lifecycle, Desktop Tunnel transfer and actual migrated
-FlowGraph, Taskfeed and Iterchange packages still require device and real-server
-validation; browser coverage does not substitute for them.
+- `features/extensions/__tests__/plugin-gui-package.test.ts`: manifest/path,
+  contract, app entry, platform and transfer limits.
+- `plugin-gui-service.test.ts`: descriptor classification, revisions, scoped
+  cache, transfer errors and cancellation.
+- `plugin-gui-app-runtime.test.tsx`: per-server app instances, exactly-once
+  creation, revision reloads, connection removal and foreground visibility.
+- `plugin-gui-host.test.ts`: server routing/isolation/RPC, subscriptions,
+  ownership isolation, notifications, dialogs/toasts, external links and
+  diagnostics.
+- `plugin-gui-renderer.test.ts`: safe tree mapping, events, QR and unsupported
+  nodes.
+- `features/notifications/__tests__/plugin-notification.test.ts`: dedupe,
+  policy/permission/sound handling and click callbacks.
+- `plugin-gui-runtime.browser.test.ts` (`OPENCODE_BROWSER_TEST=1`): Chromium
+  iframe rendering, host bridge, arbitrary inline module loading and timer
+  suspension. Device WebView lifecycle, real OpenCode 2.6.6 servers, Desktop
+  Tunnel and Android/iOS release smoke checks still require device validation.

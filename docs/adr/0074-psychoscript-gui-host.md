@@ -45,11 +45,21 @@ CommonJS loader, Solid shim and `MOBILE_GUI_API` profile.
    the same transport and renderer. Disposing the owning view destroys the
    iframe and pending bridge calls.
 
-The host is intentionally a documented compatibility profile, not a port of
-every desktop service. It does not run app halves, desktop-only plugins,
-arbitrary contributions, native surfaces, shaders, processes or arbitrary
-network requests. Those fail or report unsupported instead of degrading
-silently.
+An amendment on 2026-12-20 extended the same sandboxed host to optional
+application halves (`plugin.toml` `app`) and the generic services used by
+contract-1.22 plugins: one global app runtime per server installation/plugin
+revision, separate from panel windows; a capability-checked bridge for server
+requests/RPC/events, session catalogs/ownership, tabs/layout navigation,
+toasts/dialogs, local plugin notifications with deduplication/policy routing,
+system/clipboard actions, console, QR and editors. Application runtimes are
+mounted once by the workspace runtime, suspended on background and disposed on
+update/disable/logout/connection removal. See
+[plugin GUIs](../architecture/plugin-guis.md) for the implemented compatibility
+profile, remaining desktop-only surface and validation.
+
+The host remains an intentionally documented compatibility profile, not a port
+of every desktop service. Desktop-only services and unsupported contributions
+fail closed or report typed diagnostics instead of degrading silently.
 
 ## Consequences
 
@@ -63,8 +73,9 @@ silently.
 - The iframe plus no-network CSP is a real browser isolation boundary, unlike
   monkeypatching network globals in the plugin's own realm. Device WebView
   behaviour still requires Android and iOS verification.
-- Plugins using unsupported desktop services do not load successfully until
-  those services receive a capability-scoped mobile implementation.
+- Plugins using still-unsupported desktop services fail with a typed diagnostic
+  (or a host console diagnostic for decorative desktop-only contributions)
+  instead of preventing a functional mobile panel from rendering.
 
 ## Alternatives considered
 

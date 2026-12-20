@@ -944,7 +944,8 @@
       "unavailable": "このプラグイン GUI はモバイルでは利用できません。",
       "failed": "プラグイン GUI に失敗しました: {{message}}",
       "noPanel": "このプラグインにはモバイル用パネルがありません。",
-      "sessionRequired": "プラグインパネルを開く前にチャットセッションを開いてください。"
+      "sessionRequired": "プラグインパネルを開く前にチャットセッションを開いてください。",
+      "renderTimeout": "The plugin did not render a panel in time."
     },
     "title": "拡張機能",
     "description": "このサーバーの MCP サーバー、プラグイン、スキル、スラッシュコマンドを管理します。",

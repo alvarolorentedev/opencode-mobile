@@ -32,6 +32,7 @@ import { useWorkspacePreferences } from '@/runtime/workspace';
 import { useUpdates } from '@/features/updates/context';
 import { UpdateNotice } from '@/features/updates/index';
 import { OpencodeProvider } from '@/runtime/shell/opencode-provider';
+import { PluginGuiHostOverlay } from '@/features/extensions/index';
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -151,6 +152,7 @@ function AppearanceHost() {
           <SystemPathHost />
           <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
           <PortalHost />
+          <PluginGuiHostOverlay />
         </ThemeProvider>
 
     </AppearanceProvider>

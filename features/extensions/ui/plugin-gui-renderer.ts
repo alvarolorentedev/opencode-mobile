@@ -1,128 +1,10 @@
 import { PluginGuiError, type PluginGuiTheme } from '@/features/extensions/model/plugin-gui';
-
-type HandlerRef = { __handler: number };
-type RenderNode = {
-  kind: string;
-  props: Record<string, unknown>;
-  children: unknown[];
-  text?: string;
-};
-
-type SendEvent = (handler: number, event: Record<string, unknown>) => void;
-
-const SAFE_COLOR = /^(#[0-9a-f]{3,8}|rgba?\([0-9.,\s%]+\))$/i;
-const SAFE_SIZE = /^(\d+(?:\.\d+)?(px|%|rem|em|vh|vw)|full|auto)$/i;
-
-function isHandler(value: unknown): value is HandlerRef {
-  return Boolean(value && typeof value === 'object' && typeof (value as HandlerRef).__handler === 'number');
-}
-
-function token(value: unknown, theme: PluginGuiTheme): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  if (SAFE_COLOR.test(value)) return value;
-  switch (value) {
-    case 'bg-base':
-    case 'background':
-      return theme.background;
-    case 'surface-1':
-    case 'surface-2':
-    case 'surface':
-      return theme.surface;
-    case 'text':
-    case 'text-strong':
-      return theme.foreground;
-    case 'text-weak':
-    case 'text-muted':
-      return `${theme.foreground}99`;
-    case 'border':
-    case 'border-weak':
-      return theme.border;
-    case 'accent':
-    case 'primary':
-    case 'status-info':
-      return theme.tint;
-    case 'status-danger':
-    case 'danger':
-      return '#dc4c4c';
-    case 'status-success':
-    case 'success':
-      return '#2f9e63';
-    case 'status-warning':
-    case 'warning':
-      return '#d99a2b';
-    default:
-      return undefined;
-  }
-}
-
-function size(value: unknown): string | undefined {
-  if (typeof value === 'number' && Number.isFinite(value)) return `${value}px`;
-  if (typeof value === 'string' && SAFE_SIZE.test(value)) {
-    if (value === 'full') return '100%';
-    if (value === 'auto') return 'auto';
-    return value;
-  }
-  return undefined;
-}
-
-function boxStyle(element: HTMLElement, props: Record<string, unknown>, theme: PluginGuiTheme) {
-  const style = element.style;
-  const width = size(props.w ?? props.width);
-  const height = size(props.h ?? props.height);
-  if (width) style.width = width;
-  if (height) style.height = height;
-  if (props.minW !== undefined) style.minWidth = size(props.minW) ?? '';
-  if (props.minH !== undefined) style.minHeight = size(props.minH) ?? '';
-  if (props.maxW !== undefined) style.maxWidth = size(props.maxW) ?? '';
-  if (props.grow !== undefined) style.flexGrow = String(Number(props.grow) || 0);
-  if (props.shrink !== undefined) style.flexShrink = String(Number(props.shrink) || 0);
-  if (props.basis !== undefined) style.flexBasis = size(props.basis) ?? 'auto';
-  const gap = size(props.gap);
-  if (gap) style.gap = gap;
-  const pad = size(props.pad);
-  if (pad) style.padding = pad;
-  const px = size(props.px);
-  if (px) style.paddingLeft = style.paddingRight = px;
-  const py = size(props.py);
-  if (py) style.paddingTop = style.paddingBottom = py;
-  const radius = size(props.radius);
-  if (radius) style.borderRadius = radius;
-  const overflow = props.overflow;
-  if (overflow === 'auto' || overflow === 'hidden' || overflow === 'scroll') style.overflow = overflow;
-  if (props.position === 'relative' || props.position === 'absolute' || props.position === 'sticky') {
-    style.position = props.position;
-  }
-  if (props.align !== undefined) style.alignItems = String(props.align);
-  if (props.justify !== undefined) style.justifyContent = String(props.justify);
-  if (props.wrap === true) style.flexWrap = 'wrap';
-  const fill = token(props.fill ?? props.bg, theme);
-  if (fill) style.background = fill;
-  const border = token(props.border, theme);
-  if (border) {
-    style.border = `${Number(props.borderWidth) || 1}px solid ${border}`;
-  }
-  if (props.opacity !== undefined) style.opacity = String(Math.max(0, Math.min(1, Number(props.opacity))));
-}
-
-function textStyle(element: HTMLElement, props: Record<string, unknown>, theme: PluginGuiTheme) {
-  const style = element.style;
-  const color = token(props.color, theme);
-  if (color) style.color = color;
-  const fontSize = size(props.size ?? props.fontSize);
-  if (fontSize) style.fontSize = fontSize;
-  if (props.weight !== undefined) style.fontWeight = String(props.weight);
-  if (props.italic) style.fontStyle = 'italic';
-  if (props.mono) style.fontFamily = 'ui-monospace, monospace';
-  if (props.textAlign === 'left' || props.textAlign === 'center' || props.textAlign === 'right') {
-    style.textAlign = props.textAlign;
-  }
-  if (props.selectable) style.userSelect = 'text';
-}
-
-function textValue(props: Record<string, unknown>, fallback = '') {
-  const value = props.text ?? props.label ?? props.title ?? props.content ?? props.value ?? fallback;
-  return typeof value === 'string' || typeof value === 'number' ? String(value) : fallback;
-}
+import { qrIconSvg } from '@/features/extensions/ui/plugin-gui-qr';
+import { renderCanvas } from '@/features/extensions/ui/plugin-gui-renderer-canvas';
+import {
+  boxStyle, isHandler, size, textStyle, textValue, token,
+  type HandlerRef, type RenderNode, type SendEvent,
+} from '@/features/extensions/ui/plugin-gui-renderer-style';
 
 function bind(
   element: HTMLElement,
@@ -158,68 +40,6 @@ function children(
   }
 }
 
-function svgElement(name: string, attributes: Record<string, unknown>) {
-  const element = document.createElementNS('http://www.w3.org/2000/svg', name);
-  for (const [key, value] of Object.entries(attributes)) {
-    if (typeof value === 'string' || typeof value === 'number') element.setAttribute(key, String(value));
-  }
-  return element;
-}
-
-function canvas(node: RenderNode, theme: PluginGuiTheme, send: SendEvent) {
-  const props = node.props;
-  const width = Number(props.w) || 320;
-  const height = Number(props.h) || 180;
-  const svg = svgElement('svg', {
-    width: '100%',
-    height: '100%',
-    viewBox: Array.isArray(props.viewBox) ? props.viewBox.join(' ') : `0 0 ${width} ${height}`,
-    role: 'img',
-  });
-  const shapes = Array.isArray(props.shapes) ? props.shapes : [];
-  for (const raw of shapes) {
-    if (!raw || typeof raw !== 'object') continue;
-    const shape = raw as Record<string, any>;
-    const stroke = token(shape.stroke, theme) ?? 'currentColor';
-    const fill = token(shape.fill, theme) ?? 'none';
-    const common = {
-      fill,
-      stroke,
-      'stroke-width': Number(shape.strokeWidth) || 1,
-      'stroke-linecap': 'round',
-      'stroke-linejoin': 'round',
-    };
-    if (shape.kind === 'line' && Array.isArray(shape.from) && Array.isArray(shape.to)) {
-      svg.appendChild(svgElement('line', { ...common, x1: shape.from[0], y1: shape.from[1], x2: shape.to[0], y2: shape.to[1] }));
-    } else if (shape.kind === 'circle' && Array.isArray(shape.center)) {
-      svg.appendChild(svgElement('circle', { ...common, cx: shape.center[0], cy: shape.center[1], r: Number(shape.radius) || 0 }));
-    } else if (shape.kind === 'polyline' && Array.isArray(shape.points)) {
-      svg.appendChild(svgElement('polyline', { ...common, points: shape.points.map((point: number[]) => point.join(',')).join(' ') }));
-    } else if (shape.kind === 'path' && typeof shape.d === 'string' && shape.d.length <= 32768) {
-      svg.appendChild(svgElement('path', { ...common, d: shape.d }));
-    } else if (shape.kind === 'rect') {
-      svg.appendChild(svgElement('rect', {
-        ...common,
-        x: Number(shape.x) || 0,
-        y: Number(shape.y) || 0,
-        width: Number(shape.w ?? shape.width) || 0,
-        height: Number(shape.h ?? shape.height) || 0,
-        rx: Number(shape.radius) || 0,
-      }));
-    }
-  }
-  const wrapper = document.createElement('div');
-  wrapper.style.position = 'relative';
-  wrapper.style.width = '100%';
-  wrapper.appendChild(svg);
-  bind(wrapper, 'pointerdown', props, ['onPointerDown', 'onPointer'], send, (event) => {
-    const pointer = event as PointerEvent;
-    return { kind: 'pointer', x: pointer.offsetX, y: pointer.offsetY };
-  });
-  children(wrapper, node, theme, send, 1);
-  return wrapper;
-}
-
 function renderNode(node: RenderNode, theme: PluginGuiTheme, send: SendEvent, depth = 0): HTMLElement {
   if (depth > 128) throw new PluginGuiError('unsupported-component', 'The plugin UI tree is too deeply nested.');
   const { kind, props } = node;
@@ -235,7 +55,8 @@ function renderNode(node: RenderNode, theme: PluginGuiTheme, send: SendEvent, de
       element.style.minWidth = '0';
       element.style.minHeight = '0';
       if (kind === 'frame') element.style.boxSizing = 'border-box';
-      boxStyle(element, props, theme);
+      if (props.center) boxStyle(element, { ...props, center: true, w: props.w }, theme);
+      else boxStyle(element, props, theme);
       children(element, node, theme, send, depth);
       break;
     }
@@ -260,14 +81,19 @@ function renderNode(node: RenderNode, theme: PluginGuiTheme, send: SendEvent, de
     case 'pill':
     case 'badge': {
       element = document.createElement('span');
+      boxStyle(element, props, theme);
       textStyle(element, props, theme);
-      element.style.whiteSpace = 'pre-wrap';
-      element.style.overflowWrap = 'anywhere';
+      if (!props.truncate && !props.noWrap && props.wrap !== false) {
+        element.style.whiteSpace = 'pre-wrap';
+        element.style.overflowWrap = 'anywhere';
+      }
       if (kind === 'badge' || kind === 'pill') {
         element.style.display = 'inline-flex';
         element.style.padding = '2px 7px';
         element.style.borderRadius = '999px';
-        element.style.background = token(props.variant === 'danger' ? 'status-danger' : 'accent', theme) ?? theme.tint;
+        const variant = props.variant;
+        const fill = variant === 'danger' ? 'status-danger' : variant === 'warning' ? 'status-warning' : variant === 'success' ? 'status-success' : variant === 'neutral' || variant === 'subtle' ? 'surface-2' : 'accent';
+        element.style.background = token(fill, theme) ?? theme.tint;
         element.style.color = theme.background;
         element.style.fontSize = '11px';
       }
@@ -279,33 +105,40 @@ function renderNode(node: RenderNode, theme: PluginGuiTheme, send: SendEvent, de
     case 'iconButton': {
       const button = document.createElement('button');
       button.type = 'button';
-      button.textContent = kind === 'iconButton' ? textValue(props, '•') : textValue(props);
-      button.disabled = Boolean(props.disabled);
-      boxStyle(button, { ...props, pad: props.pad ?? 8, radius: props.radius ?? 6, fill: props.variant === 'primary' ? 'accent' : props.fill ?? 'surface-1' }, theme);
+      const label = kind === 'iconButton' ? textValue(props, typeof props.label === 'string' ? props.label : '•') : textValue(props);
+      button.textContent = props.loading ? `… ${label}`.trim() : label;
+      button.disabled = Boolean(props.disabled || props.loading);
+      boxStyle(button, { ...props, pad: props.pad ?? 8, radius: props.radius ?? 6, fill: props.variant === 'primary' ? 'accent' : props.fill ?? 'surface-1', w: props.w }, theme);
       button.style.color = props.variant === 'primary' ? theme.background : theme.foreground;
       button.style.border = `1px solid ${theme.border}`;
       button.style.font = 'inherit';
+      button.style.flexShrink = props.shrink ? '1' : '0';
       bind(button, 'click', props, ['onPress', 'onClick'], send, () => ({ kind: 'press' }));
       element = button;
       break;
     }
     case 'field': {
-      element = document.createElement('input');
-      const input = element as HTMLInputElement;
-      input.type = 'text';
+      const multiline = Boolean(props.multiline);
+      element = document.createElement(multiline ? 'textarea' : 'input') as HTMLElement;
+      const input = element as HTMLInputElement & HTMLTextAreaElement;
+      if (!multiline) input.type = props.secure ? 'password' : 'text';
       input.value = typeof props.value === 'string' ? props.value : '';
       input.placeholder = typeof props.placeholder === 'string' ? props.placeholder : '';
       input.disabled = Boolean(props.disabled);
+      input.readOnly = Boolean(props.readOnly);
+      if (props.mono) input.style.fontFamily = 'ui-monospace, monospace';
       input.style.width = '100%';
       input.style.padding = '8px';
       input.style.borderRadius = '6px';
-      input.style.border = `1px solid ${theme.border}`;
+      input.style.border = `1px solid ${props.invalid ? '#dc4c4c' : theme.border}`;
       input.style.background = theme.background;
       input.style.color = theme.foreground;
       input.style.font = 'inherit';
-      bind(element, 'input', props, ['onChange', 'onInput'], send, () => ({ kind: 'submit', text: input.value }));
+      bind(element, 'input', props, ['onInput', 'onChange'], send, () => ({ kind: 'change', text: input.value }));
       bind(element, 'keydown', props, ['onSubmit'], send, (event) => {
-        if ((event as KeyboardEvent).key !== 'Enter') return { kind: 'noop' };
+        const keyboard = event as KeyboardEvent;
+        if (keyboard.key !== 'Enter' || (multiline && !keyboard.metaKey && !keyboard.ctrlKey)) return { kind: 'noop' };
+        if (multiline) keyboard.preventDefault();
         return { kind: 'submit', text: input.value };
       });
       break;
@@ -330,6 +163,7 @@ function renderNode(node: RenderNode, theme: PluginGuiTheme, send: SendEvent, de
     case 'progressBar': {
       element = document.createElement('div');
       element.setAttribute('role', 'progressbar');
+      element.style.width = '100%';
       element.style.height = size(props.height) ?? '6px';
       element.style.background = theme.border;
       element.style.borderRadius = '999px';
@@ -337,9 +171,11 @@ function renderNode(node: RenderNode, theme: PluginGuiTheme, send: SendEvent, de
       const fill = document.createElement('div');
       const max = Number(props.max) || 100;
       const value = Number(props.value) || 0;
-      fill.style.width = `${Math.max(0, Math.min(100, (value / max) * 100))}%`;
+      fill.style.width = props.indeterminate ? '35%' : `${Math.max(0, Math.min(100, (value / max) * 100))}%`;
       fill.style.height = '100%';
-      fill.style.background = token(props.tone, theme) ?? theme.tint;
+      const tone = props.tone === 'success' ? 'status-success' : props.tone === 'warning' ? 'status-warning' : props.tone === 'danger' ? 'status-danger' : 'accent';
+      fill.style.background = token(tone, theme) ?? theme.tint;
+      fill.style.borderRadius = '999px';
       element.appendChild(fill);
       break;
     }
@@ -351,23 +187,41 @@ function renderNode(node: RenderNode, theme: PluginGuiTheme, send: SendEvent, de
     }
     case 'markdown': {
       element = document.createElement('div');
+      boxStyle(element, props, theme);
       textStyle(element, props, theme);
       element.style.whiteSpace = 'pre-wrap';
-      element.textContent = node.text ?? '';
+      element.style.overflowWrap = 'anywhere';
+      element.textContent = node.text ?? (typeof props.source === 'string' ? props.source : '');
       break;
     }
     case 'code': {
       element = document.createElement('pre');
+      boxStyle(element, props, theme);
       textStyle(element, { ...props, mono: true }, theme);
       element.style.whiteSpace = 'pre-wrap';
       element.style.overflow = 'auto';
-      element.textContent = node.text ?? '';
+      element.style.padding = '8px';
+      element.style.background = theme.surface;
+      element.style.borderRadius = '6px';
+      element.textContent = node.text ?? (typeof props.content === 'string' ? props.content : '');
       break;
     }
     case 'icon':
     case 'keybind': {
+      const name = typeof props.name === 'string' ? props.name : '';
+      if (kind === 'icon' && name.startsWith('qr:')) {
+        const svg = qrIconSvg(decodeURIComponent(name.slice(3)));
+        element = document.createElement('div');
+        element.style.display = 'inline-flex';
+        element.style.width = size(props.size) ?? '100%';
+        element.style.height = size(props.size) ?? '100%';
+        element.style.color = token(props.color, theme) ?? theme.foreground;
+        if (svg) element.innerHTML = svg;
+        else element.textContent = 'QR';
+        break;
+      }
       element = document.createElement('span');
-      element.textContent = node.text ?? textValue(props, typeof props.name === 'string' ? props.name : '');
+      element.textContent = node.text ?? textValue(props, name);
       element.style.fontSize = '12px';
       element.style.color = token(props.color, theme) ?? theme.foreground;
       break;
@@ -385,22 +239,27 @@ function renderNode(node: RenderNode, theme: PluginGuiTheme, send: SendEvent, de
       break;
     }
     case 'canvas':
-      element = canvas(node, theme, send);
+      element = renderCanvas(node, theme, send, (target, child, activeTheme, activeSend, depth) => children(target, child, activeTheme, activeSend, depth));
       break;
     case 'tabs':
     case 'segmented': {
       element = document.createElement('div');
       element.style.display = 'flex';
       element.style.gap = '6px';
+      element.style.flexWrap = 'wrap';
       const items = Array.isArray(props.items) ? props.items : [];
       for (const raw of items) {
         if (!raw || typeof raw !== 'object') continue;
-        const item = raw as { id?: unknown; label?: unknown };
+        const item = raw as { id?: unknown; label?: unknown; icon?: unknown; badge?: unknown; disabled?: unknown };
         if (typeof item.id !== 'string') continue;
         const button = document.createElement('button');
         button.type = 'button';
         const selected = item.id === props.value;
-        button.textContent = typeof item.label === 'string' ? item.label : item.id;
+        const text = kind === 'segmented' && !props.showLabels
+          ? (typeof item.label === 'string' ? item.label : item.id)
+          : [typeof item.label === 'string' ? item.label : item.id, typeof item.badge === 'string' ? item.badge : ''].filter(Boolean).join(' ');
+        button.textContent = text;
+        button.disabled = Boolean(item.disabled);
         button.style.font = 'inherit';
         button.style.padding = '6px 10px';
         button.style.borderRadius = '6px';
@@ -419,15 +278,17 @@ function renderNode(node: RenderNode, theme: PluginGuiTheme, send: SendEvent, de
       select.style.background = theme.background;
       select.style.color = theme.foreground;
       select.style.border = `1px solid ${theme.border}`;
+      select.disabled = Boolean(props.disabled);
       const options = Array.isArray(props.options) ? props.options : [];
       for (const raw of options) {
         if (!raw || typeof raw !== 'object') continue;
-        const option = raw as { id?: unknown; label?: unknown };
-        if (typeof option.id !== 'string') continue;
+        const option = raw as { id?: unknown; value?: unknown; label?: unknown };
+        const value = typeof option.value === 'string' ? option.value : typeof option.id === 'string' ? option.id : undefined;
+        if (value === undefined) continue;
         const node = document.createElement('option');
-        node.value = option.id;
-        node.textContent = typeof option.label === 'string' ? option.label : option.id;
-        if (props.value === option.id) node.selected = true;
+        node.value = value;
+        node.textContent = typeof option.label === 'string' ? option.label : value;
+        if (props.value === value) node.selected = true;
         select.appendChild(node);
       }
       bind(element, 'change', props, ['onChange'], send, () => ({ kind: 'change', value: select.value }));
@@ -435,12 +296,136 @@ function renderNode(node: RenderNode, theme: PluginGuiTheme, send: SendEvent, de
     }
     case 'collapsible': {
       const details = document.createElement('details');
-      details.open = props.open !== false;
+      details.open = props.open === true;
+      details.style.width = '100%';
       const summary = document.createElement('summary');
-      summary.textContent = textValue(props, 'Details');
+      summary.textContent = textValue({ title: props.title }, 'Details');
+      summary.style.cursor = 'pointer';
+      const handler = isHandler(props.onToggle) ? (props.onToggle as HandlerRef).__handler : undefined;
+      if (handler !== undefined) {
+        summary.addEventListener('click', (event) => {
+          event.preventDefault();
+          send(handler, { kind: 'change', open: !details.open });
+        });
+      }
       details.appendChild(summary);
       children(details, node, theme, send, depth);
       element = details;
+      break;
+    }
+    case 'virtualList': {
+      // shortcut: the sandbox serializes up to 40 rows; add incremental window requests for longer lists.
+      element = document.createElement('div');
+      element.style.display = 'flex';
+      element.style.flexDirection = 'column';
+      element.style.width = '100%';
+      boxStyle(element, { ...props, h: props.h ?? 240, overflow: props.scrollY === false ? 'visible' : 'auto' }, theme);
+      element.style.gap = `${Number(props.gap) || 0}px`;
+      children(element, node, theme, send, depth);
+      break;
+    }
+    case 'settingsList': {
+      element = document.createElement('div');
+      element.style.display = 'flex';
+      element.style.flexDirection = 'column';
+      element.style.width = '100%';
+      element.style.gap = '6px';
+      if (typeof props.title === 'string' && props.title) {
+        const title = document.createElement('div');
+        title.textContent = props.title;
+        title.style.fontSize = '12px';
+        title.style.fontWeight = '600';
+        title.style.color = theme.foreground;
+        title.style.opacity = '0.7';
+        element.appendChild(title);
+      }
+      const card = document.createElement('div');
+      card.style.display = 'flex';
+      card.style.flexDirection = 'column';
+      card.style.borderRadius = '8px';
+      card.style.overflow = 'hidden';
+      card.style.border = `1px solid ${theme.border}`;
+      card.style.background = theme.surface;
+      children(card, node, theme, send, depth);
+      element.appendChild(card);
+      break;
+    }
+    case 'settingsRow': {
+      element = document.createElement('div');
+      element.style.display = 'flex';
+      element.style.flexDirection = 'row';
+      element.style.alignItems = 'center';
+      element.style.gap = '10px';
+      element.style.padding = '10px 12px';
+      element.style.borderBottom = `1px solid ${theme.border}`;
+      const body = document.createElement('div');
+      body.style.display = 'flex';
+      body.style.flexDirection = 'column';
+      body.style.gap = '2px';
+      body.style.flex = '1';
+      body.style.minWidth = '0';
+      const title = document.createElement('div');
+      title.textContent = textValue({ text: props.title }, '');
+      title.style.fontSize = '13px';
+      title.style.fontWeight = '600';
+      body.appendChild(title);
+      if (typeof props.description === 'string' && props.description) {
+        const description = document.createElement('div');
+        description.textContent = props.description;
+        description.style.fontSize = '12px';
+        description.style.color = theme.foreground;
+        description.style.opacity = '0.6';
+        body.appendChild(description);
+      }
+      element.appendChild(body);
+      children(element, node, theme, send, depth);
+      break;
+    }
+    case 'table': {
+      element = document.createElement('table');
+      element.style.width = '100%';
+      element.style.borderCollapse = 'collapse';
+      element.style.fontSize = '12px';
+      const columns = Array.isArray(props.columns) ? props.columns as { key?: string; title?: string }[] : [];
+      const rows = Array.isArray(props.rows) ? props.rows as Record<string, unknown>[] : [];
+      const head = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      for (const column of columns) {
+        const cell = document.createElement('th');
+        cell.textContent = String(column.title ?? column.key ?? '');
+        cell.style.textAlign = 'left';
+        cell.style.padding = '6px';
+        cell.style.borderBottom = `1px solid ${theme.border}`;
+        headRow.appendChild(cell);
+      }
+      head.appendChild(headRow);
+      element.appendChild(head);
+      const body = document.createElement('tbody');
+      rows.slice(0, 2000).forEach((row) => {
+        const tr = document.createElement('tr');
+        for (const column of columns) {
+          const td = document.createElement('td');
+          td.textContent = String(row[column.key ?? ''] ?? '');
+          td.style.padding = '6px';
+          td.style.borderBottom = `1px solid ${theme.border}`;
+          tr.appendChild(td);
+        }
+        body.appendChild(tr);
+      });
+      element.appendChild(body);
+      break;
+    }
+    case 'slider': {
+      element = document.createElement('input');
+      const slider = element as HTMLInputElement;
+      slider.type = 'range';
+      slider.min = String(Number(props.min) || 0);
+      slider.max = String(Number(props.max) || 100);
+      slider.step = String(Number(props.step) || 1);
+      slider.value = String(Number(props.value) || 0);
+      slider.disabled = Boolean(props.disabled);
+      slider.style.width = '100%';
+      bind(element, 'change', props, ['onChange'], send, () => ({ kind: 'change', numberValue: Number(slider.value), committed: true }));
       break;
     }
     default:

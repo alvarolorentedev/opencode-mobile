@@ -27,9 +27,10 @@
       "updates"
     ],
     "extensions": [
-      "projects",
-      "connections",
       "ai",
+      "connections",
+      "notifications",
+      "projects",
       "sessions",
       "updates"
     ],
@@ -228,9 +229,11 @@
       "vcsInfoOptions"
     ],
     "features/notifications/runtime.ts": [
-      "notifyMobileAgent",
       "clearPendingTaskFinishedNotification",
+      "clearPluginNotificationCallbacks",
       "listPendingTaskFinishedNotifications",
+      "notifyMobileAgent",
+      "notifyPlugin",
       "notifyTaskFinished",
       "parsePendingNotificationSessions",
       "pendingNotificationKey",
@@ -375,6 +378,7 @@
       "McpContextValue",
       "McpSection",
       "MissionPluginWorkspace",
+      "PluginGuiHostOverlay",
       "PluginGuiLauncher",
       "PluginGuiScreen"
     ],

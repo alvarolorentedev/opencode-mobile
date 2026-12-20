@@ -1,5 +1,7 @@
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { usePluginSessionOwners } from '@/features/sessions/state/use-plugin-session-owners';
+import { mergePluginSessionOwners, pluginSessionOwnerKey } from '@/shared/contracts/plugin-session-owner';
 
 import { MISSION_FILTERS, type MissionFilter } from '@/shared/contracts/mission-control';
 import { formatRelativeTime } from '@/shared/presentation/format';
@@ -62,7 +64,9 @@ export function MissionSessionRow({ row, error, busy, progress, onOpen }: {
 }) {
   const { t } = useTranslation('chat');
   const palette = usePalette();
-  const badges = [row.permission && t('mission.permission'), row.question && t('mission.question'),
+  const pluginOwners = usePluginSessionOwners();
+  const owner = mergePluginSessionOwners(pluginOwners[pluginSessionOwnerKey(row.target.connectionId, row.target.sessionId)]);
+  const badges = [...owner.badges, row.permission && t('mission.permission'), row.question && t('mission.question'),
     row.status === 'running' && row.retrying && t('mission.retrying'), row.stale && t('mission.lastKnown')].filter(Boolean);
   const title = row.title || t('library.untitledChat');
   const location = [row.server, [row.project, row.worktree].filter(Boolean).join(' / '), row.agent, row.model].filter(Boolean).join(' · ');

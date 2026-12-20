@@ -8,6 +8,7 @@ import {
   type PluginGuiPanel,
   type PluginGuiTheme,
 } from '@/features/extensions/model/plugin-gui';
+import type { PluginGuiHostEvent } from '@/features/extensions/model/plugin-gui-host';
 import { createPsychoscriptDocument } from '@/features/extensions/ui/plugin-gui-document';
 import { renderPluginGui } from '@/features/extensions/ui/plugin-gui-renderer';
 
@@ -25,7 +26,7 @@ const hostCss = (theme: PluginGuiTheme) => `
   line-height: 1.45;
 }
 * { box-sizing: border-box; }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 .plugin-root { height: 100%; width: 100%; overflow: auto; }
 `;
 
@@ -33,6 +34,8 @@ export type PluginHost = {
   title: string;
   panels: PluginGuiPanel[];
   selectPanel(panelId: string): void;
+  pushState(state: unknown): void;
+  pushEvents(events: readonly PluginGuiHostEvent[]): void;
   dispose(): void;
 };
 
@@ -46,7 +49,7 @@ function moduleTransforms(file: PluginGuiFile): Transform[] {
   return transforms;
 }
 
-function compileModules(files: PluginGuiFile[]): Record<string, string> {
+export function compilePluginModules(files: PluginGuiFile[]): Record<string, string> {
   const modules: Record<string, string> = {};
   for (const file of files) {
     const lower = file.path.toLowerCase();
@@ -67,7 +70,7 @@ function compileModules(files: PluginGuiFile[]): Record<string, string> {
   return modules;
 }
 
-function parseTranslations(files: PluginGuiFile[]): Record<string, Record<string, string>> {
+export function parsePluginTranslations(files: PluginGuiFile[]): Record<string, Record<string, string>> {
   const translations: Record<string, Record<string, string>> = {};
   for (const file of files) {
     if (!/^locales\/[^/]+\.json$/i.test(file.path)) continue;
@@ -94,6 +97,10 @@ function capabilityError(bundle: PluginGuiBundle, capability: string) {
   );
 }
 
+function makeHostId(prefix: string) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 /** Runs a Psychoscript package in an opaque-origin iframe and mounts its declarative tree in trusted DOM. */
 export function createPluginHost(input: PluginGuiHostProps & { container: HTMLElement }): PluginHost {
   const shadow = input.container.shadowRoot ?? input.container.attachShadow({ mode: 'open' });
@@ -105,8 +112,9 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
   mount.className = 'plugin-root';
   shadow.appendChild(mount);
 
-  const modules = compileModules(input.bundle.files);
-  const translations = parseTranslations(input.bundle.files);
+  const modules = compilePluginModules(input.bundle.files);
+  const translations = parsePluginTranslations(input.bundle.files);
+  const instanceId = input.instanceId ?? makeHostId(input.pluginId);
   const iframe = document.createElement('iframe');
   iframe.setAttribute('sandbox', 'allow-scripts');
   iframe.setAttribute('aria-hidden', 'true');
@@ -125,6 +133,10 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
   let panels: PluginGuiPanel[] = [];
   let selectedPanelId = input.panelId;
   let title = input.label;
+  let hostState: unknown = input.hostState;
+  let ready = false;
+  let lastSeq = 0;
+  let rendered = false;
 
   const fail = (code: PluginGuiError['code'], message: string) => {
     if (!disposed) void input.onError(new PluginGuiError(code, message));
@@ -139,6 +151,7 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
     if (!message || typeof message !== 'object') return;
 
     if (message.type === 'ready') {
+      ready = true;
       panels = Array.isArray(message.panels)
         ? message.panels
             .filter((panel): panel is PluginGuiPanel =>
@@ -146,6 +159,7 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
             )
             .map((panel) => ({ id: panel.id, title: panel.title }))
         : [];
+      send({ type: 'host-state', state: hostState });
       void input.onPanels(panels);
       const selected = panels.find((panel) => panel.id === selectedPanelId) ?? panels[0];
       if (selected) {
@@ -154,6 +168,10 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
         send({ type: 'select-panel', panelId: selected.id });
       }
     } else if (message.type === 'render') {
+      if (!ready) {
+        fail('runtime-initialization-failed', 'The plugin rendered before it finished initializing.');
+        return;
+      }
       const panelId = typeof message.panelId === 'string' ? message.panelId : selectedPanelId;
       if (selectedPanelId && panelId !== selectedPanelId) return;
       try {
@@ -161,20 +179,28 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
           send({ type: 'event', id: handler, event: payload });
         });
         if (typeof message.title === 'string') title = message.title;
+        if (!rendered) {
+          rendered = true;
+          input.onRendered?.();
+        }
       } catch (cause) {
         const error = cause instanceof PluginGuiError
           ? cause
           : new PluginGuiError('unsupported-component', cause instanceof Error ? cause.message : String(cause));
         void input.onError(error);
       }
-    } else if (message.type === 'empty') {
-      void input.onEmpty();
+    } else if (message.type === 'rendered' || message.type === 'empty') {
+      if (!rendered) {
+        rendered = true;
+        input.onRendered?.();
+      }
+      if (message.type === 'empty') void input.onEmpty();
     } else if (message.type === 'error') {
       const code = typeof message.code === 'string' ? message.code as PluginGuiError['code'] : 'plugin-execution-failed';
       fail(code, typeof message.message === 'string' ? message.message : 'The plugin failed.');
     } else if (message.type === 'host') {
       const id = Number(message.id);
-      const kind = message.kind;
+      const kind = String(message.kind ?? '');
       const payload = (message.payload ?? {}) as Record<string, unknown>;
       const respond = (promise: Promise<unknown>) => {
         void promise.then(
@@ -182,7 +208,9 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
           (cause: unknown) => send({ type: 'host-result', id, ok: false, error: cause instanceof Error ? cause.message : String(cause) }),
         );
       };
-      if (kind === 'rpc') {
+      if (input.onHostCall) {
+        respond(Promise.resolve().then(() => input.onHostCall!({ instanceId, kind, payload })));
+      } else if (kind === 'rpc') {
         const rpcID = String(payload.rpcID ?? '');
         if (!input.bundle.manifest.capabilities.some((capability) => capability === 'server-rpc' || capability === 'server-write')) {
           respond(Promise.reject(capabilityError(input.bundle, 'server-rpc')));
@@ -217,15 +245,21 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
 
   window.addEventListener('message', onMessage);
   iframe.srcdoc = createPsychoscriptDocument({
+    instanceId,
     pluginId: input.bundle.manifest.id,
+    half: 'window',
     contract: input.bundle.manifest.contract,
     capabilities: input.bundle.manifest.capabilities,
     entry: input.bundle.manifest.entry,
+    ...(input.bundle.manifest.app ? { app: input.bundle.manifest.app } : {}),
     options: input.bundle.options,
     modules,
     locale: input.locale,
     translations,
+    appVersion: input.appVersion,
     session: input.session,
+    server: { ...input.server, key: input.server.id, isLocal: false },
+    state: hostState,
     panelId: selectedPanelId,
     dark: input.theme.mode === 'dark',
   });
@@ -242,13 +276,28 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
       selectedPanelId = panelId;
       send({ type: 'select-panel', panelId });
     },
+    pushState(next: unknown) {
+      hostState = next;
+      if (ready) send({ type: 'host-state', state: next });
+    },
+    pushEvents(events: readonly PluginGuiHostEvent[]) {
+      if (!ready || disposed) return;
+      for (const entry of events) {
+        if (entry.seq <= lastSeq || entry.instanceId !== instanceId) continue;
+        lastSeq = entry.seq;
+        if ('callback' in entry) send({ type: 'host-callback', handler: entry.callback.handler, args: entry.callback.args });
+        else send({ type: 'host-event', subscriptionId: entry.subscriptionId, event: entry.event });
+      }
+    },
     dispose() {
-      send({ type: 'dispose' });
+      if (disposed) return;
+      send({ type: 'dispose', reason: 'window-close' });
       disposed = true;
       window.removeEventListener('message', onMessage);
-      iframe.remove();
       mount.replaceChildren();
-      shadow.replaceChildren();
+      style.remove();
+      iframe.style.display = 'none';
+      window.setTimeout(() => iframe.remove(), 100);
     },
   };
 }

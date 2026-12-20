@@ -944,7 +944,8 @@
       "unavailable": "GUI של תוסף זה אינו זמין בנייד.",
       "failed": "GUI של תוסף נכשל: {{message}}",
       "noPanel": "לפלאגין הזה אין פאנל לנייד.",
-      "sessionRequired": "פתח סשן צ'אט לפני פתיחת פאנל תוספים."
+      "sessionRequired": "פתח סשן צ'אט לפני פתיחת פאנל תוספים.",
+      "renderTimeout": "The plugin did not render a panel in time."
     },
     "title": "הרחבות",
     "description": "נהל שרתי MCP, תוספים, סוכנים, מיומנויות ופקודות חתך עבור שרת זה.",

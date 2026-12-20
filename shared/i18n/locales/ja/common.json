@@ -28,7 +28,9 @@
     "expandSheet": "パネルを拡大",
     "collapseSheet": "パネルを縮小",
     "closeWithName": "{{title}}を閉じる",
-    "openSettings": "設定を開く"
+    "openSettings": "設定を開く",
+    "confirm": "Confirm",
+    "ok": "OK"
   },
   "select": {
     "chooseOption": "オプションを選択"

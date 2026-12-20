@@ -28,7 +28,9 @@
     "expandSheet": "पैनल बड़ा करें",
     "collapseSheet": "पैनल छोटा करें",
     "closeWithName": "{{title}} बंद करें",
-    "openSettings": "सेटिंग्स खोलें"
+    "openSettings": "सेटिंग्स खोलें",
+    "confirm": "Confirm",
+    "ok": "OK"
   },
   "select": {
     "chooseOption": "एक विकल्प चुनें"

@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useExtensions } from '@/features/extensions/context';
-import { useCurrentSession, useSessionLibrary } from '@/features/sessions/context';
+import { usePluginGuiScreenTarget } from '@/features/extensions/state/use-plugin-gui-screen';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
 import { Text } from '@/shared/ui/text';
@@ -16,15 +16,14 @@ function first(value: string | string[] | undefined) {
 export function PluginGuiScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string | string[]; session?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[]; session?: string | string[]; connection?: string | string[]; project?: string | string[] }>();
   const pluginId = first(params.id);
   const requestedSession = first(params.session);
+  const requestedConnection = first(params.connection);
+  const requestedProject = first(params.project);
   const insets = useSafeAreaInsets();
-  const { extensions } = useExtensions();
-  const { currentSessionId, activeSession } = useCurrentSession();
-  const { sessions, openSessionInProject } = useSessionLibrary();
-  const sessionId = requestedSession ?? currentSessionId;
-  const session = sessions.find((entry) => entry.id === sessionId) ?? (activeSession?.id === sessionId ? activeSession : undefined) ?? sessions[0];
+  const { target, session, openSession } = usePluginGuiScreenTarget(requestedConnection, requestedProject, requestedSession);
+  const { extensions } = useExtensions(target);
   const plugin = extensions.pluginGui.plugins.find((entry) => entry.id === pluginId);
   const close = () => router.back();
 
@@ -44,7 +43,7 @@ export function PluginGuiScreen() {
           <Text variant="label" className="text-center">{t('settings:extensions.gui.unavailable')}</Text>
           <Button variant="outline" onPress={close}><Text>{t('common:actions.close')}</Text></Button>
         </View>
-      ) : !session ? (
+      ) : !session && requestedSession ? (
         <View className="flex-1 items-center justify-center gap-3 p-6">
           <Text variant="label" className="text-center">{t('settings:extensions.gui.sessionRequired')}</Text>
           <Button variant="outline" onPress={close}><Text>{t('common:actions.close')}</Text></Button>
@@ -52,13 +51,12 @@ export function PluginGuiScreen() {
       ) : (
         <PluginGuiView
           pluginId={pluginId}
-          session={session}
+          target={target}
+          session={session ?? { id: '', directory: requestedProject ?? '', title: '' }}
           onClose={close}
           onOpenSession={async (sessionID) => {
-            // Same in-app navigation as the overlay: keep the project
-            // context instead of falling back to the external deep link.
-            await openSessionInProject(session.directory ?? '', sessionID);
-            router.replace('/(tabs)' as never);
+            await openSession(sessionID);
+            router.navigate('/');
           }}
         />
       )}

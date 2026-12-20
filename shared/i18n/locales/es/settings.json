@@ -944,7 +944,8 @@
       "unavailable": "La interfaz de este plugin no está disponible en móvil.",
       "failed": "Error en la interfaz del plugin: {{message}}",
       "noPanel": "Este plugin no tiene panel para móvil.",
-      "sessionRequired": "Abre una sesión de chat antes de abrir un panel de plugin."
+      "sessionRequired": "Abre una sesión de chat antes de abrir un panel de plugin.",
+      "renderTimeout": "The plugin did not render a panel in time."
     },
     "title": "Extensiones",
     "description": "Gestiona servidores MCP, plugins, habilidades y comandos de barra para este servidor.",
