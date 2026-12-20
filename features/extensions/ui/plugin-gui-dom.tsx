@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { DOMProps } from 'expo/dom';
-import type { PluginGuiHostProps } from '@/features/extensions/model/plugin-gui';
+import { PluginGuiError, type PluginGuiHostProps } from '@/features/extensions/model/plugin-gui';
 import { createPluginHost } from '@/features/extensions/ui/plugin-gui-runtime';
 
 type Props = PluginGuiHostProps & { dom?: DOMProps };
 
 export default function PluginGuiDom(props: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const running = useRef<ReturnType<typeof createPluginHost> | undefined>(undefined);
   const callbacks = useRef(props);
   const [error, setError] = useState<string>();
 
@@ -22,17 +23,21 @@ export default function PluginGuiDom(props: Props) {
     let live = true;
     let created: ReturnType<typeof createPluginHost> | undefined;
 
+    const report = (cause: unknown) => {
+      const value = cause instanceof PluginGuiError
+        ? cause
+        : new PluginGuiError('runtime-initialization-failed', cause instanceof Error ? cause.message : String(cause));
+      if (!live) return;
+      setError(value.message);
+      void callbacks.current.onError(value);
+    };
+
     try {
       created = createPluginHost({
         ...callbacks.current,
         container,
-        onReady: async (title) => {
-          if (live) await callbacks.current.onReady(title);
-        },
-        onError: async (message) => {
-          if (!live) return;
-          setError(message);
-          await callbacks.current.onError(message);
+        onError: async (cause) => {
+          if (live) report(cause);
         },
         onEmpty: async () => {
           if (live) await callbacks.current.onEmpty();
@@ -52,17 +57,21 @@ export default function PluginGuiDom(props: Props) {
         onRpc: (request) => callbacks.current.onRpc(request),
         onSessionGet: (request) => callbacks.current.onSessionGet(request),
       });
+      running.current = created;
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : String(cause);
-      queueMicrotask(() => setError(message));
-      void callbacks.current.onError(message);
+      queueMicrotask(() => report(cause));
     }
 
     return () => {
       live = false;
+      running.current = undefined;
       created?.dispose();
     };
-  }, [props.code, props.pluginId, props.panelId, props.session.id, props.session.directory, props.theme.mode, props.theme.background, props.theme.tint, props.locale]);
+  }, [props.bundle, props.pluginId, props.session.id, props.session.directory, props.theme.mode, props.theme.background, props.theme.tint, props.locale]);
+
+  useEffect(() => {
+    if (props.panelId) running.current?.selectPanel(props.panelId);
+  }, [props.panelId]);
 
   return (
     <div
@@ -75,9 +84,10 @@ export default function PluginGuiDom(props: Props) {
         color: props.theme.foreground,
       }}
     >
-      <div ref={host} style={{ width: '100%', height: '100%' }} />
+      <div ref={host} style={{ width: '100%', height: '100%', position: 'relative' }} />
       {error ? (
         <div
+          role="alert"
           style={{
             position: 'absolute',
             left: 0,

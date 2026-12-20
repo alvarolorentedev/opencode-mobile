@@ -1,6 +1,6 @@
 # ADR 0027: Sandboxed mobile host for OpenCode GUI plugins
 
-- Status: Accepted
+- Status: Superseded by ADR 0074
 - Date: 2026-11-03
 - Deciders: maintainers
 - Supersedes: —

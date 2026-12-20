@@ -12,7 +12,7 @@ import { Spinner } from '@/shared/ui/spinner';
 import { Text } from '@/shared/ui/text';
 import { FieldDescription } from '@/shared/ui/text-field';
 import { getErrorMessage } from '@/shared/utilities/error-message';
-import { pluginRpcAllowed, type PluginGuiBundle, type PluginGuiPanel, type PluginGuiTheme } from '@/features/extensions/model/plugin-gui';
+import type { PluginGuiBundle, PluginGuiPanel, PluginGuiTheme } from '@/features/extensions/model/plugin-gui';
 import type { WorkspaceTarget } from '@/shared/contracts/workspace';
 import { useWorkspaces } from '@/runtime/workspace';
 import PluginGuiDom from '@/features/extensions/ui/plugin-gui-dom';
@@ -100,12 +100,8 @@ export function PluginGuiView({ pluginId, target, session, onClose, onOpenSessio
   }, []);
 
   const rpc = useCallback(async (request: { rpcID: string; method: string; input?: unknown; directory?: string }) => {
-    const source = plugin?.source.type === 'package' ? plugin.source.target : plugin?.source.type === 'local' ? plugin.source.path : undefined;
-    if (!pluginRpcAllowed(pluginId, request.rpcID, source)) {
-      throw new Error(`This plugin cannot call the "${request.rpcID}" RPC.`);
-    }
     return extensions.pluginGui.rpc({ ...request, directory: session.directory });
-  }, [extensions.pluginGui, plugin, pluginId, session.directory]);
+  }, [extensions.pluginGui, session.directory]);
 
   const sessionGet = useCallback(async (request: { sessionID: string }) => {
     if (request.sessionID !== session.id) throw new Error('This plugin can only read the current session.');
@@ -162,19 +158,17 @@ export function PluginGuiView({ pluginId, target, session, onClose, onOpenSessio
         </View>
       ) : null}
       <PluginGuiDom
-        code={bundle.code}
+        bundle={bundle}
         pluginId={pluginId}
         label={plugin?.label ?? pluginId}
-        options={bundle.options}
         session={{ id: session.id, directory: session.directory ?? settings.directory ?? '', title: session.title }}
         server={{ id: server?.id ?? 'sidecar', name: server?.name ?? 'OpenCode', url: settings.serverUrl, builtin: !target }}
         theme={theme}
         locale={i18n.language}
         appVersion={Constants.expoConfig?.version ?? '0.0.0'}
         panelId={selectedPanel}
-        onReady={async () => undefined}
         onPanels={async (value) => setPanels(value)}
-        onError={async (message) => setError(message)}
+        onError={async (cause) => setError(cause.message)}
         onEmpty={async () => setError(t('settings:extensions.gui.noPanel'))}
         onClose={async () => onClose()}
         onOpenSession={async (sessionID) => {

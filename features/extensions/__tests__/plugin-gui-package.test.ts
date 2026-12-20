@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  MAX_GUI_FILES,
+  MAX_GUI_FILE_BYTES,
+  parsePluginGuiFiles,
+  parsePluginGuiManifest,
+  validatePluginGuiPath,
+} from '@/features/extensions/model/plugin-gui-package';
+
+function manifest(extra = '') {
+  return {
+    path: 'plugin.toml',
+    content: `id = "demo"\nname = "Demo"\nversion = "1.0.0"\ncontract = "1.22"\nentry = "init.js"\n${extra}`,
+  };
+}
+
+describe('Psychoscript plugin package validation', () => {
+  it('accepts a valid manifest and entry module', () => {
+    const files = parsePluginGuiFiles([manifest('capabilities = ["server-rpc"]\n'), { path: 'init.js', content: '' }]);
+    expect(parsePluginGuiManifest(files)).toMatchObject({
+      id: 'demo',
+      contract: '1.22',
+      entry: 'init.js',
+      capabilities: ['server-rpc'],
+    });
+  });
+
+  it('accepts earlier 1.x contracts and rejects newer or other contracts', () => {
+    const files = [{
+      path: 'plugin.toml',
+      content: 'id = "demo"\nname = "Demo"\nversion = "1.0.0"\ncontract = "1.2"\nentry = "init.js"\n',
+    }, { path: 'init.js', content: '' }];
+    expect(parsePluginGuiManifest(files).contract).toBe('1.2');
+
+    files[0].content = files[0].content.replace('1.2', '1.23');
+    expect(() => parsePluginGuiManifest(files)).toThrowError(expect.objectContaining({ code: 'unsupported-contract' }));
+    files[0].content = files[0].content.replace('1.23', '2.0');
+    expect(() => parsePluginGuiManifest(files)).toThrowError(expect.objectContaining({ code: 'unsupported-contract' }));
+  });
+
+  it('rejects traversal, absolute and duplicate paths', () => {
+    for (const path of ['../secret.js', 'a/../b.js', '/etc/passwd', 'a\\b.js', 'a//b.js', 'C:/x.js']) {
+      expect(() => validatePluginGuiPath(path)).toThrowError(expect.objectContaining({ code: 'manifest-invalid' }));
+    }
+    expect(() => parsePluginGuiFiles([
+      { path: 'init.js', content: '' },
+      { path: 'init.js', content: '' },
+    ])).toThrowError(expect.objectContaining({ code: 'file-transfer-failed' }));
+  });
+
+  it('allows only documented source, asset and icon paths', () => {
+    expect(() => validatePluginGuiPath('locales/en.json')).not.toThrow();
+    expect(() => validatePluginGuiPath('icons/a/b/c/logo.svg')).not.toThrow();
+    expect(() => validatePluginGuiPath('run.sh')).toThrow();
+    expect(() => validatePluginGuiPath('icons/a/b/c/d/logo.svg')).toThrow();
+    expect(() => validatePluginGuiPath('lib/logo.svg')).toThrow();
+  });
+
+  it('enforces file count and byte limits', () => {
+    const tooMany = Array.from({ length: MAX_GUI_FILES + 1 }, (_, index) => ({
+      path: `file-${index}.js`,
+      content: '',
+    }));
+    expect(() => parsePluginGuiFiles(tooMany)).toThrowError(expect.objectContaining({ code: 'file-transfer-failed' }));
+    expect(() => parsePluginGuiFiles([
+      { path: 'large.js', content: 'x'.repeat(MAX_GUI_FILE_BYTES + 1) },
+    ])).toThrowError(expect.objectContaining({ code: 'file-transfer-failed' }));
+
+    const total = Array.from({ length: 9 }, (_, index) => ({
+      path: `part-${index}.js`,
+      content: 'x'.repeat(MAX_GUI_FILE_BYTES),
+    }));
+    expect(() => parsePluginGuiFiles(total)).toThrowError(expect.objectContaining({ code: 'file-transfer-failed' }));
+  });
+
+  it('counts UTF-8 bytes rather than JavaScript code units', () => {
+    expect(() => parsePluginGuiFiles([
+      { path: 'unicode.js', content: '😀'.repeat(MAX_GUI_FILE_BYTES / 4) },
+    ])).not.toThrow();
+    expect(() => parsePluginGuiFiles([
+      { path: 'unicode.js', content: '😀'.repeat(MAX_GUI_FILE_BYTES / 4 + 1) },
+    ])).toThrowError(expect.objectContaining({ code: 'file-transfer-failed' }));
+  });
+
+  it('reports missing manifests, entries, desktop-only plugins and app halves', () => {
+    expect(() => parsePluginGuiManifest([{ path: 'init.js', content: '' }]))
+      .toThrowError(expect.objectContaining({ code: 'manifest-missing' }));
+    expect(() => parsePluginGuiManifest([manifest()]))
+      .toThrowError(expect.objectContaining({ code: 'manifest-missing' }));
+    expect(() => parsePluginGuiManifest([
+      { ...manifest('os = ["macos"]\n'), path: 'plugin.toml' },
+      { path: 'init.js', content: '' },
+    ])).toThrowError(expect.objectContaining({ code: 'unsupported-platform' }));
+    expect(() => parsePluginGuiManifest([
+      { ...manifest('app = "app.js"\n'), path: 'plugin.toml' },
+      { path: 'init.js', content: '' },
+    ])).toThrowError(expect.objectContaining({ code: 'unsupported-component' }));
+  });
+});

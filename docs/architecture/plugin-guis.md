@@ -1,137 +1,96 @@
 # Plugin GUIs
 
 Back to the [architecture index](README.md). Decision:
+[ADR 0074](../adr/0074-psychoscript-gui-host.md), superseding
 [ADR 0027](../adr/0027-sandboxed-mobile-plugin-gui-host.md).
 
-OpenCode V2 plugins may ship a `./gui-experimental` CommonJS bundle. The mobile
-app loads that bundle into an Expo DOM WebView and mounts its first `Panel`.
-There is no per-plugin code in the app: discovery, loading and rendering are
-generic.
+OpenCode Mobile supports the Psychoscript `./gui-experimental` package contract
+introduced in OpenCode 2.6 and used by 2.6.6 remote clients. Legacy CommonJS GUI
+bundles and their `MOBILE_GUI_API` profile are no longer supported.
 
-## Transport and loading
+## Transport
 
-1. The Extensions plugin tab lists active plugins whose `features.gui` is true.
-2. `plugin.gui({ id, location })` returns `{ code, revision, options }` through
-   the scoped SDK client (`features/extensions/services/plugin-gui-service.ts`).
-   The app validates the response defensively, caps the bundle at 8 MB and
-   forwards the view's abort signal to the request.
-3. `features/extensions/ui/plugin-gui-loader.ts` evaluates the bundle with a
-   local `require` map. `plugin-gui-modules.ts` provides `solid-js`,
-   `solid-js/web`, `solid-js/store`, the local SDK shim, RPC tokens and file,
-   review and browser contract tokens. Unknown modules fail closed; Electron
-   and Node built-ins are inert placeholders.
-4. `plugin-gui-sdk.ts` provides `Plugin.define`, registries, contracts, stores,
-   `usePlugin`, `usePanel`, `bindPlugin`, `createKeyed`, `createLatest` and
-   `createVisitState` for the WebView.
-5. `plugin-gui-runtime.ts` creates a Shadow DOM root, provides `ctx`, runs the
-   window `setup`, injects `Style` into the shadow root and renders the first
-   panel with `solid-js/web`.
+1. Extensions lists active plugins whose `features.gui` is true.
+2. `plugin.gui({ id, include: "files" })` returns a descriptor with `directory`,
+   `manifest`, `revision`, `options` and relative `files`. A cached scoped client
+   sends its known `revision`; the server may then omit unchanged files.
+3. `plugin-gui-service.ts` rejects legacy `code`, `filesError`, missing files,
+   a changed revision without files, and failed requests with typed
+   `PluginGuiError` codes.
+4. `plugin-gui-package.ts` validates before anything executes:
+   - only relative, canonical forward-slash paths, including SVG icons in the
+     package icon directory;
+   - only source (`.js`, `.jsx`, `.ts`, `.tsx`), documented assets and SVG icons;
+   - at most 512 files, 2 MiB per file and 16 MiB total, counted as UTF-8 bytes;
+   - a `plugin.toml` manifest, valid contract no newer than 1.22, a present entry
+     module, no app half and no desktop/web-only `os` restriction.
 
-The published `@opencode/plugin` package currently blocks its host entrypoint
-(`./gui/host`), so the loader and SDK shim live in this feature. They mirror the
-documented window contract, not the desktop host implementation.
+Server absolute paths are opaque descriptors and are never opened on the device.
+The file cache belongs to one scoped SDK client and plugin id, so changing
+server, credentials or project cannot reuse another scope's package.
 
-## Supported profile
+## Runtime
 
-`MOBILE_GUI_API = 1` supports:
+`plugin-gui-runtime.ts` compiles source with Sucrase, then creates an iframe with
+`sandbox="allow-scripts"` and a CSP that permits no network access. The iframe
+has an opaque origin and receives no credentials. `plugin-gui-sandbox.ts` runs
+inside it:
 
-- identity, options, app metadata, signal, `t`, `plural` (both `{name}` and
-  `{{name}}` placeholders), `add`, `list`;
-- sessions (current), servers (the active connection), RPC and current-session
-  reads, tabs (single session route), layout (full-screen panel), storage and
-  declared stores, dialogs (`confirm`, `alert`, `prompt`, `select`), toasts,
-  attention as an in-view toast, system copy/save/openExternal, locale,
-  appearance, router and workspace events;
-- `Panel`, `Command`, `MenuItem` and `Style` registries, plus a small DOM
-  `ctx.ui` kit.
+- resolves only package-relative modules plus the virtual `@opencode/plugin`,
+  `@opencode/ui` and `@rune/signal` imports;
+- runs `plugin.defineWindow`, collects `ctx.AddPanel` registrations and invokes
+  the selected panel's synchronous render callback;
+- provides the documented `ui.*` constructors, `view.Memo`, `view.Handler`,
+  `ctx.CreateSignal`, local locale catalogs and a scoped memory store;
+- serializes a declarative tree, converting event callbacks to handler ids;
+- provides `Server.RpcAsync`, current-session reads and session listing through
+  the native bridge.
 
-Unsupported or inactive: `ctx.main`/Ipc, `ctx.embeds`, `ctx.desktop`, native
-menus, function-valued contracts across plugins, `ctx.dialogs.open` and native
-`ctx.ui` components. A plugin that requires one of these fails closed or shows
-an unavailable state; it is never half-registered as a native surface.
+The parent WebView owns `plugin-gui-renderer.ts`, which builds DOM nodes with
+text content and allowlisted properties only. It never inserts plugin HTML.
+Unsupported nodes fail with `unsupported-component`; external image URLs are
+rejected because they would bypass the plugin sandbox.
 
-Known limits of this first profile:
+RPC calls require a declared `server-rpc` or `server-write` capability and an RPC
+id in the manifest's namespace. Session reads are restricted to the routed
+session. The bridge has no filesystem, process, arbitrary network or
+cross-server operation. Closing or replacing the owning view removes the iframe,
+listeners and rendered tree; switching panels only sends a selection message.
 
-- RPC events are not pushed into the WebView; plugins that only listen for
-  events must poll, as flowgraph does.
-- `ctx.storage` and declared stores are in-memory for the lifetime of the panel.
-- `ctx.screen` is undefined; composer and file-tree APIs are not exposed.
-- `ctx.layout` is a full-screen panel, not a side region or a session tab strip.
-- The host renders one panel at a time. When a plugin contributes more than
-  one panel, the screen shows a panel switcher and defaults to the first.
+## Supported profile and diagnostics
 
-The Chat action sheet lists each discovered plugin directly. Selection opens
-the same trusted host for that plugin and current workspace. Changing the
-connection, credentials or session closes the panel. Mission Control retains
-its independent workspace host.
+The host currently renders layout, text, badges, buttons, fields, toggles,
+progress, lists/tabs/selects, collapsible groups, code, plain-text Markdown,
+embedded images and declarative canvas shapes. It does not implement desktop
+surfaces, native terminals/browsers/editors, shaders, embeds, arbitrary
+contributions or host services outside `Server`, `Sessions`, `I18n` and `Store`.
+These report `unsupported-component`, `unsupported-capability`,
+`unsupported-contract`, `unsupported-platform`, `manifest-invalid`,
+`file-transfer-failed`, `runtime-initialization-failed`,
+`plugin-execution-failed` or `rpc-connection-failed`. A valid Psychoscript
+descriptor is never reported as an empty bundle.
 
-## Security boundary
+## UI integration
 
-Plugin panels are available on Android and iOS. Web builds hide the launcher
-and show the unavailable state on the direct route. Expo renders DOM components
-in the app page on web, where the native WebView boundary is absent.
-
-- Plugin code runs in a WebView, never in the React Native realm.
-- The WebView receives no server credential. `ctx.client.rpc` and
-  `session.get` call native callbacks; an RPC id is allowed only when every
-  word in it also appears in the plugin id or package source (so
-  `@slkiser/opencode-quota.server` may call `slkiser.opencode-quota`), and
-  session reads are restricted to the routed session.
-- Direct `fetch`, XHR, WebSocket, EventSource, `sendBeacon` and `window.open`
-  are blocked best-effort before the bundle evaluates. This is not a process
-  sandbox; a sandboxed iframe with CSP is the follow-up.
-- `Style` is injected into a Shadow DOM root, not the app document.
-- External URLs are limited to http(s)/mailto; plugin toasts and dialogs render
-  inside the host chrome.
-
-## UI
-
-- A `Plugin GUIs` row appears in the chat header's actions menu (the three-dot
-  button), whenever the connection has at least one active plugin advertising a
-  GUI (`features.gui`). It is not gated on the selected session, so it shows on
-  every chat — including a brand-new empty one — on that connection. Selecting it
-  opens the active plugin GUI directly; there is no separate chooser sheet. The
-  row is absent while the list is loading or empty. The list stays observed for
-  the active workspace and is refetched on plugin/config/command updates, so a
-  location that is still booting cannot leave an empty list cached and hide the
-  row.
-- When several plugins contribute GUIs, a dropdown at the top of the overlay
-  selects the active plugin. The selection is remembered in the workspace
-  runtime for the app session, so navigating between chats keeps it; it resets
-  on relaunch. If the remembered plugin is unavailable, the first plugin in the
-  server list is used. With no earlier choice, the first plugin is the default.
-- The active plugin renders in a large bottom overlay (about 72% of the
-  window) with the host header and WebView. The overlay closes with Back, Close
-  or the host's close action.
-- When a plugin contributes more than one panel, a dropdown at the top of the
-  overlay selects the visualization; the first panel is the default.
-- Settings → Extensions still owns plugin installation and removal. GUI launch
-  is intentionally in the chat actions menu, not Settings. The standalone
-  `/plugin?id=<id>&session=<id>` route remains a deep-link fallback.
-- `ctx.tabs.open` and the panel session button use in-app workspace navigation
-  (`openSessionInProject`) with the current session directory, not the external
-  `/session/<id>` deep link, so the project context is preserved. Failures stay
-  in the panel error state.
-- With no session selected the overlay falls back to the connection directory,
-  so globally installed plugins still render and can offer their own
-  run/session picker.
-- `Panel.mobile` is used as the panel title; `Panel.list` receives the panel id
-  in `open`, so a plugin's own stored-tab logic still works.
+The chat action sheet, deep-link screen and Mission Control retain their existing
+entry points. The selected plugin and panel use the shared loader and renderer;
+multiple panels use the existing switcher. Session/project navigation, retry,
+close, theme selection and localized chrome stay in the native view. A retry
+disposes the failed host before creating another.
 
 ## Validation
 
-- `features/extensions/__tests__/plugin-gui-loader.test.ts` covers CJS default
-  exports, main-only plugins, missing setup, newer API versions and unknown
-  modules.
-- A local Playwright harness evaluates the real flowgraph 0.6.0 bundle, runs its
-  setup, renders mermaid, opens a session from a graph node and shows its cancel
-  dialog. This is the device-independent smoke check for the host contract.
-- Device validation is still required for WebView lifecycle, memory, keyboard,
-  safe areas and accessibility.
+- `features/extensions/__tests__/plugin-gui-package.test.ts`: manifest, paths,
+  contract, platform and transfer limits.
+- `plugin-gui-service.test.ts`: descriptor classification, legacy rejection,
+  revisions, scoped cache, transfer errors and cancellation.
+- `plugin-gui-renderer.test.ts`: safe tree mapping, events and unsupported nodes.
+- `plugin-gui-runtime.browser.test.ts`: real Chromium iframe, compiled
+  TypeScript/ESM plugin, render, handler and signal-driven re-render. It is
+  enabled with `OPENCODE_BROWSER_TEST=1` where Chromium is installed.
+- The fake OpenCode server serves the 2.6.6 descriptor with `include=files` and
+  revision-conditional file omission.
 
-Mission Control also hosts discovered GUI panels for the selected workspace on
-native platforms. The native overview remains available without plugins and
-does not show a single-tab strip. The host uses the selected server and project
-scope for bundle reads and session navigation. Session-only access remains in
-chat actions. Web retains the native overview because the WebView boundary is
-unavailable there.
+Android/iOS WebView lifecycle, Desktop Tunnel transfer and actual migrated
+FlowGraph, Taskfeed and Iterchange packages still require device and real-server
+validation; browser coverage does not substitute for them.
