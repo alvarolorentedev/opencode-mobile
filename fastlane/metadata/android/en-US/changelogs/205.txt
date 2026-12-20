@@ -1,0 +1,3 @@
+- Psychoscript plugin GUIs now support contract 1.22 application halves and host services.
+- Plugins can show notifications, set session owner badges and open tabs, panels and dialogs.
+- Unsupported plugin features now report a clear diagnostic instead of a blank panel.
