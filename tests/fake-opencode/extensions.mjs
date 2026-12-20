@@ -221,8 +221,47 @@ export function extensionPlugins(state, directory) {
   return [...targets.keys()].map((target) => ({
     id: target,
     source: { type: 'package', target, version: '1.0.0' },
+    features: { gui: true },
     state: { status: 'active' },
   }));
+}
+
+/** A minimal upstream-compatible Psychoscript GUI package used by contract and device fixtures. */
+export function pluginGuiPackage(state, id) {
+  const target = extensionPlugins(state, state.extensions.project).find((plugin) => plugin.id === id);
+  if (!target) return undefined;
+  const base = id.split('/').pop().replace(/@.*$/, '').replace(/[^a-z0-9-]/gi, '-').toLowerCase() || 'demo';
+  const manifestId = /^[a-z]/.test(base) ? base : `plugin-${base}`;
+  const manifest = `id = "${manifestId}"
+name = "${manifestId}"
+version = "1.0.0"
+contract = "1.22"
+entry = "init.js"
+capabilities = ["server-rpc"]
+`;
+  const init = `const plugin = require('@opencode/plugin').default
+const ui = require('@opencode/ui').default
+module.exports = plugin.defineWindow((ctx) => {
+  ctx.AddPanel({
+    id: 'main',
+    title: '${manifestId}',
+    render: (view) => ui.col({ pad: 12, gap: 8, fill: 'bg-base' }, [
+      ui.text('${manifestId} plugin content'),
+      ui.button({ text: 'Ping', onPress: view.Handler(() => ctx.CreateSignal().Fire()) }),
+    ]),
+  })
+})
+`;
+  return {
+    directory: `${state.project.canonical}/.opencode/plugins/${manifestId}`,
+    manifest: `${state.project.canonical}/.opencode/plugins/${manifestId}/plugin.toml`,
+    revision: `${manifestId}-r1`,
+    options: {},
+    files: [
+      { path: 'plugin.toml', content: manifest },
+      { path: 'init.js', content: init },
+    ],
+  };
 }
 
 function updateRuntimeMcp(state) {

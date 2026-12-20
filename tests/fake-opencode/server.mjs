@@ -9,7 +9,7 @@ import { createTerminalFixture } from './terminal.mjs';
 
 import { createSessionHelpers } from './session-helpers.mjs';
 import { createStateStore, getNow, resolveProject, resolveProjectDirectory } from './state.mjs';
-import { configEntries, extensionAgents, extensionCommands, extensionPlugins, extensionSkills, readExtensionFile, runFakeShell, shellInfo, writeExtensionFile } from './extensions.mjs';
+import { configEntries, extensionAgents, extensionCommands, extensionPlugins, extensionSkills, pluginGuiPackage, readExtensionFile, runFakeShell, shellInfo, writeExtensionFile } from './extensions.mjs';
 
 const port = Number.parseInt(process.env.FAKE_OPENCODE_PORT || '4096', 10);
 const scenarioName = process.env.FAKE_OPENCODE_SCENARIO || 'happy-path';
@@ -1263,6 +1263,24 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && pathname === '/api/plugin') {
       const directory = requestUrl.searchParams.get('location[directory]') || state.project.canonical;
       sendJson(res, 200, { location: location(), data: extensionPlugins(state, directory) });
+      return;
+    }
+
+    if (req.method === 'GET' && pathname === '/api/plugin/gui') {
+      const id = requestUrl.searchParams.get('id');
+      const pkg = id ? pluginGuiPackage(state, id) : undefined;
+      if (!pkg) {
+        sendJson(res, 404, { error: 'Plugin GUI not found' });
+        return;
+      }
+      const include = requestUrl.searchParams.get('include');
+      const revision = requestUrl.searchParams.get('revision');
+      const unchanged = Boolean(include && revision === pkg.revision);
+      const { files, ...descriptor } = pkg;
+      sendJson(res, 200, {
+        location: location(),
+        data: include === 'files' && !unchanged ? { ...descriptor, files } : descriptor,
+      });
       return;
     }
 

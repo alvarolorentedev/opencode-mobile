@@ -1,8 +1,32 @@
 import { pluginDisplayName } from '@/shared/protocol/opencode/extensions/jsonc';
 import type { RawPluginInfo, RawPluginSource } from '@/shared/protocol/opencode/extensions/types';
 
-/** The GUI API profile this host implements. Plugins may declare a higher number and are then refused. */
-export const MOBILE_GUI_API = 1;
+/** The Psychoscript GUI contract implemented by this host. */
+export const PSYCHOSCRIPT_GUI_CONTRACT = { major: 1, minor: 22 } as const;
+
+export type PluginGuiDiagnosticCode =
+  | 'legacy-gui-unsupported'
+  | 'invalid-descriptor'
+  | 'manifest-missing'
+  | 'manifest-invalid'
+  | 'file-transfer-failed'
+  | 'unsupported-contract'
+  | 'unsupported-platform'
+  | 'unsupported-capability'
+  | 'unsupported-component'
+  | 'runtime-initialization-failed'
+  | 'plugin-execution-failed'
+  | 'rpc-connection-failed';
+
+export class PluginGuiError extends Error {
+  constructor(
+    readonly code: PluginGuiDiagnosticCode,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'PluginGuiError';
+  }
+}
 
 export type PluginGuiInfo = {
   id: string;
@@ -11,13 +35,38 @@ export type PluginGuiInfo = {
   source: RawPluginSource;
 };
 
-export type PluginGuiBundle = {
-  code: string;
-  revision: string;
-  options: Record<string, unknown>;
+export type PluginGuiFile = {
+  path: string;
+  content: string;
 };
 
-export type PluginGuiRpcRequest = {
+export type PluginGuiStoreDeclaration = {
+  name: string;
+};
+
+export type PluginGuiManifest = {
+  id: string;
+  name: string;
+  version: string;
+  contract: string;
+  entry: string;
+  description?: string;
+  capabilities: string[];
+  os: string[];
+  channels: string[];
+  stores: PluginGuiStoreDeclaration[];
+};
+
+/** A Psychoscript package transferred by the server and validated for the mobile host. */
+export type PluginGuiBundle = {
+  pluginId: string;
+  revision: string;
+  options: Record<string, unknown>;
+  manifest: PluginGuiManifest;
+  files: PluginGuiFile[];
+};
+
+type PluginGuiRpcRequest = {
   rpcID: string;
   method: string;
   input?: unknown;
@@ -37,13 +86,13 @@ export type PluginGuiApi = {
   sessionGet(request: { sessionID: string }): Promise<unknown>;
 };
 
-export type PluginGuiSession = {
+type PluginGuiSession = {
   id: string;
   directory: string;
   title?: string;
 };
 
-export type PluginGuiServer = {
+type PluginGuiServer = {
   id: string;
   name: string;
   url: string;
@@ -65,19 +114,17 @@ export type PluginGuiPanel = {
 };
 
 export type PluginGuiHostProps = {
-  code: string;
+  bundle: PluginGuiBundle;
   pluginId: string;
   label: string;
-  options: Record<string, unknown>;
   session: PluginGuiSession;
   server: PluginGuiServer;
   theme: PluginGuiTheme;
   locale: string;
   appVersion: string;
   panelId?: string;
-  onReady: (title: string) => Promise<void>;
   onPanels: (panels: PluginGuiPanel[]) => Promise<void>;
-  onError: (message: string) => Promise<void>;
+  onError: (error: PluginGuiError) => Promise<void>;
   onEmpty: () => Promise<void>;
   onClose: () => Promise<void>;
   onOpenSession: (sessionID: string) => Promise<void>;
@@ -102,18 +149,9 @@ export function formatPluginMessage(
   return value;
 }
 
-/**
- * A plugin may call an RPC whose id is built from its own words. The server
- * exposes the quota plugin as `@slkiser/opencode-quota.server` while its RPC
- * id is `slkiser.opencode-quota`, so contiguous substring matching rejected a
- * legitimate call. Words from the package source are included, but another
- * plugin's id still does not match.
- */
-export function pluginRpcAllowed(pluginId: string, rpcID: string, source?: string): boolean {
-  const words = (value: string) => value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-  const allowed = new Set([...words(pluginId), ...words(source ?? '')]);
-  const rpc = words(rpcID);
-  return rpc.length > 0 && rpc.every((word) => allowed.has(word));
+/** Psychoscript RPC ids are namespaced by the manifest id. */
+export function pluginRpcAllowed(manifestId: string, rpcID: string): boolean {
+  return rpcID === manifestId || rpcID.startsWith(`${manifestId}.`);
 }
 
 /** The remembered GUI plugin when it is still available, otherwise the first one. */

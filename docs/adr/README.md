@@ -65,7 +65,7 @@ All current decisions are `Accepted`.
 | [0024](0024-oidc-pkce-connection-authorization.md) | Secure OpenID Connect authorization for connections |
 | [0025](0025-server-exposed-plugin-commands.md) | Server-exposed plugin commands and authoritative execution |
 | [0026](0026-metadata-driven-agent-selection.md) | Metadata-driven agent selection |
-| [0027](0027-sandboxed-mobile-plugin-gui-host.md) | Sandboxed mobile host for OpenCode GUI plugins |
+| [0027](0027-sandboxed-mobile-plugin-gui-host.md) | Sandboxed mobile host for OpenCode GUI plugins (superseded by 0074) |
 | [0028](0028-runtime-rtl-from-interface-language.md) | Runtime RTL direction follows the interface language |
 | [0029](0029-minimal-remote-telemetry.md) | Minimal remote telemetry budget |
 | [0030](0030-server-archived-projects.md) | Server-archived project visibility without a client archive write |
@@ -105,6 +105,7 @@ All current decisions are `Accepted`.
 | [0071](0071-local-x86_64-emulator-builds.md) | Local x86_64 emulator builds |
 | [0072](0072-restore-last-opened-chat.md) | Restore the last opened chat within its workspace |
 | [0073](0073-new-chat-stages-composer-configuration.md) | New chat stages the full composer configuration |
+| [0074](0074-psychoscript-gui-host.md) | Psychoscript GUI host for mobile |
 
 ## Superseded history
 

@@ -5,7 +5,7 @@ import { Buffer } from 'node:buffer';
 import { setTimeout as sleep } from 'node:timers/promises';
 import WebSocket from 'ws';
 import { createState } from './state.mjs';
-import { extensionAgents } from './extensions.mjs';
+import { extensionAgents, pluginGuiPackage } from './extensions.mjs';
 import { runProjectFileShell } from './project-files.mjs';
 import { OpenCode } from '@opencode/client';
 
@@ -16,6 +16,13 @@ agentState.extensions.files.set(`${agentState.project.canonical}/.opencode/agent
 const effectiveAgents = extensionAgents(agentState, agentState.project.canonical);
 assert(!effectiveAgents.some((agent) => agent.id === 'plan' || agent.id === 'disabled-helper'), 'Disabled agents must be absent from the effective registry');
 assert(effectiveAgents.some((agent) => agent.id === 'hidden-helper' && agent.mode === 'subagent' && agent.hidden), 'Hidden helpers must retain metadata for server-owned delegation');
+
+const guiState = createState('happy-path');
+guiState.extensions.files.set(`${guiState.extensions.root}/opencode.jsonc`, JSON.stringify({ plugins: ['@acme/gui-demo'] }));
+const guiPackage = pluginGuiPackage(guiState, '@acme/gui-demo');
+assert(guiPackage?.files?.some((file) => file.path === 'plugin.toml'), 'Psychoscript GUI fixture must include plugin.toml');
+assert(guiPackage.files.some((file) => file.path === 'init.js') && guiPackage.revision, 'Psychoscript GUI fixture must include its module and revision');
+assert(!('code' in guiPackage), 'Psychoscript GUI fixture must not use the legacy code field');
 
 const filesState = createState('happy-path');
 const fileCommand = (target, expected = '') => `sh -c '' opencode-files '/workspace/demo-project' 'src/demo.ts' 'file' '/workspace/secondary-project' '${target}' 'copy' ${expected ? `'${expected}'` : ''}`;
