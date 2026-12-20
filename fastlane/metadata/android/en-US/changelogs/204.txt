@@ -1,0 +1,3 @@
+- Plugin GUIs now support OpenCode 2.6.6 Psychoscript plugins.
+- Plugin panels refresh when the server's plugin revision changes.
+- Unsupported plugin formats and components now show a clear error instead of a blank panel.
