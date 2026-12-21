@@ -1,0 +1,3 @@
+- Fixed Psychoscript plugin panels that could stay stuck loading or fail with a runtime initialization error.
+- The plugin sandbox now ships as a self-contained artifact, so production builds initialize reliably.
+- Added support for .cjs/.mjs plugin modules and clearer initialization diagnostics.
