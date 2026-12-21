@@ -945,7 +945,9 @@
       "failed": "प्लगइन GUI विफल: {{message}}",
       "noPanel": "इस प्लगइन में मोबाइल के लिए पैनल नहीं है।",
       "sessionRequired": "प्लगइन पैनल खोलने से पहले चैट सत्र खोलें।",
-      "renderTimeout": "The plugin did not render a panel in time."
+      "renderTimeout": "The plugin did not render a panel in time.",
+      "bootstrapTimeout": "प्लगइन रनटाइम समय पर शुरू नहीं हुआ।",
+      "registrationTimeout": "प्लगइन ने समय पर पैनल पंजीकृत नहीं किया।"
     },
     "title": "एक्सटेंशन",
     "description": "इस सर्वर के लिए MCP सर्वर, प्लगइन, कौशल और स्लैश कमांड प्रबंधित करें।",

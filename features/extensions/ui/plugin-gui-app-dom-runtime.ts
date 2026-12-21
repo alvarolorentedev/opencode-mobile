@@ -1,5 +1,5 @@
 import type { PluginGuiAppInstanceConfig, PluginGuiHostEvent, PluginGuiHostState } from '@/features/extensions/model/plugin-gui-host';
-import { PluginGuiError } from '@/features/extensions/model/plugin-gui';
+import { formatPluginDiagnostic, PluginGuiError, pluginGuiStage, sanitizePluginDiagnostic, type PluginGuiInitializationStage } from '@/features/extensions/model/plugin-gui';
 import { createPsychoscriptDocument } from '@/features/extensions/ui/plugin-gui-document';
 import { compilePluginModules, parsePluginTranslations } from '@/features/extensions/ui/plugin-gui-runtime';
 
@@ -37,9 +37,22 @@ export function createPluginGuiAppDomHost(input: PluginGuiAppDomInput) {
     if (!disposed && instance.iframe.contentWindow) instance.iframe.contentWindow.postMessage(message, '*');
   }
 
-  function report(instanceId: string, error: unknown, code = 'runtime-initialization-failed') {
-    const value = error instanceof PluginGuiError ? error : new PluginGuiError(code as PluginGuiError['code'], error instanceof Error ? error.message : String(error));
-    if (!disposed) input.onError(instanceId, value.code, value.message);
+  function report(instanceId: string, error: unknown, code = 'runtime-initialization-failed', stage: PluginGuiInitializationStage = 'sandbox-bootstrap', known?: PluginGuiAppInstanceConfig) {
+    const config = known ?? instances.get(instanceId)?.config;
+    const value = error instanceof PluginGuiError
+      ? error
+      : new PluginGuiError(code as PluginGuiError['code'], error instanceof Error ? error.message : String(error));
+    const diagnostic = sanitizePluginDiagnostic(value.diagnostic ?? {
+      pluginId: config?.pluginId ?? instanceId,
+      revision: config?.revision,
+      half: 'app',
+      stage,
+      name: error instanceof Error ? error.name : value.name,
+      message: value.message,
+      stack: error instanceof Error ? error.stack : value.stack,
+      appVersion: config?.appVersion,
+    });
+    if (!disposed) input.onError(instanceId, value.code, formatPluginDiagnostic(diagnostic));
   }
 
   function deliver(instance: Instance, entry: PluginGuiHostEvent) {
@@ -62,7 +75,7 @@ export function createPluginGuiAppDomHost(input: PluginGuiAppDomInput) {
       modules = compilePluginModules(config.files);
       translations = parsePluginTranslations(config.files);
     } catch (error) {
-      report(config.instanceId, error, 'runtime-initialization-failed');
+      report(config.instanceId, error, 'runtime-initialization-failed', 'module-transformation', config);
       return;
     }
     const iframe = document.createElement('iframe');
@@ -76,6 +89,7 @@ export function createPluginGuiAppDomHost(input: PluginGuiAppDomInput) {
     iframe.srcdoc = createPsychoscriptDocument({
       instanceId: config.instanceId,
       pluginId: config.pluginId,
+      revision: config.revision,
       half: 'app',
       contract: config.contract,
       capabilities: config.capabilities,
@@ -110,7 +124,17 @@ export function createPluginGuiAppDomHost(input: PluginGuiAppDomInput) {
     } else if (message.type === 'error') {
       const code = typeof message.code === 'string' ? message.code : 'plugin-execution-failed';
       const text = typeof message.message === 'string' ? message.message : 'The plugin app half failed.';
-      input.onError(instance.config.instanceId, code, text);
+      const diagnostic = sanitizePluginDiagnostic({
+        pluginId: instance.config.pluginId,
+        revision: instance.config.revision,
+        half: 'app',
+        stage: pluginGuiStage(message.stage),
+        name: typeof message.name === 'string' ? message.name : undefined,
+        message: text,
+        stack: typeof message.stack === 'string' ? message.stack : undefined,
+        appVersion: instance.config.appVersion,
+      });
+      input.onError(instance.config.instanceId, code, formatPluginDiagnostic(diagnostic));
     } else if (message.type === 'host') {
       const id = Number(message.id);
       const kind = String(message.kind ?? '');

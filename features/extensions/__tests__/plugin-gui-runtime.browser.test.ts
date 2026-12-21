@@ -108,6 +108,38 @@ async function runSandbox(page: import('@playwright/test').Page, html: string) {
   }, html);
 }
 
+describe('Psychoscript sandbox artifact isolation', () => {
+  browserTest('runs only the generated artifact inside an opaque-origin iframe', async () => {
+    const html = createPsychoscriptDocument({
+      instanceId: 'window:artifact', pluginId: 'artifact', revision: 'r1', half: 'window', contract: '1.22', capabilities: [],
+      entry: 'init.js', options: {}, locale: 'en', translations: {}, appVersion: '1.0.0', session: { id: '', directory: '/repo' }, dark: false,
+      modules: {
+        'init.js': `const plugin = require('@opencode/plugin').default
+const ui = require('@opencode/ui').default
+module.exports = plugin.defineWindow((ctx) => {
+  ctx.AddPanel({ id: 'main', title: 'Main', render: () => ui.text('artifact only') })
+})`,
+      },
+    });
+    expect(html).toContain('__opencodePsychoscriptBootstrap');
+    expect(html).not.toMatch(/psychoscriptSandbox\.toString|psychoscriptSandboxPlatform\.toString/);
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body></body></html>');
+      await page.evaluate(() => { (window as any).applicationSecret = 'parent-only'; });
+      await runSandbox(page, html);
+      await page.waitForFunction(() => (window as any).__messages.some((message: any) => message.type === 'ready'));
+      await page.waitForFunction(() => (window as any).__messages.some((message: any) => message.type === 'render'));
+      const frame = page.frames()[1];
+      expect(await frame.evaluate(() => (window as any).applicationSecret)).toBeUndefined();
+      expect(await frame.evaluate(() => typeof (window as any).__opencodePsychoscriptBootstrap)).toBe('function');
+    } finally {
+      await browser.close();
+    }
+  });
+});
+
 describe('Psychoscript sandbox compatibility', () => {
   browserTest('runs an app half with service checks, host calls and disposal signals', async () => {
     const source = `const plugin = require('@opencode/plugin').default

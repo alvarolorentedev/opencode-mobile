@@ -945,7 +945,9 @@
       "failed": "GUI של תוסף נכשל: {{message}}",
       "noPanel": "לפלאגין הזה אין פאנל לנייד.",
       "sessionRequired": "פתח סשן צ'אט לפני פתיחת פאנל תוספים.",
-      "renderTimeout": "The plugin did not render a panel in time."
+      "renderTimeout": "The plugin did not render a panel in time.",
+      "bootstrapTimeout": "זמן הריצה של התוסף לא התחיל בזמן.",
+      "registrationTimeout": "התוסף לא רשם פאנל בזמן."
     },
     "title": "הרחבות",
     "description": "נהל שרתי MCP, תוספים, סוכנים, מיומנויות ופקודות חתך עבור שרת זה.",

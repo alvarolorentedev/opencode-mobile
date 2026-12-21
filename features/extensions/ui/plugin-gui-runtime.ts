@@ -1,8 +1,11 @@
 import { transform, type Transform } from 'sucrase';
 import {
   PluginGuiError,
+  pluginGuiStage,
   pluginRpcAllowed,
+  sanitizePluginDiagnostic,
   type PluginGuiBundle,
+  type PluginGuiDiagnostic,
   type PluginGuiFile,
   type PluginGuiHostProps,
   type PluginGuiPanel,
@@ -49,11 +52,13 @@ function moduleTransforms(file: PluginGuiFile): Transform[] {
   return transforms;
 }
 
+const SOURCE_MODULE = /\.(js|jsx|ts|tsx|cjs|mjs)$/;
+
 export function compilePluginModules(files: PluginGuiFile[]): Record<string, string> {
   const modules: Record<string, string> = {};
   for (const file of files) {
     const lower = file.path.toLowerCase();
-    if (!/\.(js|jsx|ts|tsx)$/.test(lower)) continue;
+    if (!SOURCE_MODULE.test(lower)) continue;
     try {
       modules[file.path] = transform(file.content, {
         transforms: moduleTransforms(file),
@@ -112,8 +117,26 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
   mount.className = 'plugin-root';
   shadow.appendChild(mount);
 
-  const modules = compilePluginModules(input.bundle.files);
-  const translations = parsePluginTranslations(input.bundle.files);
+  let modules: Record<string, string>;
+  let translations: Record<string, Record<string, string>>;
+  try {
+    modules = compilePluginModules(input.bundle.files);
+    translations = parsePluginTranslations(input.bundle.files);
+  } catch (cause) {
+    if (cause instanceof PluginGuiError) {
+      throw new PluginGuiError(cause.code, cause.message, {
+        pluginId: input.pluginId,
+        revision: input.bundle.revision,
+        half: 'window',
+        stage: cause.code === 'manifest-invalid' ? 'manifest-validation' : 'module-transformation',
+        name: cause.name,
+        message: cause.message,
+        stack: cause.stack,
+        appVersion: input.appVersion,
+      });
+    }
+    throw cause;
+  }
   const instanceId = input.instanceId ?? makeHostId(input.pluginId);
   const iframe = document.createElement('iframe');
   iframe.setAttribute('sandbox', 'allow-scripts');
@@ -138,9 +161,19 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
   let lastSeq = 0;
   let rendered = false;
 
-  const fail = (code: PluginGuiError['code'], message: string) => {
-    if (!disposed) void input.onError(new PluginGuiError(code, message));
+  const fail = (code: PluginGuiError['code'], message: string, diagnostic?: PluginGuiDiagnostic) => {
+    if (!disposed) void input.onError(new PluginGuiError(code, message, diagnostic));
   };
+  const diagnosticOf = (message: SandboxMessage, stage: PluginGuiDiagnostic['stage']): PluginGuiDiagnostic => sanitizePluginDiagnostic({
+    pluginId: input.pluginId,
+    revision: input.bundle.revision,
+    half: 'window',
+    stage,
+    name: typeof message.name === 'string' ? message.name : undefined,
+    message: typeof message.message === 'string' ? message.message : 'The plugin failed.',
+    stack: typeof message.stack === 'string' ? message.stack : undefined,
+    appVersion: input.appVersion,
+  });
   const send = (message: unknown) => {
     if (!disposed) iframe.contentWindow?.postMessage(message, '*');
   };
@@ -150,7 +183,9 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
     const message = event.data as SandboxMessage | undefined;
     if (!message || typeof message !== 'object') return;
 
-    if (message.type === 'ready') {
+    if (message.type === 'stage') {
+      input.onStage?.(pluginGuiStage(message.stage));
+    } else if (message.type === 'ready') {
       ready = true;
       panels = Array.isArray(message.panels)
         ? message.panels
@@ -169,7 +204,7 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
       }
     } else if (message.type === 'render') {
       if (!ready) {
-        fail('runtime-initialization-failed', 'The plugin rendered before it finished initializing.');
+        fail('runtime-initialization-failed', 'The plugin rendered before it finished initializing.', diagnosticOf({ message: 'The plugin rendered before it finished initializing.' }, 'first-render'));
         return;
       }
       const panelId = typeof message.panelId === 'string' ? message.panelId : selectedPanelId;
@@ -197,7 +232,8 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
       if (message.type === 'empty') void input.onEmpty();
     } else if (message.type === 'error') {
       const code = typeof message.code === 'string' ? message.code as PluginGuiError['code'] : 'plugin-execution-failed';
-      fail(code, typeof message.message === 'string' ? message.message : 'The plugin failed.');
+      const diagnostic = diagnosticOf(message, pluginGuiStage(message.stage));
+      fail(code, diagnostic.message, diagnostic);
     } else if (message.type === 'host') {
       const id = Number(message.id);
       const kind = String(message.kind ?? '');
@@ -247,6 +283,7 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
   iframe.srcdoc = createPsychoscriptDocument({
     instanceId,
     pluginId: input.bundle.manifest.id,
+    revision: input.bundle.revision,
     half: 'window',
     contract: input.bundle.manifest.contract,
     capabilities: input.bundle.manifest.capabilities,

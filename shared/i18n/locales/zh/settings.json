@@ -945,7 +945,9 @@
       "failed": "插件界面失败：{{message}}",
       "noPanel": "此插件没有移动端面板。",
       "sessionRequired": "打开插件面板前请先打开聊天会话。",
-      "renderTimeout": "The plugin did not render a panel in time."
+      "renderTimeout": "The plugin did not render a panel in time.",
+      "bootstrapTimeout": "插件运行时未能及时启动。",
+      "registrationTimeout": "插件未能及时注册面板。"
     },
     "title": "扩展",
     "description": "管理此服务器的 MCP 服务器、插件、技能和斜杠命令。",

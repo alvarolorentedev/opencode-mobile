@@ -1,8 +1,9 @@
 # Plugin GUIs
 
-Back to the [architecture index](README.md). Decision:
-[ADR 0074](../adr/0074-psychoscript-gui-host.md), superseding
-[ADR 0027](../adr/0027-sandboxed-mobile-plugin-gui-host.md).
+Back to the [architecture index](README.md). Decisions:
+[ADR 0074](../adr/0074-psychoscript-gui-host.md) (superseding
+[ADR 0027](../adr/0027-sandboxed-mobile-plugin-gui-host.md)) and
+[ADR 0075](../adr/0075-generated-psychoscript-sandbox-artifact.md).
 
 OpenCode Mobile supports the Psychoscript `./gui-experimental` package contract
 introduced in OpenCode 2.6 and used by 2.6.6 remote clients (contract 1.22).
@@ -21,7 +22,7 @@ supported.
 4. `plugin-gui-package.ts` validates before anything executes:
    - only relative, canonical forward-slash paths, including SVG icons in the
      package icon directory;
-   - only source (`.js`, `.jsx`, `.ts`, `.tsx`), documented assets and SVG icons;
+   - only source (`.js`, `.jsx`, `.ts`, `.tsx`, `.cjs`, `.mjs`), documented assets and SVG icons;
    - at most 512 files, 2 MiB per file and 16 MiB total, counted as UTF-8 bytes;
    - a `plugin.toml` manifest, valid contract no newer than 1.22, a present
      `entry` window module and an optional present `app` module validated with
@@ -115,12 +116,21 @@ embedded data images, canvas shapes and QR icons. Native/desktop nodes
 
 ## Initialization diagnostics and security
 
-The iframe document installs bootstrap error/unhandled-rejection forwarding and
-a release-safe serialized bootstrap wrapper. The host reports manifest,
-compile, initialization, render, bridge and serialization failures with typed
-`PluginGuiError` codes. A window remains in loading only until its first
-meaningful render; a bounded timeout produces a retryable error instead of a
-blank panel, and an empty panel produces an explicit no-panel state.
+The iframe document inlines `plugin-gui-sandbox-artifact.ts`, a generated
+self-contained sandbox artifact produced by `scripts/gen-plugin-sandbox.mjs`.
+The artifact carries the whole sandbox closure and a `window.__opencodePsychoscriptBootstrap(cfg)`
+initialization interface; the application never serializes functions from its
+own compiled bundle. The document also installs bootstrap error/unhandled-
+rejection forwarding. The host reports manifest, compile, initialization,
+render, bridge and serialization failures with typed `PluginGuiError` codes,
+including the failing stage, plugin id/revision, half, error name/message/stack
+and app version (sanitized before display). A window remains in loading only
+until its first meaningful render; stage-specific bounded timeouts distinguish
+bootstrap, panel registration and first render, produce a retryable error
+instead of a blank panel, and an empty panel produces an explicit no-panel
+state. The renderer mounts as soon as a bundle is available; the loading
+spinner is an overlay, never a condition that prevents the renderer from
+mounting.
 
 The iframe has an opaque origin, no network access and no credentials. Host
 requests are capability-checked in both sandbox and native host, RPC ids are
@@ -171,6 +181,17 @@ and `hideFromList` removes the row from the Chat Library.
   diagnostics.
 - `plugin-gui-renderer.test.ts`: safe tree mapping, events, QR and unsupported
   nodes.
+- `plugin-gui-view.test.tsx`: mounts the real `PluginGuiView`, proves the
+  renderer mounts while initializing, completes on first render, cancels the
+  timeout, retries with a fresh runtime and ignores stale callbacks.
+- `plugin-gui-sandbox-artifact.test.ts`: regenerates and compares the checked-in
+  artifact (`npm run gen:plugin-sandbox -- --check`), then executes it with no
+  application scope for app/window halves, module loading, rendering, host calls
+  and disposal.
+- `plugin-gui-real-packages.browser.test.ts` (gated by
+  `OPENCODE_REAL_PLUGIN_TEST=1` plus `OPENCODE_FLOWGRAPH_GUI`,
+  `OPENCODE_TASKFEED_GUI` and `OPENCODE_CLOUD_LINK_GUI` checkouts): pinned
+  FlowGraph, Taskfeed (window and app halves) and Iterchange packages.
 - `features/notifications/__tests__/plugin-notification.test.ts`: dedupe,
   policy/permission/sound handling and click callbacks.
 - `plugin-gui-runtime.browser.test.ts` (`OPENCODE_BROWSER_TEST=1`): Chromium

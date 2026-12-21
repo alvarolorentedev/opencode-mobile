@@ -945,7 +945,9 @@
       "failed": "Échec de l’interface du plugin : {{message}}",
       "noPanel": "Ce plugin n’a pas de panneau mobile.",
       "sessionRequired": "Ouvrez une session de chat avant d’ouvrir un panneau de plugin.",
-      "renderTimeout": "The plugin did not render a panel in time."
+      "renderTimeout": "The plugin did not render a panel in time.",
+      "bootstrapTimeout": "Le runtime du plugin ne s’est pas démarré à temps.",
+      "registrationTimeout": "Le plugin n’a pas enregistré de panneau à temps."
     },
     "title": "Extensions",
     "description": "Gérez les serveurs MCP, les plugins, les compétences et les commandes slash pour ce serveur.",

@@ -4,6 +4,8 @@
     "app/**/*.{ts,tsx}",
     ".storybook/stubs/**/*.{js,tsx}",
     "{features,shared}/**/*.{native,web,ios,android}.{ts,tsx}",
+    "features/extensions/ui/plugin-gui-sandbox.ts",
+    "features/extensions/ui/plugin-gui-sandbox-platform.ts",
     "shared/platform/foss/**/*.{ts,tsx}",
     "tests/integration/*.test.{ts,tsx}",
     "tests/integration/fixtures/command-plugin.mjs"

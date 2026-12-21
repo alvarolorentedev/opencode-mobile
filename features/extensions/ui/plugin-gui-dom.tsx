@@ -43,6 +43,9 @@ export default function PluginGuiDom(props: Props) {
         onEmpty: async () => {
           if (live) await callbacks.current.onEmpty();
         },
+        onStage: (stage) => {
+          if (live) callbacks.current.onStage?.(stage);
+        },
         onPanels: async (panels) => {
           if (live) await callbacks.current.onPanels(panels);
         },

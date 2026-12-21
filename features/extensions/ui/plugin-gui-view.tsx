@@ -12,7 +12,14 @@ import { Spinner } from '@/shared/ui/spinner';
 import { Text } from '@/shared/ui/text';
 import { FieldDescription } from '@/shared/ui/text-field';
 import { getErrorMessage } from '@/shared/utilities/error-message';
-import type { PluginGuiBundle, PluginGuiPanel, PluginGuiTheme } from '@/features/extensions/model/plugin-gui';
+import {
+  formatPluginDiagnostic,
+  PluginGuiError,
+  type PluginGuiBundle,
+  type PluginGuiInitializationStage,
+  type PluginGuiPanel,
+  type PluginGuiTheme,
+} from '@/features/extensions/model/plugin-gui';
 import { getConnectionScope } from '@/shared/contracts/connection-scope';
 import type { WorkspaceTarget } from '@/shared/contracts/workspace';
 import { useWorkspaces } from '@/runtime/workspace';
@@ -33,10 +40,30 @@ type Props = {
   onOpenSession: (sessionID: string) => Promise<void>;
 };
 
+/** One attempt's explicit lifecycle: package, runtime, panel, terminal state. */
+type Phase = 'downloading' | 'initializing' | 'rendering' | 'ready' | 'empty' | 'failed';
+
 const INIT_TIMEOUT_MS = 12_000;
 
 /** The bundle loader, panel switcher and WebView shared by the chat overlay and the deep-link route. */
-export function PluginGuiView({ pluginId, target, session, onClose, onOpenSession }: Props) {
+export function PluginGuiView(props: Props) {
+  const { t } = useTranslation();
+  const [attempt, setAttempt] = useState(0);
+  if (Platform.OS === 'web') {
+    return <FieldDescription>{t('settings:extensions.gui.unavailable')}</FieldDescription>;
+  }
+  // Each attempt (and each plugin) is a fresh component instance: the previous
+  // renderer is disposed and its callbacks can no longer touch the new one.
+  return (
+    <PluginGuiAttempt
+      key={`${props.pluginId}:${attempt}`}
+      {...props}
+      onRetry={() => setAttempt((value) => value + 1)}
+    />
+  );
+}
+
+function PluginGuiAttempt({ pluginId, target, session, onClose, onOpenSession, onRetry }: Props & { onRetry: () => void }) {
   const { t, i18n } = useTranslation();
   const { extensions } = useExtensions(target);
   const { settings } = useConnection(target);
@@ -44,20 +71,25 @@ export function PluginGuiView({ pluginId, target, session, onClose, onOpenSessio
   const connectionId = target?.connectionId ?? focus?.connectionId ?? connections?.[0]?.id ?? '';
   const server = connections?.find((entry) => entry.id === connectionId);
   const directory = session.directory ?? target?.projectPath ?? settings.directory ?? '';
+  const packageScope = `${connectionId}:${target?.projectPath ?? settings.directory ?? ''}`;
   const { scheme } = useAppearance();
   const palette = usePalette();
+  const appVersion = Constants.expoConfig?.version ?? '0.0.0';
   const [bundle, setBundle] = useState<PluginGuiBundle>();
   const [panels, setPanels] = useState<PluginGuiPanel[]>([]);
   const [selectedPanel, setSelectedPanel] = useState<string>();
-  const [error, setError] = useState<string>();
-  const [loading, setLoading] = useState(true);
-  const [attempt, setAttempt] = useState(0);
-  const [rendered, setRendered] = useState(false);
+  const [phase, setPhase] = useState<Phase>('downloading');
+  const [stage, setStage] = useState<PluginGuiInitializationStage>('package-retrieval');
+  const [error, setError] = useState<PluginGuiError>();
+  const errorRef = useRef<PluginGuiError | undefined>(undefined);
 
   const plugin = extensions.pluginGui.plugins.find((entry) => entry.id === pluginId);
   const read = extensions.pluginGui.read;
   const readRef = useRef(read);
   useEffect(() => { readRef.current = read; }, [read]);
+
+  const stageRef = useRef(stage);
+  useEffect(() => { stageRef.current = stage; }, [stage]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -68,35 +100,60 @@ export function PluginGuiView({ pluginId, target, session, onClose, onOpenSessio
       setBundle(undefined);
       setPanels([]);
       setSelectedPanel(undefined);
-      setLoading(true);
-      setRendered(false);
+      setPhase('downloading');
+      setStage('package-retrieval');
+      errorRef.current = undefined;
       setError(undefined);
     });
     void readRef.current(pluginId, controller.signal).then(
       (value) => {
         if (!live) return;
         setBundle(value);
+        setPhase('initializing');
+        setStage('sandbox-bootstrap');
       },
       (cause: unknown) => {
         if (!live) return;
-        setError(getErrorMessage(cause));
-        setLoading(false);
+        const message = getErrorMessage(cause);
+        const failure = cause instanceof PluginGuiError ? cause : new PluginGuiError('file-transfer-failed', message, {
+          pluginId, stage: 'package-retrieval', name: cause instanceof Error ? cause.name : undefined,
+          message, stack: cause instanceof Error ? cause.stack : undefined, appVersion,
+        });
+        errorRef.current = failure;
+        setError(failure);
+        setPhase('failed');
       },
     );
     return () => {
       live = false;
       controller.abort();
     };
-  }, [pluginId, attempt]);
+  }, [appVersion, packageScope, pluginId]);
 
   useEffect(() => {
-    if (!bundle || rendered || error || Platform.OS === 'web') return;
+    if (!bundle || Platform.OS === 'web') return;
+    if (phase !== 'initializing' && phase !== 'rendering') return;
     const timer = setTimeout(() => {
-      setError(t('settings:extensions.gui.renderTimeout'));
-      setLoading(false);
+      if (errorRef.current) return;
+      const current = stageRef.current;
+      const failedStage: PluginGuiInitializationStage = phase === 'rendering' || current === 'first-render' || current === 'panel-registration'
+        ? (current === 'panel-registration' ? 'panel-registration' : 'first-render')
+        : current;
+      const message = failedStage === 'first-render'
+        ? t('settings:extensions.gui.renderTimeout')
+        : failedStage === 'panel-registration'
+          ? t('settings:extensions.gui.registrationTimeout')
+          : t('settings:extensions.gui.bootstrapTimeout');
+      const failure = new PluginGuiError('runtime-initialization-failed', message, {
+        pluginId, revision: bundle.revision, half: 'window', stage: failedStage,
+        name: 'TimeoutError', message, appVersion,
+      });
+      errorRef.current = failure;
+      setError(failure);
+      setPhase('failed');
     }, INIT_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [bundle, error, rendered, t]);
+  }, [appVersion, bundle, phase, pluginId, t]);
 
   const theme = useMemo<PluginGuiTheme>(() => ({
     mode: scheme,
@@ -125,10 +182,30 @@ export function PluginGuiView({ pluginId, target, session, onClose, onOpenSessio
     onClose,
   });
 
-  const onRendered = useCallback(() => {
-    setRendered(true);
-    setLoading(false);
-  }, [setLoading, setRendered]);
+  function onRendered() {
+    if (errorRef.current) return;
+    setPhase('ready');
+  }
+
+  function onStage(next: PluginGuiInitializationStage) {
+    setStage(next);
+  }
+
+  function onPanels(value: PluginGuiPanel[]) {
+    setPanels(value);
+    if (!value.length) setPhase('empty');
+    else setPhase((current) => current === 'ready' ? current : 'rendering');
+  }
+
+  function onError(cause: PluginGuiError) {
+    errorRef.current = cause;
+    setError(cause);
+    setPhase('failed');
+  }
+
+  function onEmpty() {
+    setPhase('empty');
+  }
 
   const rpc = useCallback(async (request: { rpcID: string; method: string; input?: unknown; directory?: string }) => {
     return extensions.pluginGui.rpc({ ...request, directory: session.directory });
@@ -140,34 +217,25 @@ export function PluginGuiView({ pluginId, target, session, onClose, onOpenSessio
   }, [extensions.pluginGui, session.id]);
 
   const selected = panels.find((panel) => panel.id === selectedPanel) ?? panels[0];
+  const activeBundle = bundle?.pluginId === pluginId ? bundle : undefined;
+  const mounted = Boolean(activeBundle) && phase !== 'failed' && phase !== 'empty';
+  const busy = phase === 'initializing' || phase === 'rendering';
 
   if (Platform.OS === 'web') {
     return <FieldDescription>{t('settings:extensions.gui.unavailable')}</FieldDescription>;
   }
-  if (loading) {
-    return (
-      <View className="flex-1 items-center justify-center gap-3 p-6">
-        <Spinner />
-        <FieldDescription>{t('settings:extensions.gui.loading')}</FieldDescription>
-      </View>
-    );
-  }
-  if (error) {
-    return (
-      <View className="flex-1 items-center justify-center gap-3 p-6">
-        <Text variant="label" className="text-center">{t('settings:extensions.gui.failed', { message: error })}</Text>
-        <View className="flex-row gap-2">
-          <Button variant="outline" onPress={() => setAttempt((value) => value + 1)}><Text>{t('common:actions.retry')}</Text></Button>
-          <Button variant="outline" onPress={onClose}><Text>{t('common:actions.close')}</Text></Button>
-        </View>
-      </View>
-    );
-  }
-  if (!bundle) return null;
+
+  const actions = (
+    <View className="flex-row gap-2">
+      <Button variant="outline" onPress={onRetry}><Text>{t('common:actions.retry')}</Text></Button>
+      <Button variant="outline" onPress={onClose}><Text>{t('common:actions.close')}</Text></Button>
+    </View>
+  );
+  const diagnostic = error?.diagnostic ? formatPluginDiagnostic(error.diagnostic) : error?.message;
 
   return (
     <View className="flex-1">
-      {panels.length > 1 ? (
+      {mounted && panels.length > 1 ? (
         <View className="border-b border-border px-3 py-2">
           <Select
             value={selected ? { value: selected.id, label: selected.title } : undefined}
@@ -188,43 +256,72 @@ export function PluginGuiView({ pluginId, target, session, onClose, onOpenSessio
           </Select>
         </View>
       ) : null}
-      <PluginGuiDom
-        bundle={bundle}
-        instanceId={host.instanceId}
-        hostState={host.state}
-        hostEvents={host.events}
-        onHostCall={host.onHostCall}
-        onRendered={onRendered}
-        pluginId={pluginId}
-        label={plugin?.label ?? pluginId}
-        session={{ id: session.id, directory, title: session.title }}
-        server={{ id: connectionId || server?.id || 'sidecar', name: server?.name ?? 'OpenCode', url: settings.serverUrl, builtin: !target }}
-        theme={theme}
-        locale={i18n.language}
-        appVersion={Constants.expoConfig?.version ?? '0.0.0'}
-        panelId={selectedPanel}
-        onPanels={async (value) => {
-          setPanels(value);
-          if (!value.length) {
-            setError(t('settings:extensions.gui.noPanel'));
-            setLoading(false);
-          }
-        }}
-        onError={async (cause) => { setError(cause.message); setLoading(false); }}
-        onEmpty={async () => { setError(t('settings:extensions.gui.noPanel')); setLoading(false); }}
-        onClose={async () => onClose()}
-        onOpenSession={async (sessionID) => {
-          try {
-            await onOpenSession(sessionID);
-          } catch (cause) {
-            setError(getErrorMessage(cause));
-          }
-        }}
-        onOpenExternal={async (url) => openExternal(url)}
-        onRpc={rpc}
-        onSessionGet={sessionGet}
-        dom={{ style: { flex: 1 }, scrollEnabled: true, keyboardDisplayRequiresUserAction: true }}
-      />
+      {mounted && activeBundle ? (
+        <PluginGuiDom
+          bundle={activeBundle}
+          instanceId={host.instanceId}
+          hostState={host.state}
+          hostEvents={host.events}
+          onHostCall={host.onHostCall}
+          onRendered={onRendered}
+          onStage={onStage}
+          pluginId={pluginId}
+          label={plugin?.label ?? pluginId}
+          session={{ id: session.id, directory, title: session.title }}
+          server={{ id: connectionId || server?.id || 'sidecar', name: server?.name ?? 'OpenCode', url: settings.serverUrl, builtin: !target }}
+          theme={theme}
+          locale={i18n.language}
+          appVersion={appVersion}
+          panelId={selectedPanel}
+          onPanels={async (value) => onPanels(value)}
+          onError={async (cause) => onError(cause)}
+          onEmpty={async () => onEmpty()}
+          onClose={async () => onClose()}
+          onOpenSession={async (sessionID) => {
+            try {
+              await onOpenSession(sessionID);
+            } catch (cause) {
+              onError(cause instanceof PluginGuiError ? cause : new PluginGuiError('plugin-execution-failed', getErrorMessage(cause), {
+                pluginId, revision: activeBundle.revision, half: 'window', stage: 'host-service-invocation',
+                message: getErrorMessage(cause), appVersion,
+              }));
+            }
+          }}
+          onOpenExternal={async (url) => openExternal(url)}
+          onRpc={rpc}
+          onSessionGet={sessionGet}
+          dom={{ style: { flex: 1 }, scrollEnabled: true, keyboardDisplayRequiresUserAction: true }}
+        />
+      ) : null}
+      {busy && activeBundle ? (
+        <View pointerEvents="none" className="absolute inset-0 items-center justify-center gap-3 bg-background/80 p-6">
+          <Spinner />
+          <FieldDescription>{t('settings:extensions.gui.loading')}</FieldDescription>
+        </View>
+      ) : null}
+      {phase === 'downloading' ? (
+        <View className="flex-1 items-center justify-center gap-3 p-6">
+          <Spinner />
+          <FieldDescription>{t('settings:extensions.gui.loading')}</FieldDescription>
+        </View>
+      ) : null}
+      {phase === 'empty' ? (
+        <View className="flex-1 items-center justify-center gap-3 p-6">
+          <Text variant="label" className="text-center">{t('settings:extensions.gui.noPanel')}</Text>
+          {actions}
+        </View>
+      ) : null}
+      {phase === 'failed' ? (
+        <View className="flex-1 items-center justify-center gap-3 p-6">
+          <Text variant="label" className="text-center">{t('settings:extensions.gui.failed', { message: diagnostic ?? '' })}</Text>
+          {error?.diagnostic ? (
+            <FieldDescription className="text-center">
+              {[error.diagnostic.stage, error.diagnostic.half ? `${error.diagnostic.half} half` : undefined, error.diagnostic.revision ? `revision ${error.diagnostic.revision.slice(0, 12)}` : undefined].filter(Boolean).join(' · ')}
+            </FieldDescription>
+          ) : null}
+          {actions}
+        </View>
+      ) : null}
     </View>
   );
 }

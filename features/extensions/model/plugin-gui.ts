@@ -19,14 +19,76 @@ export type PluginGuiDiagnosticCode =
   | 'plugin-execution-failed'
   | 'rpc-connection-failed';
 
+/** The exact runtime step that failed, in initialization order. */
+export type PluginGuiInitializationStage =
+  | 'package-retrieval'
+  | 'manifest-validation'
+  | 'module-transformation'
+  | 'sandbox-bootstrap'
+  | 'runtime-initialization'
+  | 'application-half-initialization'
+  | 'window-half-initialization'
+  | 'panel-registration'
+  | 'first-render'
+  | 'host-service-invocation';
+
+export type PluginGuiDiagnostic = {
+  pluginId: string;
+  revision?: string;
+  half?: 'app' | 'window';
+  stage: PluginGuiInitializationStage;
+  name?: string;
+  message: string;
+  stack?: string;
+  appVersion?: string;
+};
+
 export class PluginGuiError extends Error {
   constructor(
     readonly code: PluginGuiDiagnosticCode,
     message: string,
+    readonly diagnostic?: PluginGuiDiagnostic,
   ) {
     super(message);
     this.name = 'PluginGuiError';
   }
+}
+
+const STAGES: readonly PluginGuiInitializationStage[] = [
+  'package-retrieval', 'manifest-validation', 'module-transformation', 'sandbox-bootstrap',
+  'runtime-initialization', 'application-half-initialization', 'window-half-initialization',
+  'panel-registration', 'first-render', 'host-service-invocation',
+];
+
+export function pluginGuiStage(value: unknown, fallback: PluginGuiInitializationStage = 'sandbox-bootstrap'): PluginGuiInitializationStage {
+  return STAGES.find((stage) => stage === value) ?? fallback;
+}
+
+/** Removes credentials and trims unbounded plugin-controlled text from diagnostics. */
+export function sanitizePluginDiagnostic(diagnostic: PluginGuiDiagnostic): PluginGuiDiagnostic {
+  const clean = (value: string | undefined, limit: number) => value
+    ?.replace(/(https?:\/\/)[^@\s/]+@/gi, '$1[redacted]@')
+    .replace(/\b(bearer|authorization|password|secret|token|pairing)[=:\s]+[^\s,;]+/gi, '$1=[redacted]')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+    .slice(0, limit);
+  return {
+    ...diagnostic,
+    pluginId: clean(diagnostic.pluginId, 120) ?? 'plugin',
+    revision: clean(diagnostic.revision, 120),
+    name: clean(diagnostic.name, 120),
+    message: clean(diagnostic.message, 1000) ?? 'The plugin failed.',
+    stack: clean(diagnostic.stack, 4000),
+    appVersion: clean(diagnostic.appVersion, 60),
+  };
+}
+
+/** One-line, user-readable diagnostic including the failing stage and half. */
+export function formatPluginDiagnostic(diagnostic: PluginGuiDiagnostic): string {
+  const value = sanitizePluginDiagnostic(diagnostic);
+  const location = [value.half ? `${value.half} half` : undefined, value.stage, value.revision ? `revision ${value.revision.slice(0, 12)}` : undefined, value.appVersion ? `app ${value.appVersion}` : undefined]
+    .filter(Boolean)
+    .join(', ');
+  return `${value.pluginId}${location ? ` (${location})` : ''}: ${value.name ? `${value.name}: ` : ''}${value.message}`;
 }
 
 export type PluginGuiInfo = {
@@ -127,6 +189,7 @@ export type PluginGuiHostProps = {
   locale: string;
   appVersion: string;
   panelId?: string;
+  onStage?: (stage: PluginGuiInitializationStage) => void;
   onPanels: (panels: PluginGuiPanel[]) => Promise<void>;
   onError: (error: PluginGuiError) => Promise<void>;
   onEmpty: () => Promise<void>;

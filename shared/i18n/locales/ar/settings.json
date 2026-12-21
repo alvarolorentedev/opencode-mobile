@@ -945,7 +945,9 @@
       "failed": "فشل واجهة المستخدم الرسومية للمكون الإضافي: {{message}}",
       "noPanel": "لا يحتوي هذا البرنامج المساعد على لوحة للجوال.",
       "sessionRequired": "افتح جلسة محادثة قبل فتح لوحة المكونات الإضافية.",
-      "renderTimeout": "The plugin did not render a panel in time."
+      "renderTimeout": "The plugin did not render a panel in time.",
+      "bootstrapTimeout": "لم تبدأ بيئة تشغيل البرنامج المساعد في الوقت المحدد.",
+      "registrationTimeout": "لم يسجل البرنامج المساعد لوحة في الوقت المحدد."
     },
     "title": "ملحقات",
     "description": "إدارة خوادم MCP والمكونات الإضافية والوكلاء والمهارات وأوامر الشرطة المائلة لهذا الخادم.",

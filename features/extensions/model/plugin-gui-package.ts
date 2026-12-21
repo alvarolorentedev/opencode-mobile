@@ -12,7 +12,7 @@ export const MAX_GUI_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_GUI_TOTAL_BYTES = 16 * 1024 * 1024;
 
 const MANIFEST_FILE = 'plugin.toml';
-const SOURCE_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx']);
+const SOURCE_EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.cjs', '.mjs']);
 const ASSET_EXTENSIONS = new Set(['.json', '.html', '.css', '.wgsl']);
 const KNOWN_CAPABILITIES = new Set([
   'process',
@@ -32,7 +32,7 @@ const KNOWN_CAPABILITIES = new Set([
 ]);
 const KNOWN_OS = new Set(['windows', 'macos', 'linux', 'web']);
 const KNOWN_CHANNELS = new Set(['local', 'dev', 'beta', 'prod']);
-const ENTRY_PATTERN = /^[A-Za-z0-9_./-]+\.(js|jsx|ts|tsx)$/;
+const ENTRY_PATTERN = /^[A-Za-z0-9_./-]+\.(js|jsx|ts|tsx|cjs|mjs)$/;
 
 function fail(code: ConstructorParameters<typeof PluginGuiError>[0], message: string): never {
   throw new PluginGuiError(code, message);

@@ -39,6 +39,17 @@ describe('Psychoscript plugin package validation', () => {
     expect(parsePluginTranslations(files)).toEqual({ en: { greeting: 'Hello' } });
   });
 
+  it('accepts CommonJS and ESM module files used by shipped plugins', () => {
+    const files = parsePluginGuiFiles([
+      manifest(''),
+      { path: 'init.js', content: "const observer = require('./observe.cjs');" },
+      { path: 'observe.cjs', content: 'module.exports = {};' },
+      { path: 'helper.mjs', content: 'export const value = 1;' },
+    ]);
+    expect(parsePluginGuiManifest(files).entry).toBe('init.js');
+    expect(Object.keys(compilePluginModules(files))).toEqual(expect.arrayContaining(['init.js', 'observe.cjs', 'helper.mjs']));
+  });
+
   it('accepts earlier 1.x contracts and rejects newer or other contracts', () => {
     const files = [{
       path: 'plugin.toml',

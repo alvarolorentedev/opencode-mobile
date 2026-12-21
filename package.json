@@ -16,6 +16,7 @@
     "storybook": "storybook dev -p 6006",
     "build:storybook": "storybook build",
     "gen:i18n": "node ./scripts/gen-i18n.mjs",
+    "gen:plugin-sandbox": "node ./scripts/gen-plugin-sandbox.mjs",
     "test:vitest": "vitest run",
     "test:knip": "knip",
     "test:docs": "vitest run tests/vitest/docs.test.ts",

@@ -945,7 +945,9 @@
       "failed": "Ошибка интерфейса плагина: {{message}}",
       "noPanel": "У этого плагина нет панели для мобильного устройства.",
       "sessionRequired": "Откройте сеанс чата, прежде чем открывать панель плагина.",
-      "renderTimeout": "The plugin did not render a panel in time."
+      "renderTimeout": "The plugin did not render a panel in time.",
+      "bootstrapTimeout": "Среда выполнения плагина не запустилась вовремя.",
+      "registrationTimeout": "Плагин не зарегистрировал панель вовремя."
     },
     "title": "Расширения",
     "description": "Управляйте MCP-серверами, плагинами, навыками и слэш-командами для этого сервера.",

@@ -106,6 +106,7 @@ All current decisions are `Accepted`.
 | [0072](0072-restore-last-opened-chat.md) | Restore the last opened chat within its workspace |
 | [0073](0073-new-chat-stages-composer-configuration.md) | New chat stages the full composer configuration |
 | [0074](0074-psychoscript-gui-host.md) | Psychoscript GUI host for mobile |
+| [0075](0075-generated-psychoscript-sandbox-artifact.md) | Generated Psychoscript sandbox artifact |
 
 ## Superseded history
 

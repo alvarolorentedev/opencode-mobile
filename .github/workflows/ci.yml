@@ -72,6 +72,9 @@ jobs:
           restore-keys: |
             static-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.*', 'tsconfig*.json') }}-
 
+      - name: Verify generated plugin sandbox artifact
+        run: npm run gen:plugin-sandbox -- --check
+
       - name: Lint, typecheck, Vitest and architecture checks
         run: npm run test:ci:static
 
@@ -131,6 +134,9 @@ jobs:
           else
             npx playwright install --with-deps chromium
           fi
+
+      - name: Run plugin sandbox browser regression
+        run: OPENCODE_BROWSER_TEST=1 npx vitest run features/extensions/__tests__/plugin-gui-runtime.browser.test.ts
 
       - name: Run critical smoke flows
         if: inputs.mode != 'full'

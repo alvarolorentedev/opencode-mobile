@@ -945,7 +945,9 @@
       "failed": "プラグイン GUI に失敗しました: {{message}}",
       "noPanel": "このプラグインにはモバイル用パネルがありません。",
       "sessionRequired": "プラグインパネルを開く前にチャットセッションを開いてください。",
-      "renderTimeout": "The plugin did not render a panel in time."
+      "renderTimeout": "The plugin did not render a panel in time.",
+      "bootstrapTimeout": "プラグインのランタイムが時間内に起動しませんでした。",
+      "registrationTimeout": "プラグインが時間内にパネルを登録しませんでした。"
     },
     "title": "拡張機能",
     "description": "このサーバーの MCP サーバー、プラグイン、スキル、スラッシュコマンドを管理します。",
