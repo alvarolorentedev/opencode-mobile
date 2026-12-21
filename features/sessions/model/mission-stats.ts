@@ -1,5 +1,6 @@
 import type { SessionStats, SessionStatsActivityDay } from '@/shared/protocol/services/session-stats';
 import type { SessionStatsSeries } from '@/shared/server-data/session-stats';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 export const MISSION_STATS_RANGES = [
   { hours: 1, buckets: 6 }, { hours: 12, buckets: 6 }, { hours: 24, buckets: 6 },
@@ -56,6 +57,6 @@ export function sumMissionActivity(rows: Pick<SessionStats, 'activity'>[]): Sess
     for (const day of row.activity ?? []) totals.set(day.date, (totals.get(day.date) ?? 0) + day.steps);
   }
   return [...totals]
-    .sort(([left], [right]) => left.localeCompare(right))
+    .sort(([left], [right]) => compareStrings(left, right))
     .map(([date, steps]) => ({ date, steps }));
 }

@@ -1,4 +1,5 @@
 
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 // Custom request headers are credentials for gateways in front of the server
 // (Cloudflare Access service tokens, Authelia, oauth2-proxy, corporate proxies).
@@ -89,7 +90,7 @@ export function hasConnectionHeaders(headers: ConnectionHeaders | undefined) {
 export function connectionHeadersKey(headers: ConnectionHeaders | undefined) {
   return JSON.stringify(Object.entries(headers ?? {})
     .map(([name, value]) => [name.toLowerCase(), value] as const)
-    .sort(([left], [right]) => left.localeCompare(right)));
+    .sort(([left], [right]) => compareStrings(left, right)));
 }
 
 export function sameConnectionHeaders(left: ConnectionHeaders | undefined, right: ConnectionHeaders | undefined) {

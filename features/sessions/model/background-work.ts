@@ -4,6 +4,7 @@ import { getTranscriptPartDetailId } from '@/shared/presentation/format/transcri
 import { isShellToolName } from '@/shared/presentation/format/tool';
 
 import { collectDescendantSessionIds } from './session-utils';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 export type ForegroundShell = {
   key: string;
@@ -36,7 +37,7 @@ export function selectFamilyJobs(jobs: readonly BackgroundJob[], sessionId: stri
 
 export function sortBackgroundJobs(jobs: readonly BackgroundJob[]) {
   return [...jobs].sort((left, right) => Number(right.status === 'running') - Number(left.status === 'running')
-    || right.startedAt - left.startedAt || left.id.localeCompare(right.id));
+    || right.startedAt - left.startedAt || compareStrings(left.id, right.id));
 }
 
 export function summarizeBackgroundJobs(jobs: readonly BackgroundJob[]) {

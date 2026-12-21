@@ -67,7 +67,7 @@ describe('Mission Control', () => {
     const counts = missionDashboardCounts(overview.rows, overview.servers);
     expect(counts).toMatchObject({ attention: 2, running: 3, failed: 2, done: 2 });
     expect(counts.runningSessions.map(({ target }) => target.sessionId)).toEqual(['root']);
-    expect(counts.failedRows.map(({ target }) => target.sessionId)).toEqual(['failed-no-idle', 'failed']);
+    expect(counts.failedRows.map(({ target }) => target.sessionId)).toEqual(['failed', 'failed-no-idle']);
     expect(counts.doneRows.map(({ target }) => target.sessionId)).toEqual(['recent-done', 'old-done']);
   });
 

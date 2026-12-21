@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import type { MissionOverview, MissionRow } from '../model/mission-control';
 import { backgroundJobKey, backgroundSessionKey } from '../model/background-work';
 import { BackgroundWorkSheet, ShellOutputSheet } from './background-work';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 type ScopedJob = BackgroundJob & { serverId: string; projectPath?: string };
 
@@ -40,7 +41,7 @@ export function MissionBackground({ servers, rows, selectedServer, selectedProje
       })))
       .filter(({ owner }) => !selectedProject || owner?.projectKey === selectedProject)
       .sort((left, right) => Number(right.job.status === 'running') - Number(left.job.status === 'running')
-        || right.job.startedAt - left.job.startedAt || left.job.id.localeCompare(right.job.id));
+        || right.job.startedAt - left.job.startedAt || compareStrings(left.job.id, right.job.id));
   }, [rows, selectedProject, selectedServer, servers]);
 
   const backgrounds = [...new Map(scoped.flatMap(({ server }) => server.background ? [[server.id, { id: server.id, background: server.background }] as const] : [])).values()];

@@ -2,6 +2,7 @@ import type { Session, SessionStatus } from '@/shared/protocol/opencode/types';
 import type { ConnectionRecord, WorkspaceCatalog, WorkspaceTarget } from '@/shared/contracts/workspace';
 import { sessionKey, workspaceKey } from '@/shared/contracts/workspace';
 import { getConnectionScope } from '@/shared/contracts/connection-scope';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 import type { FavoriteSession } from './types';
 import { sessionUnreadAt } from './session-utils';
 
@@ -36,7 +37,7 @@ function sortLibrarySessions(rows: LibrarySession[]) {
     || Number(b.status.type !== 'idle') - Number(a.status.type !== 'idle')
     || (b.archived ? b.session.time.archived ?? b.session.time.updated : b.session.time.updated)
       - (a.archived ? a.session.time.archived ?? a.session.time.updated : a.session.time.updated)
-    || sessionKey(a).localeCompare(sessionKey(b)));
+    || compareStrings(sessionKey(a), sessionKey(b)));
 }
 
 export function selectLibrarySessions(active: readonly LibrarySession[], archived: readonly LibrarySession[], filters: LibrarySessionFilters) {

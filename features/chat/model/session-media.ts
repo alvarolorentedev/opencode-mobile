@@ -3,6 +3,7 @@ import { toTranscriptEntry } from '@/shared/presentation/format';
 import { attachmentKind } from '@/shared/presentation/attachment-kind';
 import { mediaHashFromUri } from '@/shared/protocol/opencode/attachment';
 import type { PromptAttachment } from '@/shared/protocol/opencode/prompt-inbox';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 type SessionMediaKind = 'image' | 'audio' | 'video';
 
@@ -62,7 +63,7 @@ export function collectSessionMedia(records: readonly SessionMessageRecord[]): S
       items.push(item);
     }
   }
-  return items.sort((left, right) => left.createdAt - right.createdAt || left.messageId.localeCompare(right.messageId));
+  return items.sort((left, right) => left.createdAt - right.createdAt || compareStrings(left.messageId, right.messageId));
 }
 
 export function sessionMediaImages(items: readonly SessionMediaItem[]) {

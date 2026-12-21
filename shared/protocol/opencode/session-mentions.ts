@@ -1,4 +1,5 @@
 import type { PromptContextItem } from './prompt-inbox';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 // Compatible with @opencode/util/session-mention's public behaviour. The
 // upstream package is public, but its Node/Effect/npm dependency tree is
@@ -35,7 +36,7 @@ export function replaceSessionMentions(text: string, context: readonly PromptCon
   if (items.length === 0) return text;
   // Longest first prevents a shorter title from consuming a longer prefix.
   const unique = [...new Map(items.map((item) => [item.token, item])).values()]
-    .sort((left, right) => right.token.length - left.token.length || left.token.localeCompare(right.token));
+    .sort((left, right) => right.token.length - left.token.length || compareStrings(left.token, right.token));
   let result = text;
   for (const item of unique) {
     if (!item.token) continue;

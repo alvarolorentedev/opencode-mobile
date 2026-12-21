@@ -11,6 +11,7 @@ import { ListRow } from '@/shared/ui/list-row';
 import { useMissionViewPreferences } from '@/features/sessions/state/use-mission-view-preferences';
 import { useWorkspaceProjects } from '@/features/projects/index';
 import { Text } from '@/shared/ui/text';
+import { compareLabels } from '@/shared/utilities/compare-labels';
 import { useWorkspaces } from '@/runtime/workspace';
 import { missionDashboardCounts } from '@/features/sessions/model/mission-control';
 import type { MissionStatsHours } from '@/features/sessions/model/mission-stats';
@@ -88,7 +89,7 @@ export function MissionControlScreen({ WorkspaceHost = NativeWorkspace }: { Work
           connectionId: group.id, projectId: item.id, directory });
       }
     }
-    return [...options.values()].sort((a, b) => a.label.localeCompare(b.label));
+    return [...options.values()].sort((a, b) => compareLabels(a.label, b.label));
   }, [serverRows, groups, selectedServer, focus]);
   const selectedProject = !linkedScope ? projectOptions.find(({ value }) => value === project) : undefined;
   const unresolvedProject = !linkedScope && Boolean(project) && !selectedProject;

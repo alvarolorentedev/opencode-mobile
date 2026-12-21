@@ -40,7 +40,11 @@ export function usePluginGuiWindowHost(input: {
   const pathname = ExpoRouter.usePathname();
   const { i18n } = useTranslation();
   const locale = i18n.language || input.locale;
-  const visible = useVisibility();
+  // Tabs and stack screens stay mounted; a hidden plugin must not keep
+  // receiving host-state updates or scheduling renders.
+  const appVisible = useVisibility();
+  const focused = ExpoRouter.useIsFocused();
+  const visible = appVisible && focused;
   const connections = useAppStore((state) => state.registry.connections);
   const catalogs = useAppStore((state) => state.catalogs);
   const selection = useAppStore((state) => state.selection);

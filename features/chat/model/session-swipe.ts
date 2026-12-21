@@ -1,4 +1,5 @@
 import type { Session } from '@/shared/protocol/opencode/types';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 export type SessionSwipeDirection = 'next' | 'previous';
 
@@ -19,7 +20,7 @@ export function adjacentSessionId(
   if (!currentSessionId) return undefined;
   const ordered = sessions
     .filter((session) => !session.time.archived && !session.parentID)
-    .sort((left, right) => right.time.updated - left.time.updated || left.id.localeCompare(right.id));
+    .sort((left, right) => right.time.updated - left.time.updated || compareStrings(left.id, right.id));
   const index = ordered.findIndex((session) => session.id === currentSessionId);
   if (index < 0) return undefined;
   return ordered[direction === 'next' ? index + 1 : index - 1]?.id;
