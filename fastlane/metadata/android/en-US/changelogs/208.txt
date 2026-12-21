@@ -1,0 +1,4 @@
+- Fixed Psychoscript plugin panels flickering or blanking during refresh.
+- Plugin GUIs now keep scroll, focus and typed input across updates.
+- Reopening plugins is faster through cached packages and compiled modules.
+- Improved missing-module diagnostics for plugin packages.
