@@ -170,6 +170,24 @@ describe('plugin GUI application runtime', () => {
     h.driver.unmount();
   });
 
+  it('recreates the application half when the connection auth revision changes', async () => {
+    const h = harness();
+    await h.settle();
+    const first = [...host.runtimes];
+    const firstA = first.find((entry) => entry.scope.connectionId === 'a');
+    act(() => {
+      const records = h.store.getState().registry.connections.map((entry) => entry.id === 'a'
+        ? { ...entry, authRevision: (entry.authRevision ?? 0) + 1 }
+        : entry);
+      h.store.getState().setRegistry({ connections: records });
+    });
+    await h.settle();
+    expect(firstA?.dispose).toHaveBeenCalled();
+    expect(host.runtimes.filter((entry) => entry.scope.connectionId === 'a')).toHaveLength(2);
+    expect(host.runtimes.filter((entry) => entry.scope.connectionId === 'b')).toHaveLength(1);
+    h.driver.unmount();
+  });
+
   it('tracks foreground visibility in app runtime state', async () => {
     const h = harness();
     await h.settle();

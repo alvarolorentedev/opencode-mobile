@@ -1,5 +1,7 @@
 const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
+  rpc: vi.fn(),
+  prefixFetch: vi.fn(),
   notify: vi.fn(async (_input: unknown) => true),
   clearNotifications: vi.fn(),
   openUrl: vi.fn(async () => undefined),
@@ -11,9 +13,13 @@ vi.mock('react-native', () => ({ Platform: { OS: 'ios' }, Linking: { openURL: mo
 vi.mock('expo/fetch', () => ({ fetch: vi.fn() }));
 vi.mock('expo-constants', () => ({ default: {} }));
 vi.mock('@/shared/protocol/opencode/client', () => ({
-  createPrefixFetch: () => mocks.fetch,
+  createPrefixFetch: (...args: unknown[]) => { mocks.prefixFetch(...args); return mocks.fetch; },
   getRequestHeaders: () => ({}),
-  getServerBase: (url: string) => ({ valid: true, origin: new URL(url).origin, pathPrefix: '' }),
+  getServerBase: (url: string) => {
+    const parsed = new URL(url);
+    const pathPrefix = parsed.pathname.replace(/\/$/, '');
+    return { valid: true, origin: parsed.origin, pathPrefix: pathPrefix === '/' ? '' : pathPrefix };
+  },
 }));
 vi.mock('@/features/notifications/runtime', () => ({
   notifyPlugin: mocks.notify,
@@ -59,8 +65,15 @@ function harness(scopeExtra?: Partial<PluginGuiHostScope>, connectionRecords?: C
   }
   const observers = new Map<string, Set<(event: unknown) => void>>();
   const removed = vi.fn();
+  const rpcCalls: { connection: string; input: Record<string, unknown> }[] = [];
   const managers = new Map(records.map((entry) => [entry.id, {
-    getCatalogClient: () => ({ api: {}, __opencode: { contract: 'v2', directory: '' } }),
+    getCatalogClient: () => {
+      const current = store.getState().registry.connections.find((record) => record.id === entry.id) ?? entry;
+      return {
+        api: { rpc: { call: (input: Record<string, unknown>, options?: unknown) => { rpcCalls.push({ connection: entry.id, input }); return mocks.rpc(input, options); } } },
+        __opencode: { contract: 'v2', directory: current.settings.directory },
+      };
+    },
     getState: () => ({ contract: 'v2', connection: { status: 'connected' } }),
     events: {
       observe: (listener: (event: unknown) => void) => {
@@ -122,12 +135,14 @@ function harness(scopeExtra?: Partial<PluginGuiHostScope>, connectionRecords?: C
     openSettings: vi.fn(),
     focusChat: vi.fn(),
   });
-  return { runtime, core, store, scope, state, events, callbacks, observers, removed, openSessionInProject };
+  return { runtime, core, store, scope, state, events, callbacks, observers, removed, openSessionInProject, rpcCalls };
 }
 
 describe('Psychoscript host services', () => {
   beforeEach(() => {
     mocks.fetch.mockReset();
+    mocks.rpc.mockReset();
+    mocks.prefixFetch.mockReset();
     mocks.notify.mockReset().mockResolvedValue(true);
     mocks.clearNotifications.mockReset();
     pluginGuiUi.dispose();
@@ -158,17 +173,87 @@ describe('Psychoscript host services', () => {
       .rejects.toThrow('server-write');
   });
 
-  it('validates RPC namespace and sends the documented RPC path', async () => {
-    mocks.fetch.mockImplementation(async () => ({ ok: true, status: 200, text: async () => '{"output":{"runID":"r1"}}' }));
-    const { runtime } = harness({ capabilities: ['server-rpc'] });
+  it('re-resolves the authorized connection and keeps Desktop Tunnel prefixes', async () => {
+    mocks.fetch.mockImplementation(async () => ({ ok: true, status: 200, text: async () => '{"ok":true}' }));
+    mocks.rpc.mockResolvedValue({ output: true });
+    const tunnel = connection('a', 'https://tunnel.test/connect/machine-1');
+    const { runtime, store, rpcCalls } = harness(undefined, [tunnel]);
+    await runtime.handleCall('server-request', { method: 'GET', path: '/api/project' });
+    expect(mocks.prefixFetch).toHaveBeenLastCalledWith('https://tunnel.test', '/connect/machine-1', expect.anything());
+
+    const updated = store.getState().registry.connections.map((entry) => entry.id === 'a'
+      ? { ...entry, authRevision: 1, revision: 2, settings: { ...entry.settings, serverUrl: 'https://a2.test' } }
+      : entry);
+    store.getState().setRegistry({ connections: updated });
+    await runtime.handleCall('server-rpc', { rpcId: 'alpha', method: 'inspect', options: { directory: '/next' } });
+    expect(rpcCalls.at(-1)?.connection).toBe('a');
+    expect(rpcCalls.at(-1)?.input.location).toEqual({ directory: '/next' });
+    await runtime.handleCall('server-request', { method: 'GET', path: '/api/project' });
+    expect(new URL(mocks.fetch.mock.calls.at(-1)?.[0] as string).origin).toBe('https://a2.test');
+  });
+
+  it('sends RPC arguments through the scoped SDK client with the documented envelope', async () => {
+    mocks.rpc.mockResolvedValue({ output: { runID: 'r1' } });
+    const { runtime, rpcCalls } = harness({ capabilities: ['server-rpc'] });
     await expect(runtime.handleCall('server-rpc', { rpcId: 'other', method: 'get', input: {} })).rejects.toThrow('cannot call');
-    const result = await runtime.handleCall('server-rpc', { rpcId: 'alpha', method: 'inspectProject', input: { id: 'p' }, options: { directory: '/repo' } });
-    expect(result).toMatchObject({ ok: true, json: { output: { runID: 'r1' } } });
-    const [url, init] = mocks.fetch.mock.calls[0] as [string, { method: string; body: string }];
-    expect(new URL(url).pathname).toBe('/api/rpc/alpha/inspectProject');
-    expect(new URL(url).searchParams.get('location[directory]')).toBe('/repo');
-    expect(init.method).toBe('POST');
-    expect(JSON.parse(init.body)).toEqual({ id: 'p' });
+    const result = await runtime.handleCall('server-rpc', {
+      rpcId: 'alpha', method: 'inspectProject', input: { id: 'p' }, options: { directory: '/repo' },
+    });
+    expect(result).toEqual({
+      ok: true, status: 200,
+      json: { output: { runID: 'r1' } },
+      text: '{"output":{"runID":"r1"}}',
+    });
+    expect(rpcCalls[0].input).toEqual({
+      rpcID: 'alpha', method: 'inspectProject', input: { id: 'p' }, location: { directory: '/repo' },
+    });
+    await runtime.handleCall('server-rpc', { rpcId: 'alpha', method: 'empty', input: {} });
+    expect(rpcCalls[1].input.input).toEqual({});
+    await runtime.handleCall('server-rpc', { rpcId: 'alpha', method: 'none' });
+    expect(rpcCalls[2].input.input).toBeUndefined();
+  });
+
+  it('preserves structured RPC errors and separates transport failures', async () => {
+    mocks.rpc.mockRejectedValueOnce(Object.assign(new Error('OpenCode request failed (400): bad input'), {
+      status: 400, cause: { error: 'bad input' },
+    }));
+    const { runtime } = harness({ capabilities: ['server-rpc'] });
+    await expect(runtime.handleCall('server-rpc', { rpcId: 'alpha', method: 'inspect', input: { id: 1 } }))
+      .resolves.toEqual({ ok: false, status: 400, json: { error: 'bad input' }, text: '{"error":"bad input"}', error: 'bad input' });
+    mocks.rpc.mockRejectedValueOnce(new TypeError('Network request failed'));
+    await expect(runtime.handleCall('server-rpc', { rpcId: 'alpha', method: 'inspect', input: {} }))
+      .resolves.toMatchObject({ ok: false, status: 0, error: 'Network request failed' });
+  });
+
+  it('keeps RPC identity canonical across local, explicit and unknown servers', async () => {
+    mocks.rpc.mockResolvedValue({});
+    const { runtime, state, rpcCalls } = harness({ capabilities: ['server-rpc'] });
+    // `local` follows the owning connection even when another server is current.
+    state.current = 'b';
+    await runtime.handleCall('server-rpc', { rpcId: 'alpha', method: 'local', options: { server: 'local' } });
+    expect(rpcCalls.at(-1)?.connection).toBe('a');
+    await runtime.handleCall('server-rpc', { rpcId: 'alpha', method: 'other', options: { server: 'b' } });
+    expect(rpcCalls.at(-1)?.connection).toBe('b');
+    await expect(runtime.handleCall('server-rpc', { rpcId: 'alpha', method: 'missing', options: { server: 'missing' } }))
+      .rejects.toThrow('not configured');
+    const app = harness({ half: 'app', connectionId: 'a', serverKey: 'a', session: undefined });
+    await expect(app.runtime.handleCall('server-rpc', { rpcId: 'alpha', method: 'other', options: { server: 'b' } }))
+      .rejects.toThrow('own server context');
+  });
+
+  it('times out an RPC request without losing its abort signal', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.rpc.mockImplementation((_input: unknown, options: { signal: AbortSignal }) => new Promise((_resolve, reject) => {
+        options.signal.addEventListener('abort', () => reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })));
+      }));
+      const { runtime } = harness({ capabilities: ['server-rpc'] });
+      const pending = runtime.handleCall('server-rpc', { rpcId: 'alpha', method: 'slow', options: { timeout: 1 } });
+      await vi.advanceTimersByTimeAsync(1000);
+      await expect(pending).resolves.toMatchObject({ ok: false, status: 0, error: 'The plugin RPC request timed out.' });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('subscribes to server events with prefix/server filtering and disposes the observer', async () => {

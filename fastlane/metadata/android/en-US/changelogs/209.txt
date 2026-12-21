@@ -1,0 +1,5 @@
+- Fixed Psychoscript plugin RPC requests so OpenCode receives the expected input envelope.
+- Taskfeed project and job data now loads instead of staying empty or refreshing.
+- FlowGraph and Iterchange resolve the owning server consistently, with no silent server switching.
+- Preserved the upstream RPC response envelope and structured errors for clearer plugin failures.
+- Improved plugin server diagnostics without logging credentials.

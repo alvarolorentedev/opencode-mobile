@@ -117,7 +117,7 @@ Implemented host services and methods used by current packages:
 
 | Service | Implemented | Notes |
 | --- | --- | --- |
-| `Server` | `RequestAsync`, `RpcAsync`, `OnEvent`, `EncodeUri`, `Version`, `IsLocal`, `IsLive`, `CanWrite`, `Connected`, `PairAsync` | Requests use the scoped connection client, explicit `server`/`directory`, V2 endpoints, capability checks and path-origin validation. Non-GET/HEAD requires `server-write`; RPC requires `server-rpc`/`server-write` and the plugin id namespace. |
+| `Server` | `RequestAsync`, `RpcAsync`, `OnEvent`, `EncodeUri`, `Version`, `IsLocal`, `IsLive`, `CanWrite`, `Connected`, `PairAsync` | Requests use the scoped connection client, explicit `server`/`directory`, V2 endpoints, capability checks and path-origin validation. Non-GET/HEAD requires `server-write`; RPC requires `server-rpc`/`server-write` and the plugin id namespace. `RpcAsync` delegates to the scoped SDK RPC transport (`{ input }`, or `{}` without arguments) and returns the upstream `ServerResponse` shape (`ok`, `status`, `json`, `text`, `error`) with the `{ output }` envelope intact. |
 | `Servers` | `List`, `Current`, `Health`, `Connect`, `Endpoint`, `Changed` | Window halves see enabled mobile connections; app halves see only their owning server installation. `Connect` requires `servers`. |
 | `Sessions` | `Get`, `List`, `Routed`, `Open`, `SetOwner`, `Changed`, `RoutedChanged` | Synchronous views come from the existing session catalogs, not fabricated sessions. `Get/List` accept explicit server (`*` for all in window halves) and directory filters. Owner markers merge by plugin id in app state and appear on chat and Mission Control rows. |
 | `Toast` | `Show`, `Info`, `Success`, `Error` | Persistent/auto-dismiss toasts, action handlers and dismiss/update handles use the shared mobile host overlay. |
@@ -222,6 +222,9 @@ and `hideFromList` removes the row from the Chat Library.
 - `plugin-gui-host.test.ts`: server routing/isolation/RPC, subscriptions,
   ownership isolation, notifications, dialogs/toasts, external links and
   diagnostics.
+- `plugin-gui-host-state.test.ts`: canonical current-server identity, connection
+  reconciliation, explicit directories, session routing and application-half
+  scoping.
 - `plugin-gui-renderer.test.ts`: safe tree mapping, events, QR, unsupported
   nodes, incremental DOM identity, scroll/focus/selection preservation and last
   valid content retention.

@@ -61,19 +61,25 @@ export function readPluginGuiHostState(
       };
   const owning = records.find((entry) => entry.id === activeId) ?? app.registry.connections.find((entry) => entry.id === activeId);
   const connected = Boolean(owning?.enabled && serverState(core, activeId, owning.enabled) === 'ready');
+  // The owning connection's project context, never another server's active
+  // chat directory. Explicit plugin directories still win in server requests.
+  const focusedDirectory = app.registry.focus?.connectionId === activeId ? app.registry.focus.projectPath : undefined;
+  const contextDirectory = scope.directory ?? focusedDirectory ?? (owning?.settings.directory.trim() || undefined);
   const baseRoute = extras?.route ?? (scope.half === 'app'
-    ? { kind: 'home', server: activeId }
+    ? { kind: 'home', server: activeId, ...(contextDirectory ? { directory: contextDirectory } : {}) }
     : scope.session?.id
       ? { kind: 'session', server: activeId, sessionId: scope.session.id, directory: scope.session.directory }
-      : { kind: 'home', server: activeId, ...(scope.directory ? { directory: scope.directory } : {}) });
+      : { kind: 'home', server: activeId, ...(contextDirectory ? { directory: contextDirectory } : {}) });
   const route = {
     ...baseRoute,
     ...(baseRoute.server ? {} : { server: activeId }),
-    ...(baseRoute.directory || !scope.directory ? {} : { directory: scope.directory }),
+    ...(baseRoute.directory || !contextDirectory ? {} : { directory: contextDirectory }),
   };
   return {
     servers,
-    current: servers.some((server) => server.key === activeId) ? activeId : servers[0]?.key ?? activeId,
+    // Never fall back to another server: identity stays with the owning
+    // connection even while its registry entry is unavailable.
+    current: activeId,
     sessions,
     routed,
     route,

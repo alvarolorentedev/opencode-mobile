@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 import type { PluginGuiHostScope, PluginGuiHostState, PluginGuiToastSpec } from '@/features/extensions/model/plugin-gui-host';
 import { nowMs, pluginGuiDiagnostics } from '@/features/extensions/model/plugin-gui-diagnostics';
 import { pluginGuiUi, type PluginGuiToast } from '@/features/extensions/services/plugin-gui-ui';
-import { pluginGuiServerPair, pluginGuiServerRequest, pluginGuiServerRpc, resolvePluginGuiServerTarget } from '@/features/extensions/services/plugin-gui-server';
+import { pluginGuiServerPair, pluginGuiServerRequest, pluginGuiServerRpc, resolvePluginGuiServerKey, resolvePluginGuiServerTarget } from '@/features/extensions/services/plugin-gui-server';
 import type { AppCore } from '@/runtime/core';
 import { getConnectionScope } from '@/shared/contracts/connection-scope';
 import * as Clipboard from '@/shared/platform/clipboard';
@@ -47,7 +47,7 @@ export function createPluginGuiHostRuntime(deps: PluginGuiHostRuntimeDeps) {
   function findSession(sessionId: string, serverKey?: string) {
     const sessions = state().sessions;
     if (serverKey) {
-      const key = serverKey === 'local' ? scope.serverKey : serverKey;
+      const key = resolvePluginGuiServerKey(scope, serverKey);
       return sessions.find((session) => session.id === sessionId && session.serverId === key);
     }
     return sessions.find((session) => session.id === sessionId);
@@ -96,7 +96,7 @@ export function createPluginGuiHostRuntime(deps: PluginGuiHostRuntimeDeps) {
   }
 
   async function openSession(serverKey: string, sessionId: string, directory?: string) {
-    const key = serverKey === 'local' ? scope.serverKey : serverKey;
+    const key = resolvePluginGuiServerKey(scope, serverKey);
     if (scope.half === 'app' && key !== scope.connectionId) throw new Error('This session belongs to another server.');
     const record = core.store.getState().registry.connections.find((entry) => entry.id === key);
     if (!record || !record.enabled) throw new Error('The server is not connected.');
@@ -130,8 +130,7 @@ export function createPluginGuiHostRuntime(deps: PluginGuiHostRuntimeDeps) {
     } else if (all) {
       targets = records.map((entry) => entry.id);
     } else {
-      const requestedKey = typeof requested === 'string' && requested.trim() ? requested.trim() : (state().current ?? scope.serverKey);
-      targets = [requestedKey === 'local' ? (state().current ?? scope.serverKey) : requestedKey];
+      targets = [resolvePluginGuiServerKey(scope, requested)];
     }
     const stops: (() => void)[] = [];
     for (const connectionId of targets) {
@@ -180,7 +179,7 @@ export function createPluginGuiHostRuntime(deps: PluginGuiHostRuntimeDeps) {
       if (typeof payload.method === 'string' && !/^(GET|HEAD)$/i.test(payload.method) && !scope.capabilities.includes('server-write')) {
         throw new Error('This plugin did not declare the server-write capability.');
       }
-      return pluginGuiServerRequest(core, scope, state(), payload);
+      return pluginGuiServerRequest(core, scope, payload);
     }
     if (kind === 'server-rpc') {
       if (!scope.capabilities.includes('server-rpc') && !scope.capabilities.includes('server-write')) {
@@ -189,14 +188,14 @@ export function createPluginGuiHostRuntime(deps: PluginGuiHostRuntimeDeps) {
       const started = nowMs();
       pluginGuiDiagnostics.increment('rpcRequests');
       try {
-        return await pluginGuiServerRpc(core, scope, state(), payload);
+        return await pluginGuiServerRpc(core, scope, payload);
       } finally {
         pluginGuiDiagnostics.observe('rpcMs', nowMs() - started);
       }
     }
     if (kind === 'server-pair') {
       if (!scope.capabilities.includes('server-write')) throw new Error('This plugin did not declare the server-write capability.');
-      return pluginGuiServerPair(core, scope, state(), payload);
+      return pluginGuiServerPair(core, scope, payload);
     }
     if (kind === 'servers-connect') {
       if (!scope.capabilities.includes('servers')) throw new Error('This plugin did not declare the servers capability.');
@@ -293,7 +292,7 @@ export function createPluginGuiHostRuntime(deps: PluginGuiHostRuntimeDeps) {
       const title = stringField(payload.title).trim().slice(0, 120);
       if (!title) throw new Error('A notification requires a title.');
       const body = stringField(payload.body).trim().slice(0, 400);
-      const target = resolvePluginGuiServerTarget(core, scope, state(), payload.server);
+      const target = resolvePluginGuiServerTarget(core, scope, payload.server);
       const connectionId = target.connectionId;
       const record = core.store.getState().registry.connections.find((entry) => entry.id === connectionId);
       const connectionScope = record ? getConnectionScope(record.settings) : scope.connectionScope;
