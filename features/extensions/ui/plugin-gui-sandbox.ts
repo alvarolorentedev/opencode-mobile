@@ -208,10 +208,10 @@ export function psychoscriptSandbox(cfg: {
     return id;
   }
   function arm(record: any) {
-    record.running = true;
-    record.startedAt = Date.now();
-    if (record.interval) record.native = nativeSetInterval(() => { try { Promise.resolve(record.callback(...record.args)).catch((error) => report(error)); } catch (error) { report(error); } finally { scheduleRender(); } }, record.delay);
-    else record.native = nativeSetTimeout(() => { if (!timers.has(record.id)) return; timers.delete(record.id); try { Promise.resolve(record.callback()).catch((error) => report(error)); } catch (error) { report(error); } finally { scheduleRender(); } }, record.remaining);
+    record.running = true; record.startedAt = Date.now();
+    const run = (args: unknown[]) => { if (disposed) return; try { Promise.resolve(record.callback(...args)).catch((error) => report(error)); } catch (error) { report(error); } finally { scheduleRender(); } };
+    if (record.interval) record.native = nativeSetInterval(() => run(record.args), record.delay);
+    else record.native = nativeSetTimeout(() => { if (!timers.has(record.id)) return; timers.delete(record.id); run([]); }, record.remaining);
   }
   function clearTimer(id: number) { const record = timers.get(id); if (!record) return; if (record.native !== undefined) { if (record.interval) nativeClearInterval(record.native); else nativeClearTimeout(record.native); } timers.delete(id); }
   const originalSetTimeout = window.setTimeout, originalClearTimeout = window.clearTimeout, originalSetInterval = window.setInterval, originalClearInterval = window.clearInterval;

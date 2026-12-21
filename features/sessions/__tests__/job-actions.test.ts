@@ -169,6 +169,7 @@ describe('shared background job cancellation', () => {
     const runtime = renderHook(useJobActions, props, Wrapper);
     act(() => { runtime.result.current.cancel(job()); });
     await flush();
+    await vi.waitFor(() => expect(service.listBackgroundJobs).toHaveBeenCalled(), { timeout: 5_000 });
     act(() => { bumpJobInventoryRevision(identity()); });
     pending.resolve([]);
     await flush();

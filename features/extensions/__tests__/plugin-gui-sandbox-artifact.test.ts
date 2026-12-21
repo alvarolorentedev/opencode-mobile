@@ -107,12 +107,11 @@ module.exports = plugin.defineApp((ctx) => {
 })`,
       },
     });
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    run.dispose();
+    await new Promise((resolve) => setTimeout(resolve, 30));
     expect(run.messages).toContainEqual(expect.objectContaining({ type: 'ready', half: 'app' }));
     expect(run.messages).toContainEqual(expect.objectContaining({ type: 'host', kind: 'toast-show' }));
     expect(run.messages).toContainEqual(expect.objectContaining({ type: 'host', kind: 'subscribe' }));
-    run.dispose();
-    await new Promise((resolve) => setTimeout(resolve, 30));
     expect(run.messages).toContainEqual(expect.objectContaining({ type: 'host', kind: 'toast-show', payload: expect.objectContaining({ spec: expect.objectContaining({ title: 'disposed:reload' }) }) }));
     expect(run.messages.filter((message) => message.type === 'host' && String(message.payload?.spec?.title).startsWith('tick-'))).toEqual([]);
     expect(run.messages.filter((message) => message.type === 'error')).toEqual([]);
