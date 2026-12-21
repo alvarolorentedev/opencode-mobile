@@ -109,6 +109,61 @@ async function runSandbox(page: import('@playwright/test').Page, html: string) {
 }
 
 describe('Psychoscript sandbox artifact isolation', () => {
+
+  browserTest('coalesces signal renders and ignores identical host-state snapshots', async () => {
+    const source = `const plugin = require('@opencode/plugin').default
+const ui = require('@opencode/ui').default
+module.exports = plugin.defineWindow((ctx) => {
+  const changed = ctx.CreateSignal()
+  let count = 0
+  ctx.AddPanel({ id: 'main', title: 'Main', render: (view) => ui.col({}, [
+    ui.text('count ' + count),
+    ui.button({ text: 'go', onPress: view.Handler(() => { count += 1; changed.Fire(); changed.Fire(); changed.Fire() }) }),
+  ]) })
+})`;
+    const html = createPsychoscriptDocument({
+      instanceId: 'window:coalesce', pluginId: 'coalesce', revision: 'r1', half: 'window', contract: '1.22', capabilities: [],
+      entry: 'init.js', options: {}, locale: 'en', translations: {}, appVersion: '1.0.0', dark: false, modules: { 'init.js': source },
+    });
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body></body></html>');
+      await page.evaluate((documentHtml) => {
+        const messages: any[] = [];
+        (window as any).__messages = messages;
+        window.addEventListener('message', (event) => {
+          const message = event.data as Record<string, any>;
+          if (message?.type === 'ready') (event.source as Window).postMessage({ type: 'select-panel', panelId: 'main' }, '*');
+          messages.push(message);
+        });
+        const iframe = document.createElement('iframe');
+        iframe.setAttribute('sandbox', 'allow-scripts');
+        iframe.srcdoc = documentHtml;
+        document.body.appendChild(iframe);
+      }, html);
+      await page.waitForFunction(() => (window as any).__messages.some((message: any) => message.type === 'render'));
+      const initial = await page.evaluate(() => (window as any).__messages.filter((message: any) => message.type === 'render'));
+      expect(initial).toHaveLength(1);
+      await page.evaluate(() => {
+        const frame = document.querySelector('iframe') as HTMLIFrameElement;
+        frame.contentWindow?.postMessage({ type: 'host-state', state: { visible: true, locale: 'en' } }, '*');
+        frame.contentWindow?.postMessage({ type: 'host-state', state: { visible: true, locale: 'en' } }, '*');
+      });
+      await page.waitForTimeout(100);
+      expect(await page.evaluate(() => (window as any).__messages.filter((message: any) => message.type === 'render'))).toHaveLength(1);
+      await page.evaluate((handler) => {
+        const frame = document.querySelector('iframe') as HTMLIFrameElement;
+        frame.contentWindow?.postMessage({ type: 'event', id: handler, event: { kind: 'press' } }, '*');
+      }, initial[0].tree.children[1].props.onPress.__handler);
+      await page.waitForFunction(() => (window as any).__messages.filter((message: any) => message.type === 'render').length === 2);
+      const updated = await page.evaluate(() => (window as any).__messages.filter((message: any) => message.type === 'render').at(-1));
+      expect(updated.tree.children[0].text).toBe('count 1');
+    } finally {
+      await browser.close();
+    }
+  });
+
   browserTest('runs only the generated artifact inside an opaque-origin iframe', async () => {
     const html = createPsychoscriptDocument({
       instanceId: 'window:artifact', pluginId: 'artifact', revision: 'r1', half: 'window', contract: '1.22', capabilities: [],

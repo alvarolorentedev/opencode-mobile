@@ -75,6 +75,9 @@ jobs:
       - name: Verify generated plugin sandbox artifact
         run: npm run gen:plugin-sandbox -- --check
 
+      - name: Run Psychoscript GUI regression tests
+        run: npx vitest run features/extensions/__tests__/plugin-gui-renderer.test.ts features/extensions/__tests__/plugin-gui-dom.test.tsx features/extensions/__tests__/plugin-gui-window-host.test.tsx features/extensions/__tests__/plugin-gui-service.test.ts features/extensions/__tests__/plugin-gui-view.test.tsx features/extensions/__tests__/plugin-gui-app-runtime.test.tsx features/extensions/__tests__/plugin-gui-sandbox-artifact.test.ts
+
       - name: Lint, typecheck, Vitest and architecture checks
         run: npm run test:ci:static
 

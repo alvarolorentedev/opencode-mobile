@@ -62,12 +62,17 @@ function runArtifact() {
   });
   const context = vm.createContext(window);
   vm.runInContext(PSYCHOSCRIPT_SANDBOX_SOURCE, context, { filename: 'psychoscript-sandbox.js' });
+  const send = (data: unknown) => {
+    for (const listener of listeners.get('message') ?? []) listener({ source: parent, data });
+  };
   return {
     messages,
     listeners,
+    parent,
+    send,
     bootstrap: (config: unknown) => (window[PSYCHOSCRIPT_SANDBOX_BOOTSTRAP_GLOBAL] as (cfg: unknown) => void)(config),
     dispose: () => {
-      for (const listener of listeners.get('message') ?? []) listener({ source: parent, data: { type: 'dispose', reason: 'reload' } });
+      send({ type: 'dispose', reason: 'reload' });
     },
   };
 }
@@ -146,5 +151,140 @@ module.exports = plugin.defineWindow((ctx) => {
     expect(run.messages).toContainEqual(expect.objectContaining({
       type: 'error', code: 'runtime-initialization-failed', stage: 'window-half-initialization', message: 'boom',
     }));
+  });
+});
+
+describe('generated Psychoscript sandbox scheduling and diagnostics', () => {
+  it('ignores identical host-state snapshots and coalesces multiple signals into one render', async () => {
+    const run = runArtifact();
+    run.bootstrap({
+      ...baseConfig, half: 'window', entry: 'init.js',
+      modules: {
+        'init.js': `const plugin = require('@opencode/plugin').default
+const ui = require('@opencode/ui').default
+module.exports = plugin.defineWindow((ctx) => {
+  const changed = ctx.CreateSignal()
+  let count = 0
+  ctx.AddPanel({ id: 'main', title: 'Main', render: (view) => ui.col({}, [
+    ui.text('count ' + count),
+    ui.button({ text: 'go', onPress: view.Handler(() => { count += 1; changed.Fire(); changed.Fire(); changed.Fire() }) }),
+  ]) })
+})`,
+      },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const renders = () => run.messages.filter((message) => message.type === 'render');
+    expect(renders()).toHaveLength(1);
+    const initial = renders()[0];
+    expect(initial.tree.children[0].text).toBe('count 0');
+
+    run.send({ type: 'host-state', state: { visible: true, locale: 'en' } });
+    run.send({ type: 'host-state', state: { visible: true, locale: 'en' } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(renders()).toHaveLength(1);
+
+    run.send({ type: 'event', id: initial.tree.children[1].props.onPress.__handler, event: { kind: 'press' } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(renders()).toHaveLength(2);
+    expect(renders().at(-1)!.tree.children[0].text).toBe('count 1');
+  });
+
+  it('keeps view.Memo caching across host-state refreshes and bounds handler registries', async () => {
+    const run = runArtifact();
+    run.bootstrap({
+      ...baseConfig, half: 'window', entry: 'init.js',
+      modules: {
+        'init.js': `const plugin = require('@opencode/plugin').default
+const ui = require('@opencode/ui').default
+module.exports = plugin.defineWindow((ctx) => {
+  const changed = ctx.CreateSignal()
+  let builds = 0
+  let clicks = 0
+  ctx.AddPanel({ id: 'main', title: 'Main', render: (view) => view.Memo('main', changed.Version(), () => {
+    builds += 1
+    return ui.col({}, [
+      ui.text('builds ' + builds),
+      ui.button({ text: 'click', onPress: view.Handler(() => { clicks += 1; changed.Fire() }) }),
+    ])
+  }) })
+})`,
+      },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const lastRender = () => run.messages.filter((message) => message.type === 'render').at(-1)!;
+    expect(lastRender()!.tree.children[0].text).toBe('builds 1');
+
+    run.send({ type: 'event', id: lastRender()!.tree.children[1].props.onPress.__handler, event: { kind: 'press' } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(lastRender()!.tree.children[0].text).toBe('builds 2');
+
+    run.send({ type: 'host-state', state: { visible: true, locale: 'en', route: { kind: 'settings' } } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // Memo hit produced the same serialized tree, so the host received no new render.
+    expect(lastRender()!.tree.children[0].text).toBe('builds 2');
+
+    run.send({ type: 'event', id: lastRender()!.tree.children[1].props.onPress.__handler, event: { kind: 'press' } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(lastRender()!.tree.children[0].text).toBe('builds 3');
+  });
+
+  it('bounds handler registries during prolonged rendering', async () => {
+    const run = runArtifact();
+    run.bootstrap({
+      ...baseConfig, half: 'window', entry: 'init.js',
+      modules: {
+        'init.js': `const plugin = require('@opencode/plugin').default
+const ui = require('@opencode/ui').default
+module.exports = plugin.defineWindow((ctx) => {
+  const changed = ctx.CreateSignal()
+  let count = 0
+  ctx.AddPanel({ id: 'main', title: 'Main', render: (view) => ui.button({
+    text: 'count ' + count,
+    onPress: view.Handler(() => { count += 1; changed.Fire() }),
+  }) })
+})`,
+      },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const renders = () => run.messages.filter((message) => message.type === 'render');
+    for (let index = 0; index < 560; index += 1) {
+      const current = renders().at(-1)!;
+      run.send({ type: 'event', id: current.tree.props.onPress.__handler, event: { kind: 'press' } });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    expect(renders()).toHaveLength(561);
+    expect(renders().at(-1)!.stats.handlers).toBeLessThanOrEqual(512);
+  });
+
+  it('reports missing modules with importing module, path, revision and transfer exclusion', async () => {
+    const run = runArtifact();
+    run.bootstrap({
+      ...baseConfig, revision: 'rev-42', half: 'window', entry: 'init.js',
+      modules: { 'init.js': "require('./observe.cjs')" },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const error = run.messages.find((message) => message.type === 'error');
+    expect(error).toBeDefined();
+    expect(error!.message).toContain('init.js');
+    expect(error!.message).toContain('./observe.cjs');
+    expect(error!.message).toContain('rev-42');
+    expect(error!.message).toContain('.cjs');
+    expect(error!.missingImport).toEqual({
+      importingModule: 'init.js',
+      requestedPath: './observe.cjs',
+      pluginRevision: 'rev-42',
+      extensionExcluded: true,
+    });
+
+    const second = runArtifact();
+    second.bootstrap({
+      ...baseConfig, revision: 'rev-43', half: 'window', entry: 'init.js',
+      modules: { 'init.js': "require('./missing.js')" },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const missing = second.messages.find((message) => message.type === 'error');
+    expect(missing!.missingImport).toMatchObject({
+      importingModule: 'init.js', requestedPath: './missing.js', pluginRevision: 'rev-43', extensionExcluded: false,
+    });
   });
 });

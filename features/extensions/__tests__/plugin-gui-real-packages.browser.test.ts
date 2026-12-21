@@ -47,19 +47,20 @@ function hostMessages(page: import('@playwright/test').Page) {
 async function runPackage(page: import('@playwright/test').Page, files: PluginGuiFile[], half: 'app' | 'window', revision: string) {
   await page.setContent('<!doctype html><html><body></body></html>');
   const manifest = parsePluginGuiManifest(files);
-  const modules = compilePluginModules(files);
+  const modules = compilePluginModules(files, `${manifest.id}:${revision}`);
+  const state = {
+    servers: [{ key: 'server', id: 'server', name: 'OpenCode', url: 'https://server.test', state: 'ready', current: true }],
+    current: 'server', sessions: [], routed: null, route: { kind: 'home', server: 'server' },
+    connected: true, visible: true, locale: 'en',
+  };
   const documentHtml = createPsychoscriptDocument({
     instanceId: `${manifest.id}:${half}:test`, pluginId: manifest.id, revision, half,
     contract: manifest.contract, capabilities: manifest.capabilities, entry: manifest.entry,
     ...(manifest.app ? { app: manifest.app } : {}), options: {}, modules, locale: 'en',
-    translations: parsePluginTranslations(files), appVersion: '1.0.0', platform: 'linux', dark: false,
+    translations: parsePluginTranslations(files, `${manifest.id}:${revision}`), appVersion: '1.0.0', platform: 'linux', dark: false,
     session: { id: '', directory: '/repo' },
     server: { id: 'server', name: 'OpenCode', url: 'https://server.test', builtin: true, key: 'server' },
-    state: {
-      servers: [{ key: 'server', id: 'server', name: 'OpenCode', url: 'https://server.test', state: 'ready', current: true }],
-      current: 'server', sessions: [], routed: null, route: { kind: 'home', server: 'server' },
-      connected: true, visible: true, locale: 'en',
-    },
+    state,
   });
   await page.evaluate((html) => {
     const messages: any[] = [];
@@ -79,17 +80,30 @@ async function runPackage(page: import('@playwright/test').Page, files: PluginGu
     iframe.srcdoc = html;
     document.body.appendChild(iframe);
   }, documentHtml);
+  const started = Date.now();
   await page.waitForFunction(() => (window as any).__messages.some((message: any) => message.type === 'ready' || message.type === 'error'), undefined, { timeout: 20_000 });
   const failures = await page.evaluate(() => (window as any).__messages.filter((message: any) => message.type === 'error'));
   if (failures.length) throw new Error(JSON.stringify(failures, null, 2));
   if (half === 'window') {
     await page.waitForFunction(() => (window as any).__messages.some((message: any) => message.type === 'render'), undefined, { timeout: 20_000 });
-  } else {
-    await page.waitForFunction(() => (window as any).__messages.some((message: any) => message.type === 'rendered'), undefined, { timeout: 20_000 });
+    const rendered = Date.now();
+    const renderCount = await page.evaluate(() => (window as any).__messages.filter((message: any) => message.type === 'render').length);
+    for (let index = 0; index < 3; index += 1) {
+      await page.evaluate((sameState) => {
+        (document.querySelector('iframe') as HTMLIFrameElement | null)?.contentWindow?.postMessage({ type: 'host-state', state: sameState }, '*');
+      }, state);
+    }
+    await page.waitForTimeout(150);
+    const after = await page.evaluate(() => (window as any).__messages.filter((message: any) => message.type === 'render').length);
+    expect(after, `${manifest.id} ignores identical host-state snapshots`).toBe(renderCount);
+    const messages = await page.evaluate(() => (window as any).__messages);
+    expect(messages.filter((message: any) => message.type === 'error')).toEqual([]);
+    return { manifest, messages, firstRenderMs: rendered - started };
   }
+  await page.waitForFunction(() => (window as any).__messages.some((message: any) => message.type === 'rendered'), undefined, { timeout: 20_000 });
   const messages = await page.evaluate(() => (window as any).__messages);
   expect(messages.filter((message: any) => message.type === 'error')).toEqual([]);
-  return { manifest, messages };
+  return { manifest, messages, firstRenderMs: 0 };
 }
 
 describe('real packaged plugin GUIs', () => {
@@ -108,6 +122,7 @@ describe('real packaged plugin GUIs', () => {
         const render = window.messages.find((message: any) => message.type === 'render');
         expect(render?.tree, `${entry.name} window half renders a panel`).toBeTruthy();
         expect(JSON.stringify(render.tree).length, `${entry.name} window half renders meaningful content`).toBeGreaterThan(100);
+        expect(window.firstRenderMs, `${entry.name} first meaningful render stays bounded`).toBeLessThan(3_000);
 
         if (window.manifest.app) {
           const app = await runPackage(page, files, 'app', entry.revision);

@@ -12,8 +12,9 @@ import {
   type PluginGuiTheme,
 } from '@/features/extensions/model/plugin-gui';
 import type { PluginGuiHostEvent } from '@/features/extensions/model/plugin-gui-host';
+import { nowMs, pluginGuiDiagnostics } from '@/features/extensions/model/plugin-gui-diagnostics';
 import { createPsychoscriptDocument } from '@/features/extensions/ui/plugin-gui-document';
-import { renderPluginGui } from '@/features/extensions/ui/plugin-gui-renderer';
+import { renderPluginGui, unmountPluginGui } from '@/features/extensions/ui/plugin-gui-renderer';
 
 const hostCss = (theme: PluginGuiTheme) => `
 :host {
@@ -54,7 +55,52 @@ function moduleTransforms(file: PluginGuiFile): Transform[] {
 
 const SOURCE_MODULE = /\.(js|jsx|ts|tsx|cjs|mjs)$/;
 
-export function compilePluginModules(files: PluginGuiFile[]): Record<string, string> {
+const MAX_COMPILED_PACKAGES = 16;
+const compiledPackages = new Map<string, Record<string, string>>();
+const parsedTranslations = new Map<string, Record<string, Record<string, string>>>();
+
+function packageFingerprint(files: PluginGuiFile[]) {
+  let hash = 2166136261;
+  let length = 0;
+  for (const file of files) {
+    const value = `${file.path}\0${file.content}\0`;
+    length += value.length;
+    for (let index = 0; index < value.length; index += 1) {
+      hash ^= value.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+  }
+  return `${files.length}:${length}:${hash >>> 0}`;
+}
+
+function lruGet<T>(cache: Map<string, T>, key: string) {
+  const value = cache.get(key);
+  if (value === undefined) return undefined;
+  cache.delete(key);
+  cache.set(key, value);
+  return value;
+}
+
+function lruSet<T>(cache: Map<string, T>, key: string, value: T, limit: number, field: 'moduleCacheEvictions') {
+  cache.delete(key);
+  cache.set(key, value);
+  while (cache.size > limit) {
+    const oldest = cache.keys().next().value as string | undefined;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+    pluginGuiDiagnostics.increment(field);
+  }
+}
+
+export function compilePluginModules(files: PluginGuiFile[], cacheKey?: string): Record<string, string> {
+  const key = packageFingerprint(files);
+  const fullKey = cacheKey ? `${cacheKey}:${key}` : key;
+  const cached = lruGet(compiledPackages, fullKey);
+  if (cached) {
+    pluginGuiDiagnostics.increment('moduleCacheHits');
+    return cached;
+  }
+  const started = nowMs();
   const modules: Record<string, string> = {};
   for (const file of files) {
     const lower = file.path.toLowerCase();
@@ -72,10 +118,17 @@ export function compilePluginModules(files: PluginGuiFile[]): Record<string, str
       throw new PluginGuiError('runtime-initialization-failed', `Could not compile ${file.path}: ${message}`);
     }
   }
+  pluginGuiDiagnostics.increment('moduleCompilations');
+  pluginGuiDiagnostics.observe('moduleCompileMs', nowMs() - started);
+  lruSet(compiledPackages, fullKey, modules, MAX_COMPILED_PACKAGES, 'moduleCacheEvictions');
   return modules;
 }
 
-export function parsePluginTranslations(files: PluginGuiFile[]): Record<string, Record<string, string>> {
+export function parsePluginTranslations(files: PluginGuiFile[], cacheKey?: string): Record<string, Record<string, string>> {
+  const fingerprint = packageFingerprint(files);
+  const key = cacheKey ? `${cacheKey}:${fingerprint}` : fingerprint;
+  const cached = lruGet(parsedTranslations, key);
+  if (cached) return cached;
   const translations: Record<string, Record<string, string>> = {};
   for (const file of files) {
     if (!/^locales\/[^/]+\.json$/i.test(file.path)) continue;
@@ -92,6 +145,7 @@ export function parsePluginTranslations(files: PluginGuiFile[]): Record<string, 
       throw new PluginGuiError('manifest-invalid', `The plugin locale ${file.path} is not valid JSON.`);
     }
   }
+  lruSet(parsedTranslations, key, translations, MAX_COMPILED_PACKAGES, 'moduleCacheEvictions');
   return translations;
 }
 
@@ -117,11 +171,12 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
   mount.className = 'plugin-root';
   shadow.appendChild(mount);
 
+  const cacheKey = `${input.bundle.manifest.id}:${input.bundle.revision}`;
   let modules: Record<string, string>;
   let translations: Record<string, Record<string, string>>;
   try {
-    modules = compilePluginModules(input.bundle.files);
-    translations = parsePluginTranslations(input.bundle.files);
+    modules = compilePluginModules(input.bundle.files, cacheKey);
+    translations = parsePluginTranslations(input.bundle.files, cacheKey);
   } catch (cause) {
     if (cause instanceof PluginGuiError) {
       throw new PluginGuiError(cause.code, cause.message, {
@@ -157,9 +212,13 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
   let selectedPanelId = input.panelId;
   let title = input.label;
   let hostState: unknown = input.hostState;
+  let lastSentStateSig = JSON.stringify(hostState ?? null);
+  let pendingEvents: readonly PluginGuiHostEvent[] = [];
   let ready = false;
   let lastSeq = 0;
   let rendered = false;
+  const createdAt = nowMs();
+  pluginGuiDiagnostics.increment('windowHostsCreated');
 
   const fail = (code: PluginGuiError['code'], message: string, diagnostic?: PluginGuiDiagnostic) => {
     if (!disposed) void input.onError(new PluginGuiError(code, message, diagnostic));
@@ -173,9 +232,31 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
     message: typeof message.message === 'string' ? message.message : 'The plugin failed.',
     stack: typeof message.stack === 'string' ? message.stack : undefined,
     appVersion: input.appVersion,
+    ...(message.missingImport && typeof message.missingImport === 'object' ? {
+      missingImport: message.missingImport as PluginGuiDiagnostic['missingImport'],
+    } : {}),
   });
   const send = (message: unknown) => {
     if (!disposed) iframe.contentWindow?.postMessage(message, '*');
+  };
+  const sendState = (state: unknown) => {
+    const signature = JSON.stringify(state ?? null);
+    if (signature === lastSentStateSig) {
+      pluginGuiDiagnostics.increment('hostStateMessagesSuppressed');
+      return;
+    }
+    lastSentStateSig = signature;
+    pluginGuiDiagnostics.increment('hostStateMessagesSent');
+    send({ type: 'host-state', state });
+  };
+  const deliverEvents = (events: readonly PluginGuiHostEvent[]) => {
+    if (!ready || disposed) return;
+    for (const entry of events) {
+      if (entry.seq <= lastSeq || entry.instanceId !== instanceId) continue;
+      lastSeq = entry.seq;
+      if ('callback' in entry) send({ type: 'host-callback', handler: entry.callback.handler, args: entry.callback.args });
+      else send({ type: 'host-event', subscriptionId: entry.subscriptionId, event: entry.event });
+    }
   };
 
   const onMessage = (event: MessageEvent) => {
@@ -187,6 +268,13 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
       input.onStage?.(pluginGuiStage(message.stage));
     } else if (message.type === 'ready') {
       ready = true;
+      pluginGuiDiagnostics.increment('sandboxReady');
+      const setupMs = Number(message.setupMs);
+      if (Number.isFinite(setupMs) && setupMs >= 0) pluginGuiDiagnostics.observe('sandboxSetupMs', setupMs);
+      const statsHandlers = message.stats && typeof message.stats === 'object'
+        ? Number((message.stats as { handlers?: unknown }).handlers)
+        : NaN;
+      if (Number.isFinite(statsHandlers)) pluginGuiDiagnostics.maximize('maxHandlers', statsHandlers);
       panels = Array.isArray(message.panels)
         ? message.panels
             .filter((panel): panel is PluginGuiPanel =>
@@ -194,7 +282,7 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
             )
             .map((panel) => ({ id: panel.id, title: panel.title }))
         : [];
-      send({ type: 'host-state', state: hostState });
+      sendState(hostState);
       void input.onPanels(panels);
       const selected = panels.find((panel) => panel.id === selectedPanelId) ?? panels[0];
       if (selected) {
@@ -202,13 +290,21 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
         title = selected.title;
         send({ type: 'select-panel', panelId: selected.id });
       }
+      const queued = pendingEvents;
+      pendingEvents = [];
+      if (queued.length) deliverEvents(queued);
     } else if (message.type === 'render') {
+      pluginGuiDiagnostics.increment('renderRequests');
       if (!ready) {
         fail('runtime-initialization-failed', 'The plugin rendered before it finished initializing.', diagnosticOf({ message: 'The plugin rendered before it finished initializing.' }, 'first-render'));
         return;
       }
       const panelId = typeof message.panelId === 'string' ? message.panelId : selectedPanelId;
       if (selectedPanelId && panelId !== selectedPanelId) return;
+      const stats = message.stats && typeof message.stats === 'object' ? message.stats as { handlers?: unknown; suppressed?: unknown } : undefined;
+      const handlers = Number(stats?.handlers);
+      if (Number.isFinite(handlers)) pluginGuiDiagnostics.maximize('maxHandlers', handlers);
+      if (Number.isFinite(Number(stats?.suppressed))) pluginGuiDiagnostics.increment('renderSuppressed', Number(stats?.suppressed));
       try {
         renderPluginGui(mount, message.tree, input.theme, (handler, payload) => {
           send({ type: 'event', id: handler, event: payload });
@@ -216,6 +312,8 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
         if (typeof message.title === 'string') title = message.title;
         if (!rendered) {
           rendered = true;
+          pluginGuiDiagnostics.increment('firstRenders');
+          pluginGuiDiagnostics.observe('firstRenderMs', nowMs() - createdAt);
           input.onRendered?.();
         }
       } catch (cause) {
@@ -227,6 +325,8 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
     } else if (message.type === 'rendered' || message.type === 'empty') {
       if (!rendered) {
         rendered = true;
+        pluginGuiDiagnostics.increment('firstRenders');
+        pluginGuiDiagnostics.observe('firstRenderMs', nowMs() - createdAt);
         input.onRendered?.();
       }
       if (message.type === 'empty') void input.onEmpty();
@@ -315,22 +415,24 @@ export function createPluginHost(input: PluginGuiHostProps & { container: HTMLEl
     },
     pushState(next: unknown) {
       hostState = next;
-      if (ready) send({ type: 'host-state', state: next });
+      if (ready) sendState(next);
     },
     pushEvents(events: readonly PluginGuiHostEvent[]) {
-      if (!ready || disposed) return;
-      for (const entry of events) {
-        if (entry.seq <= lastSeq || entry.instanceId !== instanceId) continue;
-        lastSeq = entry.seq;
-        if ('callback' in entry) send({ type: 'host-callback', handler: entry.callback.handler, args: entry.callback.args });
-        else send({ type: 'host-event', subscriptionId: entry.subscriptionId, event: entry.event });
+      if (disposed) return;
+      if (!ready) {
+        pendingEvents = events;
+        return;
       }
+      deliverEvents(events);
     },
     dispose() {
       if (disposed) return;
       send({ type: 'dispose', reason: 'window-close' });
       disposed = true;
+      pluginGuiDiagnostics.increment('windowHostsDisposed');
+      pluginGuiDiagnostics.increment('sandboxDisposed');
       window.removeEventListener('message', onMessage);
+      unmountPluginGui(mount);
       mount.replaceChildren();
       style.remove();
       iframe.style.display = 'none';

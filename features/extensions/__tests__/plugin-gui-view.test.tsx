@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PluginGuiView } from '@/features/extensions/ui/plugin-gui-view';
+import { PluginGuiError } from '@/features/extensions/model/plugin-gui';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -205,5 +206,60 @@ describe('PluginGuiView initialization lifecycle', () => {
     act(() => stale.onRendered());
     await flush();
     expect(host.textContent).toContain('settings:extensions.gui.loading');
+  });
+});
+
+describe('PluginGuiView cached refresh and failure preservation', () => {
+  it('shows a cached panel immediately, revalidates without replacing the bundle, and keeps content on transient failures', async () => {
+    let calls = 0;
+    sandbox.read.mockImplementation((_id: string, _signal?: AbortSignal, options?: { preferCache?: boolean }) => {
+      calls += 1;
+      if (calls === 1) return Promise.resolve({ ...sandbox.bundle('alpha', 'r1'), cached: Boolean(options?.preferCache) });
+      return new Promise((resolve, reject) => {
+        sandbox.resolveRead = resolve;
+        sandbox.rejectRead = reject;
+      });
+    });
+    render();
+    await flush();
+    expect(sandbox.read).toHaveBeenNthCalledWith(1, 'alpha', expect.any(AbortSignal), { preferCache: true });
+    await flush();
+    expect(sandbox.mounts).toBe(1);
+    act(() => sandbox.props.onRendered());
+    await flush();
+    expect(sandbox.props.bundle.cached).toBe(true);
+    expect(host.textContent).toContain('spinner');
+
+    sandbox.rejectRead?.(new Error('temporary offline'));
+    await flush();
+    expect(sandbox.mounts).toBe(1);
+    expect(sandbox.unmounts).toBe(0);
+    expect(host.querySelector('[data-testid="plugin-dom"]')).not.toBeNull();
+    expect(host.textContent).not.toContain('settings:extensions.gui.failed');
+
+    act(() => { void sandbox.props.onError(new PluginGuiError('rpc-connection-failed', 'temporary RPC failure')); });
+    await flush();
+    expect(sandbox.mounts).toBe(1);
+    expect(host.querySelector('[data-testid="plugin-dom"]')).not.toBeNull();
+    expect(host.textContent).not.toContain('settings:extensions.gui.failed');
+  });
+
+  it('replaces the cached bundle only when background validation finds a new revision', async () => {
+    let calls = 0;
+    sandbox.read.mockImplementation(() => {
+      calls += 1;
+      if (calls === 1) return Promise.resolve({ ...sandbox.bundle('alpha', 'r1'), cached: true });
+      return new Promise((resolve) => { sandbox.resolveRead = resolve; });
+    });
+    render();
+    for (let index = 0; index < 4; index += 1) await flush();
+    act(() => sandbox.props.onRendered());
+    await flush();
+    const first = sandbox.props.bundle;
+    sandbox.resolveRead?.(sandbox.bundle('alpha', 'r2'));
+    await flush();
+    expect(sandbox.props.bundle).not.toBe(first);
+    expect(sandbox.props.bundle.revision).toBe('r2');
+    expect(sandbox.mounts).toBe(1);
   });
 });

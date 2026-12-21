@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { PluginGuiTheme } from '@/features/extensions/model/plugin-gui';
 
 export type HandlerRef = { __handler: number };
@@ -64,8 +65,8 @@ export function size(value: unknown): string | undefined {
   return undefined;
 }
 
-export function boxStyle(element: HTMLElement, props: Record<string, unknown>, theme: PluginGuiTheme) {
-  const style = element.style;
+export function boxStyle(props: Record<string, unknown>, theme: PluginGuiTheme): CSSProperties {
+  const style: CSSProperties = {};
   const width = size(props.w ?? props.width);
   const height = size(props.h ?? props.height);
   if (width) style.width = width;
@@ -73,8 +74,8 @@ export function boxStyle(element: HTMLElement, props: Record<string, unknown>, t
   if (props.minW !== undefined) style.minWidth = size(props.minW) ?? '';
   if (props.minH !== undefined) style.minHeight = size(props.minH) ?? '';
   if (props.maxW !== undefined) style.maxWidth = size(props.maxW) ?? '';
-  if (props.grow !== undefined) style.flexGrow = String(Number(props.grow) || 0);
-  if (props.shrink !== undefined) style.flexShrink = String(Number(props.shrink) || 0);
+  if (props.grow !== undefined) style.flexGrow = Number(props.grow) || 0;
+  if (props.shrink !== undefined) style.flexShrink = Number(props.shrink) || 0;
   if (props.basis !== undefined) style.flexBasis = size(props.basis) ?? 'auto';
   const gap = size(props.gap);
   if (gap) style.gap = gap;
@@ -94,18 +95,19 @@ export function boxStyle(element: HTMLElement, props: Record<string, unknown>, t
   if (props.position === 'relative' || props.position === 'absolute' || props.position === 'sticky') {
     style.position = props.position;
   }
-  if (props.align !== undefined) style.alignItems = String(props.align);
-  if (props.justify !== undefined) style.justifyContent = String(props.justify);
+  if (props.align !== undefined) style.alignItems = props.align as CSSProperties['alignItems'];
+  if (props.justify !== undefined) style.justifyContent = props.justify as CSSProperties['justifyContent'];
   if (props.wrap === true) style.flexWrap = 'wrap';
   const fill = token(props.fill ?? props.bg, theme);
   if (fill) style.background = fill;
   const border = token(props.border, theme);
   if (border) style.border = `${Number(props.borderWidth) || 1}px solid ${border}`;
-  if (props.opacity !== undefined) style.opacity = String(Math.max(0, Math.min(1, Number(props.opacity))));
+  if (props.opacity !== undefined) style.opacity = Math.max(0, Math.min(1, Number(props.opacity)));
+  return style;
 }
 
-export function textStyle(element: HTMLElement, props: Record<string, unknown>, theme: PluginGuiTheme) {
-  const style = element.style;
+export function textStyle(props: Record<string, unknown>, theme: PluginGuiTheme): CSSProperties {
+  const style: CSSProperties = {};
   const color = token(props.color, theme);
   if (color) style.color = color;
   const fontSize = size(props.size ?? props.fontSize);
@@ -120,6 +122,7 @@ export function textStyle(element: HTMLElement, props: Record<string, unknown>, 
   if (props.truncate || props.noWrap) { style.overflow = 'hidden'; style.whiteSpace = 'nowrap'; }
   if (props.truncate) style.textOverflow = 'ellipsis';
   if (props.wrap === true) { style.whiteSpace = 'pre-wrap'; style.overflowWrap = 'anywhere'; }
+  return style;
 }
 
 export function textValue(props: Record<string, unknown>, fallback = '') {

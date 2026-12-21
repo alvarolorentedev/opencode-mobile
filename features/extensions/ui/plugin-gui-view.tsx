@@ -81,7 +81,9 @@ function PluginGuiAttempt({ pluginId, target, session, onClose, onOpenSession, o
   const [phase, setPhase] = useState<Phase>('downloading');
   const [stage, setStage] = useState<PluginGuiInitializationStage>('package-retrieval');
   const [error, setError] = useState<PluginGuiError>();
+  const [refreshing, setRefreshing] = useState(false);
   const errorRef = useRef<PluginGuiError | undefined>(undefined);
+  const renderedRef = useRef(false);
 
   const plugin = extensions.pluginGui.plugins.find((entry) => entry.id === pluginId);
   const read = extensions.pluginGui.read;
@@ -95,6 +97,7 @@ function PluginGuiAttempt({ pluginId, target, session, onClose, onOpenSession, o
     if (Platform.OS === 'web') return;
     const controller = new AbortController();
     let live = true;
+    renderedRef.current = false;
     queueMicrotask(() => {
       if (!live) return;
       setBundle(undefined);
@@ -102,27 +105,58 @@ function PluginGuiAttempt({ pluginId, target, session, onClose, onOpenSession, o
       setSelectedPanel(undefined);
       setPhase('downloading');
       setStage('package-retrieval');
+      setRefreshing(false);
       errorRef.current = undefined;
       setError(undefined);
     });
-    void readRef.current(pluginId, controller.signal).then(
+    const applyBundle = (value: PluginGuiBundle) => {
+      setBundle((current) => {
+        if (current && current.pluginId === value.pluginId && current.revision === value.revision
+          && JSON.stringify(current.options) === JSON.stringify(value.options)) return current;
+        renderedRef.current = false;
+        return value;
+      });
+      setPhase((current) => current === 'empty' || current === 'failed' ? 'initializing' : current === 'downloading' ? 'initializing' : current);
+      setStage((current) => current === 'package-retrieval' ? 'sandbox-bootstrap' : current);
+    };
+    const failRead = (cause: unknown) => {
+      if (!live) return;
+      const message = getErrorMessage(cause);
+      const failure = cause instanceof PluginGuiError ? cause : new PluginGuiError('file-transfer-failed', message, {
+        pluginId, stage: 'package-retrieval', name: cause instanceof Error ? cause.name : undefined,
+        message, stack: cause instanceof Error ? cause.stack : undefined, appVersion,
+      });
+      errorRef.current = failure;
+      setError(failure);
+      setPhase('failed');
+    };
+    void readRef.current(pluginId, controller.signal, { preferCache: true }).then(
       (value) => {
         if (!live) return;
-        setBundle(value);
-        setPhase('initializing');
-        setStage('sandbox-bootstrap');
+        const fromCache = Boolean(value.cached);
+        applyBundle(value);
+        if (!fromCache) return;
+        // A cached package renders immediately; revision validation continues in
+        // the background without ever replacing functioning content with a spinner.
+        setRefreshing(true);
+        void readRef.current(pluginId, controller.signal).then(
+          (fresh) => {
+            if (!live) return;
+            setRefreshing(false);
+            const changed = fresh.revision !== value.revision
+              || JSON.stringify(fresh.options) !== JSON.stringify(value.options)
+              || fresh.manifest.app !== value.manifest.app;
+            if (changed) applyBundle(fresh);
+          },
+          (cause: unknown) => {
+            if (!live) return;
+            setRefreshing(false);
+            if (cause instanceof Error && cause.name === 'AbortError') return;
+            // Keep the last valid cached package; the next explicit reopen retries validation.
+          },
+        );
       },
-      (cause: unknown) => {
-        if (!live) return;
-        const message = getErrorMessage(cause);
-        const failure = cause instanceof PluginGuiError ? cause : new PluginGuiError('file-transfer-failed', message, {
-          pluginId, stage: 'package-retrieval', name: cause instanceof Error ? cause.name : undefined,
-          message, stack: cause instanceof Error ? cause.stack : undefined, appVersion,
-        });
-        errorRef.current = failure;
-        setError(failure);
-        setPhase('failed');
-      },
+      failRead,
     );
     return () => {
       live = false;
@@ -184,6 +218,7 @@ function PluginGuiAttempt({ pluginId, target, session, onClose, onOpenSession, o
 
   function onRendered() {
     if (errorRef.current) return;
+    renderedRef.current = true;
     setPhase('ready');
   }
 
@@ -198,6 +233,9 @@ function PluginGuiAttempt({ pluginId, target, session, onClose, onOpenSession, o
   }
 
   function onError(cause: PluginGuiError) {
+    // A runtime error after a successful render is reported in the DOM banner;
+    // never tear down a functioning interface for a transient bridge failure.
+    if (renderedRef.current) return;
     errorRef.current = cause;
     setError(cause);
     setPhase('failed');
@@ -297,6 +335,11 @@ function PluginGuiAttempt({ pluginId, target, session, onClose, onOpenSession, o
         <View pointerEvents="none" className="absolute inset-0 items-center justify-center gap-3 bg-background/80 p-6">
           <Spinner />
           <FieldDescription>{t('settings:extensions.gui.loading')}</FieldDescription>
+        </View>
+      ) : null}
+      {refreshing && phase === 'ready' ? (
+        <View pointerEvents="none" className="absolute right-2 top-2" accessibilityLabel={t('settings:extensions.gui.loading')}>
+          <Spinner size="small" />
         </View>
       ) : null}
       {phase === 'downloading' ? (

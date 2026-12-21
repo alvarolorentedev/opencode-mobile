@@ -10,6 +10,7 @@ const native = vi.hoisted(() => {
     appState: 'active',
     listeners,
     platform: 'ios',
+    pathname: '/',
   };
 });
 
@@ -23,7 +24,7 @@ vi.mock('react-native', () => ({
     },
   },
 }));
-vi.mock('expo-router', () => ({ usePathname: () => '/', router: { push: vi.fn(), navigate: vi.fn() } }));
+vi.mock('expo-router', () => ({ usePathname: () => native.pathname, router: { push: vi.fn(), navigate: vi.fn() } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'en' } }) }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '1.0.0' } } }));
 vi.mock('expo/fetch', () => ({ fetch: vi.fn() }));
@@ -178,6 +179,22 @@ describe('plugin GUI application runtime', () => {
     native.appState = 'active';
     act(() => { for (const listener of native.listeners) listener('active'); });
     expect(h.driver.result.current.states['a:demo'].visible).toBe(true);
+    h.driver.unmount();
+  });
+
+  it('does not restart application halves when switching tabs or routes', async () => {
+    const h = harness();
+    await h.settle();
+    const created = [...host.runtimes];
+    expect(created).toHaveLength(2);
+    native.pathname = '/session/session-two';
+    h.driver.rerender(undefined);
+    await h.settle();
+    native.pathname = '/settings';
+    h.driver.rerender(undefined);
+    await h.settle();
+    expect(host.runtimes).toHaveLength(2);
+    expect(created.every((entry) => entry.dispose.mock.calls.length === 0)).toBe(true);
     h.driver.unmount();
   });
 });

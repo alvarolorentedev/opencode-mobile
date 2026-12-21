@@ -3,9 +3,19 @@
  * function is serialized into the iframe document and has no network or DOM
  * access to the trusted renderer.
  */
+import {
+  createHandlerRegistry,
+  createMemoCache,
+  createSandboxTask,
+  findPluginModule,
+  missingImportDetails,
+  normalizeModulePath,
+} from './plugin-gui-sandbox-helpers';
+
 export function psychoscriptSandbox(cfg: {
   instanceId: string;
   pluginId: string;
+  revision?: string;
   half: 'app' | 'window';
   contract: string;
   capabilities: string[];
@@ -38,10 +48,11 @@ export function psychoscriptSandbox(cfg: {
   const nativeSetInterval = window.setInterval.bind(window);
   const nativeClearInterval = window.clearInterval.bind(window);
   const host = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
-  const handlers = new Map<number, (...args: unknown[]) => unknown>();
+  const registry = createHandlerRegistry(512);
+  const handlers = registry.handlers;
   const signals = new Set<any>();
   const timers = new Map<number, { id: number; interval: boolean; callback: () => unknown; delay: number; args: unknown[]; native?: number; running: boolean; startedAt: number; remaining: number }>();
-  let hostId = 0, handlerId = 0, timerId = 0, disposed = false, setupDone = false, scheduleRender = () => {};
+  let hostId = 0, timerId = 0, disposed = false, setupDone = false, scheduleRender = () => {};
   let hidden = false;
   const state: Record<string, any> = {
     servers: [], current: null, sessions: [], routed: null, route: { kind: 'home' }, connected: true, visible: true, locale: cfg.locale,
@@ -57,15 +68,17 @@ export function psychoscriptSandbox(cfg: {
   let lastServerSig = JSON.stringify({ servers: state.servers, current: state.current, connected: state.connected });
   let lastSessions = JSON.stringify(state.sessions), lastRouted = JSON.stringify(state.routed);
   let lastRoute = JSON.stringify(state.route), lastVisible = state.visible;
+  let lastStateSig = JSON.stringify(state);
 
-  function fail(code: string, message: string): never {
-    const error = new Error(message) as Error & { pluginGuiCode?: string };
+  function fail(code: string, message: string, details?: Record<string, unknown>): never {
+    const error = new Error(message) as Error & { pluginGuiCode?: string; pluginGuiDetails?: Record<string, unknown> };
     error.pluginGuiCode = code;
+    if (details) error.pluginGuiDetails = details;
     throw error;
   }
   function report(error: unknown, code = 'plugin-execution-failed') {
     if (disposed) return;
-    const typed = error as { pluginGuiCode?: string; pluginGuiStage?: string } | undefined;
+    const typed = error as { pluginGuiCode?: string; pluginGuiStage?: string; pluginGuiDetails?: Record<string, unknown> } | undefined;
     const message = error instanceof Error ? error.message : String(error);
     post({
       type: 'error',
@@ -76,15 +89,12 @@ export function psychoscriptSandbox(cfg: {
       stack: error instanceof Error && typeof error.stack === 'string' ? error.stack : undefined,
       half: cfg.half,
       pluginId: cfg.pluginId,
+      ...(typed?.pluginGuiDetails ? typed.pluginGuiDetails : {}),
     });
   }
   window.addEventListener('unhandledrejection', (event) => report(event.reason));
   function encode(value: unknown, seen = new WeakSet<object>()): unknown {
-    if (typeof value === 'function') {
-      const id = ++handlerId;
-      handlers.set(id, value as (...args: unknown[]) => unknown);
-      return { __handler: id };
-    }
+    if (typeof value === 'function') return { __handler: registry.add(value) };
     if (value === null || typeof value !== 'object') {
       return typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean' ? value : null;
     }
@@ -150,7 +160,7 @@ export function psychoscriptSandbox(cfg: {
   }
 
   function serializeValue(value: unknown, seen = new WeakSet<object>()): unknown {
-    if (typeof value === 'function') { const id = ++handlerId; handlers.set(id, value as (...args: unknown[]) => unknown); return { __handler: id }; }
+    if (typeof value === 'function') return { __handler: registry.add(value) };
     if (value === null || typeof value !== 'object') return typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean' ? value : null;
     if (seen.has(value)) return null;
     seen.add(value);
@@ -173,7 +183,7 @@ export function psychoscriptSandbox(cfg: {
     return serialized;
   }
 
-  const env: any = { state, fail, report, callHost, onceHost, makeSignal, handlers, serializeNode, nextHandlerId: () => ++handlerId, scheduleRender: () => {} };
+  const env: any = { state, fail, report, callHost, onceHost, makeSignal, handlers, serializeNode, addHandler: (value: Function) => registry.add(value), nextHandlerId: () => registry.nextId(), markEditor: (id: number) => registry.markEditor(id), scheduleRender: () => {} };
   const platform = platformFactory(cfg, env);
   stage('runtime-initialization');
   const { ui, services, windowServices, appServices, makeEditor } = platform;
@@ -188,24 +198,7 @@ export function psychoscriptSandbox(cfg: {
     defineWindow(setup: (ctx: unknown) => void) { return { __pluginHalf: 'window', setup }; },
     defineApp(setup: (ctx: unknown) => void) { return { __pluginHalf: 'app', setup }; },
   };
-  const task = {
-    spawn(callback: (...args: unknown[]) => unknown, ...args: unknown[]) {
-      task.defer(callback, ...args);
-      return { cancel() {} };
-    },
-    defer(callback: (...args: unknown[]) => unknown, ...args: unknown[]) {
-      const handle = { cancelled: false, cancel() { handle.cancelled = true; } };
-      Promise.resolve().then(() => { if (!handle.cancelled && !disposed) return callback(...args); }).catch((error) => report(error));
-      return handle;
-    },
-    delay(seconds: number, callback: (...args: unknown[]) => unknown, ...args: unknown[]) {
-      const id = scheduleTimeout(() => Promise.resolve(callback(...args)).catch((error) => report(error)), Math.max(0, Number(seconds) || 0) * 1000);
-      return { cancel: () => clearTimer(id) };
-    },
-    wait(seconds = 0) {
-      return new Promise<number>((resolve) => scheduleTimeout(() => resolve(Math.max(0, Number(seconds) || 0)), Math.max(0, Number(seconds) || 0) * 1000));
-    },
-  };
+  const task = createSandboxTask({ scheduleTimeout, clearTimer, report, isDisposed: () => disposed });
   (window as any).task = task;
   function scheduleTimeout(callback: () => unknown, delay: number) {
     const id = ++timerId;
@@ -315,26 +308,6 @@ export function psychoscriptSandbox(cfg: {
     AddMcpTool(spec: any) { return warnContribution('AddMcpTool'); },
   };
   const mods = new Map<string, { exports: any }>();
-  function normalize(base: string, request: string) {
-    const parts = (base.includes('/') ? base.slice(0, base.lastIndexOf('/') + 1) : '').split('/');
-    parts.pop();
-    for (const part of request.split('/')) {
-      if (!part || part === '.') continue;
-      if (part === '..') { if (parts.length === 0) fail('unsupported-component', `The plugin imports a path outside its package: ${request}`); parts.pop(); }
-      else parts.push(part);
-    }
-    return parts.join('/');
-  }
-  function findModule(path: string) {
-    const stem = path.replace(/\.(js|jsx|cjs|mjs)$/i, '');
-    const candidates = [
-      path,
-      `${stem}.ts`, `${stem}.tsx`, `${stem}.js`, `${stem}.jsx`, `${stem}.cjs`, `${stem}.mjs`,
-      `${path}.ts`, `${path}.tsx`, `${path}.js`, `${path}.jsx`, `${path}.cjs`, `${path}.mjs`,
-      `${path}/index.ts`, `${path}/index.tsx`, `${path}/index.js`, `${path}/index.jsx`, `${path}/index.cjs`, `${path}/index.mjs`,
-    ];
-    return candidates.find((candidate) => Object.prototype.hasOwnProperty.call(cfg.modules, candidate));
-  }
   const pluginModule = { ...plugin, __esModule: true, default: plugin };
   const uiModule = { ...ui, __esModule: true, default: ui };
   const signalNew = () => makeSignal();
@@ -344,9 +317,16 @@ export function psychoscriptSandbox(cfg: {
       if (request === '@opencode/plugin') return pluginModule;
       if (request === '@opencode/ui') return uiModule;
       if (request === '@rune/signal') return signalModule;
-      if (!request.startsWith('.')) fail('unsupported-component', `The plugin imports a module the mobile host does not provide: ${request}`);
-      const path = findModule(normalize(from, request));
-      if (!path) fail('plugin-execution-failed', `The plugin imports a missing file: ${request}`);
+      if (!request.startsWith('.')) {
+        const missing = missingImportDetails(cfg.revision, from, request);
+        fail('unsupported-component', missing.message, missing.details);
+      }
+      const resolved = normalizeModulePath(from, request, fail);
+      const path = findPluginModule(cfg.modules, resolved);
+      if (!path) {
+        const missing = missingImportDetails(cfg.revision, from, request, resolved);
+        fail('plugin-execution-failed', missing.message, missing.details);
+      }
       return loadModule(path);
     };
   }
@@ -365,23 +345,22 @@ export function psychoscriptSandbox(cfg: {
   function selectedPanel() { return panels.find((panel) => panel.id === selectedPanelId) ?? panels[0]; }
   let renderVersion = 0;
   let firstRender = true;
+  let renderScheduled = false;
+  let renderSuppressed = 0;
+  let lastRenderSignature = '', lastRenderedPanelId = '';
+  const memoStore = createMemoCache(256);
   function renderCurrent() {
     if (cfg.half !== 'window' || disposed) return;
     const panel = selectedPanel();
     if (!panel) return;
     if (firstRender) { firstRender = false; stage('first-render'); }
     const version = ++renderVersion;
-    const memo = new Map<string, { version: unknown; node: unknown }>();
     const view = {
       dark: cfg.dark,
       reducedMotion: false,
       Handler(callback: (event: unknown) => unknown) { return callback; },
       Memo(key: string, value: unknown, build: () => unknown) {
-        const cached = memo.get(key);
-        if (cached && cached.version === value) return cached.node;
-        const built = build();
-        memo.set(key, { version: value, node: built });
-        return built;
+        return memoStore.getOrBuild(`${panel.id}:${key}`, value, build);
       },
     };
     try {
@@ -389,10 +368,28 @@ export function psychoscriptSandbox(cfg: {
         sessionId: sessionView.id, directory: sessionView.directory, active: true, placement: 'mobile', width: 390, height: 640,
       }));
       if (version !== renderVersion) return;
-      post({ type: 'render', panelId: panel.id, title: panel.title, tree });
+      const signature = JSON.stringify({ panelId: panel.id, title: panel.title, tree });
+      if (signature === lastRenderSignature) {
+        renderSuppressed += 1;
+        return;
+      }
+      lastRenderSignature = signature;
+      lastRenderedPanelId = panel.id;
+      post({
+        type: 'render', panelId: panel.id, title: panel.title, tree,
+        stats: { handlers: registry.size(), suppressed: renderSuppressed },
+      });
+      renderSuppressed = 0;
     } catch (error) { report(error); }
   }
-  scheduleRender = () => { if (!disposed) queueMicrotask(renderCurrent); };
+  scheduleRender = () => {
+    if (disposed || cfg.half !== 'window' || renderScheduled) return;
+    renderScheduled = true;
+    queueMicrotask(() => {
+      renderScheduled = false;
+      if (!disposed) renderCurrent();
+    });
+  };
   env.scheduleRender = scheduleRender;
 
   window.addEventListener('message', (event) => {
@@ -418,15 +415,18 @@ export function psychoscriptSandbox(cfg: {
       try { Promise.resolve(handler(message.event)).catch((error) => report(error)); } catch (error) { report(error); }
     } else if (message.type === 'host-state') {
       const next = message.state && typeof message.state === 'object' ? message.state : {};
+      const merged = { ...state, ...next };
+      const nextSig = JSON.stringify(merged);
+      if (nextSig === lastStateSig) return;
       const previous = { ...state };
       Object.assign(state, next);
+      lastStateSig = nextSig;
       if (!setupDone) return;
       const serverSig = JSON.stringify({ servers: state.servers, current: state.current, connected: state.connected });
       if (serverSig !== lastServerSig) {
-        const previousServers = lastServerSig; lastServerSig = serverSig;
+        lastServerSig = serverSig;
         for (const signal of signals) if (signal.__topic === 'servers-changed') signal.__deliver(undefined);
         if (previous.connected !== state.connected) for (const signal of signals) if (signal.__topic === 'server-connected') signal.__deliver(Boolean(state.connected));
-        void previousServers;
       }
       const sessionsSig = JSON.stringify(state.sessions);
       if (sessionsSig !== lastSessions) {
@@ -448,12 +448,14 @@ export function psychoscriptSandbox(cfg: {
       const routeSig = JSON.stringify(state.route);
       if (routeSig !== lastRoute) { lastRoute = routeSig; for (const signal of signals) if (signal.__topic === 'app-route-changed') signal.__deliver(state.route); }
       if (Boolean(state.visible) !== Boolean(lastVisible)) { lastVisible = Boolean(state.visible); for (const signal of signals) if (signal.__topic === 'app-visibility-changed') signal.__deliver(Boolean(state.visible)); ctx.FocusChanged.Fire(Boolean(state.visible)); }
-      if (state.locale && state.locale !== previous.locale) { for (const signal of signals) if (signal.__topic === 'app-locale-changed') signal.__deliver(state.locale); i18n.Changed.Fire({ code: state.locale, language: state.locale }); scheduleRender(); }
+      if (state.locale && state.locale !== previous.locale) { for (const signal of signals) if (signal.__topic === 'app-locale-changed') signal.__deliver(state.locale); i18n.Changed.Fire({ code: state.locale, language: state.locale }); }
       if (state.visible === false) pauseTimers(); else if (previous.visible === false) resumeTimers();
       scheduleRender();
     } else if (message.type === 'select-panel') {
-      selectedPanelId = String(message.panelId);
-      renderCurrent();
+      const nextPanelId = String(message.panelId);
+      const unchanged = nextPanelId === lastRenderedPanelId;
+      selectedPanelId = nextPanelId;
+      if (!unchanged) scheduleRender();
     } else if (message.type === 'dispose') {
       if (disposed) return;
       try { ctx.Disposing.Fire(typeof message.reason === 'string' ? message.reason : 'window-close'); } catch (error) { report(error); }
@@ -462,7 +464,8 @@ export function psychoscriptSandbox(cfg: {
       for (const signal of signals) signal.__dispose?.();
       signals.clear();
       for (const id of [...timers.keys()]) clearTimer(id);
-      handlers.clear();
+      registry.clear();
+      memoStore.clear();
       mods.clear();
       window.setTimeout = originalSetTimeout; window.clearTimeout = originalClearTimeout;
       window.setInterval = originalSetInterval; window.clearInterval = originalClearInterval;
@@ -471,6 +474,7 @@ export function psychoscriptSandbox(cfg: {
 
   try {
     stage(cfg.half === 'app' ? 'application-half-initialization' : 'window-half-initialization');
+    const startedAt = Date.now();
     const entryModule = loadModule(cfg.half === 'app' ? cfg.app ?? cfg.entry : cfg.entry);
     const half = (entryModule as any).default ?? entryModule;
     if (!half || half.__pluginHalf !== cfg.half || typeof half.setup !== 'function') {
@@ -479,7 +483,12 @@ export function psychoscriptSandbox(cfg: {
     half.setup(ctx);
     setupDone = true;
     if (cfg.half === 'window') stage('panel-registration');
-    post({ type: 'ready', half: cfg.half, panels: panels.map((panel) => ({ id: panel.id, title: panel.title })) });
+    post({
+      type: 'ready', half: cfg.half,
+      panels: panels.map((panel) => ({ id: panel.id, title: panel.title })),
+      setupMs: Date.now() - startedAt,
+      stats: { handlers: registry.size() },
+    });
     if (cfg.half === 'app') post({ type: 'rendered' });
     else if (panels.length === 0) post({ type: 'empty' });
     else renderCurrent();

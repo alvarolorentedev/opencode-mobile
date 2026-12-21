@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { compilePluginModules, parsePluginTranslations } from '@/features/extensions/ui/plugin-gui-runtime';
+import { pluginGuiDiagnostics } from '@/features/extensions/model/plugin-gui-diagnostics';
 import {
   MAX_GUI_FILES,
   MAX_GUI_FILE_BYTES,
@@ -138,5 +139,23 @@ describe('Psychoscript plugin package validation', () => {
       { path: 'init.js', content: '' },
       { path: 'app.tsx', content: '' },
     ])).toMatchObject({ app: 'app.tsx' });
+  });
+});
+
+describe('Psychoscript module compilation cache', () => {
+  it('reuses compiled modules for the same package revision without recompiling', () => {
+    const files = [
+      manifest(),
+      { path: 'init.js', content: "import ui from '@opencode/ui'; export default ui.text('cached');" },
+    ];
+    pluginGuiDiagnostics.reset();
+    const first = compilePluginModules(files, 'demo:r1');
+    const second = compilePluginModules(files, 'demo:r1');
+    expect(second).toBe(first);
+    expect(pluginGuiDiagnostics.snapshot().moduleCompilations).toBe(1);
+    expect(pluginGuiDiagnostics.snapshot().moduleCacheHits).toBeGreaterThanOrEqual(1);
+
+    compilePluginModules(files, 'demo:r2');
+    expect(pluginGuiDiagnostics.snapshot().moduleCompilations).toBe(2);
   });
 });

@@ -372,6 +372,7 @@ export function psychoscriptSandboxPlatform(cfg: any, env: any) {
     };
     editor.__editorId = env.nextHandlerId();
     env.handlers.set(editor.__editorId, editor);
+    env.markEditor?.(editor.__editorId);
     return editor;
   }
   function makeField(raw: unknown) {
@@ -382,12 +383,15 @@ export function psychoscriptSandboxPlatform(cfg: any, env: any) {
       props.value = editor.Text();
       props.secure = Boolean(props.secure);
       delete props.editor;
-      const id = env.nextHandlerId();
-      env.handlers.set(id, (event: any) => {
-        const text = event && typeof event.text === 'string' ? event.text : '';
-        if (event?.kind === 'submit') editor.Submitted.Fire(text);
-        else editor._input(text);
-      });
+      let id = editor.__fieldHandlerId;
+      if (typeof id !== 'number') {
+        id = env.addHandler((event: any) => {
+          const text = event && typeof event.text === 'string' ? event.text : '';
+          if (event?.kind === 'submit') editor.Submitted.Fire(text);
+          else editor._input(text);
+        });
+        editor.__fieldHandlerId = id;
+      }
       props.onInput = { __handler: id };
     }
     return { kind: 'field', props, children: [] };

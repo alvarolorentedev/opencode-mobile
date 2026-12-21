@@ -1,6 +1,7 @@
 import { Linking } from 'react-native';
 
 import type { PluginGuiHostScope, PluginGuiHostState, PluginGuiToastSpec } from '@/features/extensions/model/plugin-gui-host';
+import { nowMs, pluginGuiDiagnostics } from '@/features/extensions/model/plugin-gui-diagnostics';
 import { pluginGuiUi, type PluginGuiToast } from '@/features/extensions/services/plugin-gui-ui';
 import { pluginGuiServerPair, pluginGuiServerRequest, pluginGuiServerRpc, resolvePluginGuiServerTarget } from '@/features/extensions/services/plugin-gui-server';
 import type { AppCore } from '@/runtime/core';
@@ -185,7 +186,13 @@ export function createPluginGuiHostRuntime(deps: PluginGuiHostRuntimeDeps) {
       if (!scope.capabilities.includes('server-rpc') && !scope.capabilities.includes('server-write')) {
         throw new Error('This plugin did not declare the server-rpc capability.');
       }
-      return pluginGuiServerRpc(core, scope, state(), payload);
+      const started = nowMs();
+      pluginGuiDiagnostics.increment('rpcRequests');
+      try {
+        return await pluginGuiServerRpc(core, scope, state(), payload);
+      } finally {
+        pluginGuiDiagnostics.observe('rpcMs', nowMs() - started);
+      }
     }
     if (kind === 'server-pair') {
       if (!scope.capabilities.includes('server-write')) throw new Error('This plugin did not declare the server-write capability.');

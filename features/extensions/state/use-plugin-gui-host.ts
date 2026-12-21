@@ -48,10 +48,16 @@ export function usePluginGuiWindowHost(input: {
   const subscribeState = core.connections.subscribeState ?? noSubscription;
   const getLifecycles = core.connections.getLifecycles ?? (() => EMPTY_LIFECYCLES);
   const lifecycles = useSyncExternalStore(subscribeState, getLifecycles, getLifecycles);
-  const [instanceId] = useState(() => makeInstanceId(input.pluginId, input.bundle?.revision ?? 'none'));
-  const [initialLocale] = useState(locale);
   const bundleRevision = input.bundle?.revision ?? '';
-  const capabilities = useMemo(() => input.bundle?.manifest.capabilities ?? [], [input.bundle]);
+  const [instanceId] = useState(() => makeInstanceId(input.pluginId, bundleRevision || 'none'));
+  const [initialLocale] = useState(locale);
+  const capabilitiesKey = (input.bundle?.manifest.capabilities ?? []).join('\u0000');
+  const capabilities = useMemo(
+    () => input.bundle?.manifest.capabilities ?? [],
+    // Revision-stable capabilities; object identity changes do not restart the runtime.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [capabilitiesKey],
+  );
   const session = useMemo(() => ({
     id: input.session.id,
     directory: input.session.directory ?? input.directory ?? '',
@@ -95,22 +101,23 @@ export function usePluginGuiWindowHost(input: {
     setEvents((current) => [...current.slice(-127), next]);
   }, [instanceId]);
 
-  const scope = useMemo<PluginGuiHostScope>(() => ({
+  const runtimeDirectory = session.directory || input.directory || '';
+  const runtimeScope = useMemo<PluginGuiHostScope>(() => ({
     instanceId, pluginId: input.pluginId, half: 'window', capabilities,
     connectionId: input.connectionId, connectionScope: input.connectionScope, serverKey: input.connectionId,
-    ...(routeDirectory ? { directory: routeDirectory } : {}),
-    ...(session.id ? { session } : {}),
+    ...(runtimeDirectory ? { directory: runtimeDirectory } : {}),
     locale: initialLocale,
-  }), [capabilities, initialLocale, input.connectionId, input.connectionScope, input.pluginId, instanceId, routeDirectory, session]);
+  }), [capabilities, initialLocale, input.connectionId, input.connectionScope, input.pluginId, instanceId, runtimeDirectory]);
 
+  const hasBundle = input.bundle !== undefined;
   const runtime = useRef<ReturnType<typeof createPluginGuiHostRuntime> | undefined>(undefined);
   const onCloseRef = useRef(input.onClose);
   useEffect(() => { onCloseRef.current = input.onClose; }, [input.onClose]);
   useEffect(() => {
-    if (!input.bundle) return;
+    if (!hasBundle) return;
     const created = createPluginGuiHostRuntime({
       core,
-      scope,
+      scope: runtimeScope,
       getState: () => stateRef.current,
       emitEvent: (subscriptionId, event) => pushEvent({ subscriptionId, event }),
       emitCallback: (handler, args) => pushEvent({ callback: { handler, args } }),
@@ -146,7 +153,7 @@ export function usePluginGuiWindowHost(input: {
       void created.dispose('window-close');
       setEvents([]);
     };
-  }, [bundleRevision, core, input.bundle, pushEvent, scope]);
+  }, [bundleRevision, core, hasBundle, pushEvent, runtimeScope]);
 
   const onHostCall = useCallback(async (request: { instanceId: string; kind: string; payload: unknown }) => {
     const current = runtime.current;

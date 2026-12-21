@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { readPluginGui } from '@/features/extensions/services/plugin-gui-service';
+import { clearPluginGuiPackageCache, readPluginGui } from '@/features/extensions/services/plugin-gui-service';
+import { pluginGuiDiagnostics } from '@/features/extensions/model/plugin-gui-diagnostics';
 
 const manifest = `id = "flowgraph"
 name = "Flowgraph"
@@ -43,7 +44,7 @@ describe('plugin GUI service', () => {
       id: 'flowgraph',
       include: 'files',
       location: { directory: '/repo' },
-    }, { signal: undefined });
+    }, { signal: expect.any(AbortSignal) });
   });
 
   it('reuses files for an unchanged revision without re-downloading them', async () => {
@@ -61,7 +62,7 @@ describe('plugin GUI service', () => {
       include: 'files',
       revision: 'r1',
       location: { directory: '/repo' },
-    }, { signal: undefined });
+    }, { signal: expect.any(AbortSignal) });
   });
 
   it('passes the caller abort signal and preserves an abort', async () => {
@@ -72,7 +73,7 @@ describe('plugin GUI service', () => {
     });
 
     await expect(readPluginGui(client(gui), 'flowgraph', controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
-    expect(gui).toHaveBeenCalledWith(expect.any(Object), { signal: controller.signal });
+    expect(gui).toHaveBeenCalledWith(expect.any(Object), { signal: expect.any(AbortSignal) });
   });
 
   it('rejects legacy code instead of executing it', async () => {
@@ -105,5 +106,83 @@ describe('plugin GUI service', () => {
       code: 'file-transfer-failed',
       message: 'Could not read the plugin GUI (401).',
     });
+  });
+
+  it('deduplicates concurrent retrieval and keeps sibling callers alive when one aborts', async () => {
+    let release: ((value: unknown) => void) | undefined;
+    const gui = vi.fn(() => new Promise((resolve) => { release = resolve; }));
+    const scoped = client(gui);
+    clearPluginGuiPackageCache(scoped);
+    pluginGuiDiagnostics.reset();
+    const firstAbort = new AbortController();
+    const first = readPluginGui(scoped, 'flowgraph', firstAbort.signal);
+    const second = readPluginGui(scoped, 'flowgraph');
+    expect(gui).toHaveBeenCalledTimes(1);
+    expect(pluginGuiDiagnostics.snapshot().packageInflightJoined).toBe(1);
+    firstAbort.abort();
+    await expect(first).rejects.toMatchObject({ name: 'AbortError' });
+    release?.({ data: descriptor('r1') });
+    await expect(second).resolves.toMatchObject({ revision: 'r1' });
+    expect(gui).toHaveBeenCalledTimes(1);
+  });
+
+  it('aborts the shared request when its last caller cancels', async () => {
+    let signal: AbortSignal | undefined;
+    const gui = vi.fn((_input: unknown, init?: { signal?: AbortSignal }) => {
+      signal = init?.signal;
+      return new Promise(() => undefined);
+    });
+    const scoped = client(gui);
+    clearPluginGuiPackageCache(scoped);
+    const controller = new AbortController();
+    const pending = readPluginGui(scoped, 'flowgraph', controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('serves a validated cached package without a server round trip and honors the retrieval deadline', async () => {
+    const gui = vi.fn(async () => ({ data: descriptor('r1') }));
+    const scoped = client(gui);
+    clearPluginGuiPackageCache(scoped);
+    pluginGuiDiagnostics.reset();
+    await readPluginGui(scoped, 'flowgraph');
+    expect(gui).toHaveBeenCalledTimes(1);
+    const cached = await readPluginGui(scoped, 'flowgraph', undefined, { preferCache: true });
+    expect(cached.cached).toBe(true);
+    expect(gui).toHaveBeenCalledTimes(1);
+    expect(pluginGuiDiagnostics.snapshot().packageCacheHits).toBe(1);
+
+    const hanging = vi.fn(() => new Promise(() => undefined));
+    const other = client(hanging, '/other');
+    clearPluginGuiPackageCache(other);
+    await expect(readPluginGui(other, 'flowgraph', undefined, { deadlineMs: 5 }))
+      .rejects.toMatchObject({ code: 'file-transfer-failed', message: expect.stringContaining('Timed out') });
+  });
+
+  it('isolates package caches by scoped client and bounds eviction', async () => {
+    const a = vi.fn(async () => ({ data: descriptor('ra') }));
+    const b = vi.fn(async () => ({ data: descriptor('rb') }));
+    const scopedA = client(a, '/repo-a');
+    const scopedB = client(b, '/repo-b');
+    clearPluginGuiPackageCache(scopedA);
+    clearPluginGuiPackageCache(scopedB);
+    await readPluginGui(scopedA, 'flowgraph');
+    await readPluginGui(scopedB, 'flowgraph');
+    expect(a).toHaveBeenCalledTimes(1);
+    expect(b).toHaveBeenCalledTimes(1);
+    expect((await readPluginGui(scopedA, 'flowgraph', undefined, { preferCache: true })).revision).toBe('ra');
+    expect((await readPluginGui(scopedB, 'flowgraph', undefined, { preferCache: true })).revision).toBe('rb');
+    pluginGuiDiagnostics.reset();
+    const many = vi.fn(async (input: { id: string }) => ({ data: descriptor(`rev-${input.id}`) }));
+    const scoped = client(many, '/repo-many');
+    clearPluginGuiPackageCache(scoped);
+    for (let index = 0; index < 11; index += 1) {
+      await readPluginGui(scoped, `plugin-${index}`);
+    }
+    expect(pluginGuiDiagnostics.snapshot().packageRetrievals).toBe(11);
+    expect(pluginGuiDiagnostics.snapshot().packageCacheEvictions).toBe(3);
+    await readPluginGui(scoped, 'plugin-0', undefined, { preferCache: true });
+    expect(many).toHaveBeenCalledTimes(12);
   });
 });

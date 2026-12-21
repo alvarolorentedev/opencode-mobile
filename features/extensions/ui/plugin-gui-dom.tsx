@@ -10,6 +10,7 @@ type Props = PluginGuiHostProps & { dom?: DOMProps; hostState?: unknown; hostEve
 
 export default function PluginGuiDom(props: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const bundleOptions = JSON.stringify(props.bundle.options);
   const running = useRef<ReturnType<typeof createPluginHost> | undefined>(undefined);
   const callbacks = useRef(props);
   const [error, setError] = useState<string>();
@@ -77,7 +78,10 @@ export default function PluginGuiDom(props: Props) {
       running.current = undefined;
       created?.dispose();
     };
-  }, [props.bundle, props.instanceId, props.pluginId, props.session.id, props.session.directory, props.server.id, props.theme.mode, props.theme.background, props.theme.tint, props.locale]);
+  }, [
+    bundleOptions, props.bundle.pluginId, props.bundle.revision, props.instanceId, props.pluginId,
+    props.session.id, props.session.directory, props.server.id, props.theme.mode,
+  ]);
 
   useEffect(() => {
     if (props.hostState !== undefined) running.current?.pushState(props.hostState);

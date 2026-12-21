@@ -2,8 +2,9 @@
 
 Back to the [architecture index](README.md). Decisions:
 [ADR 0074](../adr/0074-psychoscript-gui-host.md) (superseding
-[ADR 0027](../adr/0027-sandboxed-mobile-plugin-gui-host.md)) and
-[ADR 0075](../adr/0075-generated-psychoscript-sandbox-artifact.md).
+[ADR 0027](../adr/0027-sandboxed-mobile-plugin-gui-host.md)),
+[ADR 0075](../adr/0075-generated-psychoscript-sandbox-artifact.md) and
+[ADR 0076](../adr/0076-incremental-psychoscript-rendering-and-cache.md).
 
 OpenCode Mobile supports the Psychoscript `./gui-experimental` package contract
 introduced in OpenCode 2.6 and used by 2.6.6 remote clients (contract 1.22).
@@ -18,7 +19,13 @@ supported.
    sends its known `revision`; the server may then omit unchanged files.
 3. `plugin-gui-service.ts` rejects legacy `code`, `filesError`, missing files,
    a changed revision without files, and failed requests with typed
-   `PluginGuiError` codes.
+   `PluginGuiError` codes. Validated packages live in a bounded per-scoped-client
+   cache (8 entries / 24 MiB). Concurrent reads for the same client and plugin
+   share one request; obsolete callers abort it only when the last waiter
+   cancels, and retrieval has an explicit 20 s deadline. A cache-first read
+   returns the validated package immediately while background validation still
+   sends the cached revision and reloads the window runtime only when the
+   revision, options or app entry actually changes.
 4. `plugin-gui-package.ts` validates before anything executes:
    - only relative, canonical forward-slash paths, including SVG icons in the
      package icon directory;
@@ -30,8 +37,11 @@ supported.
    - no desktop/web-only `os` restriction.
 
 Server absolute paths are opaque descriptors and are never opened on the device.
-The file cache belongs to one scoped SDK client and plugin id, so changing
-server, credentials or project cannot reuse another scope's package.
+The package cache belongs to one scoped SDK client and plugin id, so changing
+server, credentials or project cannot reuse another scope's package. Compiled
+source modules are shared between app and window halves only for identical
+plugin revision plus content fingerprint, so unchanged packages are not
+recompiled when tabs reopen; the compiled cache is bounded to 16 packages.
 
 ## Runtime and lifecycle
 
@@ -39,7 +49,20 @@ server, credentials or project cannot reuse another scope's package.
 in an opaque-origin iframe with `sandbox="allow-scripts"` and a no-network CSP.
 `plugin-gui-app-runtime.ts` runs application halves in the same kind of iframe,
 inside one background DOM WebView owned by the application shell. Plugin code
-never enters the React Native realm or receives server credentials.
+never enters the React Native realm or receives server credentials. The
+validated declarative tree is mounted in trusted DOM through React DOM
+(`createRoot`/`flushSync`), so updates preserve element identity, keys, scroll
+position, focus, selection and partially entered field values; obsolete DOM and
+event handlers are removed by React.
+
+The sandbox coalesces render requests into one microtask per window runtime,
+ignores identical merged host-state snapshots, keeps a persistent bounded
+`view.Memo` cache and reuses handler ids for identical functions. Handler and
+editor registries are bounded (512 entries) with oldest-entry eviction.
+Host-side host-state sends are suppressed when the snapshot is unchanged. A
+panel that has rendered keeps its last valid DOM through background refresh and
+transient runtime/bridge errors; only fatal initialization or package failures
+replace it, and a small unobtrusive spinner indicates background validation.
 
 ### Window halves
 
@@ -47,7 +70,13 @@ never enters the React Native realm or receives server credentials.
 inside the mounted panel view. Opening a panel creates one window runtime;
 closing or replacing the panel disposes its iframe, host subscriptions, pending
 requests, timers and contributions with `Disposing("window-close")`. Multiple
-panels and panel switches do not create application-half runtimes.
+panels and panel switches do not create application-half runtimes. Runtime
+identity is derived only from the installation/connection scope, plugin id,
+package revision, half and project/session directory; host state, catalogs,
+connection health, events, callbacks, locale and object identity update the
+existing runtime rather than recreating it. Window runtimes are recreated from
+the package and compiled-module caches on reopen instead of being retained
+hidden.
 
 Mission Control panel hosts pass a workspace target even when no chat session
 is selected (`session.id` is empty, `directory` is the target project). Global
@@ -140,6 +169,20 @@ stays scoped to the owning connection. All subscriptions, timers, callbacks,
 session owners, notification callbacks and pending UI requests are disposed
 with their owning runtime.
 
+A missing plugin module diagnostic names the importing module, requested path
+and plugin revision, and states whether the extension is excluded by upstream
+OpenCode 2.6.6 GUI file transfer (`.cjs`/`.mjs` are not transferred). The host
+never retrieves arbitrary remote filesystem paths. Upstream's transfer contract
+is authoritative; already-transferred `.cjs`/`.mjs` files remain accepted by the
+mobile validator.
+
+`features/extensions/model/plugin-gui-diagnostics.ts` keeps lightweight
+counters for package retrieval/cache, module compilation/cache, window/app host
+creation and disposal, sandbox setup and disposal, host-state messages,
+render requests/commits/suppression, first meaningful render, RPC timing and
+maximum handler registry size. Tests assert the bounds and scheduling
+invariants; counters are also available for device profiling.
+
 ## Compatibility profile and known unsupported features
 
 The host is plugin-agnostic: packages and their module graphs are loaded from the
@@ -179,19 +222,31 @@ and `hideFromList` removes the row from the Chat Library.
 - `plugin-gui-host.test.ts`: server routing/isolation/RPC, subscriptions,
   ownership isolation, notifications, dialogs/toasts, external links and
   diagnostics.
-- `plugin-gui-renderer.test.ts`: safe tree mapping, events, QR and unsupported
-  nodes.
+- `plugin-gui-renderer.test.ts`: safe tree mapping, events, QR, unsupported
+  nodes, incremental DOM identity, scroll/focus/selection preservation and last
+  valid content retention.
 - `plugin-gui-view.test.tsx`: mounts the real `PluginGuiView`, proves the
   renderer mounts while initializing, completes on first render, cancels the
-  timeout, retries with a fresh runtime and ignores stale callbacks.
+  timeout, retries with a fresh runtime, ignores stale callbacks, keeps cached
+  content during background validation and transient failures, and reloads only
+  on a changed revision.
+- `plugin-gui-dom.test.tsx`, `plugin-gui-window-host.test.tsx`: prove runtime
+  identity survives host-state, event, callback, locale, title and object
+  identity updates while revision/connection/project changes dispose and replace
+  the runtime.
 - `plugin-gui-sandbox-artifact.test.ts`: regenerates and compares the checked-in
   artifact (`npm run gen:plugin-sandbox -- --check`), then executes it with no
-  application scope for app/window halves, module loading, rendering, host calls
-  and disposal.
+  application scope for app/window halves, module loading, rendering, host calls,
+  disposal, unchanged host-state suppression, signal coalescing, persistent Memo
+  reuse, handler bounds and missing-module diagnostics.
+- `plugin-gui-service.test.ts`: descriptor classification, revisions, scoped
+  bounded cache, concurrent request dedupe, cancellation, retrieval deadline,
+  cache-first reads and transfer errors.
 - `plugin-gui-real-packages.browser.test.ts` (gated by
   `OPENCODE_REAL_PLUGIN_TEST=1` plus `OPENCODE_FLOWGRAPH_GUI`,
   `OPENCODE_TASKFEED_GUI` and `OPENCODE_CLOUD_LINK_GUI` checkouts): pinned
-  FlowGraph, Taskfeed (window and app halves) and Iterchange packages.
+  FlowGraph, Taskfeed (window and app halves) and Iterchange packages, including
+  identical-host-state suppression and first-render timing.
 - `features/notifications/__tests__/plugin-notification.test.ts`: dedupe,
   policy/permission/sound handling and click callbacks.
 - `plugin-gui-runtime.browser.test.ts` (`OPENCODE_BROWSER_TEST=1`): Chromium

@@ -178,11 +178,11 @@ export function useExtensionsState({
         // button for the default stale window after returning from Settings.
         await cache.fetchQuery({ ...pluginsOptions(identity, client), staleTime: 0 });
       },
-      read: (id: string, signal?: AbortSignal) => {
+      read: (id: string, signal?: AbortSignal, options?: import('@/features/extensions/model/plugin-gui').PluginGuiReadOptions) => {
         if (client.__opencode.contract !== 'v2' || !isCurrentClient(client)) {
           return Promise.reject(new Error('Plugin GUIs require OpenCode 2.'));
         }
-        return readPluginGui(client, id, signal);
+        return readPluginGui(client, id, signal, options);
       },
       rpc: async (request: { rpcID: string; method: string; input?: unknown; directory?: string }) => {
         if (client.__opencode.contract !== 'v2' || !isCurrentClient(client) || !client.api?.rpc) {

@@ -1,5 +1,6 @@
 import type { PluginGuiAppInstanceConfig, PluginGuiHostEvent, PluginGuiHostState } from '@/features/extensions/model/plugin-gui-host';
-import { formatPluginDiagnostic, PluginGuiError, pluginGuiStage, sanitizePluginDiagnostic, type PluginGuiInitializationStage } from '@/features/extensions/model/plugin-gui';
+import { formatPluginDiagnostic, PluginGuiError, pluginGuiStage, sanitizePluginDiagnostic, type PluginGuiDiagnostic, type PluginGuiInitializationStage } from '@/features/extensions/model/plugin-gui';
+import { pluginGuiDiagnostics } from '@/features/extensions/model/plugin-gui-diagnostics';
 import { createPsychoscriptDocument } from '@/features/extensions/ui/plugin-gui-document';
 import { compilePluginModules, parsePluginTranslations } from '@/features/extensions/ui/plugin-gui-runtime';
 
@@ -10,6 +11,7 @@ type Instance = {
   ready: boolean;
   lastSeq: number;
   state?: PluginGuiHostState;
+  lastSentStateSig: string | null;
 };
 
 export type PluginGuiAppDomInput = {
@@ -31,10 +33,23 @@ function signature(config: PluginGuiAppInstanceConfig) {
 export function createPluginGuiAppDomHost(input: PluginGuiAppDomInput) {
   const instances = new Map<string, Instance>();
   const recentEvents: PluginGuiHostEvent[] = [];
+  const removalTimers = new Set<ReturnType<typeof setTimeout>>();
   let disposed = false;
 
   function send(instance: Instance, message: unknown) {
     if (!disposed && instance.iframe.contentWindow) instance.iframe.contentWindow.postMessage(message, '*');
+  }
+
+  function sendState(instance: Instance, state: PluginGuiHostState | undefined) {
+    if (!state) return;
+    const signature = JSON.stringify(state);
+    if (signature === instance.lastSentStateSig) {
+      pluginGuiDiagnostics.increment('hostStateMessagesSuppressed');
+      return;
+    }
+    instance.lastSentStateSig = signature;
+    pluginGuiDiagnostics.increment('hostStateMessagesSent');
+    send(instance, { type: 'host-state', state });
   }
 
   function report(instanceId: string, error: unknown, code = 'runtime-initialization-failed', stage: PluginGuiInitializationStage = 'sandbox-bootstrap', known?: PluginGuiAppInstanceConfig) {
@@ -65,15 +80,22 @@ export function createPluginGuiAppDomHost(input: PluginGuiAppDomInput) {
   function disposeInstance(instance: Instance, reason: string) {
     instance.iframe.contentWindow?.postMessage({ type: 'dispose', reason }, '*');
     instance.iframe.style.display = 'none';
-    window.setTimeout(() => instance.iframe.remove(), 100);
+    pluginGuiDiagnostics.increment('appHostsDisposed');
+    pluginGuiDiagnostics.increment('sandboxDisposed');
+    const timer = setTimeout(() => {
+      removalTimers.delete(timer);
+      instance.iframe.remove();
+    }, 100);
+    removalTimers.add(timer);
   }
 
   function createInstance(config: PluginGuiAppInstanceConfig) {
+    const cacheKey = `${config.pluginId}:${config.revision}`;
     let modules: Record<string, string>;
     let translations: Record<string, Record<string, string>>;
     try {
-      modules = compilePluginModules(config.files);
-      translations = parsePluginTranslations(config.files);
+      modules = compilePluginModules(config.files, cacheKey);
+      translations = parsePluginTranslations(config.files, cacheKey);
     } catch (error) {
       report(config.instanceId, error, 'runtime-initialization-failed', 'module-transformation', config);
       return;
@@ -83,7 +105,12 @@ export function createPluginGuiAppDomHost(input: PluginGuiAppDomInput) {
     iframe.setAttribute('aria-hidden', 'true');
     iframe.tabIndex = -1;
     Object.assign(iframe.style, { width: '1px', height: '1px', opacity: '0', pointerEvents: 'none', border: '0', position: 'absolute' });
-    const instance: Instance = { config, signature: signature(config), iframe, ready: false, lastSeq: 0, state: input.states[config.instanceId] ?? config.state };
+    const state = input.states[config.instanceId] ?? config.state;
+    const instance: Instance = {
+      config, signature: signature(config), iframe, ready: false, lastSeq: 0, state,
+      lastSentStateSig: JSON.stringify(state ?? null),
+    };
+    pluginGuiDiagnostics.increment('appHostsCreated');
     instances.set(config.instanceId, instance);
     input.container.appendChild(iframe);
     iframe.srcdoc = createPsychoscriptDocument({
@@ -118,8 +145,11 @@ export function createPluginGuiAppDomHost(input: PluginGuiAppDomInput) {
     if (!message || typeof message !== 'object') return;
     if (message.type === 'ready') {
       instance.ready = true;
+      pluginGuiDiagnostics.increment('sandboxReady');
+      const setupMs = Number(message.setupMs);
+      if (Number.isFinite(setupMs) && setupMs >= 0) pluginGuiDiagnostics.observe('sandboxSetupMs', setupMs);
       const latest = input.states[instance.config.instanceId] ?? instance.state;
-      if (latest) send(instance, { type: 'host-state', state: latest });
+      if (latest) sendState(instance, latest);
       for (const entry of recentEvents) deliver(instance, entry);
     } else if (message.type === 'error') {
       const code = typeof message.code === 'string' ? message.code : 'plugin-execution-failed';
@@ -133,6 +163,9 @@ export function createPluginGuiAppDomHost(input: PluginGuiAppDomInput) {
         message: text,
         stack: typeof message.stack === 'string' ? message.stack : undefined,
         appVersion: instance.config.appVersion,
+        ...(message.missingImport && typeof message.missingImport === 'object' ? {
+          missingImport: message.missingImport as PluginGuiDiagnostic['missingImport'],
+        } : {}),
       });
       input.onError(instance.config.instanceId, code, formatPluginDiagnostic(diagnostic));
     } else if (message.type === 'host') {
@@ -176,7 +209,7 @@ export function createPluginGuiAppDomHost(input: PluginGuiAppDomInput) {
       const next = states[instance.config.instanceId];
       if (!next) continue;
       instance.state = next;
-      if (instance.ready) send(instance, { type: 'host-state', state: next });
+      if (instance.ready) sendState(instance, next);
     }
   }
 
@@ -195,6 +228,8 @@ export function createPluginGuiAppDomHost(input: PluginGuiAppDomInput) {
     window.removeEventListener('message', onMessage);
     for (const instance of instances.values()) disposeInstance(instance, 'quit');
     instances.clear();
+    for (const timer of removalTimers) clearTimeout(timer);
+    removalTimers.clear();
   }
 
   return { sync, pushStates, pushEvents, dispose };

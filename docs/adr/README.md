@@ -107,6 +107,7 @@ All current decisions are `Accepted`.
 | [0073](0073-new-chat-stages-composer-configuration.md) | New chat stages the full composer configuration |
 | [0074](0074-psychoscript-gui-host.md) | Psychoscript GUI host for mobile |
 | [0075](0075-generated-psychoscript-sandbox-artifact.md) | Generated Psychoscript sandbox artifact |
+| [0076](0076-incremental-psychoscript-rendering-and-cache.md) | Incremental Psychoscript rendering and cached runtime startup |
 
 ## Superseded history
 

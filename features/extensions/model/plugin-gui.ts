@@ -32,6 +32,13 @@ export type PluginGuiInitializationStage =
   | 'first-render'
   | 'host-service-invocation';
 
+export type PluginGuiMissingImport = {
+  importingModule: string;
+  requestedPath: string;
+  pluginRevision?: string;
+  extensionExcluded: boolean;
+};
+
 export type PluginGuiDiagnostic = {
   pluginId: string;
   revision?: string;
@@ -41,6 +48,7 @@ export type PluginGuiDiagnostic = {
   message: string;
   stack?: string;
   appVersion?: string;
+  missingImport?: PluginGuiMissingImport;
 };
 
 export class PluginGuiError extends Error {
@@ -71,6 +79,14 @@ export function sanitizePluginDiagnostic(diagnostic: PluginGuiDiagnostic): Plugi
     .replace(/\b(bearer|authorization|password|secret|token|pairing)[=:\s]+[^\s,;]+/gi, '$1=[redacted]')
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
     .slice(0, limit);
+  const missing = diagnostic.missingImport
+    ? {
+        importingModule: clean(diagnostic.missingImport.importingModule, 512) ?? 'plugin',
+        requestedPath: clean(diagnostic.missingImport.requestedPath, 512) ?? '',
+        ...(diagnostic.missingImport.pluginRevision ? { pluginRevision: clean(diagnostic.missingImport.pluginRevision, 120) } : {}),
+        extensionExcluded: diagnostic.missingImport.extensionExcluded,
+      }
+    : undefined;
   return {
     ...diagnostic,
     pluginId: clean(diagnostic.pluginId, 120) ?? 'plugin',
@@ -79,6 +95,7 @@ export function sanitizePluginDiagnostic(diagnostic: PluginGuiDiagnostic): Plugi
     message: clean(diagnostic.message, 1000) ?? 'The plugin failed.',
     stack: clean(diagnostic.stack, 4000),
     appVersion: clean(diagnostic.appVersion, 60),
+    ...(missing ? { missingImport: missing } : {}),
   };
 }
 
@@ -128,6 +145,15 @@ export type PluginGuiBundle = {
   options: Record<string, unknown>;
   manifest: PluginGuiManifest;
   files: PluginGuiFile[];
+  /** Set only on a cache-first read; never sent to the sandbox. */
+  cached?: boolean;
+};
+
+export type PluginGuiReadOptions = {
+  /** Return a validated in-memory package immediately when available. */
+  preferCache?: boolean;
+  /** Abort an in-flight retrieval after this many milliseconds. */
+  deadlineMs?: number;
 };
 
 type PluginGuiRpcRequest = {
@@ -145,7 +171,7 @@ export type PluginGuiApi = {
   retry: () => Promise<void>;
   selectPlugin(id: string): void;
   load(): Promise<void>;
-  read(id: string, signal?: AbortSignal): Promise<PluginGuiBundle>;
+  read(id: string, signal?: AbortSignal, options?: PluginGuiReadOptions): Promise<PluginGuiBundle>;
   rpc(request: PluginGuiRpcRequest): Promise<unknown>;
   sessionGet(request: { sessionID: string }): Promise<unknown>;
 };
