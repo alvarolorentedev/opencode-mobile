@@ -1,5 +1,6 @@
 import type { FileDiff } from '@/shared/protocol/opencode/types';
 import type { Colors } from '@/shared/ui/theme/theme';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 export type DiffLine = {
   kind: 'context' | 'added' | 'removed';
@@ -167,7 +168,7 @@ export function buildDiffList(diffs: FileDiff[], scope: string, expandedDiffId?:
 
   const directory = (file?: string) => file?.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
   const entries = diffs.map((diff, index) => ({ diff, index }));
-  if (groupDirectories) entries.sort((a, b) => directory(a.diff.file).localeCompare(directory(b.diff.file)));
+  if (groupDirectories) entries.sort((a, b) => compareStrings(directory(a.diff.file), directory(b.diff.file)));
   let previousDirectory: string | undefined;
   entries.forEach(({ diff, index: fileIndex }) => {
     const path = directory(diff.file);

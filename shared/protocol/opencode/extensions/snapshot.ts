@@ -2,6 +2,7 @@ import type { Command, McpStatus } from '@/shared/protocol/opencode/types';
 import { pluginDisplayName, pluginTarget, readAgents, readCommands, readMcpServers, readPlugins } from '@/shared/protocol/opencode/extensions/jsonc';
 import { configDocuments, sourceForPath } from '@/shared/protocol/opencode/extensions/scope';
 import { parseAgentMarkdown, parseCommandMarkdown } from '@/shared/protocol/opencode/extensions/markdown';
+import { compareLabels } from '@/shared/utilities/compare-labels';
 import type { ConfigEntry, ExtensionAgentRow, ExtensionCommandRow, ExtensionMarkdownFile, ExtensionMcpRow, ExtensionPluginRow, ExtensionRows, ExtensionSkillRow, RawAgentInfo, RawPluginInfo, RawSkillInfo } from '@/shared/protocol/opencode/extensions/types';
 
 type BuildInput = {
@@ -46,7 +47,7 @@ function sourceWritable(source: string, generalWritable: boolean, projectWritabl
 }
 
 function byLabel<T>(items: T[], label: (item: T) => string) {
-  return [...items].sort((a, b) => label(a).localeCompare(label(b)));
+  return [...items].sort((a, b) => compareLabels(label(a), label(b)));
 }
 
 function mcpRows({ entries, projectRoot, globalRoot, mcpStatuses, generalWritable, projectWritable }: BuildInput) {

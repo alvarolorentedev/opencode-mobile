@@ -1,4 +1,5 @@
 import type { MissionRow } from './mission-control';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 type CatchUpReason = 'attention' | 'failed' | 'unread';
 export type CatchUpEntry = { row: MissionRow; reason: CatchUpReason };
@@ -37,5 +38,5 @@ export function buildCatchUpQueue(rows: readonly MissionRow[]): CatchUpEntry[] {
     entries.push({ row, reason: 'unread' });
   }
   return entries.sort((left, right) => ORDER[left.reason] - ORDER[right.reason]
-    || right.row.updatedAt - left.row.updatedAt || left.row.key.localeCompare(right.row.key));
+    || right.row.updatedAt - left.row.updatedAt || compareStrings(left.row.key, right.row.key));
 }

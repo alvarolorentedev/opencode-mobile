@@ -8,6 +8,10 @@ import type { QueryIdentity } from '@/shared/server-data/keys';
 import { transcriptKey, transcriptPrefix } from './queries';
 
 const TRANSCRIPT_GC_TIME = 45 * 60 * 1000;
+// Bound scrollback held in memory. Older pages are refetched from the cursor on
+// demand; shortcut: no per-session setting, make it configurable if users need
+// deeper offline scrollback.
+const MAX_TRANSCRIPT_PAGES = 20;
 const EMPTY_RECORDS: SessionMessageRecord[] = [];
 
 export type TranscriptPage = SessionMessagePage & { restored?: true };
@@ -94,7 +98,11 @@ export function transcriptAccess(cache: QueryClient, identity: QueryIdentity, cl
     appendOlder(id: string, cursor: string, page: SessionMessagePage) {
       cache.setQueryData<TranscriptData>(key(id), (current) => {
         if (!current || transcriptWindow(current)?.nextBefore !== cursor) return current;
-        return { pages: [...current.pages, page], pageParams: [...current.pageParams, cursor] };
+        const pages = [...current.pages, page];
+        const pageParams = [...current.pageParams, cursor];
+        const excess = Math.max(0, pages.length - MAX_TRANSCRIPT_PAGES);
+        // pages[0] is the newest tail, so drop the oldest pages from the end.
+        return { pages: pages.slice(0, pages.length - excess), pageParams: pageParams.slice(0, pageParams.length - excess) };
       });
     },
     prune(keep: Set<string>, limit: number) {

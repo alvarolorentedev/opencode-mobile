@@ -1,5 +1,6 @@
 import { sessionKey } from '@/shared/contracts/workspace';
 import type { LibrarySession } from './workspace-library';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 export type LibraryEntry = { kind: 'heading'; id: string; date?: number } | { kind: 'session'; id: string; row: LibrarySession };
 
@@ -10,7 +11,7 @@ export function librarySections(rows: readonly LibrarySession[], now: number, se
   yesterday.setDate(yesterday.getDate() - 1);
   const groups = new Map<string, { date?: number; rows: LibrarySession[] }>();
   const seen = new Set<string>();
-  const ordered = [...rows].sort((a, b) => b.session.time.updated - a.session.time.updated || sessionKey(a).localeCompare(sessionKey(b)));
+  const ordered = [...rows].sort((a, b) => b.session.time.updated - a.session.time.updated || compareStrings(sessionKey(a), sessionKey(b)));
   for (const row of ordered) {
     const key = sessionKey(row);
     if (seen.has(key)) continue;

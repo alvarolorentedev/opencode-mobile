@@ -8,6 +8,7 @@ import { projectEntries, projectWorktrees, type ProjectFileEntry, type ProjectWo
 import { knownProjectFileKind, projectFileFromBytes, projectFileFromV1Content, projectFileWithoutContent, type ProjectFile } from '@/shared/protocol/opencode/project-file';
 import { decodeFile, findIntegration, getProviderAuthMethods, getProviderCatalog, mcpConfigToV2, toAgentView, toConfigView } from '@/shared/protocol/opencode/v2/shared';
 import { getErrorMessage } from '@/shared/utilities/error-message';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 import * as v1Mcp from '@/shared/protocol/opencode/compat/v1/mcp';
 import * as v1Project from '@/shared/protocol/opencode/compat/v1/project';
 import { setProviderCredentials } from '@/shared/protocol/opencode/compat/v1/auth';
@@ -303,7 +304,7 @@ export function createServerAdapter(client: ScopedOpencodeClient): ServerAdapter
           : (await client.api!.file.list({ ...location, path })).data;
         return (data ?? []).filter((entry) => entry.type === 'directory')
           .map((entry) => entry.path.split(/[\\/]/).filter(Boolean).pop() ?? entry.path)
-          .sort((left, right) => left.localeCompare(right));
+          .sort((left, right) => compareStrings(left, right));
       },
       readFile: (path: string) => compatibility
         ? v1Project.readFile(compatibility, path)

@@ -83,6 +83,7 @@ export function usePluginGuiAppRuntime() {
 
   const [bundles, setBundles] = useState<Record<string, BundleRecord>>({});
   const controllers = useRef(new Map<string, AbortController>());
+  const inFlightVersions = useRef(new Map<string, string>());
   const checked = useRef(new Map<string, string>());
   const bundlesRef = useRef(bundles);
   useEffect(() => { bundlesRef.current = bundles; }, [bundles]);
@@ -122,17 +123,25 @@ export function usePluginGuiAppRuntime() {
       if (!wanted.has(key)) {
         controller.abort();
         controllers.current.delete(key);
-        checked.current.delete(key);
+        inFlightVersions.current.delete(key);
       }
     }
+    // Drop bookkeeping for plugins that are no longer listed; otherwise it
+    // grows for every plugin/connection seen during the process lifetime.
+    for (const key of [...checked.current.keys()]) if (!wanted.has(key)) checked.current.delete(key);
     for (const [key, { target, pluginId, version }] of wanted) {
-      if (checked.current.get(key) === version || controllers.current.has(key)) continue;
+      if (checked.current.get(key) === version || inFlightVersions.current.get(key) === version) continue;
+      // A scope/auth/revision change supersedes the running read instead of
+      // letting it install a bundle from the old identity.
       controllers.current.get(key)?.abort();
+      controllers.current.delete(key);
       const controller = new AbortController();
       controllers.current.set(key, controller);
+      inFlightVersions.current.set(key, version);
       void readPluginGui(target.client, pluginId, controller.signal).then((bundle) => {
         if (controller.signal.aborted) return;
         controllers.current.delete(key);
+        inFlightVersions.current.delete(key);
         if (!bundle.manifest.app) {
           checked.current.set(key, version);
           setBundles((current) => {
@@ -163,6 +172,7 @@ export function usePluginGuiAppRuntime() {
       }, (error: unknown) => {
         if (controller.signal.aborted) return;
         controllers.current.delete(key);
+        inFlightVersions.current.delete(key);
         checked.current.delete(key);
         if (!(key in bundlesRef.current)) console.warn(`Could not load plugin app half ${key}.`, error);
       });

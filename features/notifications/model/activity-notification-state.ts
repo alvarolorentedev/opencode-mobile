@@ -1,6 +1,7 @@
 import type { SessionMessageRecord } from '@/shared/presentation/format';
 import { getToolTitle } from '@/shared/presentation/format/tool';
 import type { Session, SessionStatus } from '@/shared/protocol/opencode/types';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 export type ActivitySnapshot = {
   sessions: Session[];
@@ -55,5 +56,5 @@ export function selectDisplayedActivity(activities: SessionActivity[], currentSe
     Number(b.state === 'needsInput') - Number(a.state === 'needsInput')
     || Number(b.session.id === currentSessionId) - Number(a.session.id === currentSessionId)
     || b.session.time.updated - a.session.time.updated
-    || a.session.id.localeCompare(b.session.id))[0];
+    || compareStrings(a.session.id, b.session.id))[0];
 }

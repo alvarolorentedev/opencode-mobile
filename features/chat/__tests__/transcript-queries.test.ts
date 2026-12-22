@@ -39,6 +39,23 @@ describe('session transcript infinite queries', () => {
     cache.clear();
   });
 
+  it('bounds retained scrollback while keeping the paging cursor usable', () => {
+    const cache = new QueryClient();
+    const access = transcriptAccess(cache, identity, client);
+    access.replace(session, newest);
+    for (let index = 0; index < 30; index += 1) {
+      access.appendOlder(session, index === 0 ? 'cursor' : `c${index - 1}`, {
+        records: [record(`page-${index}`, index)], hasMore: true, nextBefore: `c${index}`,
+      });
+    }
+    const data = cache.getQueryData<TranscriptData>(transcriptKey(identity, client, session));
+    expect(data?.pages.length).toBe(20);
+    expect(data?.pageParams.length).toBe(20);
+    expect(access.read(session).map(({ info }) => info.id)).toContain('newest');
+    expect(access.window(session)?.nextBefore).toBeDefined();
+    cache.clear();
+  });
+
   it('preserves loaded history on a tail write and keeps projects and credentials isolated', () => {
     const cache = new QueryClient();
     const access = transcriptAccess(cache, identity, client);

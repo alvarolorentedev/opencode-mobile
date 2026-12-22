@@ -5,11 +5,12 @@ import { buildSessionLink } from '@/shared/contracts/session-link';
 import { collectDescendantSessionIds } from '@/features/sessions/runtime';
 import { WIDGET_MAX_EXCERPT, WIDGET_SNAPSHOT_MAX_TITLE } from '@/features/widgets/model/widget-snapshot';
 import type { WidgetSessionEntry, WidgetAttention, WidgetPlan } from '@/shared/contracts/widget-snapshot';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 const widgetText = (value: string, limit = WIDGET_MAX_EXCERPT) => value.replace(/\s+/g, ' ').trim().slice(0, limit);
 export function recentWidgetSessions(sessions: Session[]) {
   return sessions.filter((session) => session.directory && !session.parentID && !session.time.archived)
-    .sort((a, b) => b.time.updated - a.time.updated || a.id.localeCompare(b.id)).slice(0, 3);
+    .sort((a, b) => b.time.updated - a.time.updated || compareStrings(a.id, b.id)).slice(0, 3);
 }
 export function widgetSession(session: Session, scope: string, untitled: string, status: SessionStatus = { type: 'idle' }): WidgetSessionEntry {
   return { id: session.id, title: widgetText(session.title || untitled, WIDGET_SNAPSHOT_MAX_TITLE) || untitled,
@@ -40,7 +41,7 @@ export function widgetAttention({ sessions, permissions, questions, scope, untit
       : q[0]?.questions[0]?.question || q[0]?.title || '';
     return [{ ...widgetSession(session, scope, untitled), permissions: p.length, questions: q.length,
       ...(showPreviews && excerpt ? { excerpt: widgetText(excerpt) } : {}), recency: session.time.updated }];
-  }).sort((a, b) => b.recency - a.recency || a.id.localeCompare(b.id));
+  }).sort((a, b) => b.recency - a.recency || compareStrings(a.id, b.id));
   return { updatedAt: now, total: rows.length, rows: rows.slice(0, 3).map(({ recency: _recency, ...row }) => row) };
 }
 export function widgetPlan(session: Session, todos: Todo[], scope: string, untitled: string, now: number, showPreviews: boolean): WidgetPlan {

@@ -1,6 +1,7 @@
 import type { MissionConnectionActivity, MissionCounts, MissionFilter } from '@/shared/contracts/mission-control';
 import { sessionKey, type ConnectionRecord, type SessionTarget, type WorkspaceCatalog } from '@/shared/contracts/workspace';
 import type { Session } from '@/shared/protocol/opencode/types';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 import { sessionUnreadAt } from './session-utils';
 
@@ -168,7 +169,7 @@ export function selectMission(connections: readonly Pick<ConnectionRecord, 'id' 
     servers.push({ id: connection.id, name: connection.name, revision: connection.revision, phase, authorized: activity?.authorized, stats: activity?.stats,
       requests: global.permissions.size + global.questions.size, globalTarget, background: activity?.background, markViewed: activity?.markViewed, usage: activity?.usage, automations: activity?.automations });
   }
-  rows.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || b.updatedAt - a.updatedAt || a.key.localeCompare(b.key));
+  rows.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || b.updatedAt - a.updatedAt || compareStrings(a.key, b.key));
   return { rows, counts: countMissionRows(rows), servers, expires, checkedAt };
 }
 

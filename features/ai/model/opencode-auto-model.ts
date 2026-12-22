@@ -1,5 +1,6 @@
 import type { ModelComplexity , AutoModelPreferences } from '@/shared/preferences/auto-model';
 import type { ModelOption } from '@/shared/contracts/model-options';
+import { compareStrings } from '@/shared/utilities/compare-labels';
 
 // Pure model-routing rules. Classification always comes from a real classifier
 // (on-device GGUF or the OpenCode generate endpoint); this module only maps a
@@ -17,7 +18,7 @@ const LONG_CHAT_CONTEXT_TOKENS = 32_000;
 const MAX_DOWNGRADE_PRICE_RATIO = 0.5;
 
 function compareIds(left: ModelOption, right: ModelOption) {
-  return left.id.localeCompare(right.id);
+  return compareStrings(left.id, right.id);
 }
 
 function modelCost(model: ModelOption) {

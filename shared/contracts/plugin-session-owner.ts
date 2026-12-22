@@ -1,3 +1,5 @@
+import { compareStrings } from '@/shared/utilities/compare-labels';
+
 export type PluginSessionOwner = {
   pluginId: string;
   connectionId: string;
@@ -21,7 +23,7 @@ export function pluginSessionOwnerKey(connectionId: string, sessionId: string) {
 }
 
 export function mergePluginSessionOwners(owners?: Record<string, PluginSessionOwner>) {
-  const list = Object.values(owners ?? {}).sort((left, right) => left.updatedAt - right.updatedAt || left.pluginId.localeCompare(right.pluginId));
+  const list = Object.values(owners ?? {}).sort((left, right) => left.updatedAt - right.updatedAt || compareStrings(left.pluginId, right.pluginId));
   const badges = [...new Set(list.map((owner) => owner.badge?.trim()).filter((value): value is string => Boolean(value)))];
   return {
     badges,

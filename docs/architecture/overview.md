@@ -434,7 +434,8 @@ into the right layer and, if needed, lower the number in the same change.
 - `features/ai/services/capabilities-service.ts`
   Discover config, providers, provider auth methods, model capabilities, agents, skills, and references. Skill/reference discovery is V2-only and returns empty lists on V1.
   Catalog and speech-voice label sorting share `shared/utilities/compare-labels.ts`'s
-  `Intl.Collator`, avoiding a native collator allocation per comparison on Hermes.
+  `Intl.Collator`, avoiding a native collator allocation per comparison on Hermes;
+  ids, keys, paths and timestamps use its collator-free `compareStrings`.
 - `features/projects/services/project-service.ts`
   File search/read/status, VCS patch, and experimental worktree requests. Delegates contract branching to the project adapter.
 - `shared/protocol/services/mcp-service.ts`

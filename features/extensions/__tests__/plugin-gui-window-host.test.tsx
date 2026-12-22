@@ -9,7 +9,7 @@ vi.mock('react-native', () => ({
     addEventListener: () => ({ remove: () => undefined }),
   },
 }));
-vi.mock('expo-router', () => ({ usePathname: () => '/' }));
+vi.mock('expo-router', () => ({ usePathname: () => '/', useIsFocused: () => true }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'en' } }) }));
 vi.mock('expo/fetch', () => ({ fetch: vi.fn() }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '1.0.0' } } }));

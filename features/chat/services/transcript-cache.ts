@@ -40,9 +40,13 @@ export async function hydrateTranscriptCache(
   storage: PersistenceStorage = AsyncStorage,
 ) {
   if (!connectionScope || !projectPath || !sessionId) return;
-  await loadPersistedValue(storage, transcriptCacheKey(connectionScope, projectPath, sessionId), (raw) =>
+  const key = transcriptCacheKey(connectionScope, projectPath, sessionId);
+  await loadPersistedValue(storage, key, (raw) =>
     compactTranscriptSnapshot([{ records: parseEnvelope(raw).records }], MAX_CHARS, sessionId).records, (records) => {
-    if (isCurrent()) apply(records);
+    if (!isCurrent()) return;
+    apply(records);
+    // The legacy key is never read again once Query persistence owns it.
+    void storage.removeItem(key).catch(() => undefined);
   });
 }
 
@@ -63,5 +67,6 @@ export async function migrateTranscriptCaches(previousScope: string, nextScope: 
     }
     const { records } = compactTranscriptSnapshot([{ records: envelope.records }]);
     if (records.length) await storage.setItem(target, JSON.stringify({ cachedAt: envelope.cachedAt, records }));
+    await storage.removeItem(key).catch(() => undefined);
   }
 }
