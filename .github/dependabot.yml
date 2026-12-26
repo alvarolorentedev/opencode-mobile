@@ -1,5 +1,5 @@
 version: 2
-# Weekly grouped npm updates. The ignore list mirrors the pinned, patched and
+# Routine npm version updates are disabled. The ignore list mirrors the pinned, patched and
 # device-gated set in docs/engineering/development.md#dependency-updates; keep
 # both in sync when a package becomes upgradable.
 updates:
@@ -7,7 +7,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     groups:
       expo:
         patterns:
