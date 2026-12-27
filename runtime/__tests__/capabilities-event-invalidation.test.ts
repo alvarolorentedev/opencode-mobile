@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 describe('capabilities event invalidation', () => {
-  it('refreshes after a model update overtakes the initial discovery request', async () => {
+  it('refreshes after a model update overtakes an empty initial discovery request', async () => {
     const first = Promise.withResolvers<ReturnType<typeof catalogue>>();
     const second = Promise.withResolvers<ReturnType<typeof catalogue>>();
     service.discoverProviderCapabilities
@@ -89,10 +89,10 @@ describe('capabilities event invalidation', () => {
     await flushPromises();
     expect(service.discoverProviderCapabilities).toHaveBeenCalledTimes(1);
 
-    first.resolve(catalogue('outdated'));
+    first.resolve(catalogue());
     await flushPromises();
     expect(service.discoverProviderCapabilities).toHaveBeenCalledTimes(2);
-    expect(observer.getCurrentResult().data?.models.map((model) => model.id)).toEqual(['provider/outdated']);
+    expect(observer.getCurrentResult().data?.models).toEqual([]);
 
     second.resolve(catalogue('discovered'));
     await flushPromises();
@@ -155,6 +155,35 @@ describe('capabilities event invalidation', () => {
     third.resolve(catalogue('discovered'));
     await flushPromises();
     expect(observer.getCurrentResult().data?.models.map((model) => model.id)).toEqual(['provider/discovered']);
+  });
+
+  it('does not restart discovery after a query is cancelled and removed with its observer attached', async () => {
+    const first = Promise.withResolvers<ReturnType<typeof catalogue>>();
+    const second = Promise.withResolvers<ReturnType<typeof catalogue>>();
+    service.discoverProviderCapabilities
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+    const { cache, invalidation, options, observer } = mountCapabilities();
+    await flushPromises();
+    invalidation.receive(event('model.updated', '/repo'), identity);
+    await vi.advanceTimersByTimeAsync(250);
+    await flushPromises();
+    const query = cache.getQueryCache().find({ queryKey: options.queryKey, exact: true });
+    expect(query?.getObserversCount()).toBe(1);
+
+    const cancelled = cache.cancelQueries({ queryKey: options.queryKey, exact: true });
+    cache.removeQueries({ queryKey: options.queryKey, exact: true });
+    await cancelled;
+    expect(cache.getQueryCache().get(query!.queryHash)).toBeUndefined();
+    expect(observer.getCurrentQuery()).toBe(query);
+    expect(query?.getObserversCount()).toBe(1);
+
+    first.resolve(catalogue());
+    second.resolve(catalogue());
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(250);
+    await flushPromises();
+    expect(service.discoverProviderCapabilities).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a pending refresh after the initial discovery request fails', async () => {

@@ -33,19 +33,20 @@ export function createEventInvalidation(queryClient: QueryClient) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let initialEnvelope = false;
   const dirty = new Map<string, { identity: QueryIdentity; changes: Map<string, Set<string>> }>();
-  const capabilityRefreshes = new Map<string, CapabilitiesRefresh>();
+  const capabilityRefreshes = new Map<Query, CapabilitiesRefresh>();
 
   // Capabilities discovery is serialized per query like `packages/client/src/solid/data.ts:createSync`:
   // an invalidation received while a fetch is active leaves one trailing refresh to run after it settles.
   function refreshCapabilities(query: Query, entry: CapabilitiesRefresh) {
     if (entry.running) return;
     entry.running = true;
-    const hash = query.queryHash;
-    const current = () => capabilityRefreshes.get(hash) === entry;
+    const cached = () => queryClient.getQueryCache().get(query.queryHash) === query;
+    const current = () => capabilityRefreshes.get(query) === entry;
     void (async () => {
       try {
         while (current() && entry.invalidated) {
           entry.invalidated = false;
+          if (!cached()) return;
           if (query.state.fetchStatus !== 'idle') {
             await query.fetch(undefined, { cancelRefetch: false }).catch(() => undefined);
             if (!current()) return;
@@ -57,12 +58,13 @@ export function createEventInvalidation(queryClient: QueryClient) {
             return;
           }
           query.invalidate();
+          if (!cached()) return;
           await query.fetch(undefined, { cancelRefetch: false }).catch(() => undefined);
         }
       } finally {
         if (current()) {
           entry.running = false;
-          if (!entry.invalidated) capabilityRefreshes.delete(hash);
+          if (!entry.invalidated || !cached()) capabilityRefreshes.delete(query);
         }
       }
     })();
@@ -85,9 +87,9 @@ export function createEventInvalidation(queryClient: QueryClient) {
     for (const query of capabilityQueries) {
       if (query.isStatic()) continue;
       if (!query.isActive() && query.state.fetchStatus === 'idle') continue;
-      const entry = capabilityRefreshes.get(query.queryHash) ?? { invalidated: false, running: false };
+      const entry = capabilityRefreshes.get(query) ?? { invalidated: false, running: false };
       entry.invalidated = true;
-      capabilityRefreshes.set(query.queryHash, entry);
+      capabilityRefreshes.set(query, entry);
       refreshCapabilities(query, entry);
     }
   }
