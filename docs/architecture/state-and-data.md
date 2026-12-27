@@ -163,9 +163,12 @@ alone would still hold its last response. Optional surfaces subscribe after dema
 the shell's single NetInfo monitor updates Query online state. Foreground/online
 return refetches stale active entries, without waking inactive workspaces.
 One shared SSE transport per connection coalesces routine invalidation; scoped
-events affect the matching project and global catalog. Each project independently
-reconciles sessions, prompts, transcripts, diffs and approvals through the existing
-SSE/polling workflow. `server-data-events.ts` maps resources without owning data.
+events affect the matching project and global catalog. Capabilities discovery
+serializes reads for the same query, so an invalidation received while a request
+is active runs as one trailing refresh after it settles; inactive queries are
+only marked stale. Each project independently reconciles sessions, prompts,
+transcripts, diffs and approvals through the existing SSE/polling workflow.
+`server-data-events.ts` maps resources without owning data.
 
 Capability disk snapshots seed only empty entries with their original update
 timestamps, and cannot overwrite a newer network response. Configuration snapshots
