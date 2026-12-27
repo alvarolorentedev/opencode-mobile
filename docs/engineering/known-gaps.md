@@ -356,6 +356,12 @@ How it is applied:
   failed `npm ci`. Local native builds and the tag release workflow still
   require the real prebuilts.
 
+3.0.0 (evaluated 2026-12-27) is not adopted: it moves to sherpa-onnx 2.0.4,
+which removes espeak-ng and requires lexicon or phonemeCodepoints for
+Piper/Kokoro models, while the existing voice packs still rely on
+`espeak-ng-data`; it also lacks the wake decode fix kept below. Stable 1.3.1
+remains the reviewed version.
+
 Exit plan:
 
 - `1.3.2-beta.0` contains the Android JNI fix. When a stable release carries it,

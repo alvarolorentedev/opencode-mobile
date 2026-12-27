@@ -200,12 +200,23 @@ Keep these at their reviewed version until the blocker clears:
 | `solid-js` 1.9 | The plugin GUI host hands Solid to third-party plugin modules, so a major is an ABI break, not an internal bump. |
 | `@opencode/client` 2.6.7, `@opencode/schema` 2.6.7, `@opencode-ai/sdk` 1.19.6 | Protocol surface: bump together, then run the contract suites, the fake-server self-test and the full browser E2E. |
 
-`npm audit` still reports advisories that have no safe fix here: Sherpa's
-installer `adm-zip`, Expo's CLI `glob`/`minimatch` line and the `zod` 3 copy that
-`expo-mcp`'s tunnel pulls in (the app validates with `zod` 4). All of them are
-development or optional-tooling dependencies, not shipped code paths; re-check
-them at each SDK move. `expo-mcp` stays on the SDK's expected `0.2.x` because
-`npx expo install --check` owns that version.
+Resolved transitive advisories use explicit overrides in `package.json`:
+`adm-zip` 0.6.1, `cross-spawn` 7.1.2, `glob` 14.0.9 with `minimatch` 11.0.28,
+and `zod` 4.6.7 for the `expo-mcp` tunnel (the app validates with `zod` 4).
+Obsolete overrides for `xcode`/`uuid`, `shell-quote`, `source-map-js`,
+`compression` and `decode-uri-component` were removed; the
+`@expo/require-utils` TypeScript override remains. A top-level `ajv` 8 dev
+dependency keeps ESLint's nested `ajv` 6 while the optional
+`@hookform/resolvers` peer resolves. `expo-mcp` stays on the SDK's expected
+`0.2.x` because `npx expo install --check` owns that version.
+
+`npm audit` still reports advisories in `react-native-svg`'s
+`css-select`/`css-what`/`domutils` chain. Expo SDK 58 pins `react-native-svg`
+15.16.0 (and 15.16.2 still declares `css-select` ^5.1.0); the fixed majors are
+ESM-only and outside that package's supported range, and the affected path is
+only `SvgCss`/`SvgWithCss` CSS-selector parsing of untrusted SVG. Do not force
+unsupported majors; re-check when `react-native-svg` updates its dependency. See
+[ADR 0077](../adr/0077-sdk58-dependency-security-and-stability-baseline.md).
 
 
 Build a production Android release:

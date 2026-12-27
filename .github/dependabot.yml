@@ -28,9 +28,8 @@ updates:
           - vitest
           - ws
     ignore:
-      # ADR 0017: prebuilt engines only, and the updater stays unmodified.
+      # Prebuilt engines only; verify upstream artifacts and patches before bumping (ADR 0077).
       - dependency-name: llama.rn
-      - dependency-name: expo-in-app-updates
       # Patch-package owners: rebase the patch in the same commit.
       - dependency-name: react-native
       - dependency-name: '@siteed/sherpa-onnx.rn'
