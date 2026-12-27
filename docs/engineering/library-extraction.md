@@ -91,10 +91,10 @@ and redirect-safe Expo fetch remain app-owned. See
 
 | Owner | Version | Required behavior | Removal condition |
 | --- | --- | --- | --- |
-| Sharing | 58.0.23 | Text alongside streams, ten-item cap, 10 MB read bound and unreadable items | Stable SDK-compatible upstream contains every fix; release/device sharing passes |
+| Sharing | 58.0.25 | Multi-item text alongside streams, ten-item cap, 10 MB read bound and unreadable items | Stable SDK-compatible upstream contains every fix; release/device sharing passes |
 | Llama binding | 0.12.9 | Upstream iOS bridge type access for current RN headers; retain prebuilt engines | Compatible upstream release supplies this fix and matching engine prebuilts; device classifier checks pass |
 | Sherpa | 1.3.1 | Android Kotlin/JNI config ABI and iOS TTS key aliases | Stable wrapper contains both fixes; Android/iOS local TTS passes |
-| React Native | 0.88.1 | Forward per-socket `redirect: 'error'` for OIDC WebSockets; use the rendering TextView's default typeface for unstyled Android Fabric text measurement and refresh it on configuration changes ([upstream fix](https://github.com/facebook/react-native/pull/58036)) | Upstream includes both fixes; verify redirect safety and Android text rendering on affected hardware |
+| React Native | 0.88.2 | Forward per-socket `redirect: 'error'` for OIDC WebSockets; use the rendering TextView's default typeface for unstyled Android Fabric text measurement and refresh it on configuration changes ([upstream fix](https://github.com/facebook/react-native/pull/58036)) | Upstream includes both fixes; verify redirect safety and Android text rendering on affected hardware |
 
 These patches apply through patch-package. Android React Native builds from source through Expo BuildProperties so the Android source patches are included; prebuilt AARs cannot include them. Sharing must remain built from source. The updater uses the maintained bridge with
 one deferred-install patch; iOS keeps its own listing validation.
@@ -191,11 +191,11 @@ client test harness.
 
 ## Upstream Instead Of Publishing
 
-- `patches/expo-sharing+58.0.23.patch` → `expo-sharing`. Upstreaming accompanying
+- `patches/expo-sharing+58.0.25.patch` → `expo-sharing`. Upstreaming multi-item
   text beside streams, the ten-item cap, the 10 MB read bound, the unreadable
   marker, and the resource keep rule would remove a version-pinned patch and the
-  `buildFromSource` autolinking workaround. Unique cache destinations are already
-  upstream in 58.0.23.
+  `buildFromSource` autolinking workaround. Unique cache destinations and
+  single-item text alongside streams are already upstream in 58.0.25.
 - `shared/protocol/opencode/contracts/` + `shared/protocol/opencode/compat/v1/` → `@opencode/client` or
   a published compatibility package. This is the largest protocol maintenance
   surface in the app and belongs with the SDK.

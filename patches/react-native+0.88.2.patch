@@ -1,7 +1,8 @@
 diff --git a/node_modules/react-native/Libraries/WebSocket/WebSocket.js b/node_modules/react-native/Libraries/WebSocket/WebSocket.js
+index 2eccf43..9ab5b6b 100644
 --- a/node_modules/react-native/Libraries/WebSocket/WebSocket.js
 +++ b/node_modules/react-native/Libraries/WebSocket/WebSocket.js
-@@ -111,8 +111,9 @@
+@@ -111,8 +111,9 @@ class WebSocket extends EventTarget {
            ? protocols
            : null;
  
@@ -12,7 +13,7 @@ diff --git a/node_modules/react-native/Libraries/WebSocket/WebSocket.js b/node_m
        origin?: string,
        ...
      };
-@@ -148,7 +149,7 @@
+@@ -148,7 +149,7 @@ class WebSocket extends EventTarget {
      NativeWebSocketModule.connect(
        url,
        protocolList,
@@ -21,31 +22,6 @@ diff --git a/node_modules/react-native/Libraries/WebSocket/WebSocket.js b/node_m
        this._socketId,
      );
    }
-diff --git a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/websocket/WebSocketModule.kt b/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/websocket/WebSocketModule.kt
---- a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/websocket/WebSocketModule.kt
-+++ b/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/websocket/WebSocketModule.kt
-@@ -116,6 +116,9 @@
- 
-     applyCustomBuilder(okHttpBuilder)
- 
-+    if (options?.hasKey("redirect") == true && options.getString("redirect") == "error") {
-+      okHttpBuilder.followRedirects(false).followSslRedirects(false)
-+    }
-     val client = okHttpBuilder.build()
- 
-     val builder = Request.Builder().tag(id).url(url)
-diff --git a/node_modules/react-native/ReactAndroid/hermes-engine/build.gradle.kts b/node_modules/react-native/ReactAndroid/hermes-engine/build.gradle.kts
---- a/node_modules/react-native/ReactAndroid/hermes-engine/build.gradle.kts
-+++ b/node_modules/react-native/ReactAndroid/hermes-engine/build.gradle.kts
-@@ -121,7 +121,7 @@
-         eachFile {
-           // We flatten the unzip as the tarball contains a `facebook-hermes-<SHA>`
-           // folder at the top level.
--          if (this.path.startsWith("facebook-hermes-")) {
-+          if (this.path.startsWith("facebook-hermes-") || this.path.startsWith("meta-hermes-")) {
-             this.path = this.path.substringAfter("/")
-           }
-         }
 diff --git a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/fabric/FabricUIManager.java b/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/fabric/FabricUIManager.java
 index 1ba1a11..c6faa69 100644
 --- a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/fabric/FabricUIManager.java
@@ -74,6 +50,20 @@ index 1ba1a11..c6faa69 100644
          attributedString,
          paragraphAttributes,
          getYogaSize(minWidth, maxWidth),
+diff --git a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/websocket/WebSocketModule.kt b/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/websocket/WebSocketModule.kt
+index 175772f..17da586 100644
+--- a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/websocket/WebSocketModule.kt
++++ b/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/websocket/WebSocketModule.kt
+@@ -116,6 +116,9 @@ public class WebSocketModule(context: ReactApplicationContext) :
+ 
+     applyCustomBuilder(okHttpBuilder)
+ 
++    if (options?.hasKey("redirect") == true && options.getString("redirect") == "error") {
++      okHttpBuilder.followRedirects(false).followSslRedirects(false)
++    }
+     val client = okHttpBuilder.build()
+ 
+     val builder = Request.Builder().tag(id).url(url)
 diff --git a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt b/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt
 index 66e6f24..047e619 100644
 --- a/node_modules/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt
