@@ -1,0 +1,13 @@
+diff --git a/node_modules/llama.rn/android/gradle.properties b/node_modules/llama.rn/android/gradle.properties
+index 8e9b4c4..befcc45 100644
+--- a/node_modules/llama.rn/android/gradle.properties
++++ b/node_modules/llama.rn/android/gradle.properties
+@@ -4,6 +4,5 @@ RNLlama_targetSdkVersion=31
+ RNLlama_compileSdkVersion=31
+ RNLlama_ndkversion=27.3.13750724
+ 
+-# Barbet arch + completion-loop refactor need to be baked into the .so —
+-# force from-source build until we ship new prebuilts.
+-rnllamaBuildFromSource=true
++# 0.13.1 ships matching prebuilt artifacts; use them unless a build opts in.
++rnllamaBuildFromSource=false

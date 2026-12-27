@@ -26,7 +26,8 @@ const device = vi.hoisted(() => ({
   },
   nativeUpdate: {} as {
     check(): Promise<unknown>;
-    startUpdate(immediate: boolean): Promise<boolean>;
+    startUpdate(immediate: boolean, options?: { autoComplete?: boolean }): Promise<boolean>;
+    completeUpdate(): Promise<boolean>;
     addListener(event: string, callback: () => void): () => void;
   },
 }));
@@ -48,7 +49,8 @@ vi.mock('expo-application', () => ({
 }));
 vi.mock('expo-in-app-updates', () => ({
   checkForUpdate: () => device.nativeUpdate.check(),
-  startUpdate: (immediate: boolean) => device.nativeUpdate.startUpdate(immediate),
+  startUpdate: (immediate: boolean, options?: { autoComplete?: boolean }) => device.nativeUpdate.startUpdate(immediate, options),
+  completeUpdate: () => device.nativeUpdate.completeUpdate(),
   addUpdateListener: (event: string, callback: () => void) => device.nativeUpdate.addListener(event, callback),
 }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {
@@ -298,43 +300,44 @@ describe('store boundary', () => {
 });
 
 describe('flexible Android adapter with explicit install', () => {
-  async function adapter(info = { updateAvailable: true, immediateAllowed: true, flexibleAllowed: true, updateInProgress: false, downloaded: false, serverPriority: 0, storeVersion: '60' }) {
-    const startUpdate = vi.fn(async (_immediate: boolean) => true);
+  async function adapter(info = { updateAvailable: true, immediateAllowed: true, flexibleAllowed: true, updateInProgress: false, readyToInstall: false, serverPriority: 0, storeVersion: '60' }) {
+    const startUpdate = vi.fn(async (_immediate: boolean, _options?: { autoComplete?: boolean }) => true);
+    const completeUpdate = vi.fn(async () => true);
     const referrer = vi.fn(async () => '');
     const remove = vi.fn();
     device.referrer = referrer;
-    device.nativeUpdate = { check: vi.fn(async () => info), startUpdate, addListener: vi.fn(() => remove) };
+    device.nativeUpdate = { check: vi.fn(async () => info), startUpdate, completeUpdate, addListener: vi.fn(() => remove) };
     const create = () => androidUpdates.createAndroidAppUpdates();
-    return { api: create(), create, startUpdate, referrer, remove };
+    return { api: create(), create, startUpdate, completeUpdate, referrer, remove };
   }
   it('uses flexible at priorities 0-3 and immediate at 4-5', async () => {
     for (const serverPriority of [0, 3]) {
-      const view = await adapter({ updateAvailable: true, immediateAllowed: true, flexibleAllowed: true, updateInProgress: false, downloaded: false, serverPriority, storeVersion: '60' });
+      const view = await adapter({ updateAvailable: true, immediateAllowed: true, flexibleAllowed: true, updateInProgress: false, readyToInstall: false, serverPriority, storeVersion: '60' });
       expect(await view.api.check()).toEqual({ phase: 'available', version: '60' });
       await view.api.start(() => true);
       expect(view.startUpdate).toHaveBeenCalledTimes(1);
-      expect(view.startUpdate).toHaveBeenCalledWith(false);
+      expect(view.startUpdate).toHaveBeenCalledWith(false, { autoComplete: false });
     }
     for (const serverPriority of [4, 5]) {
-      const forced = await adapter({ updateAvailable: true, immediateAllowed: true, flexibleAllowed: true, updateInProgress: false, downloaded: false, serverPriority, storeVersion: '60' });
+      const forced = await adapter({ updateAvailable: true, immediateAllowed: true, flexibleAllowed: true, updateInProgress: false, readyToInstall: false, serverPriority, storeVersion: '60' });
       await forced.api.check();
       await forced.api.start(() => true);
       expect(forced.startUpdate).toHaveBeenCalledTimes(1);
-      expect(forced.startUpdate).toHaveBeenCalledWith(true);
+      expect(forced.startUpdate).toHaveBeenCalledWith(true, { autoComplete: false });
     }
   });
   it('only requests update types Play reports as allowed', async () => {
-    const immediateOnly = await adapter({ updateAvailable: true, immediateAllowed: true, flexibleAllowed: false, updateInProgress: false, downloaded: false, serverPriority: 0, storeVersion: '60' });
+    const immediateOnly = await adapter({ updateAvailable: true, immediateAllowed: true, flexibleAllowed: false, updateInProgress: false, readyToInstall: false, serverPriority: 0, storeVersion: '60' });
     await immediateOnly.api.check();
     await immediateOnly.api.start(() => true);
     expect(immediateOnly.startUpdate).toHaveBeenCalledTimes(1);
-    expect(immediateOnly.startUpdate).toHaveBeenCalledWith(true);
-    const flexibleOnly = await adapter({ updateAvailable: true, immediateAllowed: false, flexibleAllowed: true, updateInProgress: false, downloaded: false, serverPriority: 5, storeVersion: '60' });
+    expect(immediateOnly.startUpdate).toHaveBeenCalledWith(true, { autoComplete: false });
+    const flexibleOnly = await adapter({ updateAvailable: true, immediateAllowed: false, flexibleAllowed: true, updateInProgress: false, readyToInstall: false, serverPriority: 5, storeVersion: '60' });
     await flexibleOnly.api.check();
     await flexibleOnly.api.start(() => true);
     expect(flexibleOnly.startUpdate).toHaveBeenCalledTimes(1);
-    expect(flexibleOnly.startUpdate).toHaveBeenCalledWith(false);
-    const unavailable = await adapter({ updateAvailable: true, immediateAllowed: false, flexibleAllowed: false, updateInProgress: false, downloaded: false, serverPriority: 0, storeVersion: '60' });
+    expect(flexibleOnly.startUpdate).toHaveBeenCalledWith(false, { autoComplete: false });
+    const unavailable = await adapter({ updateAvailable: true, immediateAllowed: false, flexibleAllowed: false, updateInProgress: false, readyToInstall: false, serverPriority: 0, storeVersion: '60' });
     expect(await unavailable.api.check()).toEqual({ phase: 'none' });
     await unavailable.api.start(() => true);
     expect(unavailable.startUpdate).not.toHaveBeenCalled();
@@ -344,19 +347,19 @@ describe('flexible Android adapter with explicit install', () => {
     view.startUpdate.mockResolvedValueOnce(false);
     await view.api.check();
     await view.api.start(() => true);
-    expect(view.startUpdate).toHaveBeenNthCalledWith(1, false);
-    expect(view.startUpdate).toHaveBeenNthCalledWith(2, true);
-    const interrupted = await adapter({ updateAvailable: true, immediateAllowed: true, flexibleAllowed: false, updateInProgress: true, downloaded: false, serverPriority: 0, storeVersion: '60' });
+    expect(view.startUpdate).toHaveBeenNthCalledWith(1, false, { autoComplete: false });
+    expect(view.startUpdate).toHaveBeenNthCalledWith(2, true, { autoComplete: false });
+    const interrupted = await adapter({ updateAvailable: true, immediateAllowed: true, flexibleAllowed: false, updateInProgress: true, readyToInstall: false, serverPriority: 0, storeVersion: '60' });
     expect(await interrupted.api.check()).toEqual({ phase: 'inProgress', version: '60' });
     await interrupted.api.start(() => true);
-    expect(interrupted.startUpdate).toHaveBeenCalledWith(true);
+    expect(interrupted.startUpdate).toHaveBeenCalledWith(true, { autoComplete: false });
   });
   it('surfaces a finished download for an explicit install and completes it on request', async () => {
-    const view = await adapter({ updateAvailable: true, immediateAllowed: false, flexibleAllowed: true, updateInProgress: false, downloaded: true, serverPriority: 0, storeVersion: '60' });
+    const view = await adapter({ updateAvailable: true, immediateAllowed: false, flexibleAllowed: true, updateInProgress: false, readyToInstall: true, serverPriority: 0, storeVersion: '60' });
     expect(await view.api.check()).toEqual({ phase: 'downloaded', version: '60' });
     await view.api.start(() => true);
-    // The native DOWNLOADED branch completes the install regardless of the requested type.
-    expect(view.startUpdate).toHaveBeenCalledWith(false);
+    expect(view.completeUpdate).toHaveBeenCalledTimes(1);
+    expect(view.startUpdate).not.toHaveBeenCalled();
   });
   it('rechecks safety before the flexible download and removes native listeners', async () => {
     const view = await adapter();
@@ -369,7 +372,7 @@ describe('flexible Android adapter with explicit install', () => {
     view.referrer.mockRejectedValue(new Error('Install referrer unavailable'));
     await view.api.check();
     await view.api.start(() => true);
-    expect(view.startUpdate).toHaveBeenCalledWith(false);
+    expect(view.startUpdate).toHaveBeenCalledWith(false, { autoComplete: false });
   });
   it('never reaches the native module without a Play install verification', async () => {
     const view = await adapter();

@@ -5,7 +5,7 @@ import type { AppUpdateApi, UpdateEvent } from '@/shared/platform/app-updates';
 type NativeUpdateInfo = {
   updateAvailable?: boolean;
   updateInProgress?: boolean;
-  downloaded?: boolean;
+  readyToInstall?: boolean;
   storeVersion?: string | null;
   immediateAllowed?: boolean;
   flexibleAllowed?: boolean;
@@ -48,25 +48,25 @@ export function createAndroidAppUpdates(): AppUpdateApi {
       eligible = {
         immediate: Boolean(info.immediateAllowed) || recovering,
         flexible: Boolean(info.flexibleAllowed) && !recovering,
-        downloaded: Boolean(info.downloaded),
+        downloaded: Boolean(info.readyToInstall),
         // Play priorities 4-5 mark a release as urgent; those keep the blocking flow.
         urgent: recovering || (info.serverPriority ?? 0) >= 4,
       };
       if (recovering) return { phase: 'inProgress', version: info.storeVersion ?? 'immediate' };
       // A flexible download that finished (possibly before a process death) waits for an explicit install.
-      if (info.updateAvailable && info.downloaded) return { phase: 'downloaded', version: info.storeVersion ?? undefined };
+      if (info.updateAvailable && info.readyToInstall) return { phase: 'downloaded', version: info.storeVersion ?? undefined };
       return info.updateAvailable && (eligible.immediate || eligible.flexible)
         ? { phase: 'available', version: info.storeVersion ?? undefined } : { phase: 'none' };
     },
     start: async (isSafe) => {
       const module = await load();
       if (!module || !isSafe()) return false;
-      // Native completion of a finished download and resume of an interrupted immediate flow ignore the requested type.
-      if (eligible.downloaded) return module.startUpdate(false);
+      // Upstream 0.14 keeps the install behind the explicit completeUpdate() call.
+      if (eligible.downloaded) return module.completeUpdate();
       const order = eligible.urgent ? [true, false] : [false, true];
       for (const immediate of order) {
         if (immediate ? !eligible.immediate : !eligible.flexible) continue;
-        if (await module.startUpdate(immediate)) return true;
+        if (await module.startUpdate(immediate, { autoComplete: false })) return true;
         // Native failures may open Play Store; the domain suppresses this attempt before handoff.
         if (!isSafe()) return false;
       }
