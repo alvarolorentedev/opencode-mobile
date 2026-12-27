@@ -87,9 +87,9 @@
     "@scure/base": "^1.2.6",
     "@shopify/flash-list": "2.3.3",
     "@siteed/sherpa-onnx.rn": "1.3.1",
-    "@tanstack/query-async-storage-persister": "5.108.11",
-    "@tanstack/react-query": "5.108.11",
-    "@tanstack/react-query-persist-client": "5.108.11",
+    "@tanstack/query-async-storage-persister": "5.109.0",
+    "@tanstack/react-query": "5.109.0",
+    "@tanstack/react-query-persist-client": "5.109.0",
     "@xterm/addon-fit": "0.11.0",
     "@xterm/xterm": "6.0.0",
     "class-variance-authority": "0.7.1",
@@ -160,7 +160,7 @@
     "tailwindcss": "4.3.5",
     "uniwind": "1.14.1",
     "yaml": "2.9.1",
-    "zod": "^4.6.7",
+    "zod": "4.6.7",
     "zustand": "5.1.1"
   },
   "devDependencies": {
@@ -186,19 +186,23 @@
     "typescript": "~6.0.3",
     "vite": "^8.4.6",
     "vitest": "^5.1.2",
-    "ws": "^8.23.4"
+    "ws": "^8.23.4",
+    "ajv": "^8.20.0"
   },
   "overrides": {
-    "xcode": {
-      "uuid": "^11.1.1"
+    "adm-zip": "0.6.1",
+    "cross-spawn": "7.1.2",
+    "glob": {
+      ".": "14.0.9",
+      "minimatch": "11.0.28"
     },
-    "shell-quote": "^1.11.0",
-    "source-map-js": "^1.2.2",
-    "compression": "^1.8.2",
-    "decode-uri-component": "^0.5.0",
+    "@expo/fingerprint": {
+      "minimatch": "11.0.28"
+    },
     "@expo/require-utils": {
       "typescript": "$typescript"
-    }
+    },
+    "zod": "4.6.7"
   },
   "private": true,
   "engines": {

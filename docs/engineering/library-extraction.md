@@ -92,7 +92,7 @@ and redirect-safe Expo fetch remain app-owned. See
 | Owner | Version | Required behavior | Removal condition |
 | --- | --- | --- | --- |
 | Sharing | 58.0.25 | Multi-item text alongside streams, ten-item cap, 10 MB read bound and unreadable items | Stable SDK-compatible upstream contains every fix; release/device sharing passes |
-| Live Markdown | 0.1.385 | Pass the React Native 0.88 `measureText` `Context` required by the local Fabric text-measurement patch | Upstream passes the `Context` or the React Native measurement change is no longer needed |
+| Live Markdown | 0.1.385 | Pass the React Native 0.88 `measureText` `Context` required by the local Fabric text-measurement patch; mark the unused `expensify-common` peer optional for the deep import | Upstream passes the `Context` and marks the unused peer optional, or the React Native measurement change is no longer needed |
 | Llama build flag | 0.13.1 | Use the shipped matching prebuilt engine artifacts instead of the stale source-build flag | Upstream removes or flips `rnllamaBuildFromSource`; native classifier checks pass |
 | Sherpa | 1.3.1 | Android Kotlin/JNI config ABI and iOS TTS key aliases | Stable wrapper contains both fixes; Android/iOS local TTS passes |
 | React Native | 0.88.2 | Forward per-socket `redirect: 'error'` for OIDC WebSockets; use the rendering TextView's default typeface for unstyled Android Fabric text measurement and refresh it on configuration changes ([upstream fix](https://github.com/facebook/react-native/pull/58036)) | Upstream includes both fixes; verify redirect safety and Android text rendering on affected hardware |
@@ -105,13 +105,13 @@ a prerelease only to delete part of a patch. Native source references:
 FOSS-only Firebase/install-referrer transformations stay in the existing flavor
 preparation script and must be revalidated against each SDK's actual source.
 
-Sherpa also carries `adm-zip` in its Node installer/validation scripts, where npm
-reports unresolved archive-handling advisories, including
-[unbounded allocation](https://github.com/advisories/GHSA-7q85-xj36-vmfc) and
-[symlink extraction](https://github.com/advisories/GHSA-vwc7-r8mq-g2x9).
-This is build tooling, not the mobile model-extraction path. Restrict installer
-archives to the reviewed upstream release inputs and track the upstream fix;
-SDK compatibility and a reproducible lockfile do not establish a clean audit.
+Sherpa also carries `adm-zip` in its Node installer/validation scripts. The lockfile
+overrides it to the fixed `0.6.1` release (resolving the archive-handling
+advisories, including [unbounded allocation](https://github.com/advisories/GHSA-7q85-xj36-vmfc)
+and [symlink extraction](https://github.com/advisories/GHSA-vwc7-r8mq-g2x9)).
+This is build tooling, not the mobile model-extraction path; re-check the override
+when Sherpa is upgraded and keep installer archives restricted to reviewed
+upstream release inputs.
 
 ### Bottom sheets: `@gorhom/bottom-sheet`
 

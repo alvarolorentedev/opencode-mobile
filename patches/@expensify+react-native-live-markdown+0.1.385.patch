@@ -10,3 +10,19 @@ index a15c03a..b09d2d1 100644
        attributedString,
        paragraphAttributes,
        getYogaSize(minWidth, maxWidth),
+diff --git a/node_modules/@expensify/react-native-live-markdown/package.json b/node_modules/@expensify/react-native-live-markdown/package.json
+index 057c4fc..91dda8e 100644
+--- a/node_modules/@expensify/react-native-live-markdown/package.json
++++ b/node_modules/@expensify/react-native-live-markdown/package.json
+@@ -116,6 +116,11 @@
+     "react-native": "*",
+     "react-native-worklets": ">=0.7.0"
+   },
++  "peerDependenciesMeta": {
++    "expensify-common": {
++      "optional": true
++    }
++  },
+   "overrides": {
+     "external-editor": {
+       "tmp": "^0.2.6"
