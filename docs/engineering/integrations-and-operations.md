@@ -107,13 +107,13 @@ missing capability. Native SDK calls stay out of generic UI. See the
 | Area | Decision | Ownership and reason |
 | --- | --- | --- |
 | Expo / RN and SDK-managed packages | Update together to SDK 58's supported mapping | `package.json` / lockfile; unrelated OpenCode SDKs, tests and app libraries retain their locked versions |
-| Local store-update module | Replace / remove | `shared/platform/android-app-updates.ts` / `shared/platform/app-updates.ts`; maintained Play bridge with flexible-first, urgent-immediate override, and a deferred-install patch; official Expo Application replaces custom iOS eligibility code |
+| Local store-update module | Replace / remove | `shared/platform/android-app-updates.ts` / `shared/platform/app-updates.ts`; maintained Play bridge with flexible-first, urgent-immediate override, and upstream deferred install through `autoComplete: false`/`completeUpdate()`; official Expo Application replaces custom iOS eligibility code |
 | Update completion UI | Remove | `features/updates/`; Play owns immediate consent and background flexible download; the app owns only the explicit restart toast; iOS retains intentional external listing navigation |
 | Foreground activity service | Keep | `modules/opencode-activity/`; ongoing notification and Headless JS cannot be replaced by opportunistic Expo background tasks |
 | Per-connection custom CA | Add | `modules/opencode-tls/` + `shared/platform/tls-trust.ts`; Android host-aware OkHttp trust and iOS `NSURLProtocol`/`SRSecurityPolicy`; OpenCode 1 and Cloud Link keep system trust ([ADR 0021](../adr/0021-per-connection-custom-ca.md)) |
 | Speech recognition | Keep / SDK upgrade | `expo-speech-recognition` 58; existing permissions, recovery, vendor/on-device fallback and microphone owner |
 | Offline wake word and TTS | Keep | Sherpa 1.3.1 with pinned ABI, TTS alias and wake decode fixes; explicit model downloads and idle cleanup. See [ADR 0048](../adr/0048-system-and-local-wake-detection.md). |
-| Local classifier | Keep / lazy load | `llama.rn` exactly 0.12.9 with matching engine prebuilts and a small upstream iOS binding backport; no engine source build; AI loads only a requested downloaded model |
+| Local classifier | Keep / lazy load | `llama.rn` exactly 0.13.1 with matching engine prebuilts, the upstream iOS binding fix and a prebuilt-flag patch; no engine source build; AI loads only a requested downloaded model |
 | Sharing | Keep / standardize patch delivery | Official Expo Sharing; replace the bespoke source-rewriting script with a pinned patch; retain bounded copies, text and URI safety |
 | Deep links / quick actions | Keep | Expo Router, Expo Linking and existing quick-action package; preserve route trust validation and non-secret payloads |
 | Android widgets | Keep | Existing widget package and receiver/task identities; replacing the renderer has no established behavior parity |

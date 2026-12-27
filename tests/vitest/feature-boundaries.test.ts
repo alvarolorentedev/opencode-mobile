@@ -103,7 +103,7 @@ describe('feature boundaries', () => {
     assert.deepEqual(directories, policy.native.modules);
     const patches = fs.readdirSync(path.join(root, 'patches')).filter((name) => !name.startsWith('._') && name.endsWith('.patch')).sort();
     assert.deepEqual(patches, [...policy.native.patches].sort());
-    assert.equal(pkg.dependencies['expo-in-app-updates'], '0.13.0');
+    assert.equal(pkg.dependencies['expo-in-app-updates'], '0.14.0');
     assert.ok(!pkg.dependencies['expo-mcp'] && pkg.devDependencies['expo-mcp']);
     assert.ok(!fs.existsSync(path.join(root, 'scripts/prepare-android-sharing.cjs')));
   });

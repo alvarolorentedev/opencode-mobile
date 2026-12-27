@@ -17,7 +17,7 @@ and it defines the extraction candidates that could become standalone packages.
   unavailable; iOS can now offer the native App Store review flow. F-Droid
   builds exclude the native Play Review dependency, stub its JS entrypoint, and
   keep the rating action hidden.
-- **App updates**: `expo-in-app-updates` 0.13.0 with one deferred-install patch.
+- **App updates**: `expo-in-app-updates` 0.14.0 with its upstream `autoComplete: false` option and `completeUpdate()` call.
   Android requests flexible first, keeps immediate for Play priorities 4-5 and
   refused flexible requests, and retains safety blockers, cancellation cooldown
   and interrupted recovery. iOS keeps listing validation and intentional
@@ -36,7 +36,7 @@ and it defines the extraction candidates that could become standalone packages.
 - **File API**: `shared/protocol/opencode/attachment.ts` now uses the Expo SDK 58 `File`
   API instead of the `expo-file-system/legacy` module.
 - **Composer highlighting**: the native prompt input uses
-  `@expensify/react-native-live-markdown` 0.1.371 with the worklet parser in
+  `@expensify/react-native-live-markdown` 0.1.385 with the worklet parser in
   `features/chat/model/composer-accent.ts`. The import targets the built
   `MarkdownTextInput` module because the package entry also exports its default
   ExpensiMark parser, which needs `expensify-common` and a workletized
@@ -66,19 +66,19 @@ modals and hardware keyboards; SDK compatibility alone is not a reason to migrat
 
 ### Local classifier compatibility
 
-`llama.rn` is pinned exactly to 0.12.9 with its matching upstream Android engine
-binaries and iOS XCFramework. The 0.13 candidates checked through rc.9 force
-Android engine source builds; their presence of binary files is insufficient.
-Never enable `rnllamaBuildFromSource` or `RNLLAMA_BUILD_FROM_SOURCE`, override that
-prerelease restriction to use stale binaries, or compile llama.cpp as a fallback.
-The normal React Native JNI/Objective-C binding compilation remains necessary.
+`llama.rn` is pinned exactly to 0.13.1 with its matching upstream Android engine
+binaries and iOS XCFramework. The upstream release assets and checksums were
+downloaded through the package's official installer; Android arm64-v8a/x86_64
+and iOS device/simulator slices are present. Never enable
+`rnllamaBuildFromSource` or `RNLLAMA_BUILD_FROM_SOURCE`, use stale binaries, or
+compile llama.cpp as a fallback. The normal React Native JNI/Objective-C binding
+compilation remains necessary.
 
-Stable 0.12.9 needs the small upstream iOS bridge backport because current React
-Native headers removed `RCTCxxBridge`. The patch changes the binding's type access,
-not the engine or model ABI. Remove it only when a compatible upstream release
-also supplies matching prebuilts. See [upstream fix](https://github.com/mybigday/llama.rn/issues/384).
-Retain lazy loading, the downloaded GGUF pack and completion API; physical-device
-classifier acceptance remains required before release.
+Stable 0.13.1 includes the upstream iOS bridge type fix that current React
+Native headers need. The local patch only flips the stale shipped
+`rnllamaBuildFromSource=true` flag to `false` so the verified matching prebuilts
+are used. Retain lazy loading, the downloaded GGUF pack and completion API;
+physical-device classifier acceptance remains required before release.
 
 ### OIDC authorization
 
@@ -92,12 +92,12 @@ and redirect-safe Expo fetch remain app-owned. See
 | Owner | Version | Required behavior | Removal condition |
 | --- | --- | --- | --- |
 | Sharing | 58.0.25 | Multi-item text alongside streams, ten-item cap, 10 MB read bound and unreadable items | Stable SDK-compatible upstream contains every fix; release/device sharing passes |
-| Llama binding | 0.12.9 | Upstream iOS bridge type access for current RN headers; retain prebuilt engines | Compatible upstream release supplies this fix and matching engine prebuilts; device classifier checks pass |
+| Live Markdown | 0.1.385 | Pass the React Native 0.88 `measureText` `Context` required by the local Fabric text-measurement patch | Upstream passes the `Context` or the React Native measurement change is no longer needed |
+| Llama build flag | 0.13.1 | Use the shipped matching prebuilt engine artifacts instead of the stale source-build flag | Upstream removes or flips `rnllamaBuildFromSource`; native classifier checks pass |
 | Sherpa | 1.3.1 | Android Kotlin/JNI config ABI and iOS TTS key aliases | Stable wrapper contains both fixes; Android/iOS local TTS passes |
 | React Native | 0.88.2 | Forward per-socket `redirect: 'error'` for OIDC WebSockets; use the rendering TextView's default typeface for unstyled Android Fabric text measurement and refresh it on configuration changes ([upstream fix](https://github.com/facebook/react-native/pull/58036)) | Upstream includes both fixes; verify redirect safety and Android text rendering on affected hardware |
 
-These patches apply through patch-package. Android React Native builds from source through Expo BuildProperties so the Android source patches are included; prebuilt AARs cannot include them. Sharing must remain built from source. The updater uses the maintained bridge with
-one deferred-install patch; iOS keeps its own listing validation.
+These patches apply through patch-package. Android React Native builds from source through Expo BuildProperties so the Android source patches are included; prebuilt AARs cannot include them. Sharing must remain built from source. The updater uses the upstream 0.14 `autoComplete: false` and `completeUpdate()` API instead of a local patch; iOS keeps its own listing validation.
 Upstream Sherpa's beta fixes Android ABI but not the iOS alias handling; do not adopt
 a prerelease only to delete part of a patch. Native source references:
 [Expo Sharing](https://github.com/expo/expo/tree/main/packages/expo-sharing),
@@ -203,8 +203,10 @@ client test harness.
   plugin or an Expo feature request.
 - Personal Team push-entitlement removal in `config/plugins/ios.cjs` → an
   `expo-notifications` or `expo-build-properties` option.
-- App updates use the maintained bridge with one patch: flexible download with a
-  deferred explicit install; do not restore the removed custom module.
+- App updates use the maintained bridge with the upstream deferred-install API;
+  do not restore the removed custom module.
+- Removed upstreamed patches: `llama.rn` 0.13.1 includes the iOS bridge fix and
+  `expo-in-app-updates` 0.14.0 includes deferred install without auto-complete.
 - Fake server → the OpenCode repository if it wants a supported test harness.
 
 ## Keep In-App

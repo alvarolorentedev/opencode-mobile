@@ -14,8 +14,7 @@ eligibility, the restart toast, the handoff gate and failure snackbar.
 
 ## Android
 
-`shared/platform/android-app-updates.ts` wraps `expo-in-app-updates` 0.13.0 with
-one pinned patch (`patches/expo-in-app-updates+0.13.0.patch`; see
+`shared/platform/android-app-updates.ts` wraps `expo-in-app-updates` 0.14.0 (see
 [ADR 0036](../adr/0036-flexible-first-with-play-urgency.md)).
 Production builds require Expo Application's Play install-referrer service to be
 available; Play Core enforces account ownership, matching signing and a higher
@@ -27,8 +26,8 @@ priority. Release publication sets that value through `inAppUpdatePriority`
 (`update_priority` workflow input, default `0`); see
 [release priority](../engineering/development.md#in-app-update-priority).
 Flexible updates download in the background while the app stays usable; the
-patch stops the library's automatic install on download completion, so the
-install waits for an explicit Restart tap behind the app-side safety gates.
+adapter passes `autoComplete: false` and calls `completeUpdate()` only after an
+explicit Restart tap behind the app-side safety gates.
 The native lifecycle, Play Store error fallback and completion listener
 otherwise retain upstream behavior. App-side gates protect both download start
 and install; JS never auto-installs a finished download. Cold recovery of a
