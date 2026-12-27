@@ -1478,8 +1478,10 @@ App Store action. See [app updates](../product/app-updates.md).
 preview destination defaults after hydration and is independent of the open
 session until Add. Confirmation is bound to connection + project + session;
 consumption clears it synchronously so Strict Mode/route rerenders cannot append
-it twice. Discard/expiry cancel pending reads and navigation. A failed opening
-retains both payload and any newly created target for retry.
+it twice. Shared files are copied into the app cache before staging; discard,
+expiry and a replacing share delete those copies, while consumption transfers
+them to the composer draft. Discard/expiry cancel pending reads and navigation.
+A failed opening retains both payload and any newly created target for retry.
 
 `use-widget-state` owns last-known provider snapshots and guarded service reads.
 Replies and attention have independent observation times; failed reads retain

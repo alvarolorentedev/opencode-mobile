@@ -15,8 +15,12 @@ docs it references.
   intentionally absent.
 - Staging: `features/sharing/state/use-share-state.ts` calls
   `getSharedPayloads()` / `getResolvedSharedPayloadsAsync()` on mount and on
-  `AppState` `active`, parses via `features/sharing/model/parse.ts`, and stages an in-memory
-  `SharedPayload` (bounded 10-minute TTL, never persisted).
+  `AppState` `active`, parses via `features/sharing/model/parse.ts`, copies the
+  resolved files into the app cache through
+  `features/sharing/services/stage-shared-files.ts`, and stages an in-memory
+  `SharedPayload` (bounded 10-minute TTL, never persisted). Copying before the
+  native payload is cleared keeps composer attachments readable after handoff;
+  discard and expiry remove copies that never reach a draft.
 - Routing: `features/sharing/model/native-intent.ts` redirects share receipts
   for the `expo-sharing` host to `/share`.
 - Preview: `features/sharing/ui/share-screen.tsx` shows text/link/attachment tiles, a current-chat destination, searchable conversation chooser
