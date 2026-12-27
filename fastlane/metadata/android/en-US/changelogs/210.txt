@@ -1,0 +1,3 @@
+- Fixed AI capability refresh so discovery updates are not lost during reconnects.
+- Reduced memory growth on Android by bounding transcript history and plugin cache retention.
+- Improved stability when switching connections or plugin revisions.
