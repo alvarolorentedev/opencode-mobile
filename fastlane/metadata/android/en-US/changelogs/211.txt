@@ -1,0 +1,3 @@
+- Upgraded to Expo SDK 58 and updated React Native for improved platform compatibility.
+- Updated rendering, runtime, and protocol dependencies for better stability.
+- Applied dependency baseline hardening and security audit fixes.
