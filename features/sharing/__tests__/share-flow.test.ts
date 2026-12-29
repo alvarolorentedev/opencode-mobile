@@ -24,6 +24,27 @@ vi.mock('react-native', () => ({
   } },
 }));
 vi.mock('expo-sharing', () => native);
+const fakeFs = vi.hoisted(() => {
+  const files = new Map<string, string>();
+  const copies: string[] = [];
+  class FakeFile {
+    uri: string;
+    constructor(...parts: (string | { uri: string } | FakeFile)[]) {
+      const [first, ...rest] = parts.map((part) => typeof part === 'string' ? part : part.uri);
+      this.uri = rest.length ? `${String(first).replace(/\/+$/, '')}/${rest.join('/')}` : String(first);
+    }
+    get exists() { return files.has(this.uri); }
+    async copy(destination: FakeFile) {
+      const data = files.get(this.uri);
+      if (data === undefined) throw new Error('ENOENT');
+      files.set(destination.uri, data);
+      copies.push(destination.uri);
+    }
+    delete() { if (!files.delete(this.uri)) throw new Error('ENOENT'); }
+  }
+  return { files, copies, File: FakeFile, Paths: { cache: { uri: 'file:///cache' } } };
+});
+vi.mock('expo-file-system', () => ({ File: fakeFs.File, Paths: fakeFs.Paths }));
 vi.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'en-US' }] }));
 
 const item: IncomingShareItem = { value: 'content://1', shareType: 'image', contentUri: 'file:/cache/one%20photo.png', contentType: 'image', originalName: 'photo.png', contentSize: 100 };
@@ -65,9 +86,16 @@ async function mount(patch: Partial<Input> = {}) {
   await settleReact();
 }
 beforeEach(() => {
+  fakeFs.files.clear();
+  fakeFs.copies.length = 0;
+  fakeFs.files.set('file:///cache/one%20photo.png', 'png');
   native.getSharedPayloads.mockReset().mockReturnValue([item]);
   native.getResolvedSharedPayloadsAsync.mockReset().mockResolvedValue([item]);
-  native.clearSharedPayloads.mockReset().mockImplementation(() => native.getSharedPayloads.mockReturnValue([]));
+  native.clearSharedPayloads.mockReset().mockImplementation(() => {
+    native.getSharedPayloads.mockReturnValue([]);
+    // expo-sharing removes its own cache tree; staged app copies live in `shared-*` files.
+    for (const uri of [...fakeFs.files.keys()]) if (!uri.includes('/shared-')) fakeFs.files.delete(uri);
+  });
 });
 
 describe('confirmed share handoff', () => {
@@ -89,7 +117,9 @@ describe('confirmed share handoff', () => {
     expect(runtime.result.current.consumeShared(wrong)).toBeNull();
     expect(runtime.result.current.consumeShared({ ...target, projectPath: '/wrong' })).toBeNull();
     const payload = runtime.result.current.consumeShared(target);
-    expect(payload?.attachments[0].uri).toBe('file:///cache/one%20photo.png');
+    expect(payload?.attachments[0].uri).toMatch(/^file:\/\/\/cache\/shared-\d+-\d+-photo\.png$/);
+    expect(fakeFs.files.has(payload!.attachments[0].uri)).toBe(true);
+    expect(fakeFs.files.has('file:///cache/one%20photo.png')).toBe(false);
     expect(runtime.result.current.consumeShared(target)).toBeNull();
     expect(native.clearSharedPayloads).toHaveBeenCalledOnce();
     expect(input.openSession).toHaveBeenCalledWith(expect.objectContaining(target), expect.any(AbortSignal));
@@ -150,20 +180,34 @@ describe('confirmed share handoff', () => {
     expect(runtime.result.current.target?.connectionScope).toBe('new-server');
     runtime.unmount();
   });
-  it('expires staged content and does not reset its lifetime on foreground returns', async () => {
+  it('deletes staged files on expiry and does not reset their lifetime on foreground returns', async () => {
     await mount(); act(() => native.listener?.('active')); await settleReact();
+    const staged = runtime.result.current.pending!.attachments[0].uri;
+    expect(fakeFs.files.has(staged)).toBe(true);
     expect(native.getResolvedSharedPayloadsAsync).toHaveBeenCalledOnce();
     await clock.advance(10 * 60 * 1000);
     expect(runtime.result.current.pending).toBeNull();
     expect(runtime.result.current.emptyReason).toBe('expired');
+    expect(fakeFs.files.has(staged)).toBe(false);
     runtime.unmount();
   });
 
-  it('records an explicit discard separately from expiry', async () => {
+  it('records an explicit discard separately from expiry and deletes staged files', async () => {
     await mount();
+    const staged = runtime.result.current.pending!.attachments[0].uri;
+    expect(fakeFs.files.has(staged)).toBe(true);
     act(() => runtime.result.current.clearShared());
     expect(runtime.result.current.pending).toBeNull();
     expect(runtime.result.current.emptyReason).toBe('discarded');
+    expect(fakeFs.files.has(staged)).toBe(false);
+    runtime.unmount();
+  });
+
+  it('skips a shared attachment whose source file cannot be preserved', async () => {
+    fakeFs.files.delete('file:///cache/one%20photo.png');
+    await mount();
+    expect(runtime.result.current.pending?.attachments).toEqual([]);
+    expect(runtime.result.current.pending?.skipped).toEqual(['photo.png']);
     runtime.unmount();
   });
 
@@ -223,13 +267,19 @@ it('keeps text/plain and HTML file streams as attachments, including identical d
 
 it('re-ingests a new intent received while native resolution is pending', async () => {
   const waiting = deferred<IncomingShareItem[]>();
+  fakeFs.files.set('file:///cache/second.png', 'second');
   native.getResolvedSharedPayloadsAsync.mockReturnValueOnce(waiting.promise).mockResolvedValue([{ ...item, contentUri: 'file:/cache/second.png' }]);
   await mount();
   native.getSharedPayloads.mockReturnValue([{ ...item, value: 'content://second' }]);
   await act(() => runtime.result.current.refreshShared());
   waiting.resolve([item]); await settleReact();
   expect(native.getResolvedSharedPayloadsAsync).toHaveBeenCalledTimes(2);
-  expect(runtime.result.current.pending?.attachments[0].uri).toBe('file:///cache/second.png');
+  const [firstStaged, secondStaged] = fakeFs.copies;
+  expect(runtime.result.current.pending?.attachments[0].uri).toBe(secondStaged);
+  expect(secondStaged).toMatch(/^file:\/\/\/cache\/shared-\d+-\d+-photo\.png$/);
+  expect(secondStaged).not.toBe(firstStaged);
+  expect(fakeFs.files.has(firstStaged)).toBe(false);
+  expect(fakeFs.files.has(secondStaged)).toBe(true);
   runtime.unmount();
 });
 

@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, type SetStateAction } from 'react';
-import { useRetainedState, useWorkspacePresentation } from '@/runtime/workspace';
+import { reconcilePresentationStagedFiles, setPresentationValue, useRetainedState, useWorkspacePresentation } from '@/runtime/workspace';
 import { composerDraftKey, composerFailedInputKey } from '@/shared/presentation/composer-draft';
+import { pinStagedAttachments } from '@/shared/platform/staged-attachments';
 import { mergeSharedDraft } from '@/features/sharing/index';
 import type { PromptAttachment, PromptContextItem, PromptQuote } from '@/shared/protocol/opencode/prompt-inbox';
 
@@ -43,8 +44,9 @@ export function useChatDraft(owner: string, sessionId?: string) {
       next = input.draft || input.attachments.length
         ? { ...mergeSharedDraft(input.draft, input.attachments, { text: held.draft, attachments: held.attachments, skipped: [] }), context: heldContext, quotes: held.quotes ?? [] }
         : held;
-      setters.current.setInput({ draft: '', attachments: [], context: [], quotes: [] });
+      // Move attachments to the adopted key before clearing the bootstrap key.
       setInput(next);
+      setters.current.setInput({ draft: '', attachments: [], context: [], quotes: [] });
     }
     context.current = { owner, sessionId }; inputRef.current = next; setters.current = { setInput, setFailed };
   }, [owner, sessionId, input, setInput, setFailed]);
@@ -74,7 +76,7 @@ export function useChatDraft(owner: string, sessionId?: string) {
     }
     const held = (presentation.get(key) as Input | undefined) ?? EMPTY_INPUT;
     const next = add(held);
-    if (next !== held) presentation.set(key, next);
+    if (next !== held) setPresentationValue(presentation, key, next);
   }, [edit, presentation]);
   // Replaces one attachment by its URI, never by its current array index: the
   // list may have been edited while an annotation was being rendered.
@@ -94,18 +96,30 @@ export function useChatDraft(owner: string, sessionId?: string) {
     }
     const held = (presentation.get(key) as Input | undefined) ?? EMPTY_INPUT;
     const replaced = replace(held);
-    if (replaced !== held) presentation.set(key, replaced);
+    if (replaced !== held) setPresentationValue(presentation, key, replaced);
   }, [edit, presentation]);
   const capture = useCallback((draftOverride?: string) => {
     const snapshot = { ...inputRef.current, draft: draftOverride ?? inputRef.current.draft };
     let expectedRevision = revision.current;
+    let releaseStaged: (() => void) | undefined;
     const origin = context.current;
     const belongsHere = (target?: string) => origin.owner === context.current.owner &&
       (origin.sessionId === context.current.sessionId || (!origin.sessionId && context.current.sessionId === target));
+    const hold = () => {
+      if (!releaseStaged) releaseStaged = pinStagedAttachments(snapshot.attachments);
+    };
+    const release = () => {
+      const held = Boolean(releaseStaged);
+      releaseStaged?.();
+      releaseStaged = undefined;
+      if (held) reconcilePresentationStagedFiles(presentation);
+    };
     return {
       ...snapshot,
+      hold,
       clear(target: string) {
         if (!belongsHere(target) || expectedRevision !== revision.current) return;
+        hold();
         edit({ draft: '', attachments: [], context: [], quotes: [] });
         expectedRevision = revision.current;
       },
@@ -115,16 +129,17 @@ export function useChatDraft(owner: string, sessionId?: string) {
         else setters.current.setFailed({ ...snapshot, owner: origin.owner, sessionId: target ?? origin.sessionId });
         return true;
       },
+      release,
       belongsHere,
     };
-  }, [edit]);
+  }, [edit, presentation]);
   const retainFailedInput = useCallback((input: Input, target: { owner: string; sessionId?: string } = { owner, sessionId }) => {
     const key = composerFailedInputKey(target.owner, target.sessionId);
     const retained = mergeRetained(presentation.get(key) as FailedInput | undefined, { ...input, ...target });
     // Refresh the live composer only when its recovery key is still the target;
     // otherwise store under the original owner so another chat is untouched.
     if (composerFailedInputKey(context.current.owner, context.current.sessionId) === key) setters.current.setFailed(retained);
-    else presentation.set(key, retained);
+    else setPresentationValue(presentation, key, retained);
   }, [owner, presentation, sessionId]);
   const recoverFailedInput = useCallback(() => {
     if (!failed || composerFailedInputKey(failed.owner, failed.sessionId) !== composerFailedInputKey(owner, sessionId)) return;

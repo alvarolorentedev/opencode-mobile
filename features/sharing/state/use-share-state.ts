@@ -5,6 +5,7 @@ import { AppState, Platform } from 'react-native';
 import { i18n } from '@/shared/i18n/index';
 import type { Session } from '@/shared/protocol/opencode/types';
 import { parseIncomingShare, type SharedPayload } from '@/features/sharing/model/parse';
+import { stageSharedFiles } from '@/features/sharing/services/stage-shared-files';
 import type { SessionDeepLinkTarget } from '@/features/sessions/index';
 
 const SHARE_TTL_MS = 10 * 60 * 1000;
@@ -53,7 +54,7 @@ export function useShareState(input: Input): SharedInput {
   const [emptyReason, setEmptyReason] = useState<'expired' | 'discarded'>();
   const [targetsLoading, setTargetsLoading] = useState(false);
   const [targetsError, setTargetsError] = useState<string>();
-  const receipt = useRef<{ payload: SharedPayload; receivedAt: number; confirmed?: ShareTarget } | undefined>(undefined);
+  const receipt = useRef<{ payload: SharedPayload; receivedAt: number; confirmed?: ShareTarget; cleanup?: () => void; handoff?: () => void } | undefined>(undefined);
   const revision = useRef(0);
   const rawSignature = useRef('');
   const opening = useRef<AbortController | undefined>(undefined);
@@ -71,6 +72,7 @@ export function useShareState(input: Input): SharedInput {
   }, []);
 
   const clearSharedState = useCallback((reason?: 'expired' | 'discarded') => {
+    const held = receipt.current;
     invalidate();
     receipt.current = undefined;
     selected.current = undefined;
@@ -78,6 +80,7 @@ export function useShareState(input: Input): SharedInput {
     ingestAgain.current = false;
     setPending(null); setTarget(undefined); setError(undefined); setResolving(false); setBusy(false);
     setEmptyReason(reason); setTargetsError(undefined); setTargetsLoading(false);
+    if (reason) held?.cleanup?.();
     if (Platform.OS !== 'web') {
       try { clearSharedPayloads(); } catch { /* The native receipt may already be gone. */ }
     }
@@ -111,13 +114,16 @@ export function useShareState(input: Input): SharedInput {
       const payload = parseIncomingShare(await getResolvedSharedPayloadsAsync());
       if (operation !== revision.current) return;
       if (!payload) throw new Error(i18n.t('share:unavailable'));
+      const staged = await stageSharedFiles(payload);
+      if (operation !== revision.current) { staged.cleanup(); return; }
       revision.current++;
       opening.current?.abort();
       rawSignature.current = signature;
-      receipt.current = { payload, receivedAt: Date.now() };
+      receipt.current?.cleanup?.();
+      receipt.current = { payload: staged.payload, receivedAt: Date.now(), cleanup: staged.cleanup, handoff: staged.handoff };
       selected.current = undefined;
       targetChosen.current = false;
-      setTarget(undefined); setPending(payload);
+      setTarget(undefined); setPending(staged.payload);
       setEmptyReason(undefined); setTargetsError(undefined);
       void refreshTargets();
     } catch (failure) {
@@ -206,6 +212,7 @@ export function useShareState(input: Input): SharedInput {
     if (!held || !confirmed || !destination.sessionId || confirmed.sessionId !== destination.sessionId ||
       confirmed.projectPath !== destination.projectPath || confirmed.connectionScope !== destination.connectionScope) return null;
     const payload = held.payload;
+    held.handoff?.();
     clearSharedState(undefined);
     return payload;
   }, [clearSharedState]);

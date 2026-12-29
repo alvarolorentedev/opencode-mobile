@@ -16,7 +16,7 @@ function controller(contract = 'v2') {
   const sendPrompt = vi.fn(async () => true);
   const executeShell = vi.fn(async () => {});
   const snapshot = { draft: '', attachments: [] as PromptAttachment[], context: [] as PromptContextItem[], quotes: [],
-    belongsHere: () => true, clear: vi.fn(), restore: vi.fn(() => true) };
+    belongsHere: () => true, hold: vi.fn(), clear: vi.fn(), restore: vi.fn(() => true), release: vi.fn() };
   const driver = renderHook(() => {
     const [sendErrorMessage, setSendFeedback] = useState<string>();
     const { handleSendPrompt, closeSideQuestion, sideQuestion } = useComposerSubmission({

@@ -35,7 +35,7 @@ import { useSessionSwipe } from '@/features/chat/ui/use-session-swipe';
 import { ConnectionStatusBanner } from '@/features/connections/index';
 import { useConnection } from '@/features/connections/context';
 import { MediaSourceContext } from '@/features/sharing/index';
-import { useRetainedState, useSharedInput, useWorkspaces, useWorkspaceActions, useWorkspacePresentation } from '@/runtime/workspace';
+import { deletePresentationValue, setPresentationValue, useRetainedState, useSharedInput, useWorkspaces, useWorkspaceActions, useWorkspacePresentation } from '@/runtime/workspace';
 import { normalizeTranscriptFontSize } from '@/shared/preferences/opencode-preferences';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 import { getConnectionUiScope } from '@/shared/contracts/connection-scope';
@@ -73,7 +73,7 @@ export function ChatView() {
     if (!pendingNewChatSend || presentation.get(NEW_CHAT_SEND) !== pendingNewChatSend) return;
     if (!pendingConnection || (pendingConnection.authRevision ?? 0) !== pendingNewChatSend.authRevision
       || getConnectionUiScope(pendingConnection.settings) !== pendingNewChatSend.scope) {
-      presentation.delete(NEW_CHAT_SEND);
+      deletePresentationValue(presentation, NEW_CHAT_SEND);
       return;
     }
     if (!isFocused || newChatActive
@@ -82,7 +82,7 @@ export function ChatView() {
       || getConnectionUiScope(settings) !== pendingNewChatSend.scope
       || content.currentSessionId !== pendingNewChatSend.sessionId || header.connection.status !== 'connected'
       || composer.agentsLoading) return;
-    presentation.delete(NEW_CHAT_SEND);
+    deletePresentationValue(presentation, NEW_CHAT_SEND);
     void handleSendPrompt();
   }, [pendingNewChatSend, pendingConnection, presentation, isFocused, newChatActive, focus, settings, content.currentSessionId, header.connection.status, composer.agentsLoading, handleSendPrompt]);
   const { revalidateSession } = actions;
@@ -365,7 +365,7 @@ export function ChatView() {
               onDestinationChange={(picked, createdPath) => setNewChat((current) => current && { ...current, picked, createdPath })}
               onBusyChange={(busy) => setNewChat((current) => current && { ...current, busy })}
               onCreated={({ draft, attachments, ...submission }) => {
-                presentation.set(composerDraftKey(submission.scope, submission.sessionId), {
+                setPresentationValue(presentation, composerDraftKey(submission.scope, submission.sessionId), {
                   draft, attachments, context: [], quotes: [],
                 });
                 setPendingNewChatSend(submission);

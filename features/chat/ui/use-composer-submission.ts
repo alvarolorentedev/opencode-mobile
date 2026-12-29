@@ -57,6 +57,7 @@ export function useComposerSubmission({
     setIsSubmittingPrompt(true);
     let sessionId = currentSessionId;
     try {
+      snapshot.hold();
       setSendFeedback(undefined);
       lastSentAttachmentsRef.current = nextAttachments;
       sessionId = currentSessionId || (await ensureActiveSession());
@@ -100,6 +101,7 @@ export function useComposerSubmission({
     } catch (error) {
       if (snapshot.restore(sessionId)) setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotSend'));
     } finally {
+      snapshot.release();
       submittingRef.current = false;
       setIsSubmittingPrompt(false);
     }
