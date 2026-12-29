@@ -1,99 +1,185 @@
 import assert from 'node:assert/strict';
-import { describe, it, vi } from 'vitest';
+import { afterEach, describe, it, vi } from 'vitest';
 
-describe('on-device voice runtime config', () => {
-  it('sends both native config key aliases and plain filesystem paths', async () => {
-    const calls: Record<string, unknown>[] = [];
-    const native = {
-      initTts: async (config: Record<string, unknown>) => {
-        calls.push(config);
-        return { success: true, sampleRate: 24000, numSpeakers: 11 };
-      },
-      generateTts: async (config: Record<string, unknown>) => {
-        calls.push(config);
-        return { success: true, filePath: '/cache/opencode-tts-kokoro-en.wav' };
-      },
-      stopTts: async () => ({ stopped: true }),
-      releaseTts: async () => ({ released: true }),
-    };
-    const paths: Record<string, {
-      modelDir: string;
-      modelFile: string;
-      tokensFile: string;
-      dataDir?: string;
-      voicesFile?: string;
-      lexiconFile?: string;
-    }> = {
-      'kokoro-en': {
-        modelDir: 'file:///documents/opencode-tts/kokoro-en',
-        modelFile: 'model.int8.onnx',
-        tokensFile: 'tokens.txt',
-        dataDir: 'file:///documents/opencode-tts/kokoro-en/espeak-ng-data',
-        voicesFile: 'voices.bin',
-      },
-      'piper-zh': {
-        modelDir: 'file:///documents/opencode-tts/piper-zh',
-        modelFile: 'zh_CN-xiao_ya-medium.onnx',
-        tokensFile: 'tokens.txt',
-        lexiconFile: 'lexicon.txt',
-      },
-    };
-    vi.resetModules();
-    vi.doMock('react-native', () => ({ TurboModuleRegistry: { get: (name: string) => (name === 'SherpaOnnx' ? native : null) } }));
-    vi.doMock('@/shared/platform/voice/tts/models', () => ({ getLocalTtsPackPaths: (packId: string) => paths[packId] }));
-    const runtime = await import('@/shared/platform/voice/tts/runtime');
+const mocks = vi.hoisted(() => ({
+  deleteFile: vi.fn(),
+  tts: undefined as undefined | {
+    initialize: ReturnType<typeof vi.fn>;
+    generateSpeech: ReturnType<typeof vi.fn>;
+    stopSpeech: ReturnType<typeof vi.fn>;
+    release: ReturnType<typeof vi.fn>;
+  },
+}));
 
-    await runtime.ensureLocalTtsRuntime('kokoro-en');
-    const kokoro = calls[0];
-    // Android reads the ttsModelType/voicesFile names; the iOS bridge reads
-    // modelType/voices, so both must be present.
-    assert.equal(kokoro.modelType, 'kokoro');
-    assert.equal(kokoro.ttsModelType, 'kokoro');
-    assert.equal(kokoro.voices, 'voices.bin');
-    assert.equal(kokoro.voicesFile, 'voices.bin');
-    assert.equal(kokoro.modelDir, '/documents/opencode-tts/kokoro-en');
-    assert.equal(kokoro.dataDir, '/documents/opencode-tts/kokoro-en/espeak-ng-data');
-    assert.equal(kokoro.modelFile, 'model.int8.onnx');
-    assert.equal(kokoro.tokensFile, 'tokens.txt');
-    assert.equal(kokoro.lang, 'en');
+vi.mock('@/shared/platform/voice/local-wake-word/sherpa', () => ({
+  loadSherpaRuntime: () => ({ TTS: mocks.tts }),
+}));
+vi.mock('@/shared/platform/voice/tts/models', () => ({
+  getLocalTtsModelPaths: () => ({
+    modelDir: 'file:///models/pocket',
+    files: {
+      lmFlow: 'lm_flow.int8.onnx',
+      lmMain: 'lm_main.int8.onnx',
+      encoder: 'encoder.onnx',
+      decoder: 'decoder.int8.onnx',
+      textConditioner: 'text_conditioner.onnx',
+      vocab: 'vocab.json',
+      tokenScores: 'token_scores.json',
+    },
+  }),
+  getLocalTtsModelStatus: () => 'ready',
+  getLocalTtsVoiceReferenceFile: () => 'file:///models/pocket/voice-javert.wav',
+}));
+vi.mock('@/shared/platform/voice/tts/player', () => ({
+  deleteLocalTtsFile: mocks.deleteFile,
+}));
 
-    const file = await runtime.generateLocalTtsChunk('kokoro-en', 'hello', 99, 1.2);
-    assert.equal(file, '/cache/opencode-tts-kokoro-en.wav');
-    assert.equal(calls[1].speakerId, 10);
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
+  return { promise, resolve, reject };
+}
+
+async function loadRuntime() {
+  vi.resetModules();
+  mocks.deleteFile.mockReset();
+  const tts = {
+    initialize: vi.fn(async (_config: Record<string, unknown>) => ({ success: true, sampleRate: 24_000, numSpeakers: 1 })),
+    generateSpeech: vi.fn(async (
+      _text: string,
+      options: Record<string, unknown>,
+    ): Promise<{ success: boolean; filePath?: string }> => ({
+      success: true,
+      filePath: `/cache/${String(options.fileNamePrefix)}_123.wav`,
+    })),
+    stopSpeech: vi.fn(async () => ({ stopped: true })),
+    release: vi.fn(async () => ({ released: true })),
+  };
+  mocks.tts = tts;
+  const runtime = await import('@/shared/platform/voice/tts/runtime');
+  return { runtime, tts };
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('Pocket TTS runtime', () => {
+  it('uses the public Pocket configuration and a unique per-generation prefix', async () => {
+    const { runtime, tts } = await loadRuntime();
+    const first = await runtime.generateLocalTtsChunk('pocket-en-javert', 'hello');
+    const second = await runtime.generateLocalTtsChunk('pocket-en-javert', 'world');
+
+    assert.equal(tts.initialize.mock.calls.length, 1);
+    const config = tts.initialize.mock.calls[0][0];
+    assert.equal(config.ttsModelType, 'pocket');
+    assert.equal(config.modelDir, 'file:///models/pocket');
+    assert.equal(config.lmFlowFile, 'lm_flow.int8.onnx');
+    assert.equal(config.tokenScoresFile, 'token_scores.json');
+    assert.equal(config.provider, undefined);
+
+    const firstOptions = tts.generateSpeech.mock.calls[0][1];
+    const secondOptions = tts.generateSpeech.mock.calls[1][1];
+    assert.equal(firstOptions.playAudio, false);
+    assert.equal(firstOptions.referenceAudioFile, 'file:///models/pocket/voice-javert.wav');
+    assert.equal(firstOptions.speakingRate, undefined);
+    assert.equal(firstOptions.speakerId, undefined);
+    assert.notEqual(firstOptions.fileNamePrefix, secondOptions.fileNamePrefix);
+    assert.notEqual(first, second);
 
     await runtime.releaseLocalTtsRuntime();
-    await runtime.ensureLocalTtsRuntime('piper-zh');
-    const chinese = calls[2];
-    assert.equal(chinese.modelType, 'vits');
-    assert.equal(chinese.ttsModelType, 'vits');
-    assert.equal(chinese.lexicon, 'lexicon.txt');
-    assert.equal(chinese.lexiconFile, 'lexicon.txt');
-    assert.equal(chinese.voices, undefined);
-    assert.equal(chinese.dataDir, undefined);
-    assert.equal(chinese.lang, 'zh');
+    assert.equal(tts.release.mock.calls.length, 1);
   });
-  it('releases a model whose initialization finishes after teardown', async () => {
-    const waiting = Promise.withResolvers<{ success: boolean; sampleRate: number; numSpeakers: number }>();
-    let releases = 0;
-    const native = {
-      initTts: () => waiting.promise,
-      stopTts: async () => {},
-      releaseTts: async () => { releases++; },
-    };
-    vi.resetModules();
-    vi.doMock('react-native', () => ({ TurboModuleRegistry: { get: () => native } }));
-    vi.doMock('@/shared/platform/voice/tts/models', () => ({ getLocalTtsPackPaths: () => ({ modelDir: '/models', modelFile: 'model.onnx', tokensFile: 'tokens.txt' }) }));
-    const runtime = await import('@/shared/platform/voice/tts/runtime');
-    const pending = runtime.ensureLocalTtsRuntime('kokoro-en');
+
+  it('ignores a delayed cancellation from an older speech run', async () => {
+    const { runtime, tts } = await loadRuntime();
+    const native = deferred<{ success: boolean; filePath?: string }>();
+    tts.generateSpeech.mockReturnValueOnce(native.promise);
+
+    const pending = runtime.generateLocalTtsChunk('pocket-en-javert', 'new run', { runId: 2 });
+    await vi.waitFor(() => assert.equal(tts.generateSpeech.mock.calls.length, 1));
+    runtime.stopLocalTtsGeneration(1);
+
+    assert.equal(tts.stopSpeech.mock.calls.length, 0);
+    const prefix = String(tts.generateSpeech.mock.calls[0][1].fileNamePrefix);
+    native.resolve({ success: true, filePath: `/cache/${prefix}_123.wav` });
+    assert.equal(await pending, `/cache/${prefix}_123.wav`);
+    await runtime.releaseLocalTtsRuntime();
+  });
+
+  it('rejects a stopped caller immediately but waits for native inference before release', async () => {
+    const { runtime, tts } = await loadRuntime();
+    const native = deferred<{ success: boolean; filePath?: string }>();
+    tts.generateSpeech.mockReturnValueOnce(native.promise);
+
+    const pending = runtime.generateLocalTtsChunk('pocket-en-javert', 'long answer');
+    await vi.waitFor(() => assert.equal(tts.generateSpeech.mock.calls.length, 1));
+    runtime.stopLocalTtsGeneration(7);
+
+    await assert.rejects(pending, /cancelled/);
+    assert.equal(tts.stopSpeech.mock.calls.length, 1);
+
+    const releasing = runtime.releaseLocalTtsRuntime();
     await Promise.resolve();
-    const released = runtime.releaseLocalTtsRuntime();
-    waiting.resolve({ success: true, sampleRate: 24000, numSpeakers: 1 });
-    await assert.rejects(pending, /released while loading/);
-    await released;
-    assert.equal(releases, 1);
-    await runtime.ensureLocalTtsRuntime('kokoro-en');
-    await runtime.releaseLocalTtsRuntime();
-    assert.equal(releases, 2);
+    assert.equal(tts.release.mock.calls.length, 0, 'native TTS must not be released while generation is outstanding');
+
+    native.resolve({
+      success: true,
+      filePath: `/cache/${tts.generateSpeech.mock.calls[0][1].fileNamePrefix}_123.wav`,
+    });
+    await releasing;
+    assert.equal(mocks.deleteFile.mock.calls.length, 1);
+    assert.equal(tts.release.mock.calls.length, 1);
   });
 
+  it('fails a new local request immediately while a cancelled generation is still draining', async () => {
+    const { runtime, tts } = await loadRuntime();
+    tts.generateSpeech.mockReturnValueOnce(new Promise(() => {}));
+
+    const pending = runtime.generateLocalTtsChunk('pocket-en-javert', 'first');
+    await vi.waitFor(() => assert.equal(tts.generateSpeech.mock.calls.length, 1));
+    runtime.stopLocalTtsGeneration();
+    await assert.rejects(pending, /cancelled/);
+
+    await assert.rejects(
+      runtime.generateLocalTtsChunk('pocket-en-javert', 'second'),
+      /still finishing/,
+    );
+    assert.equal(tts.generateSpeech.mock.calls.length, 1);
+  });
+
+  it('times out an unresponsive generation without releasing or blocking another request on it', async () => {
+    vi.useFakeTimers();
+    const { runtime, tts } = await loadRuntime();
+    tts.generateSpeech.mockReturnValueOnce(new Promise(() => {}));
+
+    const pending = runtime.generateLocalTtsChunk('pocket-en-javert', 'never finishes');
+    await vi.waitFor(() => assert.equal(tts.generateSpeech.mock.calls.length, 1));
+    const rejection = assert.rejects(pending, /took too long/);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await rejection;
+
+    await assert.rejects(
+      runtime.generateLocalTtsChunk('pocket-en-javert', 'next'),
+      /still finishing/,
+    );
+    assert.equal(tts.release.mock.calls.length, 0);
+  });
+
+  it('releases a model whose initialization finishes after teardown', async () => {
+    const { runtime, tts } = await loadRuntime();
+    const waiting = deferred<{ success: boolean; sampleRate: number; numSpeakers: number }>();
+    tts.initialize.mockReturnValueOnce(waiting.promise);
+
+    const pending = runtime.generateLocalTtsChunk('pocket-en-javert', 'hello');
+    await vi.waitFor(() => assert.equal(tts.initialize.mock.calls.length, 1));
+    const released = runtime.releaseLocalTtsRuntime();
+    waiting.resolve({ success: true, sampleRate: 24_000, numSpeakers: 1 });
+
+    await assert.rejects(pending, /released/);
+    await released;
+    assert.equal(tts.release.mock.calls.length, 1);
+    assert.equal(tts.generateSpeech.mock.calls.length, 0);
+  });
 });

@@ -377,8 +377,9 @@ Current fields:
 - `speechRate`
 - `speechVoiceId` (system engine only)
 - `ttsEngine` (`system` default, or `local`)
-- `localTtsPackId` (explicitly selected on-device model; no default)
-- `localTtsSpeakerId` (Kokoro speaker index; `0` for Piper)
+- `localTtsVoiceId` (explicitly selected fixed voice; no default)
+- `localTtsPackId` and `localTtsSpeakerId` (legacy Piper/Kokoro selections,
+  preserved across upgrades and never auto-deleted)
 - `workingSoundEnabled`
 - `workingSoundVariant`
 - `workingSoundVolume`

@@ -4,7 +4,7 @@ import type { SettingsTarget } from '@/shared/ui/settings/target';
 
 export function settingsTargets(t: TFunction, section: string, options: {
   native: boolean; android: boolean; foss: boolean; localInput: boolean; localInputSupported: boolean;
-  enrolled: boolean; localPlayback: boolean; speakerAvailable: boolean;
+  enrolled: boolean; localPlayback: boolean;
   workingSound: boolean; delivery: boolean; updates: boolean; autoModel: boolean;
   classifier: ChatPreferences['autoModel']['classifier'];
 }): SettingsTarget[] {
@@ -42,8 +42,7 @@ export function settingsTargets(t: TFunction, section: string, options: {
         ...(options.enrolled ? [field('voice.localWake.speakerVerification', 'voice-setup-profile', 'voice.localWake.speakerVerificationDescription')] : [])] : [])]
         : [field('voice.wakePhrase.label', 'voice-more', 'voice.wakePhrase.helper'), field('voice.onDeviceInput.title', 'voice-more', 'voice.onDeviceInput.description')]),
       field('voice.requireWakePhrase.title', undefined, 'voice.requireWakePhrase.description'),
-      ...(options.native ? [field('voice.playbackEngine.label'), ...(localPlayback ? [field('voice.localTts.title', 'voice-tts'),
-        ...(options.speakerAvailable ? [field('voice.localTts.speaker')] : [])] : [])] : []),
+      ...(options.native ? [field('voice.playbackEngine.label'), ...(localPlayback ? [field('voice.localTts.title', 'voice-tts')] : [])] : []),
       ...(!localInput ? [field('voice.check.title', 'voice-more')] : []),
     ];
     case 'ai': return [field('providers.configuredProviders'), field('providers.enableNewModels.title', undefined, 'providers.enableNewModels.description'),

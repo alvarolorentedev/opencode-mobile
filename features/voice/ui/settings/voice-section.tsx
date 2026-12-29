@@ -18,8 +18,8 @@ import { stopSpeaking } from '@/shared/platform/voice/speech-output';
 import type { WorkingSoundVariant } from '@/shared/platform/voice/working-sound';
 import type { ChatPreferences } from '@/shared/preferences/opencode-preferences';
 import { useVoiceTest } from '@/features/voice/state/use-voice-setup-test';
-import type { LocalTtsPackId } from '@/shared/platform/voice/tts/types';
-import { isPackLanguageCompatible } from '@/shared/platform/voice/tts/catalog';
+import type { LocalTtsVoiceId } from '@/shared/platform/voice/tts/types';
+import { isLocalTtsVoiceLanguageCompatible } from '@/shared/platform/voice/tts/catalog';
 import type { useTtsSetup } from '@/features/voice/ui/use-tts-setup';
 import { SettingTarget, useSettingsTarget } from '@/shared/ui/settings/settings-panel';
 import { VoiceInputSetup } from '@/features/voice/ui/voice-input-setup';
@@ -57,12 +57,12 @@ export function VoiceSection(props: VoiceSectionProps) {
   const [flow, setFlow] = useState<'setup' | 'downloads' | undefined>(setupTarget ? 'setup' : target?.group === 'voice-tts' ? 'downloads' : undefined);
   const [inputTab, setInputTab] = useState<'system' | 'local'>();
   const [playbackTab, setPlaybackTab] = useState<'system' | 'local'>();
-  const [downloadPack, setDownloadPack] = useState<LocalTtsPackId>();
+  const [downloadVoice, setDownloadVoice] = useState<LocalTtsVoiceId>();
   const foss = Constants.expoConfig?.extra?.foss === true;
   const localInput = !foss && (inputTab ?? (prefs.voiceWakeMode === 'local' ? 'local' : 'system')) === 'local';
   const localPlayback = !foss && (playbackTab ?? prefs.ttsEngine) === 'local';
-  const activePack = ttsSetup.activePack;
-  const packReady = Boolean(activePack && ttsSetup.statuses[activePack.id] === 'ready');
+  const activeVoice = ttsSetup.activeVoice;
+  const voiceReady = Boolean(activeVoice && ttsSetup.voiceStatus(activeVoice.id) === 'ready');
   const localReady = localVoice.status === 'ready' && localVoice.microphone?.granted && (!prefs.localSpeakerVerification || localVoice.enrollment.hasProfile);
   const languageOptions = voiceLanguageOptions(t, prefs.speechLocale);
   const permission = voiceCapabilities?.permission;
@@ -124,34 +124,33 @@ export function VoiceSection(props: VoiceSectionProps) {
       <Text className={cn("text-foreground")} variant="title">{t('onboarding:voice.playback')}</Text>
       {Platform.OS !== 'web' && !foss ? modes(localPlayback ? 'local' : 'system', (value) => {
         if (value === 'system') { setPlaybackTab(undefined); void ttsSetup.setEngine('system'); }
-        else if (packReady) { setPlaybackTab(undefined); void ttsSetup.setEngine('local'); }
+        else if (voiceReady) { setPlaybackTab(undefined); void ttsSetup.setEngine('local'); }
         else setPlaybackTab('local');
       }) : null}
     </SettingTarget>
     {localPlayback ? <>
-      <SettingSelectField compact label={t('settings:voice.voiceSelect.label')} palette={palette} selectedValue={activePack?.id} valueLabel={activePack ? `${activePack.vendor} · ${activePack.languageLabel}` : t('settings:voice.setup.chooseVoice')}
-        options={ttsSetup.packs.map((pack) => ({ value: pack.id, label: `${pack.vendor} · ${pack.languageLabel}`, description: t(ttsSetup.statuses[pack.id] === 'ready' ? 'settings:voice.localTts.installed' : 'settings:voice.localTts.notInstalled') }))}
-        onValueChange={(id) => { if (ttsSetup.statuses[id] === 'ready') { setPlaybackTab(undefined); void ttsSetup.select(id); } else { setDownloadPack(id); setFlow('downloads'); } }} />
+      <SettingSelectField compact label={t('settings:voice.voiceSelect.label')} palette={palette} selectedValue={activeVoice?.id} valueLabel={activeVoice ? `${activeVoice.label} · ${activeVoice.languageLabel}` : t('settings:voice.setup.chooseVoice')}
+        options={ttsSetup.voices.map((voice) => ({ value: voice.id, label: `${voice.label} · ${voice.languageLabel}`, description: t(ttsSetup.voiceStatus(voice.id) === 'ready' ? 'settings:voice.localTts.installed' : 'settings:voice.localTts.notInstalled') }))}
+        onValueChange={(id) => { if (ttsSetup.voiceStatus(id as LocalTtsVoiceId) === 'ready') { setPlaybackTab(undefined); void ttsSetup.select(id as LocalTtsVoiceId); } else { setDownloadVoice(id as LocalTtsVoiceId); setFlow('downloads'); } }} />
       <View className={cn(stylesClasses.actions)}>
-        {activePack ? <Text className={cn("text-muted-foreground")} variant="label">{t(packReady ? 'settings:voice.localTts.installed' : 'settings:voice.localTts.notInstalled')}{' '}· {ttsSetup.sizeLabel(activePack.tarballBytes)}</Text> : null}
-        <Button onPress={() => { setDownloadPack(activePack?.id); setFlow('downloads'); }} variant="ghost"><Text>{t('settings:voice.setup.manageDownloads')}</Text></Button>
+        {activeVoice ? <Text className={cn("text-muted-foreground")} variant="label">{t(voiceReady ? 'settings:voice.localTts.installed' : 'settings:voice.localTts.notInstalled')}{' '}· {ttsSetup.sizeLabel(ttsSetup.voiceDownloadBytes(activeVoice.id))}</Text> : null}
+        <Button onPress={() => { setDownloadVoice(activeVoice?.id); setFlow('downloads'); }} variant="ghost"><Text>{t('settings:voice.setup.manageDownloads')}</Text></Button>
       </View>
-      {packReady && activePack && activePack.speakers.length > 1 ? <SettingSelectField compact label={t('settings:voice.localTts.speaker')} palette={palette} selectedValue={String(prefs.localTtsSpeakerId)} valueLabel={activePack.speakers.find((speaker) => speaker.id === prefs.localTtsSpeakerId)?.label ?? activePack.speakers[0].label}
-        options={activePack.speakers.map((speaker) => ({ label: speaker.label, value: String(speaker.id) }))} onValueChange={(value) => ttsSetup.setSpeaker(Number(value))} /> : null}
-      {activePack && !isPackLanguageCompatible(activePack, prefs.speechLocale) ? <FieldDescription  invalid={false}>{t('settings:voice.localTts.languageMismatch', { language: activePack.languageLabel })}</FieldDescription> : null}
+      {ttsSetup.legacyPackId ? <FieldDescription invalid={false}>{t('settings:voice.localTts.legacyUnavailable')}</FieldDescription> : null}
+      {activeVoice && !isLocalTtsVoiceLanguageCompatible(activeVoice, prefs.speechLocale) ? <FieldDescription  invalid={false}>{t('settings:voice.localTts.languageMismatch', { language: activeVoice.languageLabel })}</FieldDescription> : null}
     </> : <SettingSelectField compact label={t('settings:voice.voiceSelect.label')} palette={palette} disabled={isRefreshingSpeechVoices} selectedValue={availableSpeechVoices.some((voice) => voice.id === prefs.speechVoiceId) ? prefs.speechVoiceId : '__system__'} valueLabel={selectedSpeechVoiceLabel} options={voiceOptions}
       onValueChange={(value) => {
         if (value === '__system__') updateChatPreferences({ speechVoiceId: undefined });
         else { const voice = availableSpeechVoices.find((item) => item.id === value); if (voice) updateChatPreferences({ speechVoiceId: voice.id, speechLocale: prefs.speechLocale || voice.language }); }
       }} />}
-    <Button disabled={localPlayback && !packReady} onPress={() => { if (localPlayback && activePack) void ttsSetup.preview(activePack.id, prefs.localTtsSpeakerId); else onTestVoicePlayback(); }} variant="outline" className={cn("self-start")} >{isTestingVoice || ttsSetup.isPreviewing ? <Spinner size="small" /> : null}<Icon name={"play"} size={20} /><Text>{t('settings:voice.localTts.preview')}</Text></Button>
+    <Button disabled={localPlayback && !voiceReady} onPress={() => { if (localPlayback && activeVoice) void ttsSetup.preview(activeVoice.id); else onTestVoicePlayback(); }} variant="outline" className={cn("self-start")} >{isTestingVoice || ttsSetup.isPreviewing ? <Spinner size="small" /> : null}<Icon name={"play"} size={20} /><Text>{t('settings:voice.localTts.preview')}</Text></Button>
     {playbackError ? <FieldDescription  invalid={true}>{playbackError}</FieldDescription> : null}
     <SettingSwitchRow title={t('settings:voice.autoPlay.title')} description="" palette={palette} value={prefs.autoPlayAssistantReplies} onValueChange={(autoPlayAssistantReplies) => updateChatPreferences({ autoPlayAssistantReplies })} />
     <VoiceMoreSettings {...props} localInput={localInput} />
     {focused && flow === 'setup' ? <VoiceInputSetup chatPreferences={prefs} localVoice={localVoice} palette={palette} test={voiceSetupTest}
       initialStep={target?.group === 'voice-setup-profile' ? 3 : setupTarget ? 2 : 1} onClose={() => { setFlow(undefined); setInputTab(undefined); }} onDone={() => { setFlow(undefined); setInputTab(undefined); }} onOpenSettings={onOpenVoiceSettings} updateChatPreferences={updateChatPreferences} /> : null}
     {focused && flow === 'downloads' ? <VoiceFlowScreen title={t('settings:voice.setup.manageDownloads')} palette={palette} onBack={() => { setFlow(undefined); void stopSpeaking(); }} onClose={() => { setFlow(undefined); void stopSpeaking(); }}>
-      <LocalTtsSection chatPreferences={prefs} palette={palette} ttsSetup={ttsSetup} initialPackId={downloadPack} onSelected={() => { setPlaybackTab(undefined); setFlow(undefined); }} />
+      <LocalTtsSection chatPreferences={prefs} palette={palette} ttsSetup={ttsSetup} initialVoiceId={downloadVoice} onSelected={() => { setPlaybackTab(undefined); setFlow(undefined); }} />
     </VoiceFlowScreen> : null}
   </View>;
 }

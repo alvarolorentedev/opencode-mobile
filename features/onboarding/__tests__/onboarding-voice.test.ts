@@ -9,6 +9,7 @@ import { LocalTtsSection } from '@/features/voice/ui/settings/local-tts-section'
 import { VoiceSection, type VoiceSectionProps } from '@/features/voice/ui/settings/voice-section';
 import { VoiceInputSetup } from '@/features/voice/ui/voice-input-setup';
 import { defaultChatPreferences } from '@/shared/preferences/opencode-preferences';
+import { LOCAL_TTS_MODELS, LOCAL_TTS_VOICES } from '@/shared/platform/voice/tts/catalog';
 import { Colors } from '@/shared/ui/theme/theme';
 import { Button } from '@/shared/ui/button';
 import { SettingSwitchRow } from '@/shared/ui/settings/setting-rows';
@@ -44,8 +45,22 @@ function voice(os = 'android', ready = false) {
   variant.platform = os;
   const update = vi.fn();
   const localVoice = { status: ready ? 'ready' : 'missing', microphone: { granted: ready }, clearError: vi.fn(), refresh: vi.fn(), enrollment: { hasProfile: ready, cancel: vi.fn(async () => {}) } };
-  const pack = { id: 'piper-en', vendor: 'Piper', languageLabel: 'English', speakers: [{ id: 0, label: 'English' }] };
-  const ttsSetup = { packs: [pack], activePack: ready ? pack : undefined, sizeLabel: () => '21 MB', statuses: { 'piper-en': ready ? 'ready' : 'missing' }, setEngine: vi.fn(), install: vi.fn() };
+  const voiceOption = LOCAL_TTS_VOICES[0];
+  const ttsSetup = {
+    voices: LOCAL_TTS_VOICES,
+    activeVoice: ready ? voiceOption : undefined,
+    activeModel: ready ? LOCAL_TTS_MODELS[0] : undefined,
+    voiceStatus: () => ready ? 'ready' : 'missing',
+    voiceDownloadBytes: () => 99_000_000,
+    legacyPackId: undefined,
+    sizeLabel: () => '99 MB',
+    statuses: { [LOCAL_TTS_MODELS[0].id]: ready ? 'ready' : 'missing' },
+    setEngine: vi.fn(),
+    install: vi.fn(),
+    select: vi.fn(),
+    remove: vi.fn(),
+    preview: vi.fn(),
+  };
   const enable = vi.fn();
   const preview = vi.fn();
   const props: VoiceSectionProps = {

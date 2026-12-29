@@ -184,8 +184,8 @@ export function ClientMcpRuntime({ children }: PropsWithChildren) {
             void speakText({
               text, language: currentPreferences.speechLocale, rate: currentPreferences.speechRate,
               playback: getSpeechPlayback({
-                ttsEngine: currentPreferences.ttsEngine, localTtsPackId: currentPreferences.localTtsPackId,
-                localTtsSpeakerId: currentPreferences.localTtsSpeakerId, speechVoiceId: currentPreferences.speechVoiceId,
+                ttsEngine: currentPreferences.ttsEngine, localTtsVoiceId: currentPreferences.localTtsVoiceId,
+                localTtsPackId: currentPreferences.localTtsPackId, speechVoiceId: currentPreferences.speechVoiceId,
               }),
               maxChars: 500, interrupt: false, fallbackToSystem: false, signal: controller.signal,
               onStart: () => { started = true; resolve(); },

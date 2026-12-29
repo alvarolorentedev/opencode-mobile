@@ -189,7 +189,7 @@ export async function speakText({
         return true;
       }
       run.cancel = async () => {
-        await stopLocalTtsGeneration();
+        await stopLocalTtsGeneration(runId);
       };
 
       const localStarted = await speakLocalText({
@@ -198,10 +198,9 @@ export async function speakText({
         onDone: () => finish(),
         onError: (error) => finish(error),
         onStart: handleStart,
-        packId: playback.packId,
-        rate,
+        runId,
+        voiceId: playback.voiceId,
         signal: controller.signal,
-        speakerId: playback.speakerId,
       });
 
       if (runId !== runSequence || controller.signal.aborted) {

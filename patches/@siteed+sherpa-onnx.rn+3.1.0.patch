@@ -1,0 +1,65 @@
+diff --git a/node_modules/@siteed/sherpa-onnx.rn/android/src/main/kotlin/net/siteed/sherpaonnx/handlers/KWSHandler.kt b/node_modules/@siteed/sherpa-onnx.rn/android/src/main/kotlin/net/siteed/sherpaonnx/handlers/KWSHandler.kt
+index 0b8d046..71a1294 100644
+--- a/node_modules/@siteed/sherpa-onnx.rn/android/src/main/kotlin/net/siteed/sherpaonnx/handlers/KWSHandler.kt
++++ b/node_modules/@siteed/sherpa-onnx.rn/android/src/main/kotlin/net/siteed/sherpaonnx/handlers/KWSHandler.kt
+@@ -193,13 +193,15 @@ class KWSHandler(private val reactContext: ReactApplicationContext) {
+                     while (spotter!!.isReady(stream!!)) {
+                         spotter!!.decode(stream!!)
+                         decodeCount++
+-                    }
+-
+-                    val result = spotter!!.getResult(stream!!)
+-                    if (result.keyword.isNotEmpty()) {
+-                        detectedKeyword = result.keyword
+-                        Log.i(TAG, "KEYWORD DETECTED: \"$detectedKeyword\" (after ${totalSamplesAccepted} samples)")
+-                        spotter!!.reset(stream!!)
++                        // A later decode can replace this result while checking
++                        // for trailing silence, so consume it immediately.
++                        val result = spotter!!.getResult(stream!!)
++                        if (result.keyword.isNotEmpty()) {
++                            detectedKeyword = result.keyword
++                            Log.i(TAG, "KEYWORD DETECTED: \"$detectedKeyword\" (after ${totalSamplesAccepted} samples)")
++                            spotter!!.reset(stream!!)
++                            break
++                        }
+                     }
+                 } catch (e: Exception) {
+                     Log.e(TAG, "Decode error (likely upstream model bug): ${e.message}")
+diff --git a/node_modules/@siteed/sherpa-onnx.rn/ios/handlers/SherpaOnnxKWSHandler.swift b/node_modules/@siteed/sherpa-onnx.rn/ios/handlers/SherpaOnnxKWSHandler.swift
+index 59f82f7..a78fc0a 100644
+--- a/node_modules/@siteed/sherpa-onnx.rn/ios/handlers/SherpaOnnxKWSHandler.swift
++++ b/node_modules/@siteed/sherpa-onnx.rn/ios/handlers/SherpaOnnxKWSHandler.swift
+@@ -150,22 +150,22 @@ import CSherpaOnnx
+         // Accept waveform
+         SherpaOnnxOnlineStreamAcceptWaveform(streamPtr, Int32(sampleRate), floatSamples, Int32(floatSamples.count))
+ 
+-        // Decode while ready
++        // Decode while ready. Read after every decode because the next one can
++        // replace the result while checking for trailing silence.
+         var decodeCount = 0
++        var keyword = ""
+         while SherpaOnnxIsKeywordStreamReady(spotterPtr, streamPtr) == 1 {
+             SherpaOnnxDecodeKeywordStream(spotterPtr, streamPtr)
+             decodeCount += 1
+-        }
+-
+-        // Get result
+-        let resultPtr = SherpaOnnxGetKeywordResult(spotterPtr, streamPtr)
+-        var keyword = ""
+-
+-        if let resultPtr = resultPtr {
+-            if let kwPtr = resultPtr.pointee.keyword {
+-                keyword = String(cString: kwPtr)
++            if let resultPtr = SherpaOnnxGetKeywordResult(spotterPtr, streamPtr) {
++                if let kwPtr = resultPtr.pointee.keyword {
++                    keyword = String(cString: kwPtr)
++                }
++                SherpaOnnxDestroyKeywordResult(resultPtr)
++            }
++            if !keyword.isEmpty {
++                break
+             }
+-            SherpaOnnxDestroyKeywordResult(resultPtr)
+         }
+ 
+         let detected = !keyword.isEmpty

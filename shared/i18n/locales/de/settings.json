@@ -412,7 +412,8 @@
       "description": "Beende Antworten mit einer kurzen Empfehlung, wenn es einen klaren nächsten Schritt gibt."
     },
     "speechRate": {
-      "label": "Sprechgeschwindigkeit"
+      "label": "Sprechgeschwindigkeit",
+      "fixedVoice": "Diese Stimme hat ein festes Tempo. Die Sprechgeschwindigkeit gilt für Systemstimmen und kompatible Stimmen."
     },
     "workingSoundVariant": {
       "label": "Arbeitsgeräusch",
@@ -441,24 +442,21 @@
     },
     "localTts": {
       "title": "Wiedergabe auf dem Gerät",
-      "description": "Modelle werden nur heruntergeladen, wenn du sie auswählst. Die Systemstimme ist immer verfügbar.",
-      "piper": "Kompakt",
-      "kokoro": "Natürlich",
-      "piperDescription": "Schnell und leicht",
-      "kokoroDescription": "Natürlichstes Englisch, größerer Download",
+      "description": "Pocket-Modelle werden nur heruntergeladen, wenn du sie auswählst. Für andere Sprachen bleibt die Systemstimme verfügbar.",
       "download": "Herunterladen ({{size}})",
       "installing": "Wird installiert…",
       "installed": "Installiert",
       "notInstalled": "Nicht installiert",
       "use": "Verwenden",
       "preview": "Vorschau",
-      "speaker": "Stimme",
       "storage": "{{size}} durch On-Device-Stimmen belegt",
       "downloadHint": "Downloads werden überprüft und auf diesem Gerät gespeichert.",
-      "japaneseUnavailable": "Japanisch verwendet die Systemstimme, da kein Piper-Modell verfügbar ist.",
       "fallbackToSystem": "Die On-Device-Stimme ist nicht verfügbar. Die Systemstimme wird verwendet.",
-      "languageMismatch": "Dieses Modell spricht {{language}}. Passe die Sprachlocale an, sonst wird die Systemstimme verwendet.",
-      "installFirst": "Wähle zuerst ein On-Device-Modell aus und installiere es."
+      "languageMismatch": "Diese Stimme spricht {{language}}. Stelle die Sprachausgabe passend ein, sonst wird die Systemstimme verwendet.",
+      "installFirst": "Wähle zuerst ein On-Device-Modell aus und installiere es.",
+      "pocketDescription": "Natürliches Englisch mit zwei festen Stimmen. Das Sprechtempo ist vorgegeben.",
+      "legacyUnavailable": "Deine bisherige lokale Stimme wird von dieser Version nicht unterstützt. Die heruntergeladenen Dateien bleiben erhalten; bis du eine neue Stimme wählst, wird die Systemstimme verwendet.",
+      "sharedModel": "Ein Modelldownload enthält beide Stimmen."
     },
     "footer": "Android kann laufende Sitzungen regelmäßig im Hintergrund prüfen und eine Abschlussbenachrichtigung senden. Hintergrundsprache und kontinuierliche Mikrofonaufnahme werden nicht unterstützt.",
     "check": {

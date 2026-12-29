@@ -295,7 +295,7 @@ export function buildSettingsSections({
       native: Platform.OS !== 'web', android: Platform.OS === 'android',
       foss, localInput: chatPreferences.voiceWakeMode === 'local', localInputSupported: voiceSetup.localVoice.status !== 'unsupported',
       enrolled: voiceSetup.localVoice.enrollment.hasProfile, localPlayback: chatPreferences.ttsEngine === 'local',
-      speakerAvailable: (ttsSetup.activePack?.speakers.length ?? 0) > 1, workingSound: chatPreferences.workingSoundEnabled,
+      workingSound: chatPreferences.workingSoundEnabled,
       delivery: serverCapabilities.promptDeliveryAvailable, updates: updates.supported, autoModel: autoModelAvailable,
       classifier: chatPreferences.autoModel.classifier,
     }),

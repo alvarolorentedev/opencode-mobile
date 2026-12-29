@@ -2,23 +2,21 @@ import type { SpeechPlayback } from '@/shared/platform/voice/speech-types';
 
 export type SpeechPlaybackPreferences = {
   ttsEngine?: 'system' | 'local';
+  localTtsVoiceId?: string;
+  // Legacy selection retained for users upgrading from the Piper/Kokoro catalog.
   localTtsPackId?: string;
-  localTtsSpeakerId?: number;
   speechVoiceId?: string;
 };
 
 /**
- * Resolve the user's playback choice without touching native state. Unknown or
- * incomplete local selections fall back to the system engine; the speaker
- * itself falls back again if the pack has gone missing.
+ * Resolve playback without touching native state. A legacy local selection is
+ * still sent to the local path so that it reports an explicit fallback instead
+ * of claiming that local playback is active.
  */
 export function getSpeechPlayback(preferences: SpeechPlaybackPreferences): SpeechPlayback {
-  if (preferences.ttsEngine === 'local' && preferences.localTtsPackId) {
-    return {
-      engine: 'local',
-      packId: preferences.localTtsPackId,
-      speakerId: Math.max(0, Math.trunc(preferences.localTtsSpeakerId ?? 0)),
-    };
+  const localVoiceId = preferences.localTtsVoiceId ?? preferences.localTtsPackId;
+  if (preferences.ttsEngine === 'local' && localVoiceId) {
+    return { engine: 'local', voiceId: localVoiceId };
   }
   return { engine: 'system', voice: preferences.speechVoiceId };
 }

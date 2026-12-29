@@ -1,3 +1,5 @@
+import type { SherpaTtsService } from '@/shared/platform/voice/local-wake-word/sherpa-tts';
+
 // Shared types for the sherpa-onnx native runtime.
 //
 // The wake-word path is:
@@ -161,51 +163,6 @@ type AsrService = {
   release(): Promise<{ released: boolean }>;
 };
 
-type TtsModelType = 'vits' | 'kokoro' | 'matcha';
-
-type TtsService = {
-  initialize(config: {
-    modelDir: string;
-    ttsModelType: TtsModelType;
-    modelFile: string;
-    tokensFile: string;
-    voicesFile?: string;
-    vocoderFile?: string;
-    lexiconFile?: string;
-    dataDir?: string;
-    dictDir?: string;
-    lang?: string;
-    ruleFstsFile?: string;
-    ruleFarsFile?: string;
-    numThreads?: number;
-    provider?: 'cpu' | 'gpu';
-    noiseScale?: number;
-    noiseScaleW?: number;
-    lengthScale?: number;
-    maxNumSentences?: number;
-    silenceScale?: number;
-  }): Promise<{
-    success: boolean;
-    sampleRate: number;
-    numSpeakers: number;
-    error?: string;
-  }>;
-  isInitialized(): boolean;
-  getSampleRate(): number;
-  getNumSpeakers(): number;
-  generateSpeech(text: string, options?: {
-    speakerId?: number;
-    speakingRate?: number;
-    playAudio?: boolean;
-    fileNamePrefix?: string;
-    lengthScale?: number;
-    noiseScale?: number;
-    noiseScaleW?: number;
-  }): Promise<{ success: boolean; filePath?: string }>;
-  stopSpeech(): Promise<{ stopped: boolean; message?: string }>;
-  release(): Promise<{ released: boolean }>;
-};
-
 export type SherpaRuntime = {
   ASR: AsrService;
   KWS: KwsService;
@@ -214,5 +171,5 @@ export type SherpaRuntime = {
   Archive: ArchiveService;
   // Optional so an older native build still loads the wake-word path and the
   // app can fall back to system TTS.
-  TTS?: TtsService;
+  TTS?: SherpaTtsService;
 };

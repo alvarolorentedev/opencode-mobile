@@ -42,30 +42,22 @@ function fakeFileSystem() {
   return { Directory, File, Paths: { document: '/documents', cache: '/cache' } };
 }
 
-describe('on-device voice pack paths', () => {
-  it('passes model files as names and directories as absolute paths', async () => {
+describe('on-device voice model paths', () => {
+  it('passes the Pocket file names relative to the model directory', async () => {
     const models = await import('@/shared/platform/voice/tts/models');
-    const piper = models.getLocalTtsPackPaths('piper-en');
-    assert.ok(piper);
+    const pocket = models.getLocalTtsModelPaths('pocket-en-2026-01-26');
+    assert.ok(pocket);
 
-    assert.equal(piper.modelDir, 'file:///documents/opencode-tts/piper-en');
-    assert.equal(piper.dataDir, 'file:///documents/opencode-tts/piper-en/espeak-ng-data');
-    // The native sherpa-onnx config joins these names against modelDir. A
-    // file:// URI here makes initialization look for a nested file: path.
-    assert.equal(piper.modelFile, 'en_US-amy-medium.onnx');
-    assert.equal(piper.tokensFile, 'tokens.txt');
-    assert.equal(piper.lexiconFile, undefined);
-    assert.equal(piper.voicesFile, undefined);
-
-    const kokoro = models.getLocalTtsPackPaths('kokoro-en');
-    assert.ok(kokoro);
-    assert.equal(kokoro.modelFile, 'model.int8.onnx');
-    assert.equal(kokoro.tokensFile, 'tokens.txt');
-    assert.equal(kokoro.voicesFile, 'voices.bin');
-
-    const chinese = models.getLocalTtsPackPaths('piper-zh');
-    assert.ok(chinese);
-    assert.equal(chinese.lexiconFile, 'lexicon.txt');
+    assert.equal(pocket.modelDir, 'file:///documents/opencode-tts/pocket-en-2026-01-26');
+    assert.equal(pocket.files.lmMain, 'lm_main.int8.onnx');
+    assert.equal(pocket.files.encoder, 'encoder.onnx');
+    assert.equal(pocket.files.decoder, 'decoder.int8.onnx');
+    assert.equal(pocket.files.vocab, 'vocab.json');
+    assert.equal(pocket.files.tokenScores, 'token_scores.json');
+    assert.equal(
+      models.getLocalTtsVoiceReferenceFile('pocket-en-javert'),
+      'file:///documents/opencode-tts/pocket-en-2026-01-26/voice-javert.wav',
+    );
   });
 });
 

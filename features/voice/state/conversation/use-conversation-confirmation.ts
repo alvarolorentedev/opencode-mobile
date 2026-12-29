@@ -60,13 +60,13 @@ export function useConversationConfirmation({
   const interactionPendingRef = useLatest(interactionPending);
   const localeRef = useLatest(chatPreferences.speechLocale);
   const playback = useMemo(() => getSpeechPlayback({
+    localTtsVoiceId: chatPreferences.localTtsVoiceId,
     localTtsPackId: chatPreferences.localTtsPackId,
-    localTtsSpeakerId: chatPreferences.localTtsSpeakerId,
     speechVoiceId: chatPreferences.speechVoiceId,
     ttsEngine: chatPreferences.ttsEngine,
   }), [
+    chatPreferences.localTtsVoiceId,
     chatPreferences.localTtsPackId,
-    chatPreferences.localTtsSpeakerId,
     chatPreferences.speechVoiceId,
     chatPreferences.ttsEngine,
   ]);

@@ -1,8 +1,8 @@
 import { Platform } from 'react-native';
 
 import { deleteLocalTtsFile, playLocalTtsFile } from '@/shared/platform/voice/tts/player';
-import { getLocalTtsPack, isPackLanguageCompatible } from '@/shared/platform/voice/tts/catalog';
-import { getLocalTtsPackStatus } from '@/shared/platform/voice/tts/models';
+import { getLocalTtsVoice, isLocalTtsVoiceLanguageCompatible } from '@/shared/platform/voice/tts/catalog';
+import { getLocalTtsModelStatus } from '@/shared/platform/voice/tts/models';
 import { ensureLocalTtsRuntime, generateLocalTtsChunk, scheduleLocalTtsRelease } from '@/shared/platform/voice/tts/runtime';
 import { LocalTtsUnavailableError } from '@/shared/platform/voice/tts/types';
 type Generated = { filePath?: string; error?: Error };
@@ -47,33 +47,31 @@ export function speakLocalText({
   onDone,
   onError,
   onStart,
-  packId,
-  rate,
+  runId,
+  voiceId,
   signal,
-  speakerId,
 }: {
   chunks: string[];
   language?: string;
   onDone: () => void;
   onError: (error: Error) => void;
   onStart: () => void;
-  packId: string;
-  rate?: number;
+  runId: number;
+  voiceId: string;
   signal: AbortSignal;
-  speakerId: number;
 }): Promise<boolean> {
   if (Platform.OS === 'web') {
     throw new LocalTtsUnavailableError('unsupported');
   }
 
-  const pack = getLocalTtsPack(packId);
-  if (!pack) {
+  const voice = getLocalTtsVoice(voiceId);
+  if (!voice) {
     throw new LocalTtsUnavailableError('missing');
   }
-  if (!isPackLanguageCompatible(pack, language)) {
+  if (!isLocalTtsVoiceLanguageCompatible(voice, language)) {
     throw new LocalTtsUnavailableError('language-mismatch');
   }
-  if (getLocalTtsPackStatus(pack.id) !== 'ready') {
+  if (getLocalTtsModelStatus(voice.modelId) !== 'ready') {
     throw new LocalTtsUnavailableError('missing');
   }
 
@@ -94,7 +92,7 @@ export function speakLocalText({
 
   const generate = async (index: number): Promise<Generated> => {
     try {
-      const filePath = await generateLocalTtsChunk(pack.id, chunks[index], speakerId, rate);
+      const filePath = await generateLocalTtsChunk(voice.id, chunks[index], { runId, signal });
       prefetchedFiles.add(filePath);
       return { filePath };
     } catch (error) {
@@ -104,7 +102,7 @@ export function speakLocalText({
 
   void (async () => {
     try {
-      await ensureLocalTtsRuntime(pack.id);
+      await ensureLocalTtsRuntime(voice.id, signal);
       if (signal.aborted) {
         started.resolve(false);
         return;

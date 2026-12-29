@@ -189,7 +189,7 @@ Keep these at their reviewed version until the blocker clears:
 
 | Package | Blocker |
 | --- | --- |
-| `@siteed/sherpa-onnx.rn` 1.3.1 | 1.3.2 exists only as a beta; 3.0.0 drops espeak-ng support used by the existing Piper/Kokoro voice packs. |
+| `@siteed/sherpa-onnx.rn` 3.1.0 | Upstream still reads KWS results after the decode loop; the local KWS-only patch remains until a release carries the fix and a multi-decode regression. |
 | `llama.rn` 0.13.1 | Exact prebuilt-engine pin; verify upstream artifacts and native builds before each future bump. |
 | `typescript` 6.0.3 | TypeScript 7 ships no compiler API for the architecture, discovery and iOS config tests, and `typescript-eslint` refuses to load against it. |
 | `eslint` 9 | ESLint 10 removes `context.getFilename()`, which the `eslint-plugin-react` bundled by `eslint-config-expo` 58 still calls. Move with the SDK's config. |

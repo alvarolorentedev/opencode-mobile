@@ -412,7 +412,8 @@
       "description": "Termine as respostas com uma recomendação curta quando houver um próximo passo claro."
     },
     "speechRate": {
-      "label": "Velocidade da fala"
+      "label": "Velocidade da fala",
+      "fixedVoice": "Esta voz tem ritmo fixo. A velocidade da fala se aplica às vozes do sistema e compatíveis."
     },
     "workingSoundVariant": {
       "label": "Som de trabalho",
@@ -441,24 +442,21 @@
     },
     "localTts": {
       "title": "Reprodução no dispositivo",
-      "description": "Os modelos só são baixados quando você os escolhe. A voz do sistema continua sempre disponível.",
-      "piper": "Compacta",
-      "kokoro": "Natural",
-      "piperDescription": "Rápida e leve",
-      "kokoroDescription": "Inglês mais natural, download maior",
+      "description": "Modelos Pocket só são baixados quando você os escolhe. A voz do sistema continua disponível para outros idiomas.",
       "download": "Baixar ({{size}})",
       "installing": "Instalando…",
       "installed": "Instalado",
       "notInstalled": "Não instalado",
       "use": "Usar",
       "preview": "Prévia",
-      "speaker": "Voz",
       "storage": "{{size}} usados por vozes no dispositivo",
       "downloadHint": "Os downloads são verificados e armazenados neste dispositivo.",
-      "japaneseUnavailable": "O japonês usa a voz do sistema porque não há um modelo Piper disponível.",
       "fallbackToSystem": "A voz no dispositivo não está disponível. Usando a voz do sistema.",
-      "languageMismatch": "Este modelo fala {{language}}. Ajuste o idioma de fala para corresponder, ou a reprodução usará a voz do sistema.",
-      "installFirst": "Escolha e instale um modelo no dispositivo primeiro."
+      "languageMismatch": "Esta voz fala {{language}}. Ajuste o idioma de fala para corresponder ou a voz do sistema será usada.",
+      "installFirst": "Escolha e instale um modelo no dispositivo primeiro.",
+      "pocketDescription": "Inglês natural com duas vozes fixas. O ritmo é definido pelo modelo.",
+      "legacyUnavailable": "A voz local anterior não é compatível com esta versão. Os arquivos baixados são mantidos e a voz do sistema é usada até você escolher uma nova voz.",
+      "sharedModel": "Um download do modelo inclui as duas vozes."
     },
     "footer": "O Android pode verificar periodicamente as sessões em execução em segundo plano e publicar uma notificação de conclusão. Fala em segundo plano e captura contínua do microfone não são compatíveis.",
     "check": {

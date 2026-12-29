@@ -95,6 +95,8 @@ export type ChatPreferences = {
   // Playback engine. System is always available; local is opt-in and requires
   // an explicitly selected, installed model pack.
   ttsEngine: 'system' | 'local';
+  localTtsVoiceId?: string;
+  // Legacy Piper/Kokoro selections are kept so upgrades do not discard user data.
   localTtsPackId?: string;
   localTtsSpeakerId: number;
   workingSoundEnabled: boolean;

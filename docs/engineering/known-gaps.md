@@ -263,19 +263,26 @@ Known limits:
   audio session to settle, and resumes after an echo guard. Barge-in over an
   active readback is not implemented yet.
 - On-device TTS limits:
-  - Piper ships one English voice plus one voice for Spanish, Hindi, German,
-    French, Simplified Chinese, and Brazilian Portuguese. Japanese stays on the
-    system voice because no Piper voice exists in the pinned release.
-  - Kokoro is English-only and is the larger, more natural option. Its model is
-    roughly 103 MB to download and needs more memory than Piper.
-  - Each pack is a separate download; models are never bundled. Downloads
-    verify byte size and SHA-256, but progress is shown as an indeterminate
-    install state rather than a percentage.
+  - The modified catalog ships one Pocket English model with two fixed,
+    predefined CC0 reference voices. It is about 99 MB to download and 190 MB
+    installed. Pocket ignores speaker IDs and speaking rate, so those controls
+    are not shown for it.
+  - Spanish, French, German, Portuguese, Hindi, Chinese and Japanese use the
+    system voice. Sherpa 2.0 removed eSpeak/piper-phonemize and the current
+    wrapper does not expose the Kokoro dictionary/rule-FST configuration needed
+    by the Chinese model; no supported local replacement exists for the others.
+    Downloaded legacy Piper/Kokoro packs and their preferences are preserved but
+    reported as unavailable.
+  - The model is an explicit download; weights and reference recordings are
+    never bundled. Downloads verify byte size and SHA-256, extract and validate
+    in staging, and publish only after validation.
   - Synthesis runs on the CPU and is serialized. The next chunk is generated
-    while the current one plays, so a slow device may still gap between chunks;
-    the UI falls back to System if the model cannot start.
-  - The model catalog is pinned to upstream sherpa-onnx release assets. Model
-    licensing still needs review for each pack and for F-Droid packaging.
+    while the current one plays. Audio cancellation is immediate, but iOS native
+    inference cannot be interrupted through the public API; stale results are
+    discarded and resource release waits for outstanding inference.
+  - Model licensing: Pocket weights are CC BY 4.0 and the fixed recordings are
+    CC0. Attribution links are shown in voice settings. F-Droid packaging still
+    excludes the native Sherpa runtime.
   - On-device playback is hidden on web; the system voice remains available.
 - The local input path is foreground-only; it does not run with the screen off.
 - System dictation still needs an OS recognizer. On a device without one, the
@@ -320,54 +327,32 @@ physical-device or simulator validation; CI cannot prove it.
 
 ## Vendored sherpa-onnx patch
 
-`@siteed/sherpa-onnx.rn` is pinned to `1.3.1` and patched through
-`patches/@siteed+sherpa-onnx.rn+1.3.1.patch`. Do not bump the package without
-re-checking the patch, the native ABI test, and a physical-device build.
+`@siteed/sherpa-onnx.rn` is pinned to `3.1.0` and patched through
+`patches/@siteed+sherpa-onnx.rn+3.1.0.patch`. Do not bump the package without
+re-checking the two KWS hunks and a physical-device build.
 
-Why the patch exists:
+The package bundles sherpa-onnx 2.0.4 and ONNX Runtime 1.28.2 with official
+Android arm64/armeabi-v7a/x86_64 and iOS device/simulator prebuilts. Upstream
+now carries the Android TTS configuration classes and canonical iOS TTS keys,
+so the former TTS patch and native ABI test are gone.
 
-- The Android package bundles the sherpa-onnx 1.13.0 JNI library, whose
-  `OfflineTtsModelConfig` reader expects `zipvoice` and `supertonic` fields. The
-  bundled Kotlin class declared neither, so `initTts` aborted the process with a
-  JNI `NoSuchFieldError` before any model loaded. This affects Piper and Kokoro
-  alike, and downgrading is not a fix: every published 1.x release checked
-  (1.1.x, 1.2.0, 1.3.0, 1.3.1) has the same mismatch. The patch adds both
-  classes and fields in upstream order.
-- The iOS TurboModule bridge forwards `modelType`/`voices`/`lexicon`, while the
-  bundled Swift handler read `ttsModelType`/`voicesFile`/`lexiconFile`. Without
-  the alias patch, on-device playback falls back to the wrong model type and
-  never receives Kokoro voices.
+The remaining patch fixes keyword result loss. Both native handlers previously
+read `getResult` only after exhausting ready decodes; a later decode could
+consume an earlier detection while checking trailing silence. The patch reads
+after each decode, breaks on detection and resets, while preserving upstream
+exception handling. `shared/platform/voice/__tests__/sherpa-native-patch.test.ts`
+keeps the patch limited to KWS source hunks; physical-device fixture tests are
+still required for behavior.
 
-How it is applied:
+A clean install downloads the 91 MB prebuilt archive and reapplies the patch.
+The web-only CI job sets `SITEED_SHERPA_ONNX_ALLOW_MISSING_PREBUILTS=1` and
+skips the llama.rn download; native builds require the real prebuilts.
 
-- `package.json` runs `patch-package` from `postinstall`. A clean
-  `npm install` or `npm ci` installs 1.3.1 and reapplies the patch to
-  `node_modules`. A failed hunk fails the install instead of shipping a broken
-  native build.
-- The changed files are native source, so a JS reload or OTA update is not
-  enough. Rebuild Android/iOS after changing the patch.
-- `shared/platform/voice/__tests__/tts-native-abi.test.ts` asserts the installed Kotlin declares
-  the fields in the expected order and that the patch entry still carries them.
-- The package's `postinstall` downloads the 210 MB prebuilt archive from the
-  upstream GitHub release. `ci.yml` is web-only, so it sets
-  `SITEED_SHERPA_ONNX_ALLOW_MISSING_PREBUILTS=1` and
-  `RNLLAMA_SKIP_POSTINSTALL=1` to skip the sherpa-onnx and llama.rn downloads;
-  both upstream release assets have intermittently returned HTTP 504, which
-  failed `npm ci`. Local native builds and the tag release workflow still
-  require the real prebuilts.
-
-3.0.0 (evaluated 2026-12-27) is not adopted: it moves to sherpa-onnx 2.0.4,
-which removes espeak-ng and requires lexicon or phonemeCodepoints for
-Piper/Kokoro models, while the existing voice packs still rely on
-`espeak-ng-data`; it also lacks the wake decode fix kept below. Stable 1.3.1
-remains the reviewed version.
-
-Exit plan:
-
-- `1.3.2-beta.0` contains the Android JNI fix. When a stable release carries it,
-  upgrade, drop the Android hunk, and keep the iOS alias hunk only if the
-  bridge/handler key mismatch is still present. Re-run the native ABI test and
-  validate preview and message playback on a device.
+Exit plan: remove both hunks when a released upstream wrapper reads results
+during the decode loop and carries a multi-decode regression test. Open
+requests: [KWS result timing](https://github.com/deeeed/audiolab/issues/577),
+[Kokoro dictionary/rule FST forwarding](https://github.com/deeeed/audiolab/issues/576)
+and [multilingual Pocket assets](https://github.com/k2-fsa/sherpa-onnx/issues/3755).
 
 ## Project archive is server-automatic
 

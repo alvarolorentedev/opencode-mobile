@@ -123,6 +123,15 @@ describe('persistence hydration and write-back', () => {
       { ttsEngine: 'local', localTtsPackId: 'piper-es', localTtsSpeakerId: 2 },
     );
     assert.equal(parseChatPreferences(JSON.stringify({ localTtsSpeakerId: -4 })).localTtsSpeakerId, 0);
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(parseChatPreferences(JSON.stringify({
+        ttsEngine: 'local',
+        localTtsVoiceId: 'pocket-en-javert',
+        localTtsPackId: 'piper-es',
+        localTtsSpeakerId: 2,
+      })))),
+      { ttsEngine: 'local', localTtsVoiceId: 'pocket-en-javert', localTtsPackId: 'piper-es', localTtsSpeakerId: 2 },
+    );
     assert.equal(parseChatPreferences(JSON.stringify({ ttsEngine: 'cloud' })).ttsEngine, undefined);
     const defaults = { ...preferences.defaultChatPreferences, ...parsed };
     assert.ok(Array.isArray(defaults.enabledModelIds)); assert.ok(Array.isArray(defaults.knownModelIds)); assert.ok(Array.isArray(defaults.recentModelIds));

@@ -10,6 +10,7 @@ import { VoiceFlowScreen } from '@/features/voice/ui/voice-flow-screen';
 import { VoiceInputSetup } from '@/features/voice/ui/voice-input-setup';
 import { defaultChatPreferences } from '@/shared/preferences/opencode-preferences';
 import { Colors } from '@/shared/ui/theme/theme';
+import { LOCAL_TTS_VOICES } from '@/shared/platform/voice/tts/catalog';
 import { ToggleGroupItem } from '@/shared/ui/toggle-group';
 import { renderHook } from '../../../tests/helpers/render-hook';
 
@@ -49,7 +50,7 @@ function setup(foss: boolean) {
     palette: Colors.light,
     selectedSpeechVoiceLabel: 'System',
     selectedWorkingSound: { value: 'soft' },
-    ttsSetup: { activePack: undefined, statuses: {}, packs: [], error: undefined, isPreviewing: false, setEngine: vi.fn(), sizeLabel: () => '' } as unknown as VoiceSectionProps['ttsSetup'],
+    ttsSetup: { activeVoice: undefined, voices: LOCAL_TTS_VOICES, voiceStatus: () => 'missing', voiceDownloadBytes: () => 0, statuses: {}, error: undefined, isPreviewing: false, setEngine: vi.fn(), sizeLabel: () => '' } as unknown as VoiceSectionProps['ttsSetup'],
     updateChatPreferences: vi.fn(),
   });
 }

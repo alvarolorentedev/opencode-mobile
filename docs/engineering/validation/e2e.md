@@ -298,20 +298,27 @@ The `test:voice-errors` static suite pins the pure recovery classification
 not exercise the native recognizer. `shared/platform/voice/__tests__/speech-text.test.ts` covers
 markdown/prose normalization, chunk limits, and pronunciation rules;
 `system-tts.test.ts` covers enhanced-voice selection and missing-voice fallback;
-`tts-catalog.test.ts` pins the one-pack-per-language catalog; and
-`speech-config.test.ts` covers the system/local preference mapping.
-`tts-engine.test.ts` covers normal chunk playback, pre-start cancellation, and
-mid-playback cancellation.
+`tts-catalog.test.ts` pins the Pocket model and fixed voices;
+`tts-install.test.ts` covers staging validation, repair and backup recovery;
+`tts-runtime.test.ts` covers unique prefixes, stale results, run-owned
+cancellation, draining before release, initialization teardown and timeouts;
+`speech-config.test.ts` covers the system/local preference mapping including
+legacy selections. `tts-engine.test.ts` covers normal chunk playback, pre-start
+cancellation, and mid-playback cancellation.
 
 On-device playback still needs device validation:
 
-- install and remove each Piper pack on Android and iOS, then restart the app
-  and confirm status, preview, and offline playback
-- measure model init, first-audio latency, chunk gaps, and memory for Piper and
-  Kokoro on a low-end Android device
+- install, repair and remove the Pocket model on Android and iOS, then restart
+  the app and confirm status, preview, license links and offline playback
+- confirm legacy Piper/Kokoro files and preferences survive an upgrade and show
+  an explicit system fallback, then install a replacement voice
+- measure model init, first-audio latency, chunk gaps, memory, technical-term
+  pronunciation and drain time for a stopped iOS generation on low-end devices
 - confirm stop/cancel during synthesis and playback, conversation readback
-  prewarm, and system fallback when a pack is missing
-- confirm the Japanese system-voice note and the speech-locale mismatch warning
+  prewarm, unsupported-language fallback and an unresponsive runtime not
+  blocking system speech
+- confirm the speech-rate control is hidden for Pocket and restored for system
+  playback, and the speech-locale mismatch warning is shown
 
 The `test:onboarding` static suite pins the completion-marker contract:
 malformed markers are removed, version 0 is sticky, an existing configuration

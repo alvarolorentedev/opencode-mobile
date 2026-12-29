@@ -1,184 +1,104 @@
-import type { LocalTtsPack, LocalTtsPackId } from '@/shared/platform/voice/tts/types';
+import type {
+  LocalTtsModel,
+  LocalTtsModelId,
+  LocalTtsVoice,
+} from '@/shared/platform/voice/tts/types';
 
-const PIPER_LICENSE = {
-  label: 'Piper voice model card',
-  url: 'https://github.com/rhasspy/piper/blob/master/VOICES.md',
+const VOICE_REPOSITORY_COMMIT = '323332d33f997de8394f24a193e1a76df720e01a';
+const VOICE_REPOSITORY_ROOT = `https://huggingface.co/kyutai/tts-voices/resolve/${VOICE_REPOSITORY_COMMIT}/voice-donations`;
+
+const POCKET_LICENSE = {
+  label: 'Pocket TTS weights (CC BY 4.0)',
+  url: 'https://huggingface.co/kyutai/pocket-tts',
 };
 
-const KOKORO_LICENSE = {
-  label: 'Kokoro model license',
-  url: 'https://huggingface.co/hexgrad/Kokoro-82M/blob/main/LICENSE',
+const POCKET_VOICE_LICENSE = {
+  label: 'Kyutai voice donation (CC0)',
+  url: 'https://huggingface.co/kyutai/tts-voices',
 };
 
-function piperPack({
-  id,
-  file,
-  languageCode,
-  languageLabel,
-  locale,
-  tarballBytes,
-  tarballSha256,
-  archiveDir,
-  lexicon,
-  dataDir = 'espeak-ng-data',
-}: {
-  id: LocalTtsPackId;
-  file: string;
-  languageCode: string;
-  languageLabel: string;
-  locale: string;
-  tarballBytes: number;
-  tarballSha256: string;
-  archiveDir: string;
-  lexicon?: string;
-  dataDir?: string;
-}): LocalTtsPack {
-  return {
-    id,
-    family: 'piper',
-    vendor: 'Piper',
-    languageCode,
-    locale,
-    languageLabel,
-    tarballUrl: `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/${archiveDir}.tar.bz2`,
-    tarballBytes,
-    tarballSha256,
-    archiveDir,
-    modelType: 'vits',
-    files: {
-      model: file,
-      tokens: 'tokens.txt',
-      dataDir,
-      ...(lexicon ? { lexicon } : {}),
-    },
-    speakers: [{ id: 0, label: 'Default' }],
-    license: PIPER_LICENSE,
-  };
-}
-
-export const LOCAL_TTS_PACKS: LocalTtsPack[] = [
-  piperPack({
-    id: 'piper-en',
-    file: 'en_US-amy-medium.onnx',
-    languageCode: 'en',
-    languageLabel: 'English (US)',
-    locale: 'en-US',
-    tarballBytes: 21028122,
-    tarballSha256: 'bd23c0aa629eb3719448582f45ede49e8fa6a679061fed5eab16a6a6fd8e7e82',
-    archiveDir: 'vits-piper-en_US-amy-medium-int8',
-  }),
-  piperPack({
-    id: 'piper-es',
-    file: 'es_ES-davefx-medium.onnx',
-    languageCode: 'es',
-    languageLabel: 'Spanish (ES)',
-    locale: 'es-ES',
-    tarballBytes: 21171632,
-    tarballSha256: '8bb8ac1cefb727caec9bd9c6c3185c673c8b42c53bd29bb25d5a7715dac37125',
-    archiveDir: 'vits-piper-es_ES-davefx-medium-int8',
-  }),
-  piperPack({
-    id: 'piper-hi',
-    file: 'hi_IN-pratham-medium.onnx',
-    languageCode: 'hi',
-    languageLabel: 'Hindi',
-    locale: 'hi-IN',
-    tarballBytes: 20987965,
-    tarballSha256: '20f568c56207c13b9a0d9478aec8b7d1449122e618aeebc7211f6abc942b58b7',
-    archiveDir: 'vits-piper-hi_IN-pratham-medium-int8',
-  }),
-  piperPack({
-    id: 'piper-de',
-    file: 'de_DE-thorsten-medium.onnx',
-    languageCode: 'de',
-    languageLabel: 'German',
-    locale: 'de-DE',
-    tarballBytes: 20949833,
-    tarballSha256: '07e240b7b9c1fc9211d5a69512f8cbe11b3286c2ed79c15c076ac6ed427fdf13',
-    archiveDir: 'vits-piper-de_DE-thorsten-medium-int8',
-  }),
-  piperPack({
-    id: 'piper-fr',
-    file: 'fr_FR-siwis-medium.onnx',
-    languageCode: 'fr',
-    languageLabel: 'French',
-    locale: 'fr-FR',
-    tarballBytes: 20914888,
-    tarballSha256: '3909cff9b3cfd4820c66aa13bf554315c82e34899c161f0b446ece372bc4b5ec',
-    archiveDir: 'vits-piper-fr_FR-siwis-medium-int8',
-  }),
-  piperPack({
-    id: 'piper-zh',
-    file: 'zh_CN-xiao_ya-medium.onnx',
-    languageCode: 'zh',
-    languageLabel: 'Chinese (Simplified)',
-    locale: 'zh-CN',
-    tarballBytes: 14016124,
-    tarballSha256: 'eab027e194e70289233cf12308373611fa4e2e96ef2d97354ef433ab663d831f',
-    archiveDir: 'vits-piper-zh_CN-xiao_ya-medium-int8',
-    lexicon: 'lexicon.txt',
-    dataDir: undefined,
-  }),
-  piperPack({
-    id: 'piper-pt',
-    file: 'pt_BR-faber-medium.onnx',
-    languageCode: 'pt',
-    languageLabel: 'Portuguese (BR)',
-    locale: 'pt-BR',
-    tarballBytes: 21336772,
-    tarballSha256: 'dbc8b1d7d729fd417ea78a350ed35696c928770ac93513d3f507bd4e88eee3fd',
-    archiveDir: 'vits-piper-pt_BR-faber-medium-int8',
-  }),
+export const LOCAL_TTS_MODELS: LocalTtsModel[] = [
   {
-    id: 'kokoro-en',
-    family: 'kokoro',
-    vendor: 'Kokoro',
-    languageCode: 'en',
-    locale: 'en-US',
-    languageLabel: 'English (US)',
-    tarballUrl: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-en-v0_19.tar.bz2',
-    tarballBytes: 103248205,
-    tarballSha256: 'c9f0dd393615805b0bab050c340834d5e684e732aec91c0e860cd30e982c08bd',
-    archiveDir: 'kokoro-int8-en-v0_19',
-    modelType: 'kokoro',
+    id: 'pocket-en-2026-01-26',
+    family: 'pocket',
+    vendor: 'Kyutai Pocket TTS',
+    tarballUrl:
+      'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-pocket-tts-int8-2026-01-26.tar.bz2',
+    tarballBytes: 98_337_865,
+    tarballSha256: 'f4da7c7bd465f7b91e89191487fe90504396a51d6f0bcf94d0787633e2657293',
+    archiveDir: 'sherpa-onnx-pocket-tts-int8-2026-01-26',
     files: {
-      model: 'model.int8.onnx',
-      tokens: 'tokens.txt',
-      dataDir: 'espeak-ng-data',
-      voices: 'voices.bin',
+      lmFlow: 'lm_flow.int8.onnx',
+      lmMain: 'lm_main.int8.onnx',
+      encoder: 'encoder.onnx',
+      decoder: 'decoder.int8.onnx',
+      textConditioner: 'text_conditioner.onnx',
+      vocab: 'vocab.json',
+      tokenScores: 'token_scores.json',
     },
-    speakers: [
-      { id: 0, label: 'Default (AF)' },
-      { id: 1, label: 'Bella' },
-      { id: 2, label: 'Nicole' },
-      { id: 3, label: 'Sarah' },
-      { id: 4, label: 'Sky' },
-      { id: 5, label: 'Adam' },
-      { id: 6, label: 'Michael' },
-      { id: 7, label: 'Emma' },
-      { id: 8, label: 'Isabella' },
-      { id: 9, label: 'George' },
-      { id: 10, label: 'Lewis' },
-    ],
-    license: KOKORO_LICENSE,
+    license: POCKET_LICENSE,
   },
 ];
 
-export const LOCAL_TTS_SYSTEM_ONLY_LANGUAGES = ['ja'];
+export const LOCAL_TTS_VOICES: LocalTtsVoice[] = [
+  {
+    id: 'pocket-en-javert',
+    modelId: 'pocket-en-2026-01-26',
+    label: 'Javert',
+    languageCode: 'en',
+    locale: 'en-US',
+    languageLabel: 'English',
+    referenceAudio: {
+      file: 'voice-javert.wav',
+      url: `${VOICE_REPOSITORY_ROOT}/Butter.wav`,
+      bytes: 480_044,
+      sha256: 'b889e080eec3efa824bddaf875b4f531d75464f88128d08941ae648d9d3ade70',
+    },
+    supportsSpeakingRate: false,
+    license: POCKET_VOICE_LICENSE,
+  },
+  {
+    id: 'pocket-en-marius',
+    modelId: 'pocket-en-2026-01-26',
+    label: 'Marius',
+    languageCode: 'en',
+    locale: 'en-US',
+    languageLabel: 'English',
+    referenceAudio: {
+      file: 'voice-marius.wav',
+      url: `${VOICE_REPOSITORY_ROOT}/Selfie.wav`,
+      bytes: 480_044,
+      sha256: '076968c3122520f3412eb7090e8c1c3f75fe57be1e24a2f96465583d84c71e16',
+    },
+    supportsSpeakingRate: false,
+    license: POCKET_VOICE_LICENSE,
+  },
+];
 
-export function getLocalTtsPack(id: unknown): LocalTtsPack | undefined {
-  return LOCAL_TTS_PACKS.find((pack) => pack.id === id);
+export function getLocalTtsModel(id: unknown): LocalTtsModel | undefined {
+  return typeof id === 'string' ? LOCAL_TTS_MODELS.find((model) => model.id === id) : undefined;
 }
 
-export function normalizeLocalTtsPackId(value: unknown): LocalTtsPackId | undefined {
-  return typeof value === 'string' ? getLocalTtsPack(value)?.id : undefined;
+export function getLocalTtsVoice(id: unknown): LocalTtsVoice | undefined {
+  return typeof id === 'string' ? LOCAL_TTS_VOICES.find((voice) => voice.id === id) : undefined;
 }
 
-export function isPackLanguageCompatible(pack: LocalTtsPack, language?: string) {
+export function getLocalTtsVoicesForModel(modelId: LocalTtsModelId) {
+  return LOCAL_TTS_VOICES.filter((voice) => voice.modelId === modelId);
+}
+
+export function isLocalTtsVoiceLanguageCompatible(voice: LocalTtsVoice, language?: string) {
   if (!language) {
     return true;
   }
-  return language.toLowerCase().replace(/_/g, '-').split('-')[0] === pack.languageCode;
+  return language.toLowerCase().replace(/_/g, '-').split('-')[0] === voice.languageCode;
+}
+
+export function localTtsModelDownloadBytes(model: LocalTtsModel) {
+  return getLocalTtsVoicesForModel(model.id).reduce(
+    (total, voice) => total + voice.referenceAudio.bytes,
+    model.tarballBytes,
+  );
 }
 
 export function localTtsSizeLabel(bytes: number) {

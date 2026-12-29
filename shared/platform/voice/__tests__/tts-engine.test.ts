@@ -12,7 +12,7 @@ async function loadEngine({
   let nextIndex = 0;
   vi.resetModules();
   vi.doMock('react-native', () => ({ Platform: { OS: 'android' } }));
-  vi.doMock('@/shared/platform/voice/tts/models', () => ({ getLocalTtsPackStatus: () => 'ready' }));
+  vi.doMock('@/shared/platform/voice/tts/models', () => ({ getLocalTtsModelStatus: () => 'ready' }));
   vi.doMock('@/shared/platform/voice/tts/runtime', () => ({
     ensureLocalTtsRuntime: async () => undefined,
     generateLocalTtsChunk: async () => generate(nextIndex++),
@@ -35,15 +35,34 @@ describe('local speech playback', () => {
       onDone: () => { done += 1; },
       onError: () => assert.fail('unexpected error'),
       onStart: () => { started += 1; },
-      packId: 'piper-en',
+      runId: 1,
+      voiceId: 'pocket-en-javert',
       signal: controller.signal,
-      speakerId: 0,
     });
 
     assert.equal(await result, true);
     await vi.waitFor(() => assert.equal(done, 1), { timeout: 5_000 });
     assert.equal(started, 1);
     assert.deepEqual(deleted, ['/tmp/opencode-tts-0.wav', '/tmp/opencode-tts-1.wav']);
+  });
+
+  it('rejects a language mismatch before starting Pocket', async () => {
+    const { engine } = await loadEngine();
+    const { LocalTtsUnavailableError } = await import('@/shared/platform/voice/tts/types');
+    const controller = new AbortController();
+    assert.throws(
+      () => engine.speakLocalText({
+        chunks: ['hola'],
+        language: 'es-ES',
+        onDone: () => assert.fail('must not complete'),
+        onError: () => assert.fail('must not report playback error'),
+        onStart: () => assert.fail('must not start'),
+        runId: 1,
+        voiceId: 'pocket-en-javert',
+        signal: controller.signal,
+      }),
+      (error: unknown) => error instanceof LocalTtsUnavailableError && error.reason === 'language-mismatch',
+    );
   });
 
   it('resolves a pre-start cancellation without starting playback', async () => {
@@ -60,9 +79,9 @@ describe('local speech playback', () => {
       onDone: () => assert.fail('cancelled playback must not complete'),
       onError: () => assert.fail('cancelled playback must not error'),
       onStart: () => { started += 1; },
-      packId: 'piper-en',
+      runId: 1,
+      voiceId: 'pocket-en-javert',
       signal: controller.signal,
-      speakerId: 0,
     });
     assert.equal(result, false);
     assert.equal(started, 0);
@@ -90,9 +109,9 @@ describe('local speech playback', () => {
       onDone: () => { done += 1; },
       onError: () => assert.fail('cancelled playback must not error'),
       onStart: () => {},
-      packId: 'piper-en',
+      runId: 1,
+      voiceId: 'pocket-en-javert',
       signal: controller.signal,
-      speakerId: 0,
     });
     assert.equal(await result, true);
     controller.abort();
