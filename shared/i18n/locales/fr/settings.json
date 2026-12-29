@@ -455,8 +455,10 @@
       "languageMismatch": "Cette voix parle {{language}}. Réglez la langue de synthèse pour correspondre, sinon la voix système sera utilisée.",
       "installFirst": "Choisissez et installez d'abord un modèle sur l'appareil.",
       "pocketDescription": "Anglais naturel avec deux voix fixes. Le débit est prédéfini.",
-      "legacyUnavailable": "Votre ancienne voix locale n’est pas prise en charge par cette version. Ses fichiers téléchargés sont conservés et la voix système est utilisée jusqu’à ce que vous choisissiez une nouvelle voix.",
-      "sharedModel": "Un téléchargement de modèle inclut les deux voix."
+      "legacyUnavailable": "Votre ancienne voix locale n’est pas prise en charge par cette version. La voix système est utilisée jusqu’à ce que vous choisissiez une nouvelle voix.",
+      "sharedModel": "Un téléchargement de modèle inclut les deux voix.",
+      "legacyStorage": "Fichiers des voix précédentes : {{size}}",
+      "removeLegacy": "Supprimer les fichiers des voix précédentes"
     },
     "footer": "Android peut vérifier périodiquement les sessions en cours en arrière-plan et publier une notification de fin. La parole en arrière-plan et la capture continue du microphone ne sont pas prises en charge.",
     "check": {

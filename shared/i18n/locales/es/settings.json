@@ -455,8 +455,10 @@
       "languageMismatch": "Esta voz habla {{language}}. Ajusta el idioma de voz para que coincida o se usará la voz del sistema.",
       "installFirst": "Elige e instala un modelo en el dispositivo primero.",
       "pocketDescription": "Inglés natural con dos voces fijas. Habla a su propio ritmo.",
-      "legacyUnavailable": "Tu voz local anterior no es compatible con esta versión. Sus archivos descargados se conservan y se usará la voz del sistema hasta que elijas una nueva.",
-      "sharedModel": "Una descarga del modelo incluye ambas voces."
+      "legacyUnavailable": "Tu voz local anterior no es compatible con esta versión. Se usará la voz del sistema hasta que elijas una nueva.",
+      "sharedModel": "Una descarga del modelo incluye ambas voces.",
+      "legacyStorage": "Archivos de voces anteriores: {{size}}",
+      "removeLegacy": "Eliminar archivos de voces anteriores"
     },
     "footer": "Android puede comprobar periódicamente las sesiones en ejecución en segundo plano y publicar una notificación de finalización. No se admiten la voz en segundo plano ni la captura continua del micrófono.",
     "check": {

@@ -18,6 +18,7 @@ describe('on-device voice catalog', () => {
     for (const voice of catalog.getLocalTtsVoicesForModel(model.id)) {
       assert.equal(voice.modelId, model.id);
       assert.equal(voice.languageCode, 'en');
+      assert.match(voice.sampleText, /^[\x20-\x7E]+$/);
       assert.equal(voice.supportsSpeakingRate, false);
       assert.match(voice.referenceAudio.sha256, /^[a-f0-9]{64}$/);
       assert.ok(voice.referenceAudio.bytes > 400_000);

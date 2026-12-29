@@ -58,6 +58,10 @@ export function LocalTtsSection({ chatPreferences, initialVoiceId, onSelected, p
       <Button onPress={() => void Linking.openURL(voice.license.url)} variant="ghost"><Text>{voice.license.label}</Text></Button>
     </View>
     {ttsSetup.storageBytes > 0 ? <Text className={cn("text-muted-foreground")} variant="label">{t('settings:voice.localTts.storage', { size: ttsSetup.sizeLabel(ttsSetup.storageBytes) })}</Text> : null}
+    {ttsSetup.legacyStorageBytes > 0 ? <>
+      <Text className={cn("text-muted-foreground")} variant="label">{t('settings:voice.localTts.legacyStorage', { size: ttsSetup.sizeLabel(ttsSetup.legacyStorageBytes) })}</Text>
+      <Button onPress={() => void ttsSetup.removeLegacy()} variant="ghost"><Text>{t('settings:voice.localTts.removeLegacy')}</Text></Button>
+    </> : null}
   </View>;
 }
 

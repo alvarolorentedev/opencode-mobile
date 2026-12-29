@@ -27,6 +27,7 @@ type LoadedTts = {
 
 type Initialization = {
   modelId: LocalTtsModelId;
+  deadline: number;
   promise: Promise<LoadedTts>;
 };
 
@@ -80,16 +81,20 @@ function bestEffortStop(tts: TtsRuntime) {
 
 function waitForInitialization<T>(
   promise: Promise<T>,
+  deadline: number,
   signal?: AbortSignal,
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const finish = (error?: Error, value?: T) => {
       if (settled) {
         return;
       }
       settled = true;
-      clearTimeout(timer);
+      if (timer) {
+        clearTimeout(timer);
+      }
       signal?.removeEventListener('abort', abort);
       if (error) {
         reject(error);
@@ -98,9 +103,14 @@ function waitForInitialization<T>(
       }
     };
     const abort = () => finish(new LocalTtsUnavailableError('not-ready', 'On-device speech was cancelled while loading.'));
-    const timer = setTimeout(
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      finish(new LocalTtsUnavailableError('not-ready', 'The on-device voice took too long to initialize.'));
+      return;
+    }
+    timer = setTimeout(
       () => finish(new LocalTtsUnavailableError('not-ready', 'The on-device voice took too long to initialize.')),
-      INITIALIZE_TIMEOUT_MS,
+      remaining,
     );
     if (signal?.aborted) {
       abort();
@@ -171,7 +181,9 @@ export async function ensureLocalTtsRuntime(
   if (activeGeneration) {
     throw new LocalTtsUnavailableError('not-ready', 'The previous on-device generation is still finishing.');
   }
-  await releasePromise;
+  if (releasePromise) {
+    throw new LocalTtsUnavailableError('not-ready', 'The on-device voice is being released.');
+  }
   clearReleaseTimer();
 
   if (loaded?.modelId === voice.modelId) {
@@ -183,22 +195,25 @@ export async function ensureLocalTtsRuntime(
   }
 
   if (initialization?.modelId === voice.modelId) {
-    return waitForInitialization(initialization.promise, signal);
+    return waitForInitialization(initialization.promise, initialization.deadline, signal);
   }
   if (initialization) {
-    await waitForInitialization(initialization.promise, signal);
+    await waitForInitialization(initialization.promise, initialization.deadline, signal);
     return ensureLocalTtsRuntime(voiceId, signal);
   }
 
   const generation = runtimeGeneration;
-  const record = { modelId: voice.modelId } as Initialization;
+  const record = {
+    modelId: voice.modelId,
+    deadline: Date.now() + INITIALIZE_TIMEOUT_MS,
+  } as Initialization;
   record.promise = initializeModel(voice.modelId, generation).finally(() => {
     if (initialization === record) {
       initialization = undefined;
     }
   });
   initialization = record;
-  return waitForInitialization(record.promise, signal);
+  return waitForInitialization(record.promise, record.deadline, signal);
 }
 
 function nextFileNamePrefix(voiceId: LocalTtsVoiceId) {

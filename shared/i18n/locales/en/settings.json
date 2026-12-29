@@ -455,8 +455,10 @@
       "languageMismatch": "This voice speaks {{language}}. Set Speech locale to match, or playback uses the system voice.",
       "installFirst": "Choose and install an on-device model first.",
       "pocketDescription": "Natural English with two fixed voices. It speaks at its own pace.",
-      "legacyUnavailable": "Your previous on-device voice is not supported by this version. Its downloaded files are kept, and system speech is used until you choose a new voice.",
-      "sharedModel": "One model download includes both voices."
+      "legacyUnavailable": "Your previous on-device voice is not supported by this version. System speech is used until you choose a new voice.",
+      "sharedModel": "One model download includes both voices.",
+      "legacyStorage": "Previous voice files: {{size}}",
+      "removeLegacy": "Remove previous voice files"
     },
     "footer": "Android can periodically check running sessions in the background and post a completion notification. Background speech and continuous microphone capture are not supported.",
     "check": {

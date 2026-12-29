@@ -843,7 +843,8 @@ Behavior exposed today:
 - playback engine: System or On-device
 - system-voice selection with automatic best-available voice selection and an Enhanced quality label
 - optional on-device Pocket English with two fixed CC0 reference voices; the model is downloaded only after the user chooses it
-- per-model install status, shared model size, removal, preview, language-fit notice, and model/voice license links; speaking rate is hidden because Pocket uses a fixed pace
+- per-model install status, shared model size, removal, preview in the model's language, language-fit notice, and model/voice license links; speaking rate is hidden because Pocket uses a fixed pace
+- retained legacy voice files remain counted in storage and have an explicit cleanup action; opening or updating the app never deletes them
 - voice check (microphone/speech permission, recognition availability, on-device support, selected playback engine/model, and a playback test) with an app-settings shortcut; capability and permission checks re-run when the section opens and when the app returns to the foreground, without a manual re-check action
 
 The local setup checklist is shown only in On-device voice-input mode. It keeps

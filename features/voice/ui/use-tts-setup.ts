@@ -11,10 +11,12 @@ import {
 } from '@/shared/platform/voice/tts/catalog';
 import {
   cleanupLocalTtsStaging,
+  getLegacyLocalTtsStorageBytes,
   getLocalTtsModelStatus,
   getLocalTtsModelStatuses,
   getLocalTtsStorageBytes,
   installLocalTtsModel,
+  removeLegacyLocalTtsModels,
   removeLocalTtsModel,
 } from '@/shared/platform/voice/tts/models';
 import { releaseLocalTtsRuntime } from '@/shared/platform/voice/tts/runtime';
@@ -40,20 +42,21 @@ export function useTtsSetup({
     () => getLocalTtsModelStatuses(),
   );
   const [storageBytes, setStorageBytes] = useState(() => getLocalTtsStorageBytes());
+  const [legacyStorageBytes, setLegacyStorageBytes] = useState(() => getLegacyLocalTtsStorageBytes());
   const [isInstallingModel, setIsInstallingModel] = useState<LocalTtsModelId>();
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [error, setError] = useState<string>();
 
-
-  const refresh = useCallback(() => {
-    cleanupLocalTtsStaging();
+  const refresh = useCallback(async () => {
+    await cleanupLocalTtsStaging();
     setStatuses(getLocalTtsModelStatuses());
     setStorageBytes(getLocalTtsStorageBytes());
+    setLegacyStorageBytes(getLegacyLocalTtsStorageBytes());
   }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate on-device playback status once on mount.
-    refresh();
+    void refresh();
   }, [refresh]);
 
   useEffect(() => () => {
@@ -69,9 +72,9 @@ export function useTtsSetup({
     setIsInstallingModel(voice.modelId);
     try {
       await installLocalTtsModel(voice.modelId);
-      refresh();
+      await refresh();
     } catch (installError) {
-      refresh();
+      await refresh();
       setError(t(modelDownloadErrorMessageKey(installError)));
     } finally {
       setIsInstallingModel(undefined);
@@ -94,11 +97,22 @@ export function useTtsSetup({
           ttsEngine: 'system',
         });
       }
-      refresh();
+      await refresh();
     } catch (removeError) {
       setError(removeError instanceof Error ? removeError.message : 'Could not remove the voice model.');
     }
   }, [chatPreferences.localTtsVoiceId, refresh, updateChatPreferences]);
+
+  const removeLegacy = useCallback(async () => {
+    setError(undefined);
+    await stopSpeaking().catch(() => undefined);
+    try {
+      await removeLegacyLocalTtsModels();
+      await refresh();
+    } catch (removeError) {
+      setError(removeError instanceof Error ? removeError.message : 'Could not remove the previous voice files.');
+    }
+  }, [refresh]);
 
   const select = useCallback(async (voiceId: LocalTtsVoiceId) => {
     const voice = getLocalTtsVoice(voiceId);
@@ -149,7 +163,7 @@ export function useTtsSetup({
         },
         playback: { engine: 'local', voiceId },
         rate,
-        text: t('settings:voice.check.testPhrase'),
+        text: voice.sampleText,
       });
       if (!started) {
         setIsPreviewing(false);
@@ -168,9 +182,11 @@ export function useTtsSetup({
     isInstallingModel,
     isPreviewing,
     legacyPackId: chatPreferences.localTtsPackId && !activeVoice ? chatPreferences.localTtsPackId : undefined,
+    legacyStorageBytes,
     preview,
     refresh,
     remove,
+    removeLegacy,
     select,
     setEngine,
     sizeLabel: (bytes: number) => localTtsSizeLabel(bytes),

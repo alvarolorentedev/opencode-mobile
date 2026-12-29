@@ -455,8 +455,10 @@
       "languageMismatch": "此语音使用 {{language}}。请将朗读语言设为一致，否则将使用系统语音。",
       "installFirst": "请先选择并安装设备端模型。",
       "pocketDescription": "自然英语，包含两个固定音色。语速由模型决定。",
-      "legacyUnavailable": "此版本不支持你之前使用的本地语音。已下载的文件会保留；在你选择新语音之前，将使用系统语音。",
-      "sharedModel": "下载一次模型即可使用两个音色。"
+      "legacyUnavailable": "此版本不支持你之前使用的本地语音。在你选择新语音之前，将使用系统语音。",
+      "sharedModel": "下载一次模型即可使用两个音色。",
+      "legacyStorage": "之前的语音文件：{{size}}",
+      "removeLegacy": "删除之前的语音文件"
     },
     "footer": "Android 可以定期在后台检查正在运行的会话，并发布完成通知。不支持后台语音和持续的麦克风采集。",
     "check": {
