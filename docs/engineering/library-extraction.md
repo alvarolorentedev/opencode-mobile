@@ -94,12 +94,12 @@ and redirect-safe Expo fetch remain app-owned. See
 | Sharing | 58.0.25 | Multi-item text alongside streams, ten-item cap, 10 MB read bound and unreadable items | Stable SDK-compatible upstream contains every fix; release/device sharing passes |
 | Live Markdown | 0.1.385 | Pass the React Native 0.88 `measureText` `Context` required by the local Fabric text-measurement patch; mark the unused `expensify-common` peer optional for the deep import | Upstream passes the `Context` and marks the unused peer optional, or the React Native measurement change is no longer needed |
 | Llama build flag | 0.13.1 | Use the shipped matching prebuilt engine artifacts instead of the stale source-build flag | Upstream removes or flips `rnllamaBuildFromSource`; native classifier checks pass |
-| Sherpa | 1.3.1 | Android Kotlin/JNI config ABI and iOS TTS key aliases | Stable wrapper contains both fixes; Android/iOS local TTS passes |
+| Sherpa | 3.1.0 | Read KWS results during the decode loop on Android and iOS | Stable wrapper reads each result before another decode and includes a multi-decode regression; device fixtures pass |
 | React Native | 0.88.2 | Forward per-socket `redirect: 'error'` for OIDC WebSockets; use the rendering TextView's default typeface for unstyled Android Fabric text measurement and refresh it on configuration changes ([upstream fix](https://github.com/facebook/react-native/pull/58036)) | Upstream includes both fixes; verify redirect safety and Android text rendering on affected hardware |
 
 These patches apply through patch-package. Android React Native builds from source through Expo BuildProperties so the Android source patches are included; prebuilt AARs cannot include them. Sharing must remain built from source. The updater uses the upstream 0.14 `autoComplete: false` and `completeUpdate()` API instead of a local patch; iOS keeps its own listing validation.
-Upstream Sherpa's beta fixes Android ABI but not the iOS alias handling; do not adopt
-a prerelease only to delete part of a patch. Native source references:
+Sherpa 3.1.0 fixes the former Android TTS ABI and iOS TTS key aliases. Its KWS
+handlers still retrieve a result only after all ready decodes. Native source references:
 [Expo Sharing](https://github.com/expo/expo/tree/main/packages/expo-sharing),
 [Sherpa wrapper](https://github.com/deeeed/audiolab/tree/main/packages/sherpa-onnx.rn).
 FOSS-only Firebase/install-referrer transformations stay in the existing flavor

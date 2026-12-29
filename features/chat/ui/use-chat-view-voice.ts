@@ -152,8 +152,8 @@ export function useChatViewVoice({
           if (!cancelled) setSpeakingMessageId(latestAssistantEntry.id);
         },
         playback: getSpeechPlayback({
+          localTtsVoiceId: chatPreferences.localTtsVoiceId,
           localTtsPackId: chatPreferences.localTtsPackId,
-          localTtsSpeakerId: chatPreferences.localTtsSpeakerId,
           speechVoiceId: chatPreferences.speechVoiceId,
           ttsEngine: chatPreferences.ttsEngine,
         }),
@@ -166,7 +166,7 @@ export function useChatViewVoice({
     return () => {
       cancelled = true;
     };
-  }, [chatPreferences.autoPlayAssistantReplies, chatPreferences.localTtsPackId, chatPreferences.localTtsSpeakerId, chatPreferences.speechLocale, chatPreferences.speechRate, chatPreferences.speechVoiceId, chatPreferences.ttsEngine, conversationActive, latestAssistantEntry, running, submitting, t]);
+  }, [chatPreferences.autoPlayAssistantReplies, chatPreferences.localTtsVoiceId, chatPreferences.localTtsPackId, chatPreferences.speechLocale, chatPreferences.speechRate, chatPreferences.speechVoiceId, chatPreferences.ttsEngine, conversationActive, latestAssistantEntry, running, submitting, t]);
 
   const handleToggleRecording = useCallback(async () => {
     if (conversationActiveRef.current || isSpeechInputStarting) return;

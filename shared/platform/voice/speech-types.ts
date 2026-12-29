@@ -4,7 +4,7 @@
 
 export type SpeechPlayback =
   | { engine: 'system'; voice?: string }
-  | { engine: 'local'; packId: string; speakerId: number };
+  | { engine: 'local'; voiceId: string };
 
 export type SpeechFallbackReason =
   | 'unsupported'

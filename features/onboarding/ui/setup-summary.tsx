@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { LANGUAGE_OPTIONS } from '@/shared/i18n/settings-options';
 import { useSpeechVoices } from '@/features/voice/index';
 import { LOCAL_COMMAND_MODELS } from '@/shared/platform/voice/local-wake-word/model-constants';
-import { getLocalTtsPack } from '@/shared/platform/voice/tts/catalog';
+import { getLocalTtsVoice, isLocalTtsVoiceLanguageCompatible } from '@/shared/platform/voice/tts/catalog';
 import { getNormalizedServerUrl } from '@/shared/contracts/server-url';
 import { getVisibleModels } from '@/features/ai/index';
 import { useCapabilities } from '@/features/ai/context';
@@ -24,10 +24,13 @@ export function SetupSummary() {
   const { chatPreferences } = useWorkspacePreferences();
   const { voices } = useSpeechVoices();
   const voiceLabel = voices.find((voice) => voice.id === chatPreferences.speechVoiceId)?.label || t('settings:voice.voiceSelect.automatic');
-  const ttsPack = getLocalTtsPack(chatPreferences.localTtsPackId);
-  const playbackLabel = chatPreferences.ttsEngine === 'local' && ttsPack
-    ? `${t('settings:voice.mode.local')} · ${ttsPack.vendor} · ${ttsPack.languageLabel} · ${ttsPack.speakers.find((speaker) => speaker.id === chatPreferences.localTtsSpeakerId)?.label || ttsPack.speakers[0]?.label}`
-    : `${t('settings:voice.mode.system')} · ${voiceLabel}`;
+  const localVoice = getLocalTtsVoice(chatPreferences.localTtsVoiceId);
+  const localCompatible = localVoice && isLocalTtsVoiceLanguageCompatible(localVoice, chatPreferences.speechLocale);
+  const playbackLabel = chatPreferences.ttsEngine === 'local' && localVoice && localCompatible
+    ? `${t('settings:voice.mode.local')} · ${localVoice.label} · ${localVoice.languageLabel}`
+    : chatPreferences.ttsEngine === 'local'
+      ? t('settings:voice.localTts.fallbackToSystem')
+      : `${t('settings:voice.mode.system')} · ${voiceLabel}`;
   const connected = connection.status === 'connected';
   const models = getVisibleModels(availableModels, configuredProviders, chatPreferences.enabledModelIds);
   const language = LANGUAGE_OPTIONS.find((option) => option.value === chatPreferences.language)?.label ?? t('common:labels.systemDefault');

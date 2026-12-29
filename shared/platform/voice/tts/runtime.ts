@@ -1,76 +1,60 @@
-import { TurboModuleRegistry } from 'react-native';
+import { loadSherpaRuntime } from '@/shared/platform/voice/local-wake-word/sherpa';
+import { getLocalTtsVoice } from '@/shared/platform/voice/tts/catalog';
+import {
+  getLocalTtsModelPaths,
+  getLocalTtsModelStatus,
+  getLocalTtsVoiceReferenceFile,
+} from '@/shared/platform/voice/tts/models';
+import { deleteLocalTtsFile } from '@/shared/platform/voice/tts/player';
+import {
+  LocalTtsUnavailableError,
+  type LocalTtsModelId,
+  type LocalTtsVoiceId,
+} from '@/shared/platform/voice/tts/types';
+import type { SherpaRuntime } from '@/shared/platform/voice/local-wake-word/types';
 
-import { getLocalTtsPack } from '@/shared/platform/voice/tts/catalog';
-import { getLocalTtsPackPaths } from '@/shared/platform/voice/tts/models';
-import { LocalTtsUnavailableError, type LocalTtsPackId } from '@/shared/platform/voice/tts/types';
+const IDLE_RELEASE_MS = 180_000;
+const INITIALIZE_TIMEOUT_MS = 20_000;
+const GENERATION_TIMEOUT_MS = 60_000;
 
-const IDLE_RELEASE_MS = 180000;
-
-// The vendored JS service and the native bridges disagree on config keys:
-// Android reads `ttsModelType`/`voicesFile`/`lexiconFile`, while the iOS bridge
-// exposes `modelType`/`voices`/`lexicon`. Calling the native module directly
-// with both aliases keeps Piper and Kokoro working on either platform.
-type NativeTtsModule = {
-  initTts(config: {
-    modelDir: string;
-    modelType: string;
-    ttsModelType: string;
-    modelFile: string;
-    tokensFile: string;
-    voices?: string;
-    voicesFile?: string;
-    lexicon?: string;
-    lexiconFile?: string;
-    dataDir?: string;
-    lang?: string;
-    maxNumSentences?: number;
-    numThreads?: number;
-    provider?: 'cpu' | 'gpu';
-  }): Promise<{ success: boolean; sampleRate: number; numSpeakers: number; error?: string }>;
-  generateTts(config: {
-    text: string;
-    speakerId: number;
-    speakingRate: number;
-    playAudio: boolean;
-    fileNamePrefix?: string;
-  }): Promise<{ success: boolean; filePath?: string }>;
-  stopTts(): Promise<{ stopped: boolean; message?: string }>;
-  releaseTts(): Promise<{ released: boolean }>;
-};
+type TtsRuntime = NonNullable<SherpaRuntime['TTS']>;
 
 type LoadedTts = {
-  packId: LocalTtsPackId;
-  native: NativeTtsModule;
+  modelId: LocalTtsModelId;
+  tts: TtsRuntime;
   sampleRate: number;
-  numSpeakers: number;
+};
+
+type Initialization = {
+  modelId: LocalTtsModelId;
+  promise: Promise<LoadedTts>;
+};
+
+type ActiveGeneration = {
+  id: number;
+  runId?: number;
+  tts: TtsRuntime;
+  nativePromise: Promise<void>;
+  rejectCaller: (error: Error) => void;
+  stale: boolean;
 };
 
 let loaded: LoadedTts | undefined;
-let runtimeGeneration = 0;
+let initialization: Initialization | undefined;
+let activeGeneration: ActiveGeneration | undefined;
 let releasePromise: Promise<void> | undefined;
-let initPromise: { packId: LocalTtsPackId; promise: Promise<LoadedTts> } | undefined;
-let generationQueue = Promise.resolve();
 let releaseTimer: ReturnType<typeof setTimeout> | undefined;
+let runtimeGeneration = 0;
+let generationSequence = 0;
 
-function getNativeTtsModule(): NativeTtsModule | undefined {
-  try {
-    return (TurboModuleRegistry.get('SherpaOnnx') as unknown as NativeTtsModule | null) ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
+const sessionId = Math.random().toString(36).slice(2, 10);
 
-// The native config expects plain filesystem paths. Expo's Directory/File URIs
-// carry a file:// prefix that the Android handler strips but the iOS bridge
-// does not.
-function nativePath(path: string) {
-  if (path.startsWith('file://')) {
-    return path.slice(7);
+function nativeTts() {
+  const tts = loadSherpaRuntime()?.TTS;
+  if (!tts) {
+    throw new LocalTtsUnavailableError('unsupported');
   }
-  if (path.startsWith('file:/')) {
-    return path.slice(6);
-  }
-  return path;
+  return tts;
 }
 
 function clearReleaseTimer() {
@@ -88,150 +72,330 @@ function scheduleRelease() {
   }, IDLE_RELEASE_MS);
 }
 
-async function initialize(packId: LocalTtsPackId, generation: number): Promise<LoadedTts> {
-  const native = getNativeTtsModule();
-  if (!native) {
-    throw new LocalTtsUnavailableError('unsupported');
-  }
-  const pack = getLocalTtsPack(packId);
-  if (!pack) {
-    throw new LocalTtsUnavailableError('missing');
-  }
-  const paths = getLocalTtsPackPaths(packId);
+function bestEffortStop(tts: TtsRuntime) {
+  // On iOS this does not interrupt native inference. Do not await it or treat
+  // its result as proof that the outstanding generation has finished.
+  void tts.stopSpeech().catch(() => undefined);
+}
+
+function waitForInitialization<T>(
+  promise: Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    const finish = (error?: Error, value?: T) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+      if (error) {
+        reject(error);
+      } else {
+        resolve(value as T);
+      }
+    };
+    const abort = () => finish(new LocalTtsUnavailableError('not-ready', 'On-device speech was cancelled while loading.'));
+    const timer = setTimeout(
+      () => finish(new LocalTtsUnavailableError('not-ready', 'The on-device voice took too long to initialize.')),
+      INITIALIZE_TIMEOUT_MS,
+    );
+    if (signal?.aborted) {
+      abort();
+      return;
+    }
+    signal?.addEventListener('abort', abort, { once: true });
+    promise.then(
+      (value) => finish(undefined, value),
+      (error: unknown) => finish(error instanceof Error ? error : new Error('Could not load the on-device voice.')),
+    );
+  });
+}
+
+async function initializeModel(modelId: LocalTtsModelId, generation: number): Promise<LoadedTts> {
+  const paths = getLocalTtsModelPaths(modelId);
   if (!paths) {
     throw new LocalTtsUnavailableError('missing');
   }
-
-  if (loaded?.packId === packId) {
-    return loaded;
-  }
-
-  if (loaded) {
-    await loaded.native.releaseTts().catch(() => undefined);
+  const tts = nativeTts();
+  if (loaded && loaded.modelId !== modelId) {
+    const previous = loaded;
     loaded = undefined;
+    await previous.tts.release().catch(() => undefined);
   }
 
-  const initialized = await native.initTts({
-    modelDir: nativePath(paths.modelDir),
-    modelType: pack.modelType,
-    ttsModelType: pack.modelType,
-    modelFile: paths.modelFile,
-    tokensFile: paths.tokensFile,
-    ...(paths.dataDir ? { dataDir: nativePath(paths.dataDir) } : {}),
-    ...(paths.lexiconFile ? { lexicon: paths.lexiconFile, lexiconFile: paths.lexiconFile } : {}),
-    ...(paths.voicesFile ? { voices: paths.voicesFile, voicesFile: paths.voicesFile } : {}),
-    lang: pack.modelType === 'kokoro' ? 'en' : pack.languageCode,
-    maxNumSentences: 1,
-    numThreads: 2,
-    provider: 'cpu',
-  });
-
-  if (generation !== runtimeGeneration) {
-    await native.stopTts().catch(() => undefined);
-    await native.releaseTts().catch(() => undefined);
-    throw new LocalTtsUnavailableError('init-failed', 'The on-device voice was released while loading.');
+  try {
+    const result = await tts.initialize({
+      ttsModelType: 'pocket',
+      modelDir: paths.modelDir,
+      lmFlowFile: paths.files.lmFlow,
+      lmMainFile: paths.files.lmMain,
+      encoderFile: paths.files.encoder,
+      decoderFile: paths.files.decoder,
+      textConditionerFile: paths.files.textConditioner,
+      vocabFile: paths.files.vocab,
+      tokenScoresFile: paths.files.tokenScores,
+      numThreads: 2,
+    });
+    if (!result.success) {
+      throw new LocalTtsUnavailableError('init-failed', result.error || 'Could not load the on-device voice.');
+    }
+    if (generation !== runtimeGeneration) {
+      await tts.release().catch(() => undefined);
+      throw new LocalTtsUnavailableError('init-failed', 'The on-device voice was released while loading.');
+    }
+    const next = { modelId, tts, sampleRate: result.sampleRate };
+    loaded = next;
+    return next;
+  } catch (error) {
+    if (error instanceof LocalTtsUnavailableError) {
+      throw error;
+    }
+    throw new LocalTtsUnavailableError(
+      'init-failed',
+      error instanceof Error ? error.message : 'Could not load the on-device voice.',
+    );
   }
-
-  if (!initialized.success) {
-    throw new LocalTtsUnavailableError('init-failed', initialized.error || 'Could not load the on-device voice.');
-  }
-
-  const next = {
-    packId,
-    native,
-    sampleRate: initialized.sampleRate,
-    numSpeakers: initialized.numSpeakers,
-  };
-  loaded = next;
-  return next;
 }
 
-export async function ensureLocalTtsRuntime(packId: LocalTtsPackId) {
+export async function ensureLocalTtsRuntime(
+  voiceId: LocalTtsVoiceId,
+  signal?: AbortSignal,
+): Promise<LoadedTts> {
+  const voice = getLocalTtsVoice(voiceId);
+  if (!voice) {
+    throw new LocalTtsUnavailableError('missing');
+  }
+  if (activeGeneration) {
+    throw new LocalTtsUnavailableError('not-ready', 'The previous on-device generation is still finishing.');
+  }
   await releasePromise;
   clearReleaseTimer();
-  if (loaded?.packId === packId) {
+
+  if (loaded?.modelId === voice.modelId) {
     return loaded;
   }
-  if (initPromise?.packId === packId) {
-    return initPromise.promise;
-  }
-  if (initPromise) {
-    await initPromise.promise.catch(() => undefined);
+
+  if (getLocalTtsModelStatus(voice.modelId) !== 'ready') {
+    throw new LocalTtsUnavailableError('missing');
   }
 
-  const promise = initialize(packId, runtimeGeneration).catch((error) => {
-    initPromise = undefined;
-    throw error;
-  });
-  initPromise = { packId, promise };
-  try {
-    return await promise;
-  } finally {
-    if (initPromise?.promise === promise) {
-      initPromise = undefined;
-    }
+  if (initialization?.modelId === voice.modelId) {
+    return waitForInitialization(initialization.promise, signal);
   }
+  if (initialization) {
+    await waitForInitialization(initialization.promise, signal);
+    return ensureLocalTtsRuntime(voiceId, signal);
+  }
+
+  const generation = runtimeGeneration;
+  const record = { modelId: voice.modelId } as Initialization;
+  record.promise = initializeModel(voice.modelId, generation).finally(() => {
+    if (initialization === record) {
+      initialization = undefined;
+    }
+  });
+  initialization = record;
+  return waitForInitialization(record.promise, signal);
+}
+
+function nextFileNamePrefix(voiceId: LocalTtsVoiceId) {
+  generationSequence += 1;
+  // iOS appends a second-resolution timestamp. The per-session nonce and
+  // sequence keep requests distinct even when two finish in the same second.
+  return `opencode-tts-${voiceId}-${sessionId}-${generationSequence}`;
+}
+
+function ownsGenerationFile(filePath: string, prefix: string) {
+  const name = filePath.replace(/\\/g, '/').split('/').pop() ?? '';
+  return name.startsWith(`${prefix}_`) && name.endsWith('.wav');
 }
 
 export async function generateLocalTtsChunk(
-  packId: LocalTtsPackId,
+  voiceId: LocalTtsVoiceId,
   text: string,
-  speakerId: number,
-  rate?: number,
+  options: { signal?: AbortSignal; runId?: number } = {},
 ): Promise<string> {
-  const task = generationQueue.then(async () => {
-    const runtime = await ensureLocalTtsRuntime(packId);
-    const clampedSpeaker = Math.max(0, Math.min(runtime.numSpeakers - 1, Math.trunc(speakerId)));
-    const result = await runtime.native.generateTts({
-      fileNamePrefix: `opencode-tts-${packId}`,
-      playAudio: false,
-      speakingRate: rate ?? 1,
-      speakerId: clampedSpeaker,
-      text,
-    });
-    if (!result.success || !result.filePath) {
-      throw new Error('The on-device voice could not synthesize this reply.');
+  const { signal, runId } = options;
+  if (signal?.aborted) {
+    throw new LocalTtsUnavailableError('not-ready', 'On-device speech was cancelled.');
+  }
+  if (activeGeneration) {
+    throw new LocalTtsUnavailableError('not-ready', 'The previous on-device generation is still finishing.');
+  }
+
+  const runtime = await ensureLocalTtsRuntime(voiceId, signal);
+  if (signal?.aborted) {
+    throw new LocalTtsUnavailableError('not-ready', 'On-device speech was cancelled.');
+  }
+  if (activeGeneration) {
+    throw new LocalTtsUnavailableError('not-ready', 'The previous on-device generation is still finishing.');
+  }
+
+  const referenceAudioFile = getLocalTtsVoiceReferenceFile(voiceId);
+  if (!referenceAudioFile) {
+    throw new LocalTtsUnavailableError('missing');
+  }
+
+  const prefix = nextFileNamePrefix(voiceId);
+  let resolveCaller!: (filePath: string) => void;
+  let rejectCaller!: (error: Error) => void;
+  const caller = new Promise<string>((resolve, reject) => {
+    resolveCaller = resolve;
+    rejectCaller = reject;
+  });
+  let callerSettled = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const finishCaller = (error?: Error, filePath?: string) => {
+    if (callerSettled) {
+      return;
     }
-    clearReleaseTimer();
-    return result.filePath;
+    callerSettled = true;
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
+    if (error) {
+      rejectCaller(error);
+    } else {
+      resolveCaller(filePath!);
+    }
+  };
+
+  const record = {
+    id: generationSequence,
+    runId,
+    tts: runtime.tts,
+    nativePromise: Promise.resolve(),
+    rejectCaller: (error: Error) => finishCaller(error),
+    stale: false,
+  } as ActiveGeneration;
+
+  const invalidate = (message: string) => {
+    if (record.stale) {
+      return;
+    }
+    record.stale = true;
+    bestEffortStop(runtime.tts);
+    finishCaller(new LocalTtsUnavailableError('not-ready', message));
+  };
+  function onAbort() {
+    invalidate('On-device speech was cancelled.');
+  }
+  signal?.addEventListener('abort', onAbort, { once: true });
+
+  const nativePromise = runtime.tts.generateSpeech(text, {
+    playAudio: false,
+    fileNamePrefix: prefix,
+    referenceAudioFile,
+  });
+  activeGeneration = record;
+
+  record.nativePromise = nativePromise.then(
+    (result) => {
+      if (activeGeneration === record) {
+        activeGeneration = undefined;
+      }
+      const filePath = result.filePath;
+      const usable = result.success && filePath && ownsGenerationFile(filePath, prefix);
+      if (!result.success || !filePath) {
+        finishCaller(new LocalTtsUnavailableError(
+          'init-failed',
+          result.error || 'The on-device voice could not synthesize this reply.',
+        ));
+      } else if (!usable) {
+        finishCaller(new LocalTtsUnavailableError('init-failed', 'The on-device voice returned an unexpected audio file.'));
+      } else if (record.stale) {
+        deleteLocalTtsFile(filePath!);
+        finishCaller(new LocalTtsUnavailableError('not-ready', 'The on-device result was no longer needed.'));
+      } else {
+        finishCaller(undefined, filePath!);
+      }
+    },
+    (error: unknown) => {
+      if (activeGeneration === record) {
+        activeGeneration = undefined;
+      }
+      finishCaller(new LocalTtsUnavailableError(
+        'init-failed',
+        error instanceof Error ? error.message : 'The on-device voice could not synthesize this reply.',
+      ));
+    },
+  ).finally(() => {
+    if (activeGeneration === record) {
+      activeGeneration = undefined;
+    }
+    if (!releasePromise) {
+      scheduleRelease();
+    }
   });
 
-  generationQueue = task.then(() => undefined, () => undefined);
-  return task;
+  timer = setTimeout(() => {
+    invalidate('The on-device voice took too long to produce audio.');
+  }, GENERATION_TIMEOUT_MS);
+
+  try {
+    return await caller;
+  } catch (error) {
+    // The caller can continue with system speech while native inference drains.
+    throw error;
+  }
 }
 
-export async function stopLocalTtsGeneration() {
-  const runtime = loaded?.native;
-  if (runtime) {
-    await runtime.stopTts().catch(() => undefined);
+export function stopLocalTtsGeneration(runId?: number) {
+  const active = activeGeneration;
+  if (!active || (runId !== undefined && active.runId !== undefined && active.runId !== runId)) {
+    return;
   }
+  active.stale = true;
+  bestEffortStop(active.tts);
+  active.rejectCaller(new LocalTtsUnavailableError('not-ready', 'On-device speech was cancelled.'));
 }
 
 export async function releaseLocalTtsRuntime() {
-  if (releasePromise) return releasePromise;
+  if (releasePromise) {
+    return releasePromise;
+  }
   clearReleaseTimer();
   runtimeGeneration += 1;
   const current = loaded;
+  const pendingInit = initialization;
+  const active = activeGeneration;
   loaded = undefined;
-  const pending = (async () => {
-    await initPromise?.promise.catch(() => undefined);
-    if (current) {
-      await current.native.stopTts().catch(() => undefined);
-      await current.native.releaseTts().catch(() => undefined);
+  if (active) {
+    active.stale = true;
+    bestEffortStop(active.tts);
+    active.rejectCaller(new LocalTtsUnavailableError('not-ready', 'On-device speech was released.'));
+  }
+
+  const release = (async () => {
+    // Release is only safe after an outstanding native generation settles.
+    if (active) {
+      await active.nativePromise.catch(() => undefined);
     }
-  })();
-  releasePromise = pending;
-  try { await pending; }
-  finally { if (releasePromise === pending) releasePromise = undefined; }
+    if (pendingInit) {
+      await pendingInit.promise.catch(() => undefined);
+    }
+    if (current) {
+      await current.tts.release().catch(() => undefined);
+    }
+  })().finally(() => {
+    if (releasePromise === release) {
+      releasePromise = undefined;
+    }
+  });
+  releasePromise = release;
+  return release;
 }
 
-export function prewarmLocalTts(packId: string) {
-  const pack = getLocalTtsPack(packId);
-  if (pack) {
-    void ensureLocalTtsRuntime(pack.id)
-      .then(() => scheduleRelease())
-      .catch(() => undefined);
+export function prewarmLocalTts(voiceId: string) {
+  const voice = getLocalTtsVoice(voiceId);
+  if (!voice || activeGeneration || getLocalTtsModelStatus(voice.modelId) !== 'ready') {
+    return;
   }
+  void ensureLocalTtsRuntime(voice.id)
+    .finally(() => scheduleRelease())
+    .catch(() => undefined);
 }
 
 export function scheduleLocalTtsRelease() {

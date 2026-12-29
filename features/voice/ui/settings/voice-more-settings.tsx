@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { WORKING_SOUND_OPTIONS } from '@/features/voice/model/settings-options';
+import { getLocalTtsVoice } from '@/shared/platform/voice/tts/catalog';
 import { SettingTarget, SettingsDisclosure } from '@/shared/ui/settings/settings-panel';
 import { DEFAULT_WAKE_PHRASE, normalizeWakePhrase } from '@/shared/platform/voice/wake-phrase';
 import { CONVERSATION_SILENCE_TIMEOUT_MAX_MS, CONVERSATION_SILENCE_TIMEOUT_MIN_MS } from '@/shared/preferences/opencode-preferences';
@@ -18,6 +19,8 @@ import type { VoiceSectionProps } from '@/features/voice/ui/settings/voice-secti
 export function VoiceMoreSettings({ localInput, chatPreferences: prefs, isTestingVoice, onEnableVoiceInput, onOpenVoiceSettings, onTestVoicePlayback, palette, updateChatPreferences, voiceCapabilities }: VoiceSectionProps & { localInput: boolean }) {
   const { t } = useTranslation();
   const permission = voiceCapabilities?.permission;
+  const activeLocalVoice = prefs.ttsEngine === 'local' ? getLocalTtsVoice(prefs.localTtsVoiceId) : undefined;
+  const fixedRate = Boolean(activeLocalVoice && !activeLocalVoice.supportsSpeakingRate);
   return <SettingsDisclosure id="voice-more" title={t('settings:voice.setup.more')}>
     {!localInput ? <>
       <SettingSwitchRow title={t('settings:voice.onDeviceInput.title')} description={t('settings:voice.onDeviceInput.description')} palette={palette} value={prefs.preferOnDeviceRecognition} onValueChange={(value) => updateChatPreferences({ preferOnDeviceRecognition: value })} />
@@ -31,7 +34,7 @@ export function VoiceMoreSettings({ localInput, chatPreferences: prefs, isTestin
       <FieldDescription invalid={false}>{t('settings:voice.silenceTimeout.description')}</FieldDescription>
     </> : null}
     <SettingSwitchRow title={t('settings:voice.readInterim.title')} description={t('settings:voice.readInterim.description')} palette={palette} value={prefs.readInterimAssistantReplies} onValueChange={(value) => updateChatPreferences({ readInterimAssistantReplies: value })} />
-    <SettingSlider label={t('settings:voice.speechRate.label')} minimum={0.5} maximum={1.5} step={0.1} value={prefs.speechRate} valueLabel={`${prefs.speechRate.toFixed(1)}x`} palette={palette} onValueChange={(speechRate) => updateChatPreferences({ speechRate })} />
+    {fixedRate ? <FieldDescription invalid={false}>{t('settings:voice.speechRate.fixedVoice')}</FieldDescription> : <SettingSlider label={t('settings:voice.speechRate.label')} minimum={0.5} maximum={1.5} step={0.1} value={prefs.speechRate} valueLabel={`${prefs.speechRate.toFixed(1)}x`} palette={palette} onValueChange={(speechRate) => updateChatPreferences({ speechRate })} />}
     <SettingSwitchRow title={t('settings:voice.workingSound.title')} description={t('settings:voice.workingSound.description')} palette={palette} value={prefs.workingSoundEnabled} onValueChange={(value) => updateChatPreferences({ workingSoundEnabled: value })} />
     {prefs.workingSoundEnabled ? <>
       <SettingSelectField compact label={t('settings:voice.workingSoundVariant.label')} palette={palette} selectedValue={prefs.workingSoundVariant} valueLabel={t(`settings:voice.workingSoundVariant.${prefs.workingSoundVariant}.label`)}

@@ -4,49 +4,37 @@ import { describe, it } from 'vitest';
 import * as catalog from '@/shared/platform/voice/tts/catalog';
 
 describe('on-device voice catalog', () => {
-  it('ships one Piper model per translated language and one natural English model', async () => {
-    const packs = catalog.LOCAL_TTS_PACKS as {
-      id: string;
-      family: string;
-      languageCode: string;
-      tarballBytes: number;
-      tarballSha256: string;
-      files: { model: string; tokens: string };
-      speakers: { id: number }[];
-    }[];
+  it('ships one Pocket English model with two fixed reference voices', () => {
+    assert.equal(catalog.LOCAL_TTS_MODELS.length, 1);
+    assert.equal(catalog.LOCAL_TTS_VOICES.length, 2);
 
-    assert.equal(packs.length, 8);
-    assert.equal(packs.filter((pack) => pack.family === 'piper').length, 7);
-    assert.equal(packs.filter((pack) => pack.family === 'kokoro').length, 1);
-    assert.equal(packs.filter((pack) => pack.family === 'piper' && pack.languageCode === 'en').length, 1);
+    const model = catalog.LOCAL_TTS_MODELS[0];
+    assert.equal(model.id, 'pocket-en-2026-01-26');
+    assert.equal(model.family, 'pocket');
+    assert.match(model.tarballSha256, /^[a-f0-9]{64}$/);
+    assert.equal(model.tarballBytes, 98_337_865);
+    assert.equal(Object.keys(model.files).length, 7);
 
-    for (const language of ['en', 'es', 'hi', 'de', 'fr', 'zh', 'pt']) {
-      assert.equal(
-        packs.filter((pack) => pack.family === 'piper' && pack.languageCode === language).length,
-        1,
-        `expected exactly one Piper pack for ${language}`,
-      );
-    }
-    assert.equal(packs.some((pack) => pack.languageCode === 'ja'), false, 'Japanese must stay on system TTS');
-
-    for (const pack of packs) {
-      assert.match(pack.tarballSha256, /^[a-f0-9]{64}$/);
-      assert.ok(pack.tarballBytes > 1_000_000);
-      assert.ok(pack.files.model.length > 0);
-      assert.equal(pack.files.tokens, 'tokens.txt');
-      assert.ok(pack.speakers.length > 0);
+    for (const voice of catalog.getLocalTtsVoicesForModel(model.id)) {
+      assert.equal(voice.modelId, model.id);
+      assert.equal(voice.languageCode, 'en');
+      assert.equal(voice.supportsSpeakingRate, false);
+      assert.match(voice.referenceAudio.sha256, /^[a-f0-9]{64}$/);
+      assert.ok(voice.referenceAudio.bytes > 400_000);
+      assert.match(voice.referenceAudio.url, /\/voice-donations\/(Butter|Selfie)\.wav$/);
     }
 
-    const kokoro = packs.find((pack) => pack.family === 'kokoro');
-    assert.ok(kokoro);
-    assert.equal(kokoro.speakers.length, 11);
+    assert.equal(catalog.localTtsModelDownloadBytes(model), 98_337_865 + 480_044 * 2);
+    assert.equal(catalog.getLocalTtsVoice('not-a-voice'), undefined);
+    assert.equal(catalog.getLocalTtsModel('piper-en'), undefined);
+  });
 
-    assert.equal(catalog.normalizeLocalTtsPackId('piper-es'), 'piper-es');
-    assert.equal(catalog.normalizeLocalTtsPackId('not-a-pack'), undefined);
-    const spanish = catalog.getLocalTtsPack('piper-es');
-    assert.ok(spanish);
-    assert.equal(catalog.isPackLanguageCompatible(spanish, 'es-ES'), true);
-    assert.equal(catalog.isPackLanguageCompatible(spanish, 'en-US'), false);
-    assert.equal(catalog.isPackLanguageCompatible(spanish), true);
+  it('matches voice language without claiming other catalog languages', () => {
+    const voice = catalog.getLocalTtsVoice('pocket-en-javert');
+    assert.ok(voice);
+    assert.equal(catalog.isLocalTtsVoiceLanguageCompatible(voice, 'en-US'), true);
+    assert.equal(catalog.isLocalTtsVoiceLanguageCompatible(voice, 'en'), true);
+    assert.equal(catalog.isLocalTtsVoiceLanguageCompatible(voice, 'es-ES'), false);
+    assert.equal(catalog.isLocalTtsVoiceLanguageCompatible(voice), true);
   });
 });

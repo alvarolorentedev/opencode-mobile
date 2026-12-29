@@ -54,6 +54,7 @@ const ChatPreferencesSchema = z.object({
   speechLocale: optionalString,
   speechVoiceId: optionalString,
   ttsEngine: z.enum(['system', 'local']).optional().catch(undefined),
+  localTtsVoiceId: optionalString,
   localTtsPackId: optionalString,
   localTtsSpeakerId: optionalNumber((value) => Math.min(999, Math.max(0, Math.trunc(value)))).optional(),
   flatTranscript: optionalBoolean,

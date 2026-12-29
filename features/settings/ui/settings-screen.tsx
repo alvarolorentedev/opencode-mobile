@@ -61,14 +61,14 @@ function SettingsContent({ target }: { target: WorkspaceTarget }) {
   const notifications = useNotificationSetup();
   const speechPlayback = useMemo(
     () => getSpeechPlayback({
+      localTtsVoiceId: chatPreferences.localTtsVoiceId,
       localTtsPackId: chatPreferences.localTtsPackId,
-      localTtsSpeakerId: chatPreferences.localTtsSpeakerId,
       speechVoiceId: chatPreferences.speechVoiceId,
       ttsEngine: chatPreferences.ttsEngine,
     }),
     [
+      chatPreferences.localTtsVoiceId,
       chatPreferences.localTtsPackId,
-      chatPreferences.localTtsSpeakerId,
       chatPreferences.speechVoiceId,
       chatPreferences.ttsEngine,
     ],

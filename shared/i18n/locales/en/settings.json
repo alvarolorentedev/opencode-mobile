@@ -412,7 +412,8 @@
       "description": "End replies with a short recommendation when there is a clear next move."
     },
     "speechRate": {
-      "label": "Speech rate"
+      "label": "Speech rate",
+      "fixedVoice": "This voice uses a fixed pace. Speech rate applies to system and compatible voices."
     },
     "workingSoundVariant": {
       "label": "Working sound",
@@ -441,24 +442,21 @@
     },
     "localTts": {
       "title": "On-device playback",
-      "description": "Models are downloaded only when you choose them. The system voice is always available.",
-      "piper": "Compact",
-      "kokoro": "Natural",
-      "piperDescription": "Fast and lightweight",
-      "kokoroDescription": "Most natural English, larger download",
+      "description": "Pocket models are downloaded only when you choose them. System speech remains available for other languages.",
       "download": "Download ({{size}})",
       "installing": "Installing…",
       "installed": "Installed",
       "notInstalled": "Not installed",
       "use": "Use",
       "preview": "Preview",
-      "speaker": "Voice",
       "storage": "{{size}} used by on-device voices",
       "downloadHint": "Downloads are verified and stored on this device.",
-      "japaneseUnavailable": "Japanese uses the system voice because no Piper model is available.",
       "fallbackToSystem": "On-device voice is unavailable. Playing with the system voice.",
-      "languageMismatch": "This model speaks {{language}}. Set Speech locale to match, or playback uses the system voice.",
-      "installFirst": "Choose and install an on-device model first."
+      "languageMismatch": "This voice speaks {{language}}. Set Speech locale to match, or playback uses the system voice.",
+      "installFirst": "Choose and install an on-device model first.",
+      "pocketDescription": "Natural English with two fixed voices. It speaks at its own pace.",
+      "legacyUnavailable": "Your previous on-device voice is not supported by this version. Its downloaded files are kept, and system speech is used until you choose a new voice.",
+      "sharedModel": "One model download includes both voices."
     },
     "footer": "Android can periodically check running sessions in the background and post a completion notification. Background speech and continuous microphone capture are not supported.",
     "check": {

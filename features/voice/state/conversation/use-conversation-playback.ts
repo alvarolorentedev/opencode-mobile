@@ -72,14 +72,14 @@ export function useConversationPlayback({
     || (!wakePhraseRequired && inputPhase === 'listening' && !inputBusy);
   const playback = useMemo(
     () => getSpeechPlayback({
+      localTtsVoiceId: chatPreferences.localTtsVoiceId,
       localTtsPackId: chatPreferences.localTtsPackId,
-      localTtsSpeakerId: chatPreferences.localTtsSpeakerId,
       speechVoiceId: chatPreferences.speechVoiceId,
       ttsEngine: chatPreferences.ttsEngine,
     }),
     [
+      chatPreferences.localTtsVoiceId,
       chatPreferences.localTtsPackId,
-      chatPreferences.localTtsSpeakerId,
       chatPreferences.speechVoiceId,
       chatPreferences.ttsEngine,
     ],
@@ -122,7 +122,7 @@ export function useConversationPlayback({
     // Start loading the neural voice while the user is still speaking so the
     // first readback does not pay the full model-init cost.
     void import('@/shared/platform/voice/tts/runtime')
-      .then(({ prewarmLocalTts }) => prewarmLocalTts(playback.packId))
+      .then(({ prewarmLocalTts }) => prewarmLocalTts(playback.voiceId))
       .catch(() => undefined);
   }, [active, playback]);
 

@@ -15,8 +15,8 @@ export function OnboardingVoiceSettings() {
   const { t } = useTranslation();
   const palette = usePalette();
   const { chatPreferences, updateChatPreferences } = useWorkspacePreferences();
-  const { localTtsPackId, localTtsSpeakerId, speechVoiceId, ttsEngine } = chatPreferences;
-  const playback = useMemo(() => getSpeechPlayback({ localTtsPackId, localTtsSpeakerId, speechVoiceId, ttsEngine }), [localTtsPackId, localTtsSpeakerId, speechVoiceId, ttsEngine]);
+  const { localTtsVoiceId, localTtsPackId, speechVoiceId, ttsEngine } = chatPreferences;
+  const playback = useMemo(() => getSpeechPlayback({ localTtsVoiceId, localTtsPackId, speechVoiceId, ttsEngine }), [localTtsVoiceId, localTtsPackId, speechVoiceId, ttsEngine]);
   const voiceSetup = useVoiceSetup({
     locale: chatPreferences.speechLocale,
     localCommandModel: chatPreferences.localCommandModel,
