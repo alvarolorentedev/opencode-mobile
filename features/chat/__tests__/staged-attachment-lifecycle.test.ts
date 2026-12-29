@@ -72,7 +72,8 @@ async function staged(filename = 'photo.png', source = `file:///cache/${filename
   return result.payload.attachments[0];
 }
 
-function mount(owner = 'server:/repo', sessionId: string | undefined = 's') {
+function mount(owner = 'server:/repo', sessionId: string | null = 's', ensureActiveSession?: () => Promise<string | undefined>) {
+  const currentSessionId = sessionId ?? undefined;
   const store = createAppStore({
     settings: { serverUrl: 'http://server', username: '', password: '', directory: '' },
     chatPreferences: {} as never, controlPlaneUrl: '',
@@ -83,13 +84,14 @@ function mount(owner = 'server:/repo', sessionId: string | undefined = 's') {
   const sendPrompt = vi.fn(async () => true);
   const executeCommand = vi.fn(async () => undefined);
   const executeShell = vi.fn(async () => undefined);
-  let input = { owner, sessionId };
+  const selectSession = ensureActiveSession ?? (async () => currentSessionId);
+  let input = { owner, sessionId: currentSessionId };
   const driver = renderHook(({ owner, sessionId }: typeof input) => {
     const draft = useChatDraft(owner, sessionId);
     const submission = useComposerSubmission({
       hasActiveProject: true, connectionStatus: 'connected', currentSessionId: sessionId, isV2: true,
       shellCommandAvailable: true, commands: [], executeCommand, executeShell, sendPrompt,
-      ensureActiveSession: async () => sessionId, capture: draft.capture, clearRevertPrefill: () => {},
+      ensureActiveSession: selectSession, capture: draft.capture, clearRevertPrefill: () => {},
       setSendFeedback, t,
     });
     return { draft, submission };
@@ -155,6 +157,33 @@ describe('staged composer attachment lifecycle', () => {
     runtime.unmount();
   });
 
+  it('pins a staged file across session creation when the user removes the attachment during admission', async () => {
+    const creating = deferred<string>();
+    const runtime = mount('server:/repo', null, () => creating.promise);
+    const attachment = await staged();
+    runtime.sendPrompt.mockImplementationOnce(async () => {
+      expect(fakeFs.files.has(attachment.uri)).toBe(true);
+      return true;
+    });
+    act(() => {
+      runtime.value.draft.setDraft('send me');
+      runtime.value.draft.setAttachments([attachment]);
+    });
+
+    let sending!: Promise<void>;
+    act(() => { sending = runtime.value.submission.handleSendPrompt(); });
+    await settleReact();
+    expect(runtime.value.draft.attachments).toEqual([attachment]);
+    act(() => runtime.value.draft.setAttachments([]));
+    expect(runtime.value.draft.attachments).toEqual([]);
+    expect(fakeFs.files.has(attachment.uri)).toBe(true);
+
+    await act(async () => { creating.resolve('s'); await sending; });
+    expect(runtime.sendPrompt).toHaveBeenCalledOnce();
+    expect(fakeFs.files.has(attachment.uri)).toBe(false);
+    runtime.unmount();
+  });
+
   it('retains a failed submission for recovery and releases the file after dismissal', async () => {
     const runtime = mount();
     const attachment = await staged();
@@ -203,7 +232,7 @@ describe('staged composer attachment lifecycle', () => {
   });
 
   it('moves a staged file between bootstrap and session drafts without premature deletion', async () => {
-    const runtime = mount('server:/repo', undefined);
+    const runtime = mount('server:/repo', null);
     const attachment = await staged();
     act(() => runtime.value.draft.setAttachments([attachment]));
     runtime.update({ sessionId: 's' });

@@ -105,6 +105,9 @@ export function useChatDraft(owner: string, sessionId?: string) {
     const origin = context.current;
     const belongsHere = (target?: string) => origin.owner === context.current.owner &&
       (origin.sessionId === context.current.sessionId || (!origin.sessionId && context.current.sessionId === target));
+    const hold = () => {
+      if (!releaseStaged) releaseStaged = pinStagedAttachments(snapshot.attachments);
+    };
     const release = () => {
       const held = Boolean(releaseStaged);
       releaseStaged?.();
@@ -113,17 +116,17 @@ export function useChatDraft(owner: string, sessionId?: string) {
     };
     return {
       ...snapshot,
+      hold,
       clear(target: string) {
         if (!belongsHere(target) || expectedRevision !== revision.current) return;
-        if (!releaseStaged) releaseStaged = pinStagedAttachments(snapshot.attachments);
+        hold();
         edit({ draft: '', attachments: [], context: [], quotes: [] });
         expectedRevision = revision.current;
       },
       restore(target?: string) {
-        if (!belongsHere(target)) { release(); return false; }
+        if (!belongsHere(target)) return false;
         if (expectedRevision === revision.current) edit(snapshot);
         else setters.current.setFailed({ ...snapshot, owner: origin.owner, sessionId: target ?? origin.sessionId });
-        release();
         return true;
       },
       release,
