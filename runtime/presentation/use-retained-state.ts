@@ -1,5 +1,6 @@
 import { useMemo, useState, type SetStateAction } from 'react';
 import { useWorkspacePresentation } from '@/runtime/workspace/workspace-context';
+import { setPresentationValue } from '@/runtime/presentation/workspace-presentation';
 
 // Unsaved UI state survives workspace navigation without becoming persisted domain data.
 export function useRetainedState<T>(key: string, initial: T) {
@@ -11,7 +12,7 @@ export function useRetainedState<T>(key: string, initial: T) {
   const setValue = useMemo(() => (next: SetStateAction<T>) => {
     const previous = presentation.has(key) ? presentation.get(key) as T : initial;
     const current = typeof next === 'function' ? (next as (value: T) => T)(previous) : next;
-    presentation.set(key, current); setRevision((revision) => revision + 1);
+    setPresentationValue(presentation, key, current); setRevision((revision) => revision + 1);
   }, [initial, key, presentation]);
   return [value, setValue] as const;
 }

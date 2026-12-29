@@ -1,5 +1,36 @@
 type DraftPresentation = { draft?: string; attachments?: unknown[]; context?: unknown[]; quotes?: unknown[] };
 
+function attachmentUris(value: unknown) {
+  if (!value || typeof value !== 'object') return [];
+  const attachments = (value as { attachments?: unknown }).attachments;
+  if (!Array.isArray(attachments)) return [];
+  const uris: string[] = [];
+  for (const attachment of attachments) {
+    if (!attachment || typeof attachment !== 'object') continue;
+    const uri = (attachment as { uri?: unknown }).uri;
+    if (typeof uri === 'string') uris.push(uri);
+  }
+  return uris;
+}
+
+export function presentationAttachmentUris(presentation: ReadonlyMap<string, unknown>) {
+  const uris = new Set<string>();
+  for (const value of presentation.values()) {
+    for (const uri of attachmentUris(value)) uris.add(uri);
+  }
+  return uris;
+}
+
+export function removedAttachmentUris(previous: unknown, next: unknown) {
+  const removed = new Set<string>();
+  if (previous === next) return removed;
+  const before = attachmentUris(previous);
+  if (!before.length) return removed;
+  const after = new Set(attachmentUris(next));
+  for (const uri of before) if (!after.has(uri)) removed.add(uri);
+  return removed;
+}
+
 function connectionUiScope(owner: string) {
   try {
     const parsed = JSON.parse(owner) as unknown;

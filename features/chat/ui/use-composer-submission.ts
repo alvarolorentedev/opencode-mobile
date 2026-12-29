@@ -100,6 +100,7 @@ export function useComposerSubmission({
     } catch (error) {
       if (snapshot.restore(sessionId)) setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotSend'));
     } finally {
+      snapshot.release();
       submittingRef.current = false;
       setIsSubmittingPrompt(false);
     }
