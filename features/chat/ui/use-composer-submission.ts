@@ -57,6 +57,7 @@ export function useComposerSubmission({
     setIsSubmittingPrompt(true);
     let sessionId = currentSessionId;
     try {
+      snapshot.hold();
       setSendFeedback(undefined);
       lastSentAttachmentsRef.current = nextAttachments;
       sessionId = currentSessionId || (await ensureActiveSession());
