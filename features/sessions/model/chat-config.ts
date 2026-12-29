@@ -2,6 +2,7 @@ import { getPrimaryAgents, type AgentOption, type ModelOption } from '@/shared/c
 import type { NewChatConfiguration } from '@/shared/contracts/workspace';
 import type { Session } from '@/shared/protocol/opencode/types';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
+import { isUnattendedPermissions } from './unattended-permissions';
 
 export type SessionChatConfig = NewChatConfiguration;
 
@@ -71,7 +72,9 @@ export function resolveNewSessionConfig(input: {
   const model = knownModel(input.models, latest?.model)
     ?? (agentModel ? knownModel(input.models, { providerID: agentModel.providerID, id: agentModel.modelID, ...(agentModel.variant ? { variant: agentModel.variant } : {}) }) : undefined)
     ?? (recent ? optionModel(recent) : undefined);
-  const permissions = !input.autoApprove && latest?.permissions?.length
+  const permissions = !input.autoApprove
+    && !isUnattendedPermissions(latest?.permissions)
+    && latest?.permissions?.length
     ? [...latest.permissions]
     : undefined;
   return {

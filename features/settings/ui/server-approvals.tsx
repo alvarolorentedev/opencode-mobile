@@ -34,7 +34,7 @@ export function ServerApprovals({ workspace }: { workspace: WorkspaceTarget }) {
   const id = workspace.connectionId;
   const { permissions, questions } = useServerPendingInteractions(id);
   return <View className={cn("gap-3.5")}>
-    <SettingSwitchRow title={t('chat:composer.autoApproveEnabled')} description={multipleServers ? t('common:servers.onlyThisServer') : ''}
+    <SettingSwitchRow title={t('chat:composer.autoApproveEnabled')} description={t('chat:composer.autoApproveDeviceDescription')}
       palette={palette} value={chatPreferences.autoApprove} disabled={connection.status !== 'connected'}
       onValueChange={(value) => void setAutoApprove(value).catch((reason) => setError(String(reason)))} />
     <View className={cn("flex-row gap-2")}><Button onPress={() => setSection('pending')} variant={section === 'pending' ? 'secondary' : 'ghost'}><Text>{t('common:servers.pending', { count: permissions.size + questions.size })}</Text></Button>

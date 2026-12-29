@@ -607,6 +607,11 @@ try {
   assert(!(await v2Api.session.list({ archived: false })).data.some((item) => item.id === inboxSession.id), 'Active list must exclude archived sessions');
   assert((await v2Api.session.list({ archived: true, parentID: null })).data.some((item) => item.id === inboxSession.id), 'Archived list must include archived roots');
   await v2Api.session.update({ sessionID: inboxSession.id, archived: false });
+  const unattendedRules = [{ action: '*', resource: '*', effect: 'allow' }];
+  await v2Api.session.update({ sessionID: inboxSession.id, permissions: unattendedRules, metadata: { baseline: true } });
+  const unattendedSession = await v2Api.session.get({ sessionID: inboxSession.id });
+  assert(unattendedSession.permissions?.[0]?.effect === 'allow', 'Session update must replace permissions');
+  assert(unattendedSession.metadata?.baseline === true, 'Session update must replace metadata');
   const movedSession = await v2Api.session.create({ title: 'Move contract', location: { directory: '/workspace/demo' } });
   await v2Api.session.move({ sessionID: movedSession.id, directory: '/workspace/secondary-project' });
   assert((await v2Api.session.get({ sessionID: movedSession.id })).location.directory === '/workspace/secondary-project', 'Move must update the session location');

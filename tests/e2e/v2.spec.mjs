@@ -47,13 +47,13 @@ test('connects to an OpenCode 2 server and completes a prompt @smoke', async ({ 
     await input.fill('Keep this draft through approval changes');
     const approvalButton = page.getByTestId('chat-composer-approvals');
     const approvalSheet = page.getByTestId('chat-composer-approvals-sheet');
-    const ask = approvalSheet.getByRole('radio', { name: 'Ask before actions' });
+    const ask = approvalSheet.getByRole('radio', { name: 'Manual approval' });
     const autoApprove = approvalSheet.getByRole('radio', { name: /^Auto-approve/ });
-    await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');
+    await expect(approvalButton).toHaveAccessibleName('Approvals: Manual approval');
     await approvalButton.click();
     await expect(ask).toBeChecked();
     await approvalSheet.getByRole('button', { name: 'Close', exact: true }).click();
-    await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');
+    await expect(approvalButton).toHaveAccessibleName('Approvals: Manual approval');
     await approvalButton.click();
     await autoApprove.click();
     await expect(approvalSheet).toBeHidden();
@@ -61,7 +61,7 @@ test('connects to an OpenCode 2 server and completes a prompt @smoke', async ({ 
     await approvalButton.click();
     await expect(autoApprove).toBeChecked();
     await ask.click();
-    await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');
+    await expect(approvalButton).toHaveAccessibleName('Approvals: Manual approval');
     await expect(input).toHaveValue('Keep this draft through approval changes');
 
     // V2 hides V1-only archive/share actions.

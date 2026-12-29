@@ -45,6 +45,12 @@ export function sessionCatalogAccess(cache: QueryClient, identity: QueryIdentity
         return { ...current, sessions };
       });
     },
+    applyServerSession(session: Session) {
+      cache.setQueryData<Session[]>(projectKey, (current) => current?.map((item) => item.id === session.id ? session : item));
+      cache.setQueryData<SessionCatalogData>(catalogKey, (current) => current
+        ? { ...current, sessions: current.sessions.map((item) => item.id === session.id ? session : item) }
+        : current);
+    },
     // One owner writes and projects the receipt. The caller's live binding is
     // checked after the request so a stale project cannot patch its cache.
     async reportSessionViewed(sessionId: string, idle: number, isCurrent: () => boolean): Promise<boolean> {

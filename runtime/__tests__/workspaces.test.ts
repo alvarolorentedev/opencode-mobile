@@ -320,6 +320,49 @@ it('auto-approves colliding requests only on the owning server with the policy e
   }
 });
 
+it('auto-approves skips an Unattended session without changing its preference', async () => {
+  const client = { __opencode: { contract: 'v2', directory: '/repo' } } as ScopedOpencodeClient;
+  const reply = vi.fn(async () => {});
+  const settings = { serverUrl: 'https://example.test', username: '', password: '', directory: '' };
+  const store = createAppStore({ settings, chatPreferences: defaultChatPreferences, controlPlaneUrl: '' });
+  const connections = [{ id: 'a', name: 'A', enabled: true, preferences: { autoApprove: true }, settings, projects: ['/repo'] }];
+  const identity = { connectionId: 'a', connectionScope: 'a', authRevision: 0 };
+  const queryClient = new QueryClient();
+  const stop = createAutoApproval({
+    store, queryClient, connections: {
+      get: () => ({
+        getProjectAccess: () => ({ identity, client, isCurrent: () => true }),
+      }) as unknown as NonNullable<ReturnType<TestConnections['get']>>,
+      subscribeState: quietSubscription,
+    },
+  }, () => ({ replyToPermission: reply, replyToQuestion: async () => {}, rejectQuestion: async () => {} })).start();
+  try {
+    store.getState().setRegistry({ connections });
+    queryClient.setQueryData(projectSessionsKey(identity, client), [{
+      id: 'ses_unattended', title: '', time: { created: 1, updated: 1 },
+      permissions: [{ action: '*', resource: '*', effect: 'allow' }],
+    }]);
+    queryClient.setQueryData(pendingInteractionsKey(identity, client), {
+      permissions: { ses_unattended: [{ id: 'pending', sessionID: 'ses_unattended' }] }, questions: {},
+    });
+    await Promise.resolve();
+    expect(reply).not.toHaveBeenCalled();
+
+    queryClient.setQueryData(projectSessionsKey(identity, client), [{
+      id: 'ses_unattended', title: '', time: { created: 1, updated: 2 },
+      permissions: [{ action: 'shell', resource: '*', effect: 'ask' }],
+    }]);
+    queryClient.setQueryData(pendingInteractionsKey(identity, client), {
+      permissions: { ses_unattended: [{ id: 'pending', sessionID: 'ses_unattended' }] }, questions: {},
+    });
+    await Promise.resolve();
+    expect(reply).toHaveBeenCalledWith('pending', 'once');
+  } finally {
+    stop();
+    queryClient.clear();
+  }
+});
+
 it('restarts a silent shared stream even when a widget consumer stays attached', async () => {
   let release!: () => void;
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });

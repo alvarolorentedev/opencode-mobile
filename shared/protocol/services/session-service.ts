@@ -3,7 +3,9 @@ import { listPendingPermissions, listPendingQuestions } from '@/shared/protocol/
 import { createSessionAdapter, LATEST_MESSAGE_LIMIT, type CreateSessionInput, type PromptInput, type ResolvedProjectLocation, type SessionMessagePage } from '@/shared/protocol/opencode/contracts/session-adapter';
 import type { SessionMessageRecord } from '@/shared/presentation/format';
 import { coalesceRead } from '@/shared/protocol/opencode/in-flight';
-import type { Project, Session, SessionStatus } from '@/shared/protocol/opencode/types';
+import type { JsonValue } from '@opencode/client';
+
+import type { Project, Session, SessionPermissionRule, SessionStatus } from '@/shared/protocol/opencode/types';
 import { toSessionView } from '@/shared/protocol/opencode/v2-mappers';
 
 export {  MAX_MESSAGE_PAGE_LIMIT, TRANSCRIPT_PAGE_LIMIT } from '@/shared/protocol/opencode/contracts/session-adapter';
@@ -215,6 +217,19 @@ export function deleteSession(client: ScopedOpencodeClient, sessionId: string) {
 }
 export function updateSessionTitle(client: ScopedOpencodeClient, sessionId: string, title: string) {
   return createSessionAdapter(client).updateTitle(sessionId, title);
+}
+export async function updateSessionPermissions(
+  client: ScopedOpencodeClient,
+  sessionID: string,
+  permissions: readonly SessionPermissionRule[],
+  metadata: Record<string, unknown>,
+) {
+  if (!client.api) throw new Error('Session permissions require OpenCode 2.');
+  await client.api.session.update({
+    sessionID,
+    permissions,
+    metadata: metadata as Record<string, JsonValue>,
+  });
 }
 export function forkSession(client: ScopedOpencodeClient, sessionId: string, messageId?: string): Promise<Session> {
   return createSessionAdapter(client).fork(sessionId, messageId);

@@ -300,6 +300,12 @@ export function ChatView() {
           onRemoveQuote={composer.onRemoveQuote}
           workspaceMismatch={content.workspaceMismatch}
           autoApproveAvailable={composer.serverCapabilities.autoApprove}
+          hasSession={composer.hasSession}
+          unattendedState={composer.unattendedState}
+          unattendedAvailable={composer.unattendedAvailable}
+          unattendedUnavailableReason={composer.unattendedUnavailableReason}
+          onPrepareUnattended={composer.onPrepareUnattended}
+          onApplyUnattended={composer.onApplyUnattended}
           availableAgents={composer.availableAgents}
           agentsLoading={composer.agentsLoading}
           selectedAgent={composer.selectedAgent}

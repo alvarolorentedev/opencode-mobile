@@ -561,6 +561,26 @@ requests once. Selecting a different policy in the composer sheet updates it
 immediately. Opening or dismissing the sheet leaves the policy as it was.
 Changing the policy leaves server configuration and saved permission grants intact.
 
+On OpenCode 2.7.0 and later, the same sheet has a separate **Unattended**
+session control. It replaces the session's server-stored permission rules with
+one allow-all session rule after an explicit confirmation that shows the rules
+being replaced and the consequences. It is server-owned and keeps working while
+the app is closed or disconnected. The original rules and owning session ID are
+saved in session metadata. Turning Unattended off restores those rules only while
+the server still holds the exact Unattended ruleset; a concurrent change requires
+a new explicit restore confirmation. With no usable baseline, the confirmation
+says that session rules will be cleared instead.
+
+Unattended overrides agent and session rules, but mandatory server policies and
+required approvals still apply. Pending requests are not approved by activation.
+Subagents and forks created while it is active copy the rules; disabling the
+parent does not change existing children. The app does not copy an Unattended
+ruleset into a new root chat. Device Auto-approve skips a session with the
+server-confirmed Unattended rules so it cannot answer remaining mandatory
+approvals. The native write has no compare-and-swap, so an undetected change in
+the final read-to-write window remains last-writer-wins. See
+[ADR 0079](../adr/0079-server-side-unattended-permissions.md).
+
 ## Provider / Model / Reasoning Selection
 
 The chat composer exposes runtime choices directly.
@@ -573,7 +593,7 @@ Behavior:
 - the picker pins the currently selected model and the recently used models at the top; these sections hide while a search query is active
 - the picker reflects the active session's model and variant. Choosing a model keeps the sheet open so its reasoning level stays reachable; the staged model and variant are applied together through `session.switchModel` once the sheet is dismissed, and the chosen model is recorded in the recent list. The session row shows the new model and variant immediately and restores the previous choice if the server rejects the switch
 - the agent control shows the chosen mode immediately and restores the previous mode if the server rejects `session.switchAgent`; model, variant and agent selections share the same optimistic path
-- when the session has no explicit model, the picker reflects the server's effective agent/config default. New sessions inherit the newest same-project session's agent, model/variant and (unless auto-approve is on) permission rules; otherwise they keep the server default
+- when the session has no explicit model, the picker reflects the server's effective agent/config default. New sessions inherit the newest same-project session's agent, model/variant and, unless auto-approve is on or that source is Unattended, permission rules; otherwise they keep the server default
 - legacy app-level model defaults are ignored; they are not copied into a session because they cannot be assigned safely across existing sessions
 - OpenCode 1 does not expose the supported session model-switch operation, so manual model and variant selection is available on OpenCode 2 only
 - discovered model metadata comes from nested attachment/input modality, tool-call, reasoning, status, and context/output limit capabilities
@@ -585,8 +605,10 @@ The session's agent and model choice take precedence over config defaults. A
 new session inherits the newest same-project session's agent and model
 (including its variant), and otherwise follows OpenCode's defaults. Opening an
 existing chat uses the session first and the newest user message only as a
-fallback; auto-approve keeps precedence over session permission rules. See
-[ADR 0054](../adr/0054-session-chat-configuration-inheritance.md).
+fallback; auto-approve keeps precedence over session permission rules. An
+Unattended source contributes its agent and model but not its replaced session
+rules. See [ADR 0054](../adr/0054-session-chat-configuration-inheritance.md) and
+[ADR 0079](../adr/0079-server-side-unattended-permissions.md).
 
 ## Session Title Summarization
 

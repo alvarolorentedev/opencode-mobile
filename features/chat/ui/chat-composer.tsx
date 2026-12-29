@@ -21,6 +21,9 @@ import { ComposerCard, ComposerTextArea } from '@/features/chat/ui/composer-card
 import { ComposerSuggestions } from '@/features/chat/ui/composer-suggestions';
 import { ComposerPrimaryAction } from '@/features/chat/ui/composer-primary-action';
 import { getAutoApproveIcon } from '@/features/chat/ui/chat-view-utils';
+import { ApprovalModeSheet } from '@/features/chat/ui/approval-mode-sheet';
+import type { UnattendedSessionState } from '@/features/sessions/index';
+import type { PreparedUnattendedChange, UnattendedChangeAction } from '@/features/sessions/runtime';
 import { QuoteStrip } from '@/features/chat/ui/quote-strip';
 import type { ComposerSuggestion, ComposerSuggestionGroup } from '@/features/chat/ui/composer-suggestion-types';
 import { ATTACHMENT_SOURCE_LABEL, attachmentSources, type AttachmentSource } from '@/features/chat/model/attachment-source';
@@ -28,7 +31,7 @@ import { ModelPicker , getModelVariantLabel } from '@/features/ai/index';
 import { COMPOSER_ACTION_WIDTH, styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
 import type { AgentOption, ModelOption } from '@/shared/contracts/model-options';
 import type { ChatPreferences } from '@/shared/preferences/opencode-preferences';
-import type { Command } from '@/shared/protocol/opencode/types';
+import type { Command, Session } from '@/shared/protocol/opencode/types';
 
 type Palette = typeof Colors.light;
 
@@ -51,6 +54,12 @@ type ChatComposerProps = {
   isSpeechInputStarting: boolean;
   isStoppingSession: boolean;
   autoApproveAvailable?: boolean;
+  hasSession?: boolean;
+  unattendedState?: UnattendedSessionState;
+  unattendedAvailable?: boolean;
+  unattendedUnavailableReason?: 'unsupported' | 'offline';
+  onPrepareUnattended?: (action: UnattendedChangeAction) => Promise<PreparedUnattendedChange>;
+  onApplyUnattended?: (prepared: PreparedUnattendedChange) => Promise<Session>;
   onAttach: (source?: AttachmentSource, anchor?: number) => void;
   onAgentSelect: (agent: string) => void;
   onDraftChange: (value: string) => void;
@@ -109,6 +118,12 @@ export function ChatComposer({
   isSpeechInputStarting,
   isStoppingSession,
   autoApproveAvailable = false,
+  hasSession = false,
+  unattendedState,
+  unattendedAvailable = false,
+  unattendedUnavailableReason,
+  onPrepareUnattended,
+  onApplyUnattended,
   onAttach,
   onDraftChange,
   onRemoveAttachment,
@@ -159,6 +174,10 @@ export function ChatComposer({
   const modelLabel = autoRoutingActive ? t('chat:modelPicker.autoRouting')
     : selectedModel?.label || selectedModelFallbackLabel || t('chat:modelPicker.selectModel');
   const autoApprove = Boolean(chatPreferences.autoApprove);
+  const unattendedActive = unattendedState?.active === true;
+  const approvalLabel = unattendedActive
+    ? t('chat:unattended.title')
+    : t(autoApprove ? 'chat:composer.autoApproveEnabled' : 'chat:composer.manualApproval');
 
   const [settings, setSettings] = useState<'agent' | 'model' | 'approvals' | undefined>();
   const [focused, setFocused] = useState(false);
@@ -276,11 +295,11 @@ export function ChatComposer({
           <Button hitSlop={4} testID="chat-attach-button" accessibilityLabel={t('chat:composer.attachFiles')} onPress={openAttachmentSources}
             style={styles.composerActionTarget} variant="ghost" size="icon"><Icon name="plus" size={22} /></Button>
           {expanded && autoApproveAvailable ? <Button hitSlop={4} testID="chat-composer-approvals"
-            accessibilityLabel={`${t('chat:composer.approvals')}: ${t(autoApprove ? 'chat:composer.autoApproveEnabled' : 'chat:composer.askPermission')}`}
+            accessibilityLabel={`${t('chat:composer.approvals')}: ${approvalLabel}`}
             accessibilityState={{ expanded: settings === 'approvals' }} disabled={workspaceMismatch}
             onPress={() => { Keyboard.dismiss(); setFocused(false); setSettings('approvals'); }}
             style={styles.composerActionTarget} variant="ghost" size="icon">
-            <Icon name={getAutoApproveIcon(autoApprove)} size={22} color={autoApprove ? palette.warning : palette.text} />
+            <Icon name={unattendedActive ? 'alert-outline' : getAutoApproveIcon(autoApprove)} size={22} color={unattendedActive || autoApprove ? palette.warning : palette.text} />
           </Button> : null}
           {expanded ? <Button hitSlop={4} testID="chat-composer-agent" accessibilityLabel={`${t('chat:composer.agent')}: ${selectedAgentLabel}`}
             accessibilityState={{ expanded: settings === 'agent' }}
@@ -305,21 +324,18 @@ export function ChatComposer({
             disabled={primaryDisabledOverride ?? primaryDisabled} stopping={isStoppingSession} onPress={onSend} /> : null}
         </View>
       </ComposerCard>
-      {autoApproveAvailable && !workspaceMismatch ? <OverlaySheet variant="actions" fitContent testID="chat-composer-approvals-sheet"
-        visible={settings === 'approvals'} title={t('chat:composer.approvals')} onClose={() => setSettings(undefined)}>
-        <View accessibilityRole="radiogroup">
-          {[false, true].map((enabled) => <ListRow key={String(enabled)}
-            title={t(enabled ? 'chat:composer.autoApproveEnabled' : 'chat:composer.askPermission')}
-            description={enabled ? t('chat:composer.autoApproveDescription') : undefined}
-            accessibilityRole="radio" accessibilityState={{ checked: autoApprove === enabled }} aria-checked={autoApprove === enabled}
-            left={({ color }) => <Icon name={getAutoApproveIcon(enabled)} size={22} color={enabled ? palette.warning : color} />}
-            right={() => autoApprove === enabled ? <Icon name="check" size={20} color={palette.text} /> : null}
-            onPress={() => {
-              setSettings(undefined);
-              if (autoApprove !== enabled) onSetAutoApprove(enabled);
-            }} />)}
-        </View>
-      </OverlaySheet> : null}
+      {settings === 'approvals' && autoApproveAvailable && !workspaceMismatch ? <ApprovalModeSheet
+        testID="chat-composer-approvals-sheet"
+        autoApprove={autoApprove}
+        hasSession={hasSession}
+        unattendedState={unattendedState}
+        unattendedAvailable={unattendedAvailable}
+        unavailableReason={unattendedUnavailableReason}
+        onClose={() => setSettings(undefined)}
+        onSetAutoApprove={onSetAutoApprove}
+        onPrepareUnattended={onPrepareUnattended ?? (() => Promise.reject(new Error('This session is unavailable.')))}
+        onApplyUnattended={onApplyUnattended ?? (() => Promise.reject(new Error('This session is unavailable.')))}
+      /> : null}
       {modelPicker}
       <AgentPicker
         agents={availableAgents}

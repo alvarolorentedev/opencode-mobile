@@ -25,12 +25,18 @@ export function useCurrentSession(): CurrentSessionContextValue {
   const { session, connection: { openSession: openDeepLinkSession } } = useAppCore().commands;
   const { ensureActiveSession, openSession, revalidateSession } = useMemo(() => session.navigation(target, scopeKey, revision), [revision, scopeKey, session, target]);
   const { createSession: createSessionInScope } = useMemo(() => session.creation(target, scopeKey, revision), [revision, scopeKey, session, target]);
+  const sessionPermissions = useMemo(() => session.permissions
+    ? session.permissions(target, scopeKey, revision)
+    : {
+        prepare: () => Promise.reject(new Error('This session is unavailable.')),
+        apply: () => Promise.reject(new Error('This session is unavailable.')),
+      }, [revision, scopeKey, session, target]);
   const createSession = useMemo(
     () => (title?: string, config?: SessionChatConfig) => createSessionInScope(title, config),
     [createSessionInScope],
   );
-  return useMemo(() => ({ currentSessionId, activeSession, ensureActiveSession, openSession, revalidateSession, openDeepLinkSession, createSession }),
-    [activeSession, createSession, currentSessionId, ensureActiveSession, openDeepLinkSession, openSession, revalidateSession]);
+  return useMemo(() => ({ currentSessionId, activeSession, ensureActiveSession, openSession, revalidateSession, openDeepLinkSession, createSession, sessionPermissions }),
+    [activeSession, createSession, currentSessionId, ensureActiveSession, openDeepLinkSession, openSession, revalidateSession, sessionPermissions]);
 }
 
 export function useSessionLibrary(): SessionLibraryContextValue {

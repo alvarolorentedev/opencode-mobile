@@ -80,6 +80,16 @@ describe('new session chat configuration', () => {
     })).toEqual({ permissions });
   });
 
+  it('does not copy an Unattended ruleset into a new root chat', () => {
+    expect(resolveNewSessionConfig({
+      sessions: [session('latest', {
+        agent: 'plan', model: { providerID: 'openai', id: 'gpt-5' },
+        permissions: [{ action: '*', resource: '*', effect: 'allow' }],
+      })],
+      agents: [agent('plan')], models: [model('openai', 'gpt-5')], autoApprove: false,
+    })).toEqual({ agent: 'plan', model: { providerID: 'openai', id: 'gpt-5' } });
+  });
+
   it('uses the recent model when there is no previous session', () => {
     expect(resolveNewSessionConfig({
       sessions: [], agents: [agent('build')], models: [model('openai', 'gpt-5')],

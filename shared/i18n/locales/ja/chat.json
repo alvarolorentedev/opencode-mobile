@@ -151,7 +151,7 @@
       "compaction": "長いコンテキストを圧縮するメンテナンス用エージェント。"
     },
     "autoApproveEnabled": "自動承認",
-    "autoApproveDescription": "保留中のリクエストを自動で一度だけ許可します。",
+    "autoApproveDescription": "アプリの接続中、保留中のリクエストに一度だけ自動応答します。",
     "askPermission": "操作の前に確認",
     "conversationMode": "会話モード",
     "conversationHint": "「{{phrase}}」と言ってから話してください。フレーズの後の内容だけを送信し、返信を読み上げて、また聞き取ります。",
@@ -193,7 +193,39 @@
     "cameraUnavailable": "カメラへのアクセスがオフです。システム設定で有効にするか、写真またはファイルを選択してください。",
     "messagePlaceholder": "OpenCode にメッセージ",
     "settings": "メッセージ設定",
-    "model": "モデル"
+    "model": "モデル",
+    "manualApproval": "手動承認",
+    "manualApprovalDescription": "このセッションの権限ルールを使用します。",
+    "autoApproveDeviceDescription": "このデバイスの接続中、このサーバーのセッションに適用されます。",
+    "unattended": {
+      "title": "無人実行",
+      "description": "Mobile が閉じているか切断されていても、OpenCode サーバーがこのセッションを続行できるようにします。",
+      "activeRestorable": "サーバーで有効です。元のセッションルールは保存されています。",
+      "activeNoRestore": "サーバーで有効です。元のセッションルールの利用可能なコピーは保存されていません。",
+      "modified": "セッション権限が無人実行の外で変更されました。",
+      "restorePrevious": "以前のルールを復元",
+      "restorePreviousDescription": "変更されたルールを、無人実行を有効にする前に保存したルールに置き換えます。",
+      "deviceNote": "このセッション用にサーバーが保存します。デバイスの承認設定は他のセッションに引き続き適用されます。",
+      "offline": "無人実行を変更する前にこのサーバーへ接続してください。",
+      "unavailable": "無人実行には OpenCode 2.7.0 以降が必要です。",
+      "noRules": "セッションルールはありません。エージェントのルールが適用されます。",
+      "effect": {
+        "allow": "許可",
+        "ask": "確認",
+        "deny": "拒否"
+      },
+      "activateTitle": "このセッションで無人実行を使用しますか？",
+      "activateRules": "現在のセッションルールは次のものに置き換えられます：",
+      "activateReplacement": "サーバーは代わりに次のルールを使用します：",
+      "activateConsequences": "無人実行は Mobile が閉じているか切断されていても OpenCode サーバー上で動作します。このセッションとエージェントのルールを上書きしますが、サーバーの必須ポリシーと必須承認は引き続き適用されます。有効中に作成されたサブエージェントやフォークはこれを継承し、ここでオフにしても変わりません。待機中のリクエストは待機したままです。他のセッションとこのデバイスの承認設定は変わりません。",
+      "confirmActivate": "無人実行を有効にする",
+      "disableTitle": "無人実行をオフにしますか？",
+      "restoreTitle": "以前のルールを復元しますか？",
+      "currentRules": "現在のセッションルール",
+      "restoreReplacement": "保存された次のルールが現在のルールを置き換えます：",
+      "clearReplacement": "利用可能な元のルールは保存されていません。セッションルールを消去し、エージェントのルールを適用します：",
+      "confirmReplace": "ルールを置き換える"
+    }
   },
   "newChat": {
     "title": "新しいチャット",

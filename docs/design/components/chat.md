@@ -227,16 +227,21 @@ declared once, at the leaves.
   at 40 dp with hit slop for a 48 dp effective target, so the model label keeps
   the remaining width. The model trigger is a single tappable label.
 - open Approvals directly from the toolbar when the capability is available. The
-  shield indicates Ask before actions, and the amber triangle indicates
-  Auto-approve. The sheet marks the current policy and saves only a different
-  selection. It shares the active connection's policy with Settings.
+  shield indicates Manual approval, and the amber triangle indicates
+  Auto-approve. The sheet marks the current device policy and saves only a
+  different selection; it shares that policy with Settings. On OpenCode 2.7.0
+  and later it also shows the session's server-derived Unattended state. An
+  explicit confirmation lists the rules being replaced, the server-side and
+  child-session consequences, and whether turning it off will restore saved
+  rules or clear them. The toolbar icon reflects server-confirmed Unattended
+  rather than the device preference.
 - open the agent picker from its toolbar icon and the model and reasoning picker
   from the model label; each opens a single sheet, never a menu that opens
   another overlay. The Choose agent sheet lists eligible, visible primary/all
   agents in its existing order.
 - reflect the active session's model and variant; the sheet stages model and effort choices and applies them together when dismissed, and switching sessions restores each server-owned choice
 - paint the model, variant and agent choices immediately from the project session list; a rejected switch restores the previous value only if that choice is still selected, matching the shared optimistic path
-- use OpenCode's agent/config defaults for sessions without explicit configuration, except that a newly created session inherits the newest same-project session's agent, model/variant and (when auto-approve is off) V2 permission rules; model selection is available on OpenCode 2, which exposes `session.switchModel`
+- use OpenCode's agent/config defaults for sessions without explicit configuration, except that a newly created session inherits the newest same-project session's agent, model/variant and (when auto-approve is off and the source is not Unattended) V2 permission rules; model selection is available on OpenCode 2, which exposes `session.switchModel`
 - when a classifier is available, the picker exposes the Auto-routing switch;
   the trigger reads `Auto-routing` while it is enabled, and explicit model
   selection turns it off

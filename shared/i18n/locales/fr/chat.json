@@ -151,7 +151,7 @@
       "compaction": "Agent de maintenance qui compacte un contexte long."
     },
     "autoApproveEnabled": "Autoriser automatiquement",
-    "autoApproveDescription": "Autorise automatiquement les demandes en attente une seule fois.",
+    "autoApproveDescription": "Répondre automatiquement une fois aux demandes en attente pendant que l’application est connectée.",
     "askPermission": "Demander avant chaque action",
     "conversationMode": "Mode conversation",
     "conversationHint": "Dites « {{phrase}} », puis parlez. L’app n’envoie que ce qui suit la phrase, lit la réponse et réécoute.",
@@ -193,7 +193,39 @@
     "cameraUnavailable": "L’accès à l’appareil photo est désactivé. Activez-le dans les réglages système, ou choisissez une photo ou un fichier.",
     "messagePlaceholder": "Message à OpenCode",
     "settings": "Réglages du message",
-    "model": "Modèle"
+    "model": "Modèle",
+    "manualApproval": "Approbation manuelle",
+    "manualApprovalDescription": "Utiliser les règles d’autorisation de cette session.",
+    "autoApproveDeviceDescription": "S’applique aux sessions de ce serveur tant que cet appareil est connecté.",
+    "unattended": {
+      "title": "Sans surveillance",
+      "description": "Laisser le serveur OpenCode poursuivre cette session quand Mobile est fermé ou déconnecté.",
+      "activeRestorable": "Actif sur le serveur. Les règles d’origine de la session sont enregistrées.",
+      "activeNoRestore": "Actif sur le serveur. Aucune copie utilisable des règles d’origine n’est enregistrée.",
+      "modified": "Les autorisations de la session ont été modifiées en dehors de Sans surveillance.",
+      "restorePrevious": "Restaurer les règles précédentes",
+      "restorePreviousDescription": "Remplacer les règles modifiées par celles enregistrées avant Sans surveillance.",
+      "deviceNote": "Enregistré par le serveur pour cette session. Les choix d’approbation de l’appareil s’appliquent toujours aux autres sessions.",
+      "offline": "Connectez-vous à ce serveur avant de modifier Sans surveillance.",
+      "unavailable": "Sans surveillance nécessite OpenCode 2.7.0 ou ultérieur.",
+      "noRules": "Aucune règle de session. Les règles de l’agent s’appliquent.",
+      "effect": {
+        "allow": "Autoriser",
+        "ask": "Demander",
+        "deny": "Refuser"
+      },
+      "activateTitle": "Utiliser Sans surveillance pour cette session ?",
+      "activateRules": "Ces règles actuelles de la session seront remplacées :",
+      "activateReplacement": "Le serveur utilisera ces règles à la place :",
+      "activateConsequences": "Sans surveillance s’exécute sur le serveur OpenCode quand Mobile est fermé ou déconnecté. Il remplace les règles de cette session et celles de son agent ; les politiques obligatoires du serveur et les approbations requises s’appliquent toujours. Les sous-agents et forks créés pendant son activation en héritent, et le désactiver ici ne les modifie pas. Les demandes déjà en attente le restent. Les autres sessions et le réglage d’approbation de cet appareil sont inchangés.",
+      "confirmActivate": "Activer Sans surveillance",
+      "disableTitle": "Désactiver Sans surveillance ?",
+      "restoreTitle": "Restaurer les règles précédentes ?",
+      "currentRules": "Règles actuelles de la session",
+      "restoreReplacement": "Ces règles enregistrées remplaceront les règles actuelles :",
+      "clearReplacement": "Aucune règle d’origine utilisable n’est enregistrée. Les règles de session seront effacées et celles de l’agent s’appliqueront :",
+      "confirmReplace": "Remplacer les règles"
+    }
   },
   "newChat": {
     "title": "Nouveau chat",
