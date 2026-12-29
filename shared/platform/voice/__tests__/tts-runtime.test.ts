@@ -167,6 +167,48 @@ describe('Pocket TTS runtime', () => {
     assert.equal(tts.release.mock.calls.length, 0);
   });
 
+  it('rejects local speech immediately while release is waiting on unresolved initialization', async () => {
+    const { runtime, tts } = await loadRuntime();
+    const waiting = deferred<{ success: boolean; sampleRate: number; numSpeakers: number }>();
+    tts.initialize.mockReturnValueOnce(waiting.promise);
+
+    const first = runtime.generateLocalTtsChunk('pocket-en-javert', 'first');
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(tts.initialize.mock.calls.length, 1);
+
+    const releasing = runtime.releaseLocalTtsRuntime();
+    await assert.rejects(
+      runtime.generateLocalTtsChunk('pocket-en-javert', 'second'),
+      /being released/,
+    );
+    assert.equal(tts.initialize.mock.calls.length, 1);
+
+    waiting.resolve({ success: true, sampleRate: 24_000, numSpeakers: 1 });
+    await assert.rejects(first, /released/);
+    await releasing;
+    assert.equal(tts.release.mock.calls.length, 1);
+  });
+
+  it('does not restart the initialization timeout for later requests', async () => {
+    vi.useFakeTimers();
+    const { runtime, tts } = await loadRuntime();
+    tts.initialize.mockReturnValueOnce(new Promise(() => {}));
+
+    const first = runtime.generateLocalTtsChunk('pocket-en-javert', 'first');
+    await Promise.resolve();
+    await Promise.resolve();
+    const firstRejection = assert.rejects(first, /took too long/);
+    await vi.advanceTimersByTimeAsync(20_000);
+    await firstRejection;
+
+    await assert.rejects(
+      runtime.generateLocalTtsChunk('pocket-en-javert', 'second'),
+      /took too long/,
+    );
+    assert.equal(tts.initialize.mock.calls.length, 1);
+  });
+
   it('releases a model whose initialization finishes after teardown', async () => {
     const { runtime, tts } = await loadRuntime();
     const waiting = deferred<{ success: boolean; sampleRate: number; numSpeakers: number }>();

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, it, vi } from 'vitest';
 
 const files = vi.hoisted(() => new Map<string, number>());
 const dirs = vi.hoisted(() => new Set<string>(['/documents', '/cache']));
-const state = vi.hoisted(() => ({ extractFails: false, downloads: [] as string[] }));
+const state = vi.hoisted(() => ({ extractFails: false, moveFails: false, downloads: [] as string[] }));
 
 vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: { foss: false } } } }));
@@ -75,7 +75,16 @@ vi.mock('expo-file-system', () => {
     get size() { return [...files].filter(([file]) => file.startsWith(`${this.path}/`)).reduce((sum, [, size]) => sum + size, 0); }
     create() { dirs.add(this.path); }
     delete() { deleteTree(this.path); }
-    move(destination: Directory) { moveTree(this.path, destination.path); }
+    async move(destination: Directory) {
+      await Promise.resolve();
+      if (state.moveFails && this.path.includes('.installing/')) {
+        state.moveFails = false;
+        throw new Error('move failed');
+      }
+      moveTree(this.path, destination.path);
+      // Expo updates the moved source object to its new location.
+      this.path = destination.path;
+    }
     list() {
       const entries: (Directory | File)[] = [];
       for (const dir of dirs) {
@@ -108,6 +117,7 @@ beforeEach(() => {
   dirs.add('/documents');
   dirs.add('/cache');
   state.extractFails = false;
+  state.moveFails = false;
   state.downloads = [];
 });
 afterEach(() => vi.clearAllMocks());
@@ -154,16 +164,41 @@ describe('Pocket model installation', () => {
     assert.equal(dirs.has('/documents/opencode-tts/pocket-en-2026-01-26.backup'), false);
   });
 
-  it('leaves downloaded legacy model directories and old downloads untouched', async () => {
+  it('restores the previous model when replacement fails after moving it aside', async () => {
+    const models = await import('@/shared/platform/voice/tts/models');
+    await models.installLocalTtsModel('pocket-en-2026-01-26');
+    files.delete('/documents/opencode-tts/pocket-en-2026-01-26/voice-javert.wav');
+    files.set('/documents/opencode-tts/pocket-en-2026-01-26/preserved-marker', 1);
+    state.moveFails = true;
+
+    await assert.rejects(models.installLocalTtsModel('pocket-en-2026-01-26'), /move failed/);
+
+    assert.ok(files.has('/documents/opencode-tts/pocket-en-2026-01-26/preserved-marker'));
+    assert.equal(dirs.has('/documents/opencode-tts/pocket-en-2026-01-26.backup'), false);
+  });
+
+  it('accounts for known legacy models but preserves them until explicit cleanup', async () => {
     const models = await import('@/shared/platform/voice/tts/models');
     const legacyFile = '/documents/opencode-tts/piper-es/es_ES-davefx-medium.onnx';
+    const unknownFile = '/documents/opencode-tts/unknown-model/file.bin';
     dirs.add('/documents/opencode-tts/piper-es');
     files.set(legacyFile, 123);
+    dirs.add('/documents/opencode-tts/unknown-model');
+    files.set(unknownFile, 321);
 
-    models.cleanupLocalTtsStaging();
+    await models.cleanupLocalTtsStaging();
     await models.removeLocalTtsModel('pocket-en-2026-01-26');
 
+    assert.equal(models.getLegacyLocalTtsStorageBytes(), 123);
+    assert.equal(models.getLocalTtsStorageBytes(), 123);
     assert.ok(files.has(legacyFile));
+    assert.ok(files.has(unknownFile));
+
+    await models.removeLegacyLocalTtsModels();
+
+    assert.equal(models.getLegacyLocalTtsStorageBytes(), 0);
+    assert.equal(files.has(legacyFile), false);
+    assert.ok(files.has(unknownFile));
   });
 
   it('restores a complete backup after an interrupted replacement', async () => {
@@ -174,7 +209,7 @@ describe('Pocket model installation', () => {
       '/documents/opencode-tts/pocket-en-2026-01-26.backup',
     );
 
-    models.cleanupLocalTtsStaging();
+    await models.cleanupLocalTtsStaging();
 
     assert.equal(models.getLocalTtsModelStatus('pocket-en-2026-01-26'), 'ready');
     assert.equal(dirs.has('/documents/opencode-tts/pocket-en-2026-01-26.backup'), false);

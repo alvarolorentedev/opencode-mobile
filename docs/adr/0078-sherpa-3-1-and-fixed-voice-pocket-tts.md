@@ -41,9 +41,10 @@ Pinned model IDs use fixed sibling directories; new model versions install
 alongside old ones. Repair validates staging before moving an existing model
 aside and restores it on failure.
 
-Preserve legacy Piper/Kokoro files and preferences. They are not loaded under
-Sherpa 2.0. Unsupported languages and legacy selections use system speech with
-an explicit UI notice. Local language coverage may expand only through verified
+Preserve legacy Piper/Kokoro files and preferences. They count toward voice
+storage but are removed only by an explicit cleanup action. They are not loaded
+under Sherpa 2.0. Unsupported languages and legacy selections use system speech
+with an explicit UI notice. Local language coverage may expand only through verified
 upstream assets and public API support, never custom phonemizers, exports or
 inference engines.
 

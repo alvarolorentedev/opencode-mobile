@@ -272,7 +272,8 @@ Known limits:
     wrapper does not expose the Kokoro dictionary/rule-FST configuration needed
     by the Chinese model; no supported local replacement exists for the others.
     Downloaded legacy Piper/Kokoro packs and their preferences are preserved but
-    reported as unavailable.
+    reported as unavailable. Their known directories count toward voice storage
+    and are removed only by an explicit cleanup action.
   - The model is an explicit download; weights and reference recordings are
     never bundled. Downloads verify byte size and SHA-256, extract and validate
     in staging, and publish only after validation.

@@ -18,6 +18,16 @@ import type {
 } from '@/shared/platform/voice/tts/types';
 
 const ROOT_DIRECTORY = 'opencode-tts';
+const LEGACY_LOCAL_TTS_DIRECTORIES = [
+  'piper-en',
+  'piper-es',
+  'piper-hi',
+  'piper-de',
+  'piper-fr',
+  'piper-zh',
+  'piper-pt',
+  'kokoro-en',
+] as const;
 const installJobs = new Map<LocalTtsModelId, Promise<void>>();
 
 function rootDirectory() {
@@ -34,6 +44,10 @@ function stagingDirectory(modelId: LocalTtsModelId) {
 
 function backupDirectory(modelId: LocalTtsModelId) {
   return new Directory(rootDirectory(), `${modelId}.backup`);
+}
+
+function legacyModelDirectory(directoryName: (typeof LEGACY_LOCAL_TTS_DIRECTORIES)[number]) {
+  return new Directory(rootDirectory(), directoryName);
 }
 
 function archiveFile(modelId: LocalTtsModelId) {
@@ -103,30 +117,33 @@ export function getLocalTtsVoiceReferenceFile(voiceId: LocalTtsVoiceId): string 
   return new File(modelDirectory(voice.modelId), voice.referenceAudio.file).uri;
 }
 
-function restoreBackupIfNeeded(model: LocalTtsModel) {
-  const destination = modelDirectory(model.id);
+async function restoreBackupIfNeeded(model: LocalTtsModel) {
   const backup = backupDirectory(model.id);
   if (!backup.exists) {
     return;
   }
-  if (hasRequiredFiles(destination, model)) {
+  if (hasRequiredFiles(modelDirectory(model.id), model)) {
     backup.delete();
     return;
   }
-  if (destination.exists) {
-    destination.delete();
+  const failedDestination = modelDirectory(model.id);
+  if (failedDestination.exists) {
+    failedDestination.delete();
   }
-  backup.move(destination);
+  // Directory.move mutates the source object's URI after moving it.
+  await backupDirectory(model.id).move(modelDirectory(model.id));
 }
 
-export function cleanupLocalTtsStaging() {
+export async function cleanupLocalTtsStaging() {
   try {
     const root = rootDirectory();
     if (!root.exists) {
       return;
     }
     for (const model of LOCAL_TTS_MODELS) {
-      restoreBackupIfNeeded(model);
+      if (!installJobs.has(model.id)) {
+        await restoreBackupIfNeeded(model);
+      }
     }
     for (const entry of root.list()) {
       if (!(entry instanceof Directory)) {
@@ -136,11 +153,6 @@ export function cleanupLocalTtsStaging() {
         const modelId = entry.name.slice(0, -'.installing'.length) as LocalTtsModelId;
         if (!installJobs.has(modelId)) {
           entry.delete();
-        }
-      } else if (entry.name.endsWith('.backup')) {
-        const modelId = entry.name.slice(0, -'.backup'.length) as LocalTtsModelId;
-        if (getLocalTtsModel(modelId)) {
-          restoreBackupIfNeeded(getLocalTtsModel(modelId)!);
         }
       }
     }
@@ -174,7 +186,10 @@ export async function installLocalTtsModel(modelId: LocalTtsModelId): Promise<vo
       return;
     }
     ensureDirectory(rootDirectory());
-    restoreBackupIfNeeded(model);
+    await restoreBackupIfNeeded(model);
+    if (hasRequiredFiles(modelDirectory(modelId), model)) {
+      return;
+    }
 
     const staging = stagingDirectory(modelId);
     if (staging.exists) {
@@ -224,28 +239,31 @@ export async function installLocalTtsModel(modelId: LocalTtsModelId): Promise<vo
         throw new Error('The voice model archive was incomplete.');
       }
 
-      const destination = modelDirectory(modelId);
-      const backup = backupDirectory(modelId);
-      if (backup.exists) {
-        backup.delete();
+      const staleBackup = backupDirectory(modelId);
+      if (staleBackup.exists) {
+        staleBackup.delete();
       }
-      if (destination.exists) {
-        destination.move(backup);
+      const existing = modelDirectory(modelId);
+      if (existing.exists) {
+        await existing.move(backupDirectory(modelId));
       }
       try {
-        extractedDirectory.move(destination);
-        if (!hasRequiredFiles(destination, model)) {
+        await extractedDirectory.move(modelDirectory(modelId));
+        if (!hasRequiredFiles(modelDirectory(modelId), model)) {
           throw new Error('The voice model could not be installed.');
         }
       } catch (error) {
-        if (destination.exists) {
-          destination.delete();
+        const failedDestination = modelDirectory(modelId);
+        if (failedDestination.exists) {
+          failedDestination.delete();
         }
-        if (backup.exists) {
-          backup.move(destination);
+        const savedBackup = backupDirectory(modelId);
+        if (savedBackup.exists) {
+          await savedBackup.move(modelDirectory(modelId));
         }
         throw error;
       }
+      const backup = backupDirectory(modelId);
       if (backup.exists) {
         backup.delete();
       }
@@ -285,13 +303,34 @@ export async function removeLocalTtsModel(modelId: LocalTtsModelId): Promise<voi
   }
 }
 
-export function getLocalTtsStorageBytes() {
+export function getLegacyLocalTtsStorageBytes() {
   try {
-    return LOCAL_TTS_MODELS.reduce((total, model) => {
-      const directory = modelDirectory(model.id);
+    return LEGACY_LOCAL_TTS_DIRECTORIES.reduce((total, directoryName) => {
+      const directory = legacyModelDirectory(directoryName);
       return total + (directory.exists ? (directory.size ?? 0) : 0);
     }, 0);
   } catch {
     return 0;
+  }
+}
+
+export function getLocalTtsStorageBytes() {
+  try {
+    const current = LOCAL_TTS_MODELS.reduce((total, model) => {
+      const directory = modelDirectory(model.id);
+      return total + (directory.exists ? (directory.size ?? 0) : 0);
+    }, 0);
+    return current + getLegacyLocalTtsStorageBytes();
+  } catch {
+    return 0;
+  }
+}
+
+export async function removeLegacyLocalTtsModels() {
+  for (const directoryName of LEGACY_LOCAL_TTS_DIRECTORIES) {
+    const directory = legacyModelDirectory(directoryName);
+    if (directory.exists) {
+      directory.delete();
+    }
   }
 }

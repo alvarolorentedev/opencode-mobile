@@ -455,8 +455,10 @@
       "languageMismatch": "Diese Stimme spricht {{language}}. Stelle die Sprachausgabe passend ein, sonst wird die Systemstimme verwendet.",
       "installFirst": "Wähle zuerst ein On-Device-Modell aus und installiere es.",
       "pocketDescription": "Natürliches Englisch mit zwei festen Stimmen. Das Sprechtempo ist vorgegeben.",
-      "legacyUnavailable": "Deine bisherige lokale Stimme wird von dieser Version nicht unterstützt. Die heruntergeladenen Dateien bleiben erhalten; bis du eine neue Stimme wählst, wird die Systemstimme verwendet.",
-      "sharedModel": "Ein Modelldownload enthält beide Stimmen."
+      "legacyUnavailable": "Deine bisherige lokale Stimme wird von dieser Version nicht unterstützt. Bis du eine neue Stimme wählst, wird die Systemstimme verwendet.",
+      "sharedModel": "Ein Modelldownload enthält beide Stimmen.",
+      "legacyStorage": "Dateien früherer Stimmen: {{size}}",
+      "removeLegacy": "Dateien früherer Stimmen entfernen"
     },
     "footer": "Android kann laufende Sitzungen regelmäßig im Hintergrund prüfen und eine Abschlussbenachrichtigung senden. Hintergrundsprache und kontinuierliche Mikrofonaufnahme werden nicht unterstützt.",
     "check": {

@@ -48,6 +48,7 @@ export const LOCAL_TTS_VOICES: LocalTtsVoice[] = [
     languageCode: 'en',
     locale: 'en-US',
     languageLabel: 'English',
+    sampleText: 'Voice playback is working.',
     referenceAudio: {
       file: 'voice-javert.wav',
       url: `${VOICE_REPOSITORY_ROOT}/Butter.wav`,
@@ -64,6 +65,7 @@ export const LOCAL_TTS_VOICES: LocalTtsVoice[] = [
     languageCode: 'en',
     locale: 'en-US',
     languageLabel: 'English',
+    sampleText: 'Voice playback is working.',
     referenceAudio: {
       file: 'voice-marius.wav',
       url: `${VOICE_REPOSITORY_ROOT}/Selfie.wav`,

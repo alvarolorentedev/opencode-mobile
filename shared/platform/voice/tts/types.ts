@@ -40,6 +40,7 @@ export type LocalTtsVoice = {
   languageCode: string;
   locale: string;
   languageLabel: string;
+  sampleText: string;
   referenceAudio: {
     file: string;
     url: string;
