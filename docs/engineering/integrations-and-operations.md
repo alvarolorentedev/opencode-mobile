@@ -280,7 +280,8 @@ JS normalizes `file:/` to `file:///`, preserves encoding and applies the existin
 URI allow-list, ten-item and 10 MB per-file limits. Resolved files are copied
 into the app cache before the native receipt is cleared, so handoff to the
 composer keeps a readable file; discard and expiry remove copies that never
-reach a draft.
+reach a draft, and composer draft removal, discard or completed submission
+releases handed-off copies once unreferenced.
 
 The provider stages content in memory for ten minutes and owns receipt/destination
 identity, confirmation and cancellation. Preview offers current chat, another

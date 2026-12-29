@@ -701,7 +701,9 @@ text/HTML streams as attachments, applies the ten-item and per-file 10 MB limits
 and preserves skipped-item warnings even if nothing is usable.
 `features/sharing/services/stage-shared-files.ts` copies resolved files into the
 app cache before the native receipt is cleared, so composer attachments survive
-handoff; discard and expiry delete copies that never reach a draft.
+handoff; discard and expiry delete copies that never reach a draft, and handed-off
+copies are released by the retained presentation lifecycle once no draft or
+in-flight submission references them.
 `features/sharing/state/use-share-state.ts` owns in-memory receipts, the 10-minute TTL,
 hydration-dependent default destination, connection-scoped chooser data,
 confirmation, guarded session creation/opening and one-shot consumption.

@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { stageSharedFiles } from '@/features/sharing/services/stage-shared-files';
+import { pinStagedAttachments, registerStagedAttachments, releaseUnusedStagedAttachments } from '@/shared/platform/staged-attachments';
 
 const fakeFs = vi.hoisted(() => {
   const files = new Map<string, string>();
@@ -24,6 +25,7 @@ const fakeFs = vi.hoisted(() => {
 vi.mock('expo-file-system', () => ({ File: fakeFs.File, Paths: fakeFs.Paths }));
 
 beforeEach(() => fakeFs.files.clear());
+afterEach(() => { releaseUnusedStagedAttachments(new Set()); fakeFs.files.clear(); });
 
 describe('staged shared files', () => {
   it('copies file attachments into app cache and leaves remote references alone', async () => {
@@ -76,5 +78,34 @@ describe('staged shared files', () => {
     expect(staged.payload).toBe(payload);
     staged.cleanup();
     expect(fakeFs.files.size).toBe(0);
+  });
+
+  it('keeps handed-off copies until unreferenced and pins them while submission holds them', async () => {
+    fakeFs.files.set('file:///cache/photo.png', 'png');
+    const staged = await stageSharedFiles({
+      attachments: [{ uri: 'file:///cache/photo.png', mime: 'image/png', filename: 'photo.png' }],
+      skipped: [],
+    });
+    const uri = staged.payload.attachments[0].uri;
+    staged.handoff();
+    staged.cleanup();
+    expect(fakeFs.files.has(uri)).toBe(true);
+
+    releaseUnusedStagedAttachments(new Set([uri]));
+    expect(fakeFs.files.has(uri)).toBe(true);
+
+    const unpin = pinStagedAttachments([{ uri }]);
+    releaseUnusedStagedAttachments(new Set());
+    expect(fakeFs.files.has(uri)).toBe(true);
+    unpin();
+    releaseUnusedStagedAttachments(new Set());
+    expect(fakeFs.files.has(uri)).toBe(false);
+  });
+
+  it('never deletes an unregistered ordinary attachment', () => {
+    fakeFs.files.set('file:///cache/ImagePicker/photo.jpg', 'jpg');
+    registerStagedAttachments([]);
+    releaseUnusedStagedAttachments(new Set());
+    expect(fakeFs.files.has('file:///cache/ImagePicker/photo.jpg')).toBe(true);
   });
 });

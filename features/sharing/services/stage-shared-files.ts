@@ -1,3 +1,4 @@
+import { registerStagedAttachments, type StagedAttachmentFile } from '@/shared/platform/staged-attachments';
 import type { PromptAttachment } from '@/shared/protocol/opencode/prompt-inbox';
 
 import type { SharedPayload } from '../model/parse';
@@ -7,6 +8,7 @@ let stagedCounter = 0;
 export type StagedSharedPayload = {
   payload: SharedPayload;
   cleanup: () => void;
+  handoff: () => void;
 };
 
 function attachmentName(attachment: PromptAttachment) {
@@ -21,13 +23,16 @@ function safeFileName(attachment: PromptAttachment) {
  * `expo-sharing` deletes its cache copies whenever the native receipt is
  * cleared. Copy every resolved shared file into the app cache before exposing
  * the payload so the composer keeps a readable file after handoff. Discard,
- * expiry and replacement remove copies that never reach a composer draft.
+ * expiry and replacement remove copies that never reach a composer draft;
+ * handoff transfers surviving copies to the composer lifecycle.
  */
 export async function stageSharedFiles(payload: SharedPayload): Promise<StagedSharedPayload> {
-  if (!payload.attachments.length) return { payload, cleanup: () => undefined };
+  if (!payload.attachments.length) {
+    return { payload, cleanup: () => undefined, handoff: () => undefined };
+  }
 
   const { File, Paths } = await import('expo-file-system');
-  const staged: { exists: boolean; delete: () => void }[] = [];
+  const staged: (StagedAttachmentFile & { exists: boolean })[] = [];
   const copies = new Map<string, string>();
   const attachments: PromptAttachment[] = [];
   const skipped = [...payload.skipped];
@@ -47,7 +52,11 @@ export async function stageSharedFiles(payload: SharedPayload): Promise<StagedSh
       const source = new File(attachment.uri);
       if (!source.exists) throw new Error('Shared file is unavailable.');
       await source.copy(destination);
-      staged.push(destination);
+      staged.push({
+        uri: destination.uri,
+        exists: destination.exists,
+        delete: () => destination.delete(),
+      });
       copies.set(attachment.uri, destination.uri);
       attachments.push({ ...attachment, uri: destination.uri });
     } catch {
@@ -60,9 +69,12 @@ export async function stageSharedFiles(payload: SharedPayload): Promise<StagedSh
     }
   }
 
+  let claimed = false;
   return {
     payload: { ...payload, attachments, skipped },
     cleanup: () => {
+      if (claimed) return;
+      claimed = true;
       for (const file of staged) {
         try {
           if (file.exists) file.delete();
@@ -70,6 +82,11 @@ export async function stageSharedFiles(payload: SharedPayload): Promise<StagedSh
           // Cache cleanup is best-effort.
         }
       }
+    },
+    handoff: () => {
+      if (claimed) return;
+      claimed = true;
+      registerStagedAttachments(staged.map(({ uri, delete: remove }) => ({ uri, delete: remove })));
     },
   };
 }

@@ -54,7 +54,7 @@ export function useShareState(input: Input): SharedInput {
   const [emptyReason, setEmptyReason] = useState<'expired' | 'discarded'>();
   const [targetsLoading, setTargetsLoading] = useState(false);
   const [targetsError, setTargetsError] = useState<string>();
-  const receipt = useRef<{ payload: SharedPayload; receivedAt: number; confirmed?: ShareTarget; cleanup?: () => void } | undefined>(undefined);
+  const receipt = useRef<{ payload: SharedPayload; receivedAt: number; confirmed?: ShareTarget; cleanup?: () => void; handoff?: () => void } | undefined>(undefined);
   const revision = useRef(0);
   const rawSignature = useRef('');
   const opening = useRef<AbortController | undefined>(undefined);
@@ -120,7 +120,7 @@ export function useShareState(input: Input): SharedInput {
       opening.current?.abort();
       rawSignature.current = signature;
       receipt.current?.cleanup?.();
-      receipt.current = { payload: staged.payload, receivedAt: Date.now(), cleanup: staged.cleanup };
+      receipt.current = { payload: staged.payload, receivedAt: Date.now(), cleanup: staged.cleanup, handoff: staged.handoff };
       selected.current = undefined;
       targetChosen.current = false;
       setTarget(undefined); setPending(staged.payload);
@@ -212,6 +212,7 @@ export function useShareState(input: Input): SharedInput {
     if (!held || !confirmed || !destination.sessionId || confirmed.sessionId !== destination.sessionId ||
       confirmed.projectPath !== destination.projectPath || confirmed.connectionScope !== destination.connectionScope) return null;
     const payload = held.payload;
+    held.handoff?.();
     clearSharedState(undefined);
     return payload;
   }, [clearSharedState]);
