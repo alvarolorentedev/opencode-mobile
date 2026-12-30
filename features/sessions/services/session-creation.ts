@@ -100,8 +100,9 @@ export function sessionCreationCommands({ cache, identity, client, isCurrent, cl
         });
         if (!created) throw new Error('OpenCode did not return the created session.');
         if (unattended) {
-          const ownsBaseline = created.id === sessionId
-            && sameSessionPermissions(readUnattendedBaseline(created.metadata, created.id), previousPermissions);
+          const baseline = readUnattendedBaseline(created.metadata, created.id);
+          const ownsBaseline = created.id === sessionId && baseline !== undefined
+            && sameSessionPermissions(baseline, previousPermissions);
           if (!ownsBaseline || !isUnattendedPermissions(created.permissions)) {
             // Remove only a session whose generated identity and stored baseline
             // prove this create call owns it; never delete a pre-existing row.

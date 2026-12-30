@@ -456,6 +456,56 @@ describe('local-first session selection', () => {
     fixture.cache.clear();
   });
 
+  it('createSession accepts a confirmed empty Unattended baseline', async () => {
+    const fixture = sessionCreationFixture();
+    const created = await fixture.createSession(undefined, { unattended: true });
+    expect(created.permissions).toEqual([...UNATTENDED_PERMISSIONS]);
+    expect(created.metadata?.['opencodeMobile.unattendedBaseline']).toEqual({
+      version: 1, sessionID: created.id, permissions: [],
+    });
+    expect(fixture.catalog.readSessions()[0].id).toBe(created.id);
+    expect(fixture.api.session.remove).not.toHaveBeenCalled();
+    fixture.cache.clear();
+  });
+
+  it('createSession rejects a missing Unattended baseline even when the expected baseline is empty', async () => {
+    const fixture = sessionCreationFixture();
+    fixture.api.session.create.mockImplementationOnce(async (input?: SessionChatConfig & { id?: string }) => ({
+      ...sessionData(input!.id!), permissions: [...UNATTENDED_PERMISSIONS],
+    }));
+    await expect(fixture.createSession(undefined, { unattended: true })).rejects.toThrow('did not confirm');
+    expect(fixture.api.session.remove).not.toHaveBeenCalled();
+    expect(fixture.catalog.readSessions()).toEqual([]);
+    fixture.cache.clear();
+  });
+
+  it.each([
+    ['malformed metadata', (id: string) => ({ 'opencodeMobile.unattendedBaseline': { version: 1, sessionID: id, permissions: 'invalid' } })],
+    ['another session owner', () => ({ 'opencodeMobile.unattendedBaseline': { version: 1, sessionID: 'ses_other', permissions: [] } })],
+  ])('createSession rejects an Unattended baseline with %s', async (_label, metadataFor) => {
+    const fixture = sessionCreationFixture();
+    fixture.api.session.create.mockImplementationOnce(async (input?: SessionChatConfig & { id?: string }) => ({
+      ...sessionData(input!.id!), permissions: [...UNATTENDED_PERMISSIONS], metadata: metadataFor(input!.id!),
+    }));
+    await expect(fixture.createSession(undefined, { unattended: true })).rejects.toThrow('did not confirm');
+    expect(fixture.api.session.remove).not.toHaveBeenCalled();
+    expect(fixture.catalog.readSessions()).toEqual([]);
+    fixture.cache.clear();
+  });
+
+  it('createSession never deletes for an invalid baseline when the permissions are also unconfirmed', async () => {
+    const inherited: SessionChatConfig = { permissions: [{ action: 'edit', resource: '*', effect: 'deny' }] };
+    const fixture = sessionCreationFixture({ inherited });
+    fixture.api.session.create.mockImplementationOnce(async (input?: SessionChatConfig & { id?: string }) => ({
+      ...sessionData(input!.id!), permissions: inherited.permissions,
+      metadata: { 'opencodeMobile.unattendedBaseline': { version: 1, sessionID: 'ses_other', permissions: inherited.permissions } },
+    }));
+    await expect(fixture.createSession(undefined, { unattended: true })).rejects.toThrow('did not confirm');
+    expect(fixture.api.session.remove).not.toHaveBeenCalled();
+    expect(fixture.catalog.readSessions()).toEqual([]);
+    fixture.cache.clear();
+  });
+
   it('createSession rejects an unconfirmed Unattended response and only cleans up an owned session', async () => {
     const inherited: SessionChatConfig = { permissions: [{ action: 'edit', resource: '*', effect: 'deny' }] };
     const fixture = sessionCreationFixture({ inherited });
