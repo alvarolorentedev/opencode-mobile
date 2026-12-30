@@ -170,3 +170,80 @@ it('composes connection, catalog, chat, approval, foreground recovery, scope swi
     expect(streams.map(({ clients }) => clients)).toEqual([0, 0]);
   });
 });
+
+it('creates Unattended new chats before the first prompt and command, then restores the baseline', async () => {
+  const server = await startServer('happy-path');
+  const record = connection(server, 'Unattended server');
+  const target = { connectionId: record.id, projectPath: record.projects[0] };
+  focusManager.setFocused(true);
+  cloudLinkPlatform.preferences.clear();
+  const core = createAppCore({ settings: record.settings, chatPreferences: defaultChatPreferences, controlPlaneUrl: '' });
+  const cleanup = [core.projects.start(), core.autoApproval.start()];
+  let disposed = false;
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    for (const stop of cleanup) stop();
+    core.dispose();
+    focusManager.setFocused(undefined);
+  }
+  onTestFinished(dispose);
+  await core.persistence.hydrate();
+  core.connections.configure({
+    createManager: createConnection, hydrated: true, updateSettings: core.commands.connection.updateSettings,
+    setup: { phase: 'idle', prepareSettings: async (value) => value }, translate: (key) => key,
+  });
+  core.commands.workspace.change(() => [record]);
+  core.store.getState().setRegistry({ ready: true, focus: target });
+  function Providers({ children }: PropsWithChildren) {
+    return <AppCoreProvider core={core}><QueryClientProvider client={core.queryClient}>{children}</QueryClientProvider></AppCoreProvider>;
+  }
+  const probe = renderHook((foreground: boolean) => {
+    const focus = useAppStore((state) => state.registry.focus);
+    useLayoutEffect(() => {
+      core.connections.setForeground(foreground);
+      core.connections.setDemand(focus?.connectionId, foreground);
+      core.projects.setDemand(focus, foreground, true);
+    }, [focus, foreground]);
+    const scope = useProjectScope();
+    useWorkspaceServerData(scope.identity, scope.client, scope.connected && foreground, scope.isCurrentClient, scope.queryActive);
+    return { connection: useConnectionLifecycle(focus?.connectionId).connection, projects: useProjects(), selected: useCurrentSession(), chat: useChat().view };
+  }, true as boolean, Providers);
+  await visible(() => {
+    expect(probe.result.current.connection.status).toBe('connected');
+    expect(probe.result.current.projects.activeProject?.path).toBe(target.projectPath);
+  });
+  const state = async () => (await fetch(`${server}/__control/state`)).json();
+
+  let sessionId = '';
+  await act(async () => { sessionId = (await core.commands.workspace.createChat(target, { unattended: true })).id; });
+  await visible(() => expect(probe.result.current.selected.currentSessionId).toBe(sessionId));
+  const created = (await state()).sessions.find((entry: { id: string }) => entry.id === sessionId);
+  expect(created.permissions).toEqual([{ action: '*', resource: '*', effect: 'allow' }]);
+  expect(created.metadata['opencodeMobile.unattendedBaseline']).toEqual({
+    version: 1, sessionID: sessionId, permissions: [],
+  });
+
+  await act(async () => { expect(await probe.result.current.chat.sendPrompt(sessionId, 'First unattended prompt')).toBe(true); });
+  await vi.waitFor(async () => {
+    const messages = (await state()).messagesBySession[sessionId] ?? [];
+    expect(messages.some((message: { type: string; text?: string }) => message.type === 'user' && message.text === 'First unattended prompt')).toBe(true);
+  });
+  await act(async () => { await probe.result.current.chat.commands.execute(sessionId, 'review', 'src'); });
+  await vi.waitFor(async () => {
+    const messages = (await state()).messagesBySession[sessionId] ?? [];
+    expect(messages.some((message: { type: string; text?: string }) => message.type === 'user' && message.text === '/review src')).toBe(true);
+    expect(messages.some((message: { type: string; content?: { text?: string }[] }) => message.type === 'assistant'
+      && message.content?.some((part) => part.text === 'Command /review src completed.'))).toBe(true);
+  });
+  expect((await state()).sessions.find((entry: { id: string }) => entry.id === sessionId).permissions)
+    .toEqual([{ action: '*', resource: '*', effect: 'allow' }]);
+
+  await act(async () => { await probe.result.current.selected.sessionPermissions.setUnattended(sessionId, false); });
+  const restored = (await state()).sessions.find((entry: { id: string }) => entry.id === sessionId);
+  expect(restored.permissions ?? []).toEqual([]);
+  expect(restored.metadata?.['opencodeMobile.unattendedBaseline']).toBeUndefined();
+
+  probe.unmount();
+  dispose();
+});

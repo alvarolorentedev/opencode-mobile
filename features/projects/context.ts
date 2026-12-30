@@ -47,14 +47,15 @@ export function useProjects(target?: WorkspaceTarget) {
   return useMemo(() => ({ ...actions, ...project, selectProject, refreshProjectStatus }), [actions, project, refreshProjectStatus, selectProject]);
 }
 
-export function useProjectFileSearch() {
-  const { identity, client, isCurrentClient } = useProjectScope();
+export function useProjectFileSearch(target?: WorkspaceTarget | null) {
+  const { identity, client, isCurrentClient } = useProjectScope(target ?? undefined);
   const { queryClient } = useAppCore();
+  const disabled = target === null;
   return useCallback(async (query: string) => {
-    if (!isCurrentClient(client)) return [];
+    if (disabled || !isCurrentClient(client)) return [];
     const files = await searchProjectFiles(queryClient, identity, client, query);
     return isCurrentClient(client) ? files : [];
-  }, [client, identity, isCurrentClient, queryClient]);
+  }, [client, disabled, identity, isCurrentClient, queryClient]);
 }
 
 export function useProjectFiles(): ProjectFilesContextValue {

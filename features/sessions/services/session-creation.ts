@@ -1,11 +1,19 @@
 import { MutationObserver, type QueryClient } from '@tanstack/react-query';
 
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
+import { newSessionId } from '@/shared/protocol/opencode/ids';
 import type { Session } from '@/shared/protocol/opencode/types';
-import { createSession as createRemoteSession, forkSession as forkRemoteSession } from '@/shared/protocol/services/session-service';
+import { createSession as createRemoteSession, deleteSession, forkSession as forkRemoteSession } from '@/shared/protocol/services/session-service';
 import type { QueryIdentity } from '@/shared/server-data/keys';
 
 import type { SessionChatConfig } from '../model/chat-config';
+import {
+  isUnattendedPermissions,
+  readUnattendedBaseline,
+  sameSessionPermissions,
+  UNATTENDED_PERMISSIONS,
+  withUnattendedBaseline,
+} from '../model/unattended-permissions';
 import { projectSessionsKey } from './queries';
 import { sessionCatalogAccess } from './session-catalog-access';
 
@@ -69,15 +77,38 @@ export function sessionCreationCommands({ cache, identity, client, isCurrent, cl
     createSession(title?: string, config?: SessionChatConfig) {
       const error = 'The active project changed before the session was created.';
       return publishCreated(async () => {
+        const inherited = inheritedConfig();
+        const previousPermissions = config?.permissions ?? inherited.permissions ?? [];
+        const unattended = config?.unattended === true;
+        if (unattended && (client.__opencode?.contract !== 'v2' || !client.api)) {
+          throw new Error('Unattended mode requires OpenCode 2.');
+        }
+        const sessionId = unattended ? newSessionId() : undefined;
         const created = await createRemoteSession(client, {
+          ...(sessionId ? { id: sessionId } : {}),
           ...(title?.trim() ? { title: title.trim() } : {}),
-          ...inheritedConfig(),
+          ...inherited,
           // Explicit staged fields win; absent fields keep the inherited value.
           ...(config?.agent ? { agent: config.agent } : {}),
           ...(config?.model ? { model: config.model } : {}),
-          ...(config?.permissions ? { permissions: config.permissions } : {}),
+          ...(unattended
+            ? {
+                permissions: [...UNATTENDED_PERMISSIONS],
+                metadata: withUnattendedBaseline(undefined, sessionId!, previousPermissions),
+              }
+            : config?.permissions ? { permissions: config.permissions } : {}),
         });
         if (!created) throw new Error('OpenCode did not return the created session.');
+        if (unattended) {
+          const ownsBaseline = created.id === sessionId
+            && sameSessionPermissions(readUnattendedBaseline(created.metadata, created.id), previousPermissions);
+          if (!ownsBaseline || !isUnattendedPermissions(created.permissions)) {
+            // Remove only a session whose generated identity and stored baseline
+            // prove this create call owns it; never delete a pre-existing row.
+            if (ownsBaseline && isCurrent()) await deleteSession(client, created.id).catch(() => undefined);
+            throw new Error('The server did not confirm the new session permissions.');
+          }
+        }
         if (!isCurrent()) throw new Error(error);
         return created;
       }, error);

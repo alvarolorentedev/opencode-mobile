@@ -612,6 +612,14 @@ try {
   const unattendedSession = await v2Api.session.get({ sessionID: inboxSession.id });
   assert(unattendedSession.permissions?.[0]?.effect === 'allow', 'Session update must replace permissions');
   assert(unattendedSession.metadata?.baseline === true, 'Session update must replace metadata');
+  const createdUnattended = await v2Api.session.create({
+    id: 'ses_created_fixture', title: 'Atomic create contract', agent: 'plan', model: { providerID: 'openai', id: 'gpt-4.1-mini' },
+    permissions: unattendedRules, metadata: { version: 1, sessionID: 'ses_created_fixture', permissions: [] },
+  });
+  assert(createdUnattended.id === 'ses_created_fixture', 'Session create must honor a client-supplied ID');
+  assert(createdUnattended.agent === 'plan' && createdUnattended.model?.id === 'gpt-4.1-mini', 'Session create must apply staged agent and model');
+  assert(createdUnattended.permissions?.[0]?.effect === 'allow', 'Session create must apply staged permissions');
+  assert(createdUnattended.metadata?.sessionID === 'ses_created_fixture', 'Session create must apply staged metadata');
   const movedSession = await v2Api.session.create({ title: 'Move contract', location: { directory: '/workspace/demo' } });
   await v2Api.session.move({ sessionID: movedSession.id, directory: '/workspace/secondary-project' });
   assert((await v2Api.session.get({ sessionID: movedSession.id })).location.directory === '/workspace/secondary-project', 'Move must update the session location');

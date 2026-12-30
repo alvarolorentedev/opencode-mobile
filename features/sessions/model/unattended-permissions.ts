@@ -1,4 +1,5 @@
 import type { Session, SessionPermissionRule } from '@/shared/protocol/opencode/types';
+export { isUnattendedSupported } from '@/shared/contracts/server-version';
 
 export type ApprovalMode = 'manual' | 'auto' | 'unattended';
 

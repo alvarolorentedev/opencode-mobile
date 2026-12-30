@@ -641,6 +641,30 @@ test('commands execute through the primary chat action', async ({ page, request 
   await expect(page.getByText('Command /review src completed.', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
 });
 
+test('New chat filters, inserts and executes destination slash commands', async ({ page, request }) => {
+  await resetScenario(request, 'happy-path');
+  await openReadyChat(page);
+  await openChatLibrary(page);
+  await page.getByTestId('chat-library-new-chat').click();
+  const draft = page.getByTestId('new-chat-draft');
+  await expect(draft).toBeVisible();
+  const input = draft.getByTestId('chat-prompt-input');
+
+  await input.fill('/rev');
+  await expect(draft.getByTestId('composer-suggestion-command-review')).toContainText('Review code');
+  await draft.getByTestId('composer-suggestion-command-review').click();
+  await expect(input).toHaveValue('/review ');
+
+  await input.fill('/com');
+  await expect(draft.getByTestId('composer-suggestion-command-compact')).toHaveCount(0);
+
+  await input.fill('/rev');
+  await draft.getByTestId('composer-suggestion-command-review').click();
+  await input.fill('/review src');
+  await draft.getByTestId('new-chat-send').click();
+  await expect(page.getByText('Command /review src completed.', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+});
+
 test('V2 built-ins compact the session and answer side questions transiently', async ({ page, request }) => {
   await resetScenario(request, 'happy-path');
   await openReadyChat(page);

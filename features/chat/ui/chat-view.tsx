@@ -66,7 +66,9 @@ export function ChatView() {
   const sessionSwipe = useSessionSwipe(actions.switchSession);
   const [newChat, setNewChat] = useRetainedState<NewChatDraftState | undefined>(NEW_CHAT_DRAFT, undefined);
   const newChatActive = newChat?.active === true;
-  const [pendingNewChatSend, setPendingNewChatSend] = useRetainedState<Omit<NewChatSubmission, 'draft' | 'attachments'> | undefined>(NEW_CHAT_SEND, undefined);
+  const [pendingNewChatSend, setPendingNewChatSend] = useRetainedState<
+    Omit<NewChatSubmission, 'draft' | 'attachments' | 'context'> | undefined
+  >(NEW_CHAT_SEND, undefined);
   const pendingConnection = pendingNewChatSend && connections.find(({ id }) => id === pendingNewChatSend.connectionId);
   useSessionViewed(isFocused && !newChatActive);
   useEffect(() => {
@@ -363,9 +365,9 @@ export function ChatView() {
               onStateChange={(updater) => setNewChat((current) => current && updater(current))}
               onDestinationChange={(picked, createdPath) => setNewChat((current) => current && { ...current, picked, createdPath })}
               onBusyChange={(busy) => setNewChat((current) => current && { ...current, busy })}
-              onCreated={({ draft, attachments, ...submission }) => {
+              onCreated={({ draft, attachments, context, ...submission }) => {
                 setPresentationValue(presentation, composerDraftKey(submission.scope, submission.sessionId), {
-                  draft, attachments, context: [], quotes: [],
+                  draft, attachments, context, quotes: [],
                 });
                 setPendingNewChatSend(submission);
                 setNewChat(undefined);

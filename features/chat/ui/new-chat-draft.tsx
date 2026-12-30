@@ -1,19 +1,18 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, ScrollView, useWindowDimensions, View } from 'react-native';
 import { getVisibleModels, recordRecentModelId } from '@/features/ai/index';
 import { useCapabilities } from '@/features/ai/context';
 import { ServerPicker } from '@/features/connections/index';
 import { useConnection } from '@/features/connections/context';
+import { useProjectFileSearch } from '@/features/projects/context';
 import { useWorkspaceProjects } from '@/features/projects/index';
-import { useAutoApprove } from '@/features/sessions/context';
+import { useAutoApprove, useConnectionSessions } from '@/features/sessions/context';
 import { getApprovalMode } from '@/features/sessions/index';
 import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
 import { useWorkspaceActions, useWorkspacePreferences, useWorkspaces } from '@/runtime/workspace';
-import { getConnectionUiScope } from '@/shared/contracts/connection-scope';
-import type { SessionTarget } from '@/shared/contracts/workspace';
 import type { ModelOption } from '@/shared/contracts/model-options';
-import type { PromptAttachment } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PromptAttachment, PromptContextItem } from '@/shared/protocol/opencode/prompt-inbox';
 import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
 import { ListRow } from '@/shared/ui/list-row';
@@ -21,10 +20,16 @@ import { Text } from '@/shared/ui/text';
 import { TextField } from '@/shared/ui/text-field';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 import { useDismissOnBack } from '@/shared/ui/hooks/use-dismiss-on-back';
-import { destinationForProject, destinationForServer, existingCheckout, type DraftDestination } from '../model/new-chat-destination';
+import { useDestinationCommands } from '../state/use-destination-commands';
+import { destinationForProject, destinationForServer, existingCheckout, resetDestinationScopedState, type DraftDestination } from '../model/new-chat-destination';
 import { ChatComposer } from './chat-composer';
+import { useComposerAutocomplete } from './use-composer-autocomplete';
 import { useChatViewActions } from './use-chat-view-actions';
+import { useNewChatApprovalMode } from './use-new-chat-approval';
+import { useNewChatSubmission, type NewChatModel, type NewChatSubmission } from './use-new-chat-submission';
 import type { ComposerOrigin } from './use-chat-draft';
+
+export type { NewChatModel, NewChatSubmission } from './use-new-chat-submission';
 
 type Picker = 'server' | 'project' | 'worktree' | 'name' | 'discard';
 export type NewChatOrigin = {
@@ -32,23 +37,18 @@ export type NewChatOrigin = {
   project?: { path: string; label: string };
   checkoutPath?: string;
 };
-export type NewChatModel = { id: string; variant?: string };
-export type NewChatSubmission = SessionTarget & {
-  scope: string;
-  authRevision: number;
-  draft: string;
-  attachments: PromptAttachment[];
-};
 export type NewChatDraftState = {
   origin: NewChatOrigin;
   active: boolean;
   draft: string;
   attachments: PromptAttachment[];
+  context?: PromptContextItem[];
   picked?: DraftDestination;
   createdPath?: string;
   busy?: 'worktree' | 'chat';
   agent?: string;
   model?: NewChatModel;
+  unattended?: boolean;
 };
 
 export function NewChatDraft({ state, active, onChange, onStateChange, onDestinationChange, onBusyChange, onClose, onCreated }: {
@@ -66,13 +66,10 @@ export function NewChatDraft({ state, active, onChange, onStateChange, onDestina
   const { connections } = useWorkspaces();
   const { createChat, createChatInWorktree } = useWorkspaceActions();
   const palette = usePalette();
-  const { origin, draft, attachments = [], picked, createdPath, busy, agent, model } = state;
+  const { origin, draft, attachments = [], context = [], picked, createdPath, busy, agent, model, unattended } = state;
   const [picker, setPicker] = useState<Picker>();
   const [query, setQuery] = useState('');
   const [worktreeName, setWorktreeName] = useState('');
-  const submitting = useRef(false);
-  const [error, setError] = useState<string>();
-  const [notice, setNotice] = useState<string>();
   const seed = picked ?? origin;
   const selectedCheckout = picked?.checkout;
   const worktreeTarget = seed.connectionId && seed.project && (picker === 'worktree'
@@ -97,25 +94,40 @@ export function NewChatDraft({ state, active, onChange, onStateChange, onDestina
     : checkout?.kind === 'existing' && (checkouts.some(({ directory }) => directory === checkout.directory)
       || (checkout.directory === createdPath && selectedWorktrees?.loading));
   const canSend = Boolean(connection?.enabled && server && project && worktreeValid && draft.trim());
-  const status = busy ? { message: t(busy === 'worktree' ? 'chat:newChat.creatingWorktree' : 'chat:newChat.startingChat') }
-    : error ? { message: notice ? `${notice} ${error}` : error, tone: 'error' as const }
-    : connectionId && !server ? { message: t('chat:newChat.serverUnavailable', { name: connection?.name ?? t('common:servers.server') }), tone: 'warning' as const }
-    : !project ? { message: t(server ? 'chat:newChat.chooseProjectOnServer' : 'chat:newChat.chooseServer', { name: server?.name }) }
-    : !worktreeValid && selectedWorktrees?.loading ? { message: t('chat:newChat.loadingWorktrees') }
-    : !worktreeValid ? { message: t('chat:newChat.chooseWorktree') }
-    : undefined;
 
   // Destination-scoped catalogs and preferences: the draft may target another
-  // server or project than the chat underneath it.
-  const composerTarget = connectionId && project ? { connectionId, projectPath: project.path } : undefined;
-  const { availableAgents, availableModels, configuredProviders, currentConfig, modelRouting } = useCapabilities(composerTarget);
+  // server, project or checkout than the chat underneath it. A worktree not
+  // created yet uses the existing project context.
+  const composerTarget = connectionId
+    ? { connectionId, projectPath: checkout?.kind === 'existing' ? checkout.directory : project?.path ?? '' }
+    : undefined;
+  const ready = active && Boolean(project) && Boolean(server);
+  const { availableAgents, availableModels, availableSkills, availableReferences, configuredProviders, currentConfig, modelRouting } =
+    useCapabilities(composerTarget, ready);
   const { chatPreferences, updateChatPreferences } = useWorkspacePreferences(composerTarget);
-  const { serverCapabilities } = useConnection(composerTarget);
+  const { connection: connectionState, serverCapabilities } = useConnection(composerTarget);
   const setAutoApprove = useAutoApprove(composerTarget);
+  const isV2 = serverCapabilities.contract === 'v2';
+  const commands = useDestinationCommands(composerTarget, ready);
+  const connectionSessions = useConnectionSessions(connectionId);
+  const searchProjectFiles = useProjectFileSearch(project && composerTarget ? composerTarget : null);
+  const { approvalMode, unattendedAvailable, setApprovalMode } = useNewChatApprovalMode({
+    unattended: Boolean(unattended),
+    setUnattended: (next) => onStateChange((current) => ({ ...current, unattended: next ? true : undefined })),
+    deviceMode: getApprovalMode(undefined, Boolean(chatPreferences.autoApprove)) as 'manual' | 'auto',
+    setAutoApprove,
+    connection: connectionState,
+    isV2,
+  });
   const visibleModels = getVisibleModels(availableModels, configuredProviders, chatPreferences.enabledModelIds);
   const selectedModel = model ? visibleModels.find((option) => option.id === model.id) : undefined;
   const selectedAgentLabel = availableAgents.find((option) => option.id === agent)?.label
     ?? t('chat:composer.chooseAgent');
+  const { error, notice, setError, clearFeedback, submitting, send } = useNewChatSubmission({
+    connectionId, projectPath: project?.path, checkout, destination, connection, draft, attachments, context,
+    agent, selectedModel, model, unattended, busy, canSend, createChat, createChatInWorktree,
+    onBusyChange, onDestinationChange, onCreated, t,
+  });
   const composerOrigin: ComposerOrigin = { owner: 'chat:new-chat' };
   const appendAttachments = useCallback((_origin: ComposerOrigin, items: PromptAttachment[]) => {
     if (!items.length || busy) return;
@@ -142,14 +154,46 @@ export function NewChatDraft({ state, active, onChange, onStateChange, onDestina
     setSpeakingMessageId: () => undefined,
     setVoiceFeedback: () => undefined,
   });
+  const autocomplete = useComposerAutocomplete({
+    draft,
+    enabled: ready && !busy && isV2 && serverCapabilities.contextMentions,
+    commands,
+    builtinCommands: [],
+    agents: availableAgents,
+    skills: availableSkills,
+    references: availableReferences,
+    sessions: connectionSessions,
+    currentSessionId: undefined,
+    searchFiles: searchProjectFiles,
+    setDraft: (value) => {
+      if (busy) return;
+      onChange(value);
+      clearFeedback();
+    },
+    onContextChange: (updater) => {
+      if (busy) return;
+      onStateChange((current) => ({ ...current, context: updater(current.context ?? []) }));
+    },
+  });
+  const status = busy ? { message: t(busy === 'worktree' ? 'chat:newChat.creatingWorktree' : 'chat:newChat.startingChat') }
+    : error ? { message: notice ? `${notice} ${error}` : error, tone: 'error' as const }
+    : connectionId && !server ? { message: t('chat:newChat.serverUnavailable', { name: connection?.name ?? t('common:servers.server') }), tone: 'warning' as const }
+    : !project ? { message: t(server ? 'chat:newChat.chooseProjectOnServer' : 'chat:newChat.chooseServer', { name: server?.name }) }
+    : !worktreeValid && selectedWorktrees?.loading ? { message: t('chat:newChat.loadingWorktrees') }
+    : !worktreeValid ? { message: t('chat:newChat.chooseWorktree') }
+    : undefined;
 
   function choose(next: DraftDestination) {
-    // Model and agent identifiers belong to the server catalog; a different
-    // server starts from its own inherited configuration again.
-    if (next.connectionId !== connectionId) onStateChange((current) => ({ ...current, agent: undefined, model: undefined }));
+    const serverChanged = next.connectionId !== connectionId;
+    const destinationChanged = serverChanged || next.project?.path !== project?.path
+      || (next.checkout?.kind === 'existing' ? next.checkout.directory : next.checkout?.name)
+        !== (checkout?.kind === 'existing' ? checkout.directory : checkout?.name);
+    // Model, agent and Unattended belong to the server catalog; another server
+    // starts from its own inherited configuration again. Mentions are scoped
+    // to the destination too, so they never survive a destination switch.
+    onStateChange((current) => resetDestinationScopedState(current, { serverChanged, destinationChanged }));
     onDestinationChange(next);
-    setError(undefined);
-    setNotice(undefined);
+    clearFeedback();
     closePicker();
   }
   function openPicker(kind: Picker) {
@@ -167,48 +211,6 @@ export function NewChatDraft({ state, active, onChange, onStateChange, onDestina
     else onClose();
   }
   useDismissOnBack(active && !picker, goBack);
-
-  async function send() {
-    if (submitting.current || busy || !canSend || !connection || !project || !checkout) return;
-    submitting.current = true;
-    onBusyChange(checkout.kind === 'new' ? 'worktree' : 'chat');
-    const scope = getConnectionUiScope(connection.settings);
-    const authRevision = connection.authRevision ?? 0;
-    const config = {
-      ...(agent ? { agent } : {}),
-      ...(selectedModel ? { model: {
-        providerID: selectedModel.providerID,
-        id: selectedModel.modelID,
-        ...(model?.variant && model.variant !== 'default' ? { variant: model.variant } : {}),
-      } } : {}),
-    };
-    setError(undefined);
-    setNotice(undefined);
-    Keyboard.dismiss();
-    try {
-      if (checkout.kind === 'new') {
-        const result = await createChatInWorktree({ connectionId, projectRoot: project.path, name: checkout.name.trim() || undefined, config });
-        if (result.checkout && result.session) {
-          onCreated({ connectionId, scope, authRevision, projectPath: result.checkout.directory, sessionId: result.session.id, draft, attachments });
-          return;
-        }
-        if (result.checkout) {
-          onDestinationChange({ ...destination, checkout: existingCheckout({ ...result.checkout, isMain: false }) }, result.checkout.directory);
-          setNotice(t('chat:newChat.worktreeCreatedChatFailed'));
-        }
-        setError(result.error || t('chat:newChat.startChatFailed'));
-        return;
-      }
-      const target = { connectionId, projectPath: checkout.directory };
-      const session = await createChat(target, config);
-      onCreated({ ...target, scope, authRevision, sessionId: session.id, draft, attachments });
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t('chat:newChat.startChatFailed'));
-    } finally {
-      onBusyChange(undefined);
-      submitting.current = false;
-    }
-  }
 
   const choosingProject = picker === 'project';
   const picking = choosingProject || picker === 'worktree';
@@ -294,23 +296,21 @@ export function NewChatDraft({ state, active, onChange, onStateChange, onDestina
       autoRoutingAvailable={modelRouting.available}
       onAutoRoutingChange={(enabled) => updateChatPreferences({ autoModel: { ...chatPreferences.autoModel, enabled } })}
       autoApproveAvailable={serverCapabilities.autoApprove}
-      approvalMode={getApprovalMode(undefined, Boolean(chatPreferences.autoApprove))}
-      unattendedAvailable={false}
-      onChangeApprovalMode={(mode) => mode === 'unattended'
-        ? Promise.reject(new Error('This session is unavailable.'))
-        : setAutoApprove(mode === 'auto')}
+      approvalMode={approvalMode}
+      unattendedAvailable={unattendedAvailable}
+      onChangeApprovalMode={setApprovalMode}
       chatPreferences={chatPreferences}
       connectionStatus="connected"
       conversation={{ active: false, isListening: false, phase: 'idle', readbackPhase: 'idle', wakePhrase: '', wakePhraseRequired: false }}
       currentSessionId={undefined}
-      commands={[]}
+      commands={commands}
       draft={draft}
       isSpeechInputAvailable={false}
       isSpeechInputListening={false}
       isSpeechInputStarting={false}
       isStoppingSession={false}
-      onDraftChange={(value) => { if (busy) return; onChange(value); setError(undefined); setNotice(undefined); }}
-      onSelectionChange={() => undefined}
+      onDraftChange={(value) => { if (!busy) autocomplete.onDraftChange(value); }}
+      onSelectionChange={autocomplete.onSelectionChange}
       onSend={() => void send()}
       onToggleRecording={() => undefined}
       palette={palette}
@@ -318,12 +318,13 @@ export function NewChatDraft({ state, active, onChange, onStateChange, onDestina
       onRemoveQuote={() => undefined}
       showSendAction
       shellMode={false}
-      focusRequest={0}
-      isV2={serverCapabilities.contract === 'v2'}
-      suggestions={[]}
-      suggestionsActive={false}
-      suggestionsSearching={false}
-      onSuggestionSelect={() => undefined}
+      focusRequest={autocomplete.focusRequest}
+      isV2={isV2}
+      suggestions={autocomplete.suggestions}
+      suggestionsActive={autocomplete.suggestionsActive}
+      suggestionsSearching={autocomplete.suggestionsSearching}
+      suggestionsError={autocomplete.suggestionsError}
+      onSuggestionSelect={autocomplete.onSuggestionSelect}
     />
     <ServerPicker compact visible={active && picker === 'server'} value={connectionId} onClose={closePicker}
       onSelect={(id) => { if (id !== connectionId) choose(destinationForServer(groups.find((group) => group.id === id))); }} />

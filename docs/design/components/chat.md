@@ -228,15 +228,18 @@ declared once, at the leaves.
   the remaining width. The model trigger is a single tappable label.
 - open Approvals directly from the toolbar when the capability is available. The
   sheet presents Manual approval, Auto-approve and, on OpenCode 2.6.5 and later
-  with a session, Unattended as three equally styled radio rows with the shield,
-  amber warning triangle and lightning icons. The effective mode is Unattended
-  when the session holds the canonical server rules, otherwise Auto-approve when
-  the connection preference is on, otherwise Manual. The toolbar icon and label
-  reflect that effective mode. Selecting a different option applies it
-  immediately and dismisses the sheet; selecting the active option only
-  dismisses it. Switching away from Unattended restores saved session rules, or
-  clears the canonical rules when no usable baseline exists, before applying the
-  chosen device preference. There is no confirmation or separate restore flow.
+  with a session or New Chat destination, Unattended as three equally styled
+  radio rows with the shield, amber warning triangle and lightning icons. The
+  effective mode is Unattended when the session holds the canonical server rules
+  (or the new-chat draft stages it), otherwise Auto-approve when the connection
+  preference is on, otherwise Manual. The toolbar icon and label reflect that
+  effective mode. Selecting a different option applies it immediately and
+  dismisses the sheet; selecting the active option only dismisses it. Switching
+  away from Unattended restores saved session rules, or clears the canonical
+  rules when no usable baseline exists, before applying the chosen device
+  preference. New Chat stages Unattended locally until Send, which applies it
+  atomically in the create call and confirms the response before the first
+  prompt or command. There is no confirmation or separate restore flow.
 - open the agent picker from its toolbar icon and the model and reasoning picker
   from the model label; each opens a single sheet, never a menu that opens
   another overlay. The Choose agent sheet lists eligible, visible primary/all
@@ -334,6 +337,7 @@ type ChatComposerProps = {
 
 - `chat-composer.tsx` renders the presentational suggestion rows above the input.
 - `use-composer-suggestions.ts` owns only local trigger/query/file-search state; provider actions supply commands, agents, skills, references, and project file results.
+- `use-composer-autocomplete.ts` shares selection, suggestion insertion and mention-context management between the open-session composer and New Chat; New Chat omits session-only built-ins.
 - Commands and context are grouped and filtered by the active token; file search is debounced and the suggestion rows are keyboard-persistent.
 
 ### `features/chat/model/composer.ts`
@@ -397,14 +401,25 @@ below it is the same `ChatComposer` used by an open conversation, so attachments
 model, agent and approvals can be staged before Send. It defaults to the current
 server and project and the project's main checkout. Each destination control
 opens a searchable contextual sheet. Selecting a destination keeps the draft and
-attachments intact; changing the server clears the staged agent and model
-because those identifiers belong to the previous server's catalog.
+attachments intact; changing the server clears the staged agent, model and
+Unattended because those identifiers and capabilities belong to the previous
+server's catalog. Destination changes also clear selected mention context so
+nothing scoped to the previous checkout survives.
 
-Sending creates the chat with the staged configuration and hands the draft and
-attachments to the regular composer submission path. Unstaged fields keep the
-ADR 0054 inheritance. Naming a worktree stages the choice until Send. If chat
-creation fails after the worktree is created, retry uses the existing checkout.
-Voice controls remain an open-conversation feature.
+Slash commands and `@` suggestions use the selected destination's server and
+checkout directory (or its project while a new worktree does not exist yet).
+The draft shares the composer autocomplete selection logic, filters as the user
+types, inserts commands/mentions, and omits session-only built-ins such as
+`/compact` and `/btw`. Selecting a mention records the same prompt context as an
+open conversation, which travels into the new session's first submission.
+
+Sending creates the chat with the staged configuration (including Unattended
+when explicitly staged) and hands the draft, attachments and mention context to
+the regular composer submission path. Unstaged fields keep the ADR 0054
+inheritance. Naming a worktree stages the choice until Send. If chat creation or
+Unattended confirmation fails, the draft and staged choices remain and the error
+is shown. If chat creation fails after the worktree is created, retry uses the
+existing checkout. Voice controls remain an open-conversation feature.
 
 ### `features/chat/ui/chat-workspace-context.tsx`
 

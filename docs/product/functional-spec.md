@@ -84,7 +84,7 @@ A stale deep-link target that does not match any session returns a not-found err
 
 Manual behavior:
 
-- New chat opens an empty draft inside Chat with the same composer as an open conversation. The empty state holds the workspace controls, which start on the current server and project and the project's primary checkout. Users can change any part of the destination before sending, and can stage attachments, model, agent and approvals in the composer. Send creates the chat with the staged configuration and submits the draft.
+- New chat opens an empty draft inside Chat with the same composer as an open conversation. The empty state holds the workspace controls, which start on the current server and project and the project's primary checkout. Users can change any part of the destination before sending, and can stage attachments, model, agent and approvals in the composer. On OpenCode 2.6.5 and later, Unattended can be staged and is applied atomically during session creation before the first prompt or command; changing servers clears staged agent, model, Unattended and mention context. Destination-scoped slash commands and `@` suggestions work in the draft, without session-only built-ins, and selected mentions travel with the first submission. Send creates the chat with the staged configuration and submits the draft.
 - creating a chat switches chat focus to the selected server/project and opens the new session there. The sheet closes once the server returns the new session ID; transcript content hydrates in the background.
 - user can open the Chats overlay from the Chat title to search, switch, favorite, and manage sessions; its header opens a second overlay to change project. Opening a chat commits the selection immediately and closes the overlay; transcript, diff, todo, and pending-interaction reads continue behind the chat skeleton.
 - the three-dot Session actions menu contains Files changed, Plugin GUIs when available, Background work when jobs are running, Session media, Artifacts, Export session, and Import session on V2. Import and export use distinct incoming and outgoing tray icons.
@@ -558,11 +558,11 @@ Abort behavior:
 On OpenCode 2, Chat and the server's Approvals settings change the same
 device-local policy for that connection. When enabled, the app approves pending
 requests once. The composer Approvals sheet presents Manual approval,
-Auto-approve and, on OpenCode 2.6.5 and later with a session, Unattended as
-three equal radio choices. The effective mode is Unattended when the session
-holds the canonical server rules, otherwise Auto-approve when the device
-preference is on, otherwise Manual. The toolbar icon and label reflect that
-mode.
+Auto-approve and, on OpenCode 2.6.5 and later with a session or New Chat
+destination, Unattended as three equal radio choices. The effective mode is
+Unattended when the session holds the canonical server rules (or the new-chat
+draft stages it), otherwise Auto-approve when the device preference is on,
+otherwise Manual. The toolbar icon and label reflect that mode.
 
 Selecting a different mode applies it immediately and dismisses the sheet;
 selecting the active mode only dismisses it. Switching between Manual and
@@ -580,7 +580,11 @@ Unattended overrides agent and session rules, but mandatory server policies and
 required approvals still apply. Pending requests are not approved by activation.
 Subagents and forks created while it is active copy the rules; disabling the
 parent does not change existing children. The app does not copy an Unattended
-ruleset into a new root chat. Device Auto-approve skips a session with the
+ruleset into a new root chat; New Chat enables it only when explicitly staged,
+applying the canonical rules and baseline metadata atomically in `session.create`
+and confirming the response before publication or the first prompt/command.
+A failed or unconfirmed configuration preserves the draft and reports the error
+instead of downgrading. Device Auto-approve skips a session with the
 server-confirmed Unattended rules so it cannot answer remaining mandatory
 approvals. The native write has no compare-and-swap, so an undetected change in
 the final read-to-write window remains last-writer-wins. See

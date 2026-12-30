@@ -5,7 +5,7 @@ export { OpeningScreenField } from './ui/opening-screen-field';
 export { missionBadge } from './model/mission-control';
 export type { CurrentSessionContextValue } from './model/types';
 export { resolveSessionChatConfig } from './model/chat-config';
-export { getApprovalMode, isUnattendedPermissions } from './model/unattended-permissions';
+export { getApprovalMode, isUnattendedPermissions, isUnattendedSupported } from './model/unattended-permissions';
 export type { ApprovalMode } from './model/unattended-permissions';
 export { PermissionActions, PermissionRequestCard, PermissionRequestDetails } from './ui/approvals/permission-request-card';
 export { PermissionsSection } from './ui/settings/permissions-section';

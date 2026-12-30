@@ -5,6 +5,7 @@ import type { Session } from '@/shared/protocol/opencode/types';
 import {
   getApprovalMode,
   isUnattendedPermissions,
+  isUnattendedSupported,
   readUnattendedBaseline,
   UNATTENDED_PERMISSIONS,
   withUnattendedBaseline,
@@ -48,5 +49,14 @@ describe('approval mode and unattended permissions', () => {
     const metadata = withUnattendedBaseline(undefined, 'ses_root', []);
     expect(readUnattendedBaseline(metadata, 'ses_root')).toEqual([]);
     expect(readUnattendedBaseline(withoutUnattendedBaseline(metadata), 'ses_root')).toBeUndefined();
+  });
+
+  it('supports Unattended only on connected OpenCode 2.6.5+ servers', () => {
+    expect(isUnattendedSupported({ status: 'connected', version: '2.6.5' }, true)).toBe(true);
+    expect(isUnattendedSupported({ status: 'connected', version: '2.7.0' }, true)).toBe(true);
+    expect(isUnattendedSupported({ status: 'connected', version: '2.6.4' }, true)).toBe(false);
+    expect(isUnattendedSupported({ status: 'connected' }, true)).toBe(false);
+    expect(isUnattendedSupported({ status: 'idle', version: '2.7.0' }, true)).toBe(false);
+    expect(isUnattendedSupported({ status: 'connected', version: '2.7.0' }, false)).toBe(false);
   });
 });

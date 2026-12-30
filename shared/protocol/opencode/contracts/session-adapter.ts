@@ -1,4 +1,4 @@
-import type { SessionInfo } from '@opencode/client';
+import type { JsonValue, SessionInfo } from '@opencode/client';
 
 import { compareLabels } from '@/shared/utilities/compare-labels';
 import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
@@ -19,10 +19,12 @@ import { resolvePromptContext } from '@/shared/protocol/opencode/prompt-context'
 export type ResolvedProjectLocation = Project & { directory?: string };
 export type SessionMessagePage = { records: SessionMessageRecord[]; hasMore: boolean; nextBefore?: string };
 export type CreateSessionInput = {
+  id?: string;
   title?: string;
   agent?: string;
   model?: NonNullable<Session['model']>;
   permissions?: NonNullable<Session['permissions']>;
+  metadata?: Record<string, unknown>;
 };
 export const TRANSCRIPT_PAGE_LIMIT = 20;
 export const LATEST_MESSAGE_LIMIT = 3;
@@ -253,10 +255,12 @@ export function createSessionAdapter(client: ScopedOpencodeClient): SessionAdapt
       const title = input?.title;
       if (compatibility) return (await compatibility.session.create(title ? { title } : undefined)).data as Session;
       return toSessionView(await client.api!.session.create({
+        ...(input?.id ? { id: input.id } : {}),
         ...(title ? { title } : {}),
         ...(input?.agent ? { agent: input.agent } : {}),
         ...(input?.model ? { model: input.model } : {}),
         ...(input?.permissions ? { permissions: input.permissions } : {}),
+        ...(input?.metadata ? { metadata: input.metadata as Record<string, JsonValue> } : {}),
         ...(directory ? { location: { directory } } : {}),
       })) as unknown as Session;
     },

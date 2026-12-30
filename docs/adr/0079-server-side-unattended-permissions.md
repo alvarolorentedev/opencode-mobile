@@ -76,3 +76,20 @@ session so it cannot answer mandatory approvals.
   infrastructure and makes approval dependent on an always-running service.
 - Device-only storage of the baseline was rejected because another device
   could not safely restore the previous rules.
+
+## Amendment (2026-12-30)
+
+- New Chat may stage Unattended before a session exists on the same OpenCode
+  2.6.5+ capability gate as existing sessions. It does not create a session
+  until Send and does not enable Unattended implicitly.
+- The create call supplies a generated `ses_…` session ID with the canonical
+  permission rule and the same versioned baseline metadata helper, using the
+  inherited permissions that the session would otherwise receive as the saved
+  baseline. The creation response must confirm the ID, canonical rules and
+  baseline before the session is published or the first prompt/command runs.
+  A failed or unconfirmed configuration rejects instead of downgrading; cleanup
+  only removes a returned session whose matching ID and baseline prove this
+  create owns it.
+- Disabling after creation uses the unchanged restoration path: the baseline is
+  restored and its metadata removed, or rules are cleared when no usable
+  baseline exists.
