@@ -1,0 +1,3 @@
+- Added Unattended permission mode so chats can keep working while the app is closed or disconnected.
+- Migrated voice input and Pocket text-to-speech to Sherpa 3.1 with more reliable model installation and fallback.
+- Fixed shared attachments so files are preserved during handoff and released once the composer takes them.
