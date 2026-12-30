@@ -562,7 +562,7 @@
   },
   "sessionMore": {
     "notifications": "通知",
-    "notificationsHint": "选择此聊天可以发送哪些通知。静音不会隐藏权限请求、提问或 Mission Control。",
+    "notificationsHint": "选择此聊天可以发送哪些通知。静音不会隐藏权限请求、提问或 任务控制台。",
     "policies": {
       "default": {
         "title": "默认",
@@ -578,7 +578,7 @@
       },
       "muted": {
         "title": "静音",
-        "description": "不接收此聊天的通知。应用内的请求和 Mission Control 仍会更新。"
+        "description": "不接收此聊天的通知。应用内的请求和 任务控制台 仍会更新。"
       }
     },
     "more": "更多"
