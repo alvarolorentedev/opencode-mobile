@@ -280,14 +280,18 @@ describe('app core', () => {
     protocol.createWorktree.mockReset().mockResolvedValue({ directory: '/checkout' });
     const root = connectedProject(core, 'a', '/root');
     const checkout = connectedProject(core, 'a', '/checkout');
-    const target = { connectionId: 'a', projectRoot: '/root', name: 'fix' };
+    const config = { unattended: true };
+    const target = { connectionId: 'a', projectRoot: '/root', name: 'fix', config };
     await expect(commands.createChatInWorktree(target)).resolves.toEqual({ session: checkout.created, checkout: { directory: '/checkout' } });
     expect(protocol.createWorktree).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ __opencode: expect.objectContaining({ directory: '/root' }) }), 'fix');
     expect(root.createSession).not.toHaveBeenCalled();
+    expect(checkout.createSession).toHaveBeenCalledWith(undefined, config);
     expect(checkout.openSession).toHaveBeenCalledExactlyOnceWith(checkout.created.id);
     expect(core.store.getState().registry.focus).toEqual(checkout.target);
     checkout.createSession.mockRejectedValueOnce(new Error('Chat creation failed'));
     await expect(commands.createChatInWorktree(target)).resolves.toEqual({ checkout: { directory: '/checkout' }, error: 'Chat creation failed' });
+    await expect(commands.createChat(checkout.target, config)).resolves.toEqual(checkout.created);
+    expect(checkout.createSession).toHaveBeenLastCalledWith(undefined, config);
     commands.dispose();
   });
 

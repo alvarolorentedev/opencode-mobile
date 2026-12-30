@@ -7,11 +7,23 @@ export function createSessionHelpers({ getNow, getState, emitEvent }) {
   const getSession = (id) => getState().sessions.find((session) => session.id === id);
   const getMessages = (id) => getState().messagesBySession[id] || [];
   const send = (type, data) => emitEvent({ type, data });
-  function createSession(title = '', directory) {
+  function createSession(title = '', directory, overrides = {}) {
     const state = getState(), project = resolveProject(state, directory) || state.project;
-    const session = { id: `session-${state.nextSessionId++}`, projectID: project.id, location: { directory: directory || project.canonical }, title, model: { ...FAKE_MODEL }, agent: 'build', cost: 0, tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } }, time: { created: getNow(), updated: getNow() } };
+    const id = overrides.id || `session-${state.nextSessionId++}`;
+    const session = {
+      id, projectID: project.id, location: { directory: directory || project.canonical }, title,
+      model: overrides.model || { ...FAKE_MODEL }, agent: overrides.agent || 'build',
+      ...(overrides.metadata ? { metadata: overrides.metadata } : {}),
+      ...(overrides.permissions ? { permissions: overrides.permissions } : {}),
+      cost: 0, tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } }, time: { created: getNow(), updated: getNow() },
+    };
     state.sessions.unshift(session); state.messagesBySession[session.id] = []; state.sessionStatuses[session.id] = { type: 'idle' };
-    send('session.created', { sessionID: session.id, projectID: project.id, location: session.location });
+    send('session.created', {
+      sessionID: session.id, projectID: project.id, location: session.location, title: session.title,
+      agent: session.agent, model: session.model,
+      ...(session.metadata ? { metadata: session.metadata } : {}),
+      ...(session.permissions ? { permissions: session.permissions } : {}),
+    });
     return session;
   }
   function createMessage(sessionID, type, payload, extra = {}) {

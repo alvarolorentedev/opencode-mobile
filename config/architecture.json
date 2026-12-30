@@ -207,6 +207,7 @@
       "SessionLibraryContextValue",
       "getApprovalMode",
       "isUnattendedPermissions",
+      "isUnattendedSupported",
       "ApprovalMode",
       "missionBadge",
       "resolveSessionChatConfig",

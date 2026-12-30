@@ -18,3 +18,7 @@ export function serverVersionSupport(version: string | undefined, minimum: strin
   }
   return 'yes';
 }
+
+export function isUnattendedSupported(connection: { status: string; version?: string }, isV2: boolean) {
+  return isV2 && connection.status === 'connected' && serverVersionSupport(connection.version, '2.6.5') === 'yes';
+}

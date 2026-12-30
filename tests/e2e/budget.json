@@ -1,5 +1,5 @@
 {
-  "tests": 188,
+  "tests": 189,
   "specs": 19,
-  "justification": "Added Phase 2 Mission Control coverage for background jobs, usage limits and automation monitoring alongside existing session-owned model coverage."
+  "justification": "Added Phase 2 Mission Control coverage for background jobs, usage limits and automation monitoring alongside existing session-owned model coverage; New Chat destination command coverage extends the existing chat spec."
 }

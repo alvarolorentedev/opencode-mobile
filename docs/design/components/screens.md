@@ -6,9 +6,12 @@ Route-level controllers and platform-specific presentation surfaces. Back to the
 
 New chat opens a full-screen draft with the same composer as an open
 conversation. Its empty state holds the server, project and workspace controls.
-Destination, attachment, model, agent and approval choices remain local until
-the user starts the conversation; Send applies them in the session create call.
-Starting an empty chat remains supported.
+Destination, attachment, model, agent, mention and approval choices remain local
+until the user starts the conversation; Send applies them in the session create
+call, including atomic Unattended permissions and baseline metadata when staged.
+Slash commands and `@` suggestions are scoped to the selected destination
+without session-only built-ins, and changing servers clears server-scoped
+staging. Starting an empty chat remains supported.
 
 ## Workspace selection
 

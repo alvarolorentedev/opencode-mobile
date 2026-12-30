@@ -1,4 +1,4 @@
-import type { Config, ProviderAuthMethod, ProviderAuthValues } from '@/shared/protocol/opencode/types';
+import type { Config, ProviderAuthMethod, ProviderAuthValues, Reference, Skill } from '@/shared/protocol/opencode/types';
 
 import type { AgentOption, ModelOption } from '@/shared/contracts/model-options';
 
@@ -25,6 +25,8 @@ export type CapabilitiesContextValue = {
   configuredProviders: ProviderOption[];
   availableModels: ModelOption[];
   availableAgents: AgentOption[];
+  availableSkills: Skill[];
+  availableReferences: Reference[];
   setProviderAuth: (providerId: string, values: ProviderAuthValues) => Promise<void>;
   removeProvider: (providerId: string) => Promise<void>;
   // Grouped so the capabilities context grows one member, not one per action.

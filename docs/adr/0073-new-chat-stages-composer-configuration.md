@@ -63,6 +63,24 @@ loading or unavailable states.
   rejected; preferences are not session state and would not carry the variant or
   permissions.
 
+## Amendment (2026-12-30)
+
+- New chat stages Unattended locally on OpenCode 2.6.5 and later using the same
+  server capability check as existing sessions. Manual and device Auto-approve
+  remain the existing server preference. Switching servers clears staged
+  Unattended along with staged agent and model.
+- Sending applies staged Unattended atomically in the single `session.create`
+  call with a client-supplied session ID, the canonical allow rule and baseline
+  metadata keyed to that new session. A failed or unconfirmed configuration
+  rejects the create without falling back to a normal session; the draft and
+  staged configuration stay intact.
+- New chat retrieves commands and `@` suggestions from the selected destination's
+  server and checkout directory (or its project while a new worktree does not
+  exist yet). It shares the composer autocomplete selection logic, omits
+  session-only built-ins, and carries selected mention context into the first
+  prompt or command through the existing submission path. Destination changes
+  replace scoped results and clear destination-specific context.
+
 ## Follow-up
 
 - [x] Update the affected implementation docs.

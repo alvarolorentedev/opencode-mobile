@@ -8,14 +8,12 @@ import { adjacentSessionId, type SessionSwipeDirection } from '@/features/chat/m
 import { workspaceKey } from '@/shared/contracts/workspace';
 import { getConnectionScope, getConnectionUiScope } from '@/shared/contracts/connection-scope';
 import { copyHaptic, selectionAsync } from '@/shared/platform/haptics';
-import { replaceComposerTrigger } from '@/features/chat/model/composer';
 import type { TranscriptEntry } from '@/shared/presentation/format';
 import type { ModelOption } from '@/shared/contracts/model-options';
 import type { Command } from '@/shared/protocol/opencode/types';
-import type { PendingPrompt, PromptContextItem } from '@/shared/protocol/opencode/prompt-inbox';
+import type { PendingPrompt } from '@/shared/protocol/opencode/prompt-inbox';
 import { buildTranscriptRows, getTurnPatchDetails, isTranscriptDisplayMessage } from '@/shared/presentation/transcript';
 import { getLatestContextTokens } from '@/shared/presentation/usage';
-import type { ComposerSuggestion } from '@/features/chat/ui/composer-suggestion-types';
 import { getChatActivityState, getCurrentTurnActivityKey } from '@/features/chat/ui/chat-view-utils';
 import { useChatComposerNotices } from '@/features/chat/ui/use-chat-composer-notices';
 import { useChatDraft } from '@/features/chat/ui/use-chat-draft';
@@ -25,8 +23,8 @@ import { useChatQuotes } from '@/features/chat/ui/use-chat-quotes';
 import { useChatViewActions } from '@/features/chat/ui/use-chat-view-actions';
 import { useChatViewVoice } from '@/features/chat/ui/use-chat-view-voice';
 import { useUnattendedActions } from '@/features/chat/ui/use-unattended-actions';
+import { useComposerAutocomplete } from '@/features/chat/ui/use-composer-autocomplete';
 import { useComposerSubmission } from '@/features/chat/ui/use-composer-submission';
-import { useComposerSuggestions } from '@/features/chat/ui/use-composer-suggestions';
 import { useApprovals, useAutoApprove, useConnectionSessions, useCurrentSession, useSessionLibrary } from '@/features/sessions/context';
 import { getApprovalMode, resolveSessionChatConfig } from '@/features/sessions/index';
 import { useCapabilities } from '@/features/ai/context';
@@ -107,12 +105,6 @@ export function useChatViewController() {
   const [copiedPromptId, setCopiedPromptId] = useState<string | undefined>();
   const [sendFeedback, setSendFeedback] = useState<string | undefined>(undefined);
   const { addQuote, removeQuote } = useChatQuotes({ quotes: quotes ?? [], setQuotes, setSendFeedback, t });
-  const [selection, setSelection] = useState({ start: 0, end: 0 });
-  const [focusRequest, setFocusRequest] = useState(0);
-  const handleQuoteMessage = useCallback((entry: Parameters<typeof addQuote>[0]) => {
-    addQuote(entry);
-    setFocusRequest((current) => current + 1);
-  }, [addQuote]);
   const isV2 = serverCapabilities.contract === 'v2';
   const { handleSendPrompt, isSubmittingPrompt, lastSentAttachmentsRef, sideQuestion, closeSideQuestion } = useComposerSubmission({
     capture, clearRevertPrefill, commands, connectionStatus: connection.status, currentSessionId,
@@ -129,9 +121,12 @@ export function useChatViewController() {
       : [],
     [isV2, t],
   );
-  const { trigger, sessionTrigger, groups: suggestions, searching: suggestionsSearching, error: suggestionsError } = useComposerSuggestions({
+  const clearSendFeedback = useCallback(() => setSendFeedback(undefined), []);
+  const {
+    suggestions, suggestionsActive, suggestionsSearching, suggestionsError, focusRequest, requestFocus,
+    onDraftChange: handleDraftChange, onSelectionChange: handleSelectionChange, onSuggestionSelect: handleSuggestionSelect,
+  } = useComposerAutocomplete({
     draft,
-    selection,
     enabled: isV2 && serverCapabilities.contextMentions,
     commands,
     builtinCommands,
@@ -141,8 +136,14 @@ export function useChatViewController() {
     sessions: connectionSessions,
     currentSessionId,
     searchFiles: searchProjectFiles,
+    setDraft,
+    onDraftEdit: clearSendFeedback,
+    onContextChange: setContext,
   });
-  const suggestionsActive = Boolean((trigger || sessionTrigger) && (suggestions.length > 0 || suggestionsSearching || suggestionsError));
+  const handleQuoteMessage = useCallback((entry: Parameters<typeof addQuote>[0]) => {
+    addQuote(entry);
+    requestFocus();
+  }, [addQuote, requestFocus]);
   const status = currentSessionId ? sessionStatuses[currentSessionId] : undefined;
   const running = sendingState.active || (!!status && status.type !== 'idle');
   const conversationActive = conversation.active;
@@ -330,43 +331,6 @@ export function useChatViewController() {
   useUpdateBlocker(Boolean(draft || attachments.length || context.length || isSpeechInputListening || speakingMessageId ||
     copiedMessageId || sendFeedback || voiceFeedback || isStoppingSession));
 
-  const handleDraftChange = useCallback((value: string) => {
-    setSendFeedback(undefined);
-    setDraft(value);
-    setContext((current) => current.filter((item) => value.includes(item.token)));
-    setSelection((current) => {
-      // Programmatic fills and pastes do not always emit a selection event on
-      // web. Collapse the caret to the end when the text jumped by more than a
-      // single keystroke; ordinary typing keeps its native selection.
-      if (!value) return { start: 0, end: 0 };
-      if (current.end === 0 || current.end > value.length || Math.abs(value.length - current.end) > 1) {
-        return { start: value.length, end: value.length };
-      }
-      return current;
-    });
-  }, [setContext, setDraft]);
-
-  const handleSuggestionSelect = useCallback((suggestion: ComposerSuggestion) => {
-    if (!trigger && !suggestion.replace) return;
-    const next = suggestion.replace
-      ? {
-          text: `${draft.slice(0, suggestion.replace.start)}${suggestion.insert}${draft.slice(suggestion.replace.end)}`,
-          cursor: suggestion.replace.start + suggestion.insert.length,
-        }
-      : replaceComposerTrigger(draft, trigger!, suggestion.insert);
-    setDraft(next.text);
-    setSelection({ start: next.cursor, end: next.cursor });
-    if (suggestion.context) {
-      setContext((current) => {
-        const item = suggestion.context as PromptContextItem;
-        return current.some((entry) => entry.kind === item.kind && entry.token === item.token)
-          ? current
-          : [...current, item];
-      });
-    }
-    setFocusRequest((current) => current + 1);
-  }, [draft, setContext, setDraft, trigger]);
-
   useEffect(() => {
     Keyboard.dismiss();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- session changes dismiss local review UI.
@@ -487,7 +451,7 @@ export function useChatViewController() {
       closeSideQuestion,
       forkSession, handleAbort, handleAttach, handleCancelPendingPrompt, handleCancelRevert, handlePromotePrompt,
       handleStopConversation, handleCopyMessage, handleCopyPendingPrompt, handleEditQueuedPrompt,
-      handleDraftChange, handleRevertMessage, handleSelectionChange: setSelection, handleSendPrompt,
+      handleDraftChange, handleRevertMessage, handleSelectionChange, handleSendPrompt,
       handleSuggestionSelect, handleSpeakEntry, handleToggleRecording, handleModelSelect, handleQuoteMessage, handleOpenMovedSession: openSessionInProject,
       handleVoiceRecovery, recoverFailedInput, refreshDiffs, rejectQuestion, replyToPermission,
       replyToQuestion, revalidateSession, selectDiffMessage, setAttachments, setChangesVisible,

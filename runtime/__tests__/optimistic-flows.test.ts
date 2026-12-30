@@ -11,6 +11,7 @@ import { forgetSessionCreation, recentlyCreatedSessionIds, sessionCreationComman
 import { sessionCatalogAccess } from '@/features/sessions/services/session-catalog-access';
 import { sessionEditCommands } from '@/features/sessions/services/session-editing';
 import { sessionRefreshCommands } from '@/features/sessions/services/session-refresh';
+import { UNATTENDED_PERMISSIONS } from '@/features/sessions/model/unattended-permissions';
 import type { SessionChatConfig } from '@/features/sessions/model/chat-config';
 import { createAppStore } from '@/runtime/core/store';
 import type { CommandContext } from '@/runtime/core/commands/context';
@@ -40,10 +41,14 @@ function sessionData(id: string): {
 function sessionCreationFixture({ inherited = {} }: { inherited?: SessionChatConfig } = {}) {
   const api = {
     session: {
-      create: vi.fn(async (input?: SessionChatConfig & { title?: string }) => ({
-        ...sessionData('new'),
+      create: vi.fn(async (input?: SessionChatConfig & { id?: string; title?: string; metadata?: Record<string, unknown> }) => ({
+        ...sessionData(input?.id ?? 'new'),
         ...(input?.agent ? { agent: input.agent } : {}),
         ...(input?.model ? { model: input.model } : {}),
+        ...(input?.id ? {
+          ...(input.permissions ? { permissions: input.permissions } : {}),
+          ...(input.metadata ? { metadata: input.metadata } : {}),
+        } : {}),
       })),
       fork: vi.fn(async () => sessionData('fork')),
       switchModel: vi.fn(async () => {}), list: vi.fn(async (_input?: { parentID?: string | null; archived?: boolean; cursor?: string; limit?: number; directory?: string }) => ({ data: [] as ReturnType<typeof sessionData>[] })),
@@ -422,6 +427,102 @@ describe('local-first session selection', () => {
     await expect(fixture.createSession()).resolves.toEqual(sessionData('new'));
     expect(fixture.api.session.create).toHaveBeenCalledExactlyOnceWith({ location: { directory: '/repo' } });
     expect(fixture.catalog.readSessions()[0].model).toBeUndefined();
+    fixture.cache.clear();
+  });
+
+  it('createSession enables Unattended atomically with its inherited baseline metadata', async () => {
+    const inherited: SessionChatConfig = {
+      agent: 'plan',
+      model: { providerID: 'openai', id: 'gpt-5', variant: 'high' },
+      permissions: [{ action: 'edit', resource: '*', effect: 'ask' }],
+    };
+    const fixture = sessionCreationFixture({ inherited });
+    const created = await fixture.createSession(undefined, { unattended: true });
+    const input = fixture.api.session.create.mock.calls[0][0] as {
+      id: string; permissions: unknown; metadata: Record<string, unknown>;
+    };
+    expect(input.id).toMatch(/^ses_[0-9A-Za-z]{26}$/);
+    expect(input.permissions).toEqual([...UNATTENDED_PERMISSIONS]);
+    expect(input.metadata).toEqual({
+      'opencodeMobile.unattendedBaseline': {
+        version: 1, sessionID: input.id, permissions: inherited.permissions,
+      },
+    });
+    expect(created).toMatchObject({
+      id: input.id, agent: 'plan', model: inherited.model,
+      permissions: [...UNATTENDED_PERMISSIONS], metadata: input.metadata,
+    });
+    expect(fixture.catalog.readSessions()[0].id).toBe(input.id);
+    fixture.cache.clear();
+  });
+
+  it('createSession accepts a confirmed empty Unattended baseline', async () => {
+    const fixture = sessionCreationFixture();
+    const created = await fixture.createSession(undefined, { unattended: true });
+    expect(created.permissions).toEqual([...UNATTENDED_PERMISSIONS]);
+    expect(created.metadata?.['opencodeMobile.unattendedBaseline']).toEqual({
+      version: 1, sessionID: created.id, permissions: [],
+    });
+    expect(fixture.catalog.readSessions()[0].id).toBe(created.id);
+    expect(fixture.api.session.remove).not.toHaveBeenCalled();
+    fixture.cache.clear();
+  });
+
+  it('createSession rejects a missing Unattended baseline even when the expected baseline is empty', async () => {
+    const fixture = sessionCreationFixture();
+    fixture.api.session.create.mockImplementationOnce(async (input?: SessionChatConfig & { id?: string }) => ({
+      ...sessionData(input!.id!), permissions: [...UNATTENDED_PERMISSIONS],
+    }));
+    await expect(fixture.createSession(undefined, { unattended: true })).rejects.toThrow('did not confirm');
+    expect(fixture.api.session.remove).not.toHaveBeenCalled();
+    expect(fixture.catalog.readSessions()).toEqual([]);
+    fixture.cache.clear();
+  });
+
+  it.each([
+    ['malformed metadata', (id: string) => ({ 'opencodeMobile.unattendedBaseline': { version: 1, sessionID: id, permissions: 'invalid' } })],
+    ['another session owner', () => ({ 'opencodeMobile.unattendedBaseline': { version: 1, sessionID: 'ses_other', permissions: [] } })],
+  ])('createSession rejects an Unattended baseline with %s', async (_label, metadataFor) => {
+    const fixture = sessionCreationFixture();
+    fixture.api.session.create.mockImplementationOnce(async (input?: SessionChatConfig & { id?: string }) => ({
+      ...sessionData(input!.id!), permissions: [...UNATTENDED_PERMISSIONS], metadata: metadataFor(input!.id!),
+    }));
+    await expect(fixture.createSession(undefined, { unattended: true })).rejects.toThrow('did not confirm');
+    expect(fixture.api.session.remove).not.toHaveBeenCalled();
+    expect(fixture.catalog.readSessions()).toEqual([]);
+    fixture.cache.clear();
+  });
+
+  it('createSession never deletes for an invalid baseline when the permissions are also unconfirmed', async () => {
+    const inherited: SessionChatConfig = { permissions: [{ action: 'edit', resource: '*', effect: 'deny' }] };
+    const fixture = sessionCreationFixture({ inherited });
+    fixture.api.session.create.mockImplementationOnce(async (input?: SessionChatConfig & { id?: string }) => ({
+      ...sessionData(input!.id!), permissions: inherited.permissions,
+      metadata: { 'opencodeMobile.unattendedBaseline': { version: 1, sessionID: 'ses_other', permissions: inherited.permissions } },
+    }));
+    await expect(fixture.createSession(undefined, { unattended: true })).rejects.toThrow('did not confirm');
+    expect(fixture.api.session.remove).not.toHaveBeenCalled();
+    expect(fixture.catalog.readSessions()).toEqual([]);
+    fixture.cache.clear();
+  });
+
+  it('createSession rejects an unconfirmed Unattended response and only cleans up an owned session', async () => {
+    const inherited: SessionChatConfig = { permissions: [{ action: 'edit', resource: '*', effect: 'deny' }] };
+    const fixture = sessionCreationFixture({ inherited });
+    fixture.api.session.create.mockImplementationOnce(async (input?: SessionChatConfig & { id?: string; metadata?: Record<string, unknown> }) => ({
+      ...sessionData(input!.id!), permissions: inherited.permissions, metadata: input!.metadata,
+    }));
+    await expect(fixture.createSession(undefined, { unattended: true })).rejects.toThrow('did not confirm');
+    expect(fixture.api.session.remove).toHaveBeenCalledWith({ sessionID: expect.stringMatching(/^ses_/) });
+    expect(fixture.catalog.readSessions()).toEqual([]);
+
+    fixture.api.session.remove.mockClear();
+    fixture.api.session.create.mockImplementationOnce(async (input?: SessionChatConfig & { id?: string; metadata?: Record<string, unknown> }) => ({
+      ...sessionData('another-session'), permissions: [...UNATTENDED_PERMISSIONS], metadata: input!.metadata,
+    }));
+    await expect(fixture.createSession(undefined, { unattended: true })).rejects.toThrow('did not confirm');
+    expect(fixture.api.session.remove).not.toHaveBeenCalled();
+    expect(fixture.catalog.readSessions()).toEqual([]);
     fixture.cache.clear();
   });
 

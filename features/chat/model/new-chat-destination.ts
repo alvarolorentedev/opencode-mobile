@@ -30,3 +30,17 @@ export function destinationForProject(connectionId: string, project?: Project): 
 export function destinationForServer(server?: Server): DraftDestination {
   return destinationForProject(server?.id ?? '', server?.projects.length === 1 ? server.projects[0] : undefined);
 }
+
+export function resetDestinationScopedState<T extends {
+  agent?: string;
+  model?: { id: string; variant?: string };
+  unattended?: boolean;
+  context?: unknown[];
+}>(current: T, change: { serverChanged: boolean; destinationChanged: boolean }): T {
+  if (!change.destinationChanged) return current;
+  return {
+    ...current,
+    ...(change.serverChanged ? { agent: undefined, model: undefined, unattended: undefined } : {}),
+    context: [],
+  };
+}

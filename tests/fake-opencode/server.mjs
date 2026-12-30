@@ -891,7 +891,13 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && pathname === '/api/session') {
       const body = await readJson(req);
       const directory = body?.location?.directory;
-      const session = helpers.createSession(body?.title || '', directory);
+      const session = helpers.createSession(body?.title || '', directory, {
+        ...(typeof body?.id === 'string' && body.id ? { id: body.id } : {}),
+        ...(body?.model ? { model: body.model } : {}),
+        ...(typeof body?.agent === 'string' && body.agent ? { agent: body.agent } : {}),
+        ...(body?.metadata && typeof body.metadata === 'object' ? { metadata: body.metadata } : {}),
+        ...(Array.isArray(body?.permissions) ? { permissions: body.permissions } : {}),
+      });
       sendJson(res, 200, { data: session });
       return;
     }

@@ -12,7 +12,8 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { it } from 'vitest';
 
-import { isUnattendedPermissions } from '@/features/sessions/model/unattended-permissions';
+import { isUnattendedPermissions, UNATTENDED_PERMISSIONS } from '@/features/sessions/model/unattended-permissions';
+import type { SessionPermissionRule } from '@/shared/protocol/opencode/types';
 
 async function freePort() {
   const listener = net.createServer();
@@ -23,11 +24,16 @@ async function freePort() {
   return port;
 }
 
-it('applies Unattended session rules on a real OpenCode 2.7 server without a model', async () => {
+it('applies Unattended session rules on a real OpenCode 2.6.5+ server without a model', async () => {
   const binary = process.env.OPENCODE_BIN || 'opencode';
   const version = spawnSync(binary, ['--version'], { encoding: 'utf8' });
-  assert.equal(version.status, 0, `Install OpenCode 2.7 or set OPENCODE_BIN: ${version.error || version.stderr}`);
-  assert.match(version.stdout, /v?2\.7\./, 'This fixture requires OpenCode 2.7');
+  assert.equal(version.status, 0, `Install OpenCode 2.6.5 or later or set OPENCODE_BIN: ${version.error || version.stderr}`);
+  const match = version.stdout.trim().match(/v?(\d+)\.(\d+)\.(\d+)/);
+  assert.ok(match, `Unexpected OpenCode version: ${version.stdout}`);
+  const parsed = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const supported = parsed[0] > 2 || (parsed[0] === 2 && (parsed[1] > 6 || (parsed[1] === 6 && parsed[2] >= 5)));
+  assert.ok(supported, `This fixture requires OpenCode 2.6.5 or later; found ${version.stdout.trim()}`);
+  const supportsArtifactPublish = parsed[0] > 2 || (parsed[0] === 2 && (parsed[1] > 7 || (parsed[1] === 7 && parsed[2] >= 0)));
   const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'mobile-unattended-')));
   const directory = path.join(root, 'project');
   await mkdir(directory);
@@ -62,13 +68,14 @@ it('applies Unattended session rules on a real OpenCode 2.7 server without a mod
     const { buildClient } = await import('@/shared/protocol/opencode/client');
     const client = buildClient({ serverUrl: baseUrl, directory, username: 'opencode', password: 'fixture' });
     const api = client.api!;
+    const previous: SessionPermissionRule[] = [
+      { action: 'edit', resource: '*', effect: 'deny' },
+      { action: 'read', resource: '*', effect: 'ask' },
+    ];
     const session = await api.session.create({
       title: 'Unattended fixture',
       agent: 'build',
-      permissions: [
-        { action: 'edit', resource: '*', effect: 'deny' },
-        { action: 'read', resource: '*', effect: 'ask' },
-      ],
+      permissions: previous,
     });
 
     const waiting = await api.permission.create({ sessionID: session.id, action: 'read', resources: ['README.md'] });
@@ -91,9 +98,27 @@ it('applies Unattended session rules on a real OpenCode 2.7 server without a mod
     assert.equal(replaced.effect, 'allow');
 
     // Native server rules can still require an explicit named allow.
-    const explicit = await api.permission.create({ sessionID: session.id, action: 'artifact_publish', resources: ['report.pdf'] });
-    assert.equal(explicit.effect, 'ask');
-    await api.permission.reply({ sessionID: session.id, requestID: explicit.id, decision: 'reject' });
+    if (supportsArtifactPublish) {
+      const explicit = await api.permission.create({ sessionID: session.id, action: 'artifact_publish', resources: ['report.pdf'] });
+      assert.equal(explicit.effect, 'ask');
+      await api.permission.reply({ sessionID: session.id, requestID: explicit.id, decision: 'reject' });
+    }
+
+    // A client-supplied session ID, canonical permissions and baseline metadata
+    // are accepted atomically by session.create on the minimum supported server.
+    const createdId = 'ses_00000000000000000000000001';
+    const atomic = await api.session.create({
+      id: createdId,
+      title: 'Atomic Unattended fixture',
+      agent: 'build',
+      permissions: [...UNATTENDED_PERMISSIONS],
+      metadata: { 'opencodeMobile.unattendedBaseline': { version: 1, sessionID: createdId, permissions: previous } },
+    });
+    assert.equal(atomic.id, createdId);
+    assert.equal(isUnattendedPermissions(atomic.permissions), true);
+    assert.deepEqual(atomic.metadata?.['opencodeMobile.unattendedBaseline'], { version: 1, sessionID: createdId, permissions: previous });
+    const allowedAtomic = await api.permission.create({ sessionID: createdId, action: 'read', resources: ['README.md'] });
+    assert.equal(allowedAtomic.effect, 'allow');
 
     const child = await api.session.create({ parentID: session.id, title: 'Child fixture' });
     assert.equal(isUnattendedPermissions(child.permissions), true, 'a child copies the active rules');

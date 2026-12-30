@@ -20,6 +20,7 @@ export type NewChatConfiguration = {
   agent?: string;
   model?: NonNullable<Session['model']>;
   permissions?: NonNullable<Session['permissions']>;
+  unattended?: boolean;
 };
 
 export type NewWorktreeChatTarget = { connectionId: string; projectRoot: string; name?: string; config?: NewChatConfiguration };

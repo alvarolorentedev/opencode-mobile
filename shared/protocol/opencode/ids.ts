@@ -7,6 +7,18 @@ import { getRandomBytes } from 'expo-crypto';
 const ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 let lastTimestamp = 0;
 let counter = 0;
+let lastSessionTimestamp = 0;
+let sessionCounter = 0;
+
+function timeHex(value: bigint) {
+  return Array.from({ length: 6 }, (_, index) =>
+    Number((value >> BigInt(40 - 8 * index)) & 0xffn).toString(16).padStart(2, '0'),
+  ).join('');
+}
+
+function randomSuffix() {
+  return Array.from(getRandomBytes(14), (byte) => ALPHABET[byte % 62]).join('');
+}
 
 export function newMessageId(timestamp = Date.now()): string {
   if (timestamp !== lastTimestamp) {
@@ -15,9 +27,16 @@ export function newMessageId(timestamp = Date.now()): string {
   }
   counter += 1;
   const value = BigInt(timestamp) * 0x1000n + BigInt(counter);
-  const time = Array.from({ length: 6 }, (_, index) =>
-    Number((value >> BigInt(40 - 8 * index)) & 0xffn).toString(16).padStart(2, '0'),
-  ).join('');
-  const random = Array.from(getRandomBytes(14), (byte) => ALPHABET[byte % 62]).join('');
-  return `msg_${time}${random}`;
+  return `msg_${timeHex(value)}${randomSuffix()}`;
+}
+
+/** Same prefix and shape as the server's SessionID.create; the server accepts any `ses_` ID. */
+export function newSessionId(timestamp = Date.now()): string {
+  if (timestamp !== lastSessionTimestamp) {
+    lastSessionTimestamp = timestamp;
+    sessionCounter = 0;
+  }
+  sessionCounter += 1;
+  const current = BigInt(timestamp) * 0x1000n + BigInt(sessionCounter);
+  return `ses_${timeHex(((1n << 48n) - 1n) ^ current)}${randomSuffix()}`;
 }
