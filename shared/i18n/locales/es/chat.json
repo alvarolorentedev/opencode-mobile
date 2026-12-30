@@ -562,7 +562,7 @@
   },
   "sessionMore": {
     "notifications": "Notificaciones",
-    "notificationsHint": "Elige qué avisos puede enviarte este chat. Silenciarlo no oculta las solicitudes de permisos, las preguntas ni Mission Control.",
+    "notificationsHint": "Elige qué avisos puede enviarte este chat. Silenciarlo no oculta las solicitudes de permisos, las preguntas ni Control de misiones.",
     "policies": {
       "default": {
         "title": "Predeterminado",
@@ -578,7 +578,7 @@
       },
       "muted": {
         "title": "Silenciado",
-        "description": "Sin avisos de este chat. Las solicitudes dentro de la app y Mission Control siguen actualizándose."
+        "description": "Sin avisos de este chat. Las solicitudes dentro de la app y Control de misiones siguen actualizándose."
       }
     },
     "more": "Más"
