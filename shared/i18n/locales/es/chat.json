@@ -151,7 +151,7 @@
       "compaction": "Agente de mantenimiento que compacta contexto largo."
     },
     "autoApproveEnabled": "Aprobar automáticamente",
-    "autoApproveDescription": "Permite automáticamente las solicitudes pendientes una sola vez.",
+    "autoApproveDescription": "Responder automáticamente una vez a las solicitudes pendientes mientras la aplicación está conectada.",
     "askPermission": "Preguntar antes de actuar",
     "conversationMode": "Modo conversación",
     "conversationHint": "Di «{{phrase}}» y luego habla. La app envía solo lo que sigue a la frase, lee la respuesta y vuelve a escuchar.",
@@ -193,7 +193,39 @@
     "cameraUnavailable": "El acceso a la cámara está desactivado. Actívalo en los ajustes del sistema o elige una foto o un archivo.",
     "messagePlaceholder": "Mensaje para OpenCode",
     "settings": "Ajustes del mensaje",
-    "model": "Modelo"
+    "model": "Modelo",
+    "manualApproval": "Aprobación manual",
+    "manualApprovalDescription": "Usar las reglas de permisos de esta sesión.",
+    "autoApproveDeviceDescription": "Se aplica a las sesiones de este servidor mientras este dispositivo está conectado.",
+    "unattended": {
+      "title": "Sin supervisión",
+      "description": "Permite que el servidor OpenCode continúe esta sesión mientras Mobile está cerrada o desconectada.",
+      "activeRestorable": "Activo en el servidor. Se guardaron las reglas originales de la sesión.",
+      "activeNoRestore": "Activo en el servidor. No hay una copia utilizable de las reglas originales.",
+      "modified": "Los permisos de la sesión cambiaron fuera de Sin supervisión.",
+      "restorePrevious": "Restaurar reglas anteriores",
+      "restorePreviousDescription": "Reemplazar las reglas cambiadas por las guardadas antes de Sin supervisión.",
+      "deviceNote": "El servidor lo guarda para esta sesión. Las opciones de aprobación del dispositivo siguen aplicándose a otras sesiones.",
+      "offline": "Conéctate a este servidor antes de cambiar Sin supervisión.",
+      "unavailable": "Sin supervisión requiere OpenCode 2.6.5 o posterior.",
+      "noRules": "No hay reglas de sesión. Se aplican las reglas del agente.",
+      "effect": {
+        "allow": "Permitir",
+        "ask": "Preguntar",
+        "deny": "Denegar"
+      },
+      "activateTitle": "¿Usar Sin supervisión en esta sesión?",
+      "activateRules": "Se reemplazarán estas reglas actuales de la sesión:",
+      "activateReplacement": "El servidor usará estas reglas en su lugar:",
+      "activateConsequences": "Sin supervisión se ejecuta en el servidor OpenCode mientras Mobile está cerrada o desconectada. Sustituye las reglas de esta sesión y las de su agente; las políticas obligatorias del servidor y las aprobaciones requeridas siguen aplicándose. Los subagentes y bifurcaciones creados mientras está activo lo heredan, y apagarlo aquí no los cambia. Las solicitudes ya en espera siguen esperando. Las demás sesiones y el ajuste de aprobación de este dispositivo no cambian.",
+      "confirmActivate": "Activar Sin supervisión",
+      "disableTitle": "¿Desactivar Sin supervisión?",
+      "restoreTitle": "¿Restaurar reglas anteriores?",
+      "currentRules": "Reglas actuales de la sesión",
+      "restoreReplacement": "Estas reglas guardadas reemplazarán a las actuales:",
+      "clearReplacement": "No hay reglas originales utilizables guardadas. Se borrarán las reglas de sesión y se aplicarán las del agente:",
+      "confirmReplace": "Reemplazar reglas"
+    }
   },
   "newChat": {
     "title": "Nuevo chat",

@@ -1,4 +1,4 @@
-import { approvalsAccess } from '@/features/sessions/runtime';
+import { approvalsAccess, isUnattendedPermissions, projectSessionsKey } from '@/features/sessions/runtime';
 import { workspaceKey } from '@/shared/contracts/workspace';
 
 import type { CommandContext } from './context';
@@ -29,9 +29,14 @@ export function createAutoApproval(
         const path = selection[scope]?.activeProjectPath ?? projectPath;
         const access = manager.getProjectAccess(path);
         if (!access?.isCurrent() || access.client.__opencode.contract !== 'v2') continue;
+        const sessions = queryClient.getQueryData<import('@/shared/protocol/opencode/types').Session[]>(
+          projectSessionsKey(access.identity, access.client),
+        ) ?? [];
+        const unattended = new Set(sessions.filter(({ permissions }) => isUnattendedPermissions(permissions)).map(({ id }) => id));
         const { permissions } = approvalsAccess(queryClient, access.identity, access.client).read();
         for (const requests of Object.values(permissions)) {
-          for (const { id } of requests) {
+          for (const { id, sessionID } of requests) {
+            if (unattended.has(sessionID)) continue;
             const key = JSON.stringify([entry.id, id]);
             pending.add(key);
             if (attempted.has(key)) continue;

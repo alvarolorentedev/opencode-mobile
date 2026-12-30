@@ -151,7 +151,7 @@
       "compaction": "用于压缩长上下文的维护代理。"
     },
     "autoApproveEnabled": "自动批准",
-    "autoApproveDescription": "自动对待处理的请求授予一次性许可。",
+    "autoApproveDescription": "应用连接期间自动回复一次待处理的请求。",
     "askPermission": "操作前询问",
     "conversationMode": "对话模式",
     "conversationHint": "说“{{phrase}}”，然后说出你的内容。应用只发送短语之后的内容，朗读回复，然后继续聆听。",
@@ -193,7 +193,39 @@
     "cameraUnavailable": "相机访问已关闭。请在系统设置中开启，或改选照片或文件。",
     "messagePlaceholder": "发送消息给 OpenCode",
     "settings": "消息设置",
-    "model": "模型"
+    "model": "模型",
+    "manualApproval": "手动批准",
+    "manualApprovalDescription": "使用此会话的权限规则。",
+    "autoApproveDeviceDescription": "此设备连接期间适用于此服务器上的会话。",
+    "unattended": {
+      "title": "无人值守",
+      "description": "让 OpenCode 服务器在 Mobile 关闭或断开时继续此会话。",
+      "activeRestorable": "服务器上已启用。原始会话规则已保存。",
+      "activeNoRestore": "服务器上已启用。没有保存可用的原始会话规则副本。",
+      "modified": "会话权限已在无人值守之外被更改。",
+      "restorePrevious": "恢复之前的规则",
+      "restorePreviousDescription": "用启用无人值守之前保存的规则替换已更改的规则。",
+      "deviceNote": "由服务器为此会话保存。设备的批准选项仍适用于其他会话。",
+      "offline": "更改无人值守前请先连接此服务器。",
+      "unavailable": "无人值守需要 OpenCode 2.6.5 或更高版本。",
+      "noRules": "没有会话规则。将应用智能体的规则。",
+      "effect": {
+        "allow": "允许",
+        "ask": "询问",
+        "deny": "拒绝"
+      },
+      "activateTitle": "为此会话使用无人值守？",
+      "activateRules": "将替换以下当前会话规则：",
+      "activateReplacement": "服务器将改用以下规则：",
+      "activateConsequences": "无人值守在 OpenCode 服务器上运行，即使 Mobile 关闭或断开也会继续。它会覆盖此会话及其智能体的规则；强制服务器策略和必需批准仍然有效。启用期间创建的子和分叉会话会继承它，在此关闭不会更改它们。已经等待的请求会继续等待。其他会话和此设备的批准设置不会改变。",
+      "confirmActivate": "启用无人值守",
+      "disableTitle": "关闭无人值守？",
+      "restoreTitle": "恢复之前的规则？",
+      "currentRules": "当前会话规则",
+      "restoreReplacement": "这些已保存的规则将替换当前规则：",
+      "clearReplacement": "没有保存可用的原始规则。将清除会话规则，因此应用智能体的规则：",
+      "confirmReplace": "替换规则"
+    }
   },
   "newChat": {
     "title": "新建聊天",

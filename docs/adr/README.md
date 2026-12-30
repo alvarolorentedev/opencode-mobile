@@ -110,6 +110,7 @@ All current decisions are `Accepted`.
 | [0076](0076-incremental-psychoscript-rendering-and-cache.md) | Incremental Psychoscript rendering and cached runtime startup |
 | [0077](0077-sdk58-dependency-security-and-stability-baseline.md) | SDK 58 dependency security and stability baseline |
 | [0078](0078-sherpa-3-1-and-fixed-voice-pocket-tts.md) | Sherpa 3.1 and fixed-voice Pocket TTS |
+| [0079](0079-server-side-unattended-permissions.md) | Unattended permissions through session rules |
 
 ## Superseded history
 

@@ -151,7 +151,7 @@
       "compaction": "Wartungsagent, der langen Kontext komprimiert."
     },
     "autoApproveEnabled": "Automatisch freigeben",
-    "autoApproveDescription": "Ausstehende Anfragen automatisch einmalig erlauben.",
+    "autoApproveDescription": "Ausstehende Anfragen automatisch einmal beantworten, solange die App verbunden ist.",
     "askPermission": "Vor Aktionen fragen",
     "conversationMode": "Konversationsmodus",
     "conversationHint": "Sage „{{phrase}}“ und sprich dann deinen Zug. Die App sendet nur, was nach der Phrase folgt, liest die Antwort vor und hört erneut zu.",
@@ -193,7 +193,39 @@
     "cameraUnavailable": "Der Kamerazugriff ist aus. Aktiviere ihn in den Systemeinstellungen oder wähle ein Foto oder eine Datei.",
     "messagePlaceholder": "Nachricht an OpenCode",
     "settings": "Nachrichteneinstellungen",
-    "model": "Modell"
+    "model": "Modell",
+    "manualApproval": "Manuelle Genehmigung",
+    "manualApprovalDescription": "Die Berechtigungsregeln dieser Sitzung verwenden.",
+    "autoApproveDeviceDescription": "Gilt für Sitzungen auf diesem Server, solange dieses Gerät verbunden ist.",
+    "unattended": {
+      "title": "Unbeaufsichtigt",
+      "description": "Den OpenCode-Server diese Sitzung fortsetzen lassen, während Mobile geschlossen oder getrennt ist.",
+      "activeRestorable": "Auf dem Server aktiv. Die ursprünglichen Sitzungsregeln sind gespeichert.",
+      "activeNoRestore": "Auf dem Server aktiv. Keine nutzbare Kopie der ursprünglichen Sitzungsregeln gespeichert.",
+      "modified": "Die Sitzungsberechtigungen wurden außerhalb von Unbeaufsichtigt geändert.",
+      "restorePrevious": "Vorherige Regeln wiederherstellen",
+      "restorePreviousDescription": "Die geänderten Regeln durch die vor Unbeaufsichtigt gespeicherten Regeln ersetzen.",
+      "deviceNote": "Wird vom Server für diese Sitzung gespeichert. Gerätegenehmigungen gelten weiterhin für andere Sitzungen.",
+      "offline": "Mit diesem Server verbinden, bevor Unbeaufsichtigt geändert wird.",
+      "unavailable": "Unbeaufsichtigt erfordert OpenCode 2.6.5 oder neuer.",
+      "noRules": "Keine Sitzungsregeln. Die Regeln des Agenten gelten.",
+      "effect": {
+        "allow": "Erlauben",
+        "ask": "Fragen",
+        "deny": "Verweigern"
+      },
+      "activateTitle": "Unbeaufsichtigt für diese Sitzung verwenden?",
+      "activateRules": "Diese aktuellen Sitzungsregeln werden ersetzt:",
+      "activateReplacement": "Der Server verwendet stattdessen diese Regeln:",
+      "activateConsequences": "Unbeaufsichtigt läuft auf dem OpenCode-Server, während Mobile geschlossen oder getrennt ist. Es ersetzt die Regeln dieser Sitzung und ihres Agenten; verbindliche Serverrichtlinien und erforderliche Genehmigungen gelten weiterhin. Während es aktiv ist, erstellte Unteragenten und Forks erben es, und das Ausschalten hier ändert sie nicht. Bereits wartende Anfragen warten weiter. Andere Sitzungen und die Genehmigungseinstellung dieses Geräts bleiben unverändert.",
+      "confirmActivate": "Unbeaufsichtigt aktivieren",
+      "disableTitle": "Unbeaufsichtigt ausschalten?",
+      "restoreTitle": "Vorherige Regeln wiederherstellen?",
+      "currentRules": "Aktuelle Sitzungsregeln",
+      "restoreReplacement": "Diese gespeicherten Regeln ersetzen die aktuellen:",
+      "clearReplacement": "Keine nutzbaren ursprünglichen Regeln gespeichert. Die Sitzungsregeln werden gelöscht, sodass die Regeln des Agenten gelten:",
+      "confirmReplace": "Regeln ersetzen"
+    }
   },
   "newChat": {
     "title": "Neuer Chat",

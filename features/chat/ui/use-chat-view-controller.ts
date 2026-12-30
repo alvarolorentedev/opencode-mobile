@@ -2,7 +2,6 @@ import * as Clipboard from '@/shared/platform/clipboard';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
-
 import { getEffectiveSessionModel, getInitialMode, getSelectedModelVariant, getVisibleModels, recordRecentModelId } from '@/features/ai/index';
 import { mergeSharedDraft } from '@/features/sharing/index';
 import { adjacentSessionId, type SessionSwipeDirection } from '@/features/chat/model/session-swipe';
@@ -25,10 +24,11 @@ import { formatSendErrorDetails } from '@/features/chat/model/send-error-details
 import { useChatQuotes } from '@/features/chat/ui/use-chat-quotes';
 import { useChatViewActions } from '@/features/chat/ui/use-chat-view-actions';
 import { useChatViewVoice } from '@/features/chat/ui/use-chat-view-voice';
+import { useUnattendedActions } from '@/features/chat/ui/use-unattended-actions';
 import { useComposerSubmission } from '@/features/chat/ui/use-composer-submission';
 import { useComposerSuggestions } from '@/features/chat/ui/use-composer-suggestions';
 import { useApprovals, useAutoApprove, useConnectionSessions, useCurrentSession, useSessionLibrary } from '@/features/sessions/context';
-import { resolveSessionChatConfig } from '@/features/sessions/index';
+import { getUnattendedState, resolveSessionChatConfig } from '@/features/sessions/index';
 import { useCapabilities } from '@/features/ai/context';
 import { useChat, useChatBootstrap } from '@/features/chat/context';
 import { useConnection } from '@/features/connections/context';
@@ -41,7 +41,7 @@ export function useChatViewController() {
   const { t } = useTranslation();
   const { block } = useUpdates();
   const { activeProject } = useProjects();
-  const { activeSession, currentSessionId, ensureActiveSession, openSession, revalidateSession } = useCurrentSession();
+  const { activeSession, currentSessionId, ensureActiveSession, openSession, revalidateSession, sessionPermissions } = useCurrentSession();
   const { forkSession, openSessionInProject, revertSession, sessionStatuses, sessions, unrevertSession } = useSessionLibrary();
   const { availableAgents, availableModels, configuredProviders, currentConfig, modelRouting } = useCapabilities();
   const { chatPreferences, updateChatPreferences } = useWorkspacePreferences();
@@ -67,7 +67,6 @@ export function useChatViewController() {
   const commands = commandActions.available;
   const executeCommand = commandActions.execute;
   const executeShell = commandActions.executeShell;
-
   const workspaceId = workspaceKey({ connectionId: getConnectionUiScope(settings), projectPath: activeProject?.path ?? '' });
   const { draft, attachments, context, quotes, setDraft, setAttachments, setContext, setQuotes, appendAttachments, replaceAttachment, origin, inputRef, capture, retainFailedInput, hasFailedInput, recoverFailedInput, dismissFailedInput } =
     useChatDraft(workspaceId, currentSessionId);
@@ -115,6 +114,7 @@ export function useChatViewController() {
     setFocusRequest((current) => current + 1);
   }, [addQuote]);
   const isV2 = serverCapabilities.contract === 'v2';
+  const { unattendedAvailable, unattendedUnavailableReason, prepare: prepareUnattended, apply: applyUnattended } = useUnattendedActions({ currentSessionId, sessionPermissions, connection, isV2 });
   const { handleSendPrompt, isSubmittingPrompt, lastSentAttachmentsRef, sideQuestion, closeSideQuestion } = useComposerSubmission({
     capture, clearRevertPrefill, commands, connectionStatus: connection.status, currentSessionId,
     ensureActiveSession, executeCommand, executeShell, hasActiveProject: Boolean(activeProject), isV2,
@@ -144,7 +144,6 @@ export function useChatViewController() {
     searchFiles: searchProjectFiles,
   });
   const suggestionsActive = Boolean((trigger || sessionTrigger) && (suggestions.length > 0 || suggestionsSearching || suggestionsError));
-
   const status = currentSessionId ? sessionStatuses[currentSessionId] : undefined;
   const running = sendingState.active || (!!status && status.type !== 'idle');
   const conversationActive = conversation.active;
@@ -206,6 +205,7 @@ export function useChatViewController() {
     () => resolveSessionChatConfig(selectedSession, currentMessages),
     [currentMessages, selectedSession],
   );
+  const unattendedState = useMemo(() => getUnattendedState(selectedSession), [selectedSession]);
   const selectedAgent = getInitialMode(availableAgents, currentConfig, (isV2 ? sessionConfig.agent : undefined) ?? chatPreferences.mode);
   const selectedAgentLabel = availableAgents.find((agent) => agent.id === selectedAgent)?.label
     ?? t('chat:composer.chooseAgent');
@@ -219,7 +219,6 @@ export function useChatViewController() {
   const selectedModelFallbackLabel = effectiveSessionModel
     ? `${contextModel?.label ?? effectiveSessionModel.id} · ${contextModel?.providerLabel ?? effectiveSessionModel.providerID}`
     : undefined;
-
   const setSessionModel = useCallback(async (model: ModelOption, variant?: string) => {
     const sessionId = currentSessionId || await ensureActiveSession();
     if (!sessionId) return;
@@ -475,7 +474,8 @@ export function useChatViewController() {
       }),
       showSendAction, visibleModels,
       isV2, suggestions, suggestionsActive, suggestionsSearching, suggestionsError,
-      shellMode, focusRequest,
+      shellMode, focusRequest, hasSession: Boolean(selectedSession), unattendedState, unattendedAvailable, unattendedUnavailableReason,
+      onPrepareUnattended: prepareUnattended, onApplyUnattended: applyUnattended,
       onAgentSelect: handleAgentSelect,
       onModelSelect: handleModelSelect,
     },

@@ -20,6 +20,7 @@ describe('test discovery', () => {
     const pluginIntegration = new Set([
       'tests/integration/server-plugin-commands.test.ts',
       'tests/integration/prompt-idempotency.test.ts',
+      'tests/integration/unattended-permissions.test.ts',
     ]);
     const typedFiles = ['tests/vitest', 'tests/integration', 'features', 'shared', 'runtime'].flatMap(testFiles);
     const files = typedFiles.filter((file) => !pluginIntegration.has(file) || process.env.OPENCODE_REAL_SERVER_TEST === '1');

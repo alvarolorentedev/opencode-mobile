@@ -970,6 +970,14 @@ const server = http.createServer(async (req, res) => {
       const session = helpers.getSession(sessionID);
       if (!session) return notFound(res);
       if (typeof body?.title === 'string') session.title = body.title;
+      if (body?.permissions !== undefined) {
+        session.permissions = body.permissions;
+        emitV2Event(event('session.permissions', { sessionID, permissions: session.permissions }));
+      }
+      if (body?.metadata !== undefined) {
+        session.metadata = body.metadata;
+        emitV2Event(event('session.metadata.updated', { sessionID, metadata: session.metadata }));
+      }
       if (typeof body?.archived === 'boolean') {
         if (body.archived) session.time.archived = getNow();
         else delete session.time.archived;

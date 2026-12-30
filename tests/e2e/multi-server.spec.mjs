@@ -238,12 +238,12 @@ test('V2 settings inspection and auto-approve are independent of chat', async ({
   await page.getByTestId('chat-prompt-input').fill('Keep this draft');
   const approvalButton = page.getByTestId('chat-composer-approvals');
   const approvalSheet = page.getByTestId('chat-composer-approvals-sheet');
-  await expect(approvalButton).toHaveAccessibleName('Approvals: Ask before actions');
+  await expect(approvalButton).toHaveAccessibleName('Approvals: Manual approval');
   await approvalButton.click();
   await approvalSheet.getByRole('radio', { name: /^Auto-approve/ }).click();
   await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('opencode-mobile.workspaces')).connections.map((entry) => entry.preferences.autoApprove))).toEqual([true, true]);
   await approvalButton.click();
-  await approvalSheet.getByRole('radio', { name: 'Ask before actions' }).click();
+  await approvalSheet.getByRole('radio', { name: 'Manual approval' }).click();
   await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('opencode-mobile.workspaces')).connections.map((entry) => entry.preferences.autoApprove))).toEqual([false, true]);
   await goToTab(page, 'Settings');
   await expect(page.getByTestId('settings-server-picker')).toContainText('Build server');

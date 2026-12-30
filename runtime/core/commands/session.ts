@@ -2,7 +2,7 @@ import type { CommandContext } from '@/runtime/core/commands/context';
 import { agentsOptions, capabilitiesOptions } from '@/features/ai/runtime';
 import { forgetSessionContent } from '@/features/chat/runtime';
 import type { FavoriteSession } from '@/features/sessions/index';
-import { approvalsAccess, createInteractionCommands, forgetSessionCreation, pendingInteractionsKey, projectSessionsKey, resolveNewSessionConfig, savedPermissionOptions, sessionCatalogOptions, sessionCreationCommands, sessionEditCommands, sessionRefreshCommands, type SessionChatConfig } from '@/features/sessions/runtime';
+import { approvalsAccess, createInteractionCommands, createSessionPermissionCommands, forgetSessionCreation, pendingInteractionsKey, projectSessionsKey, resolveNewSessionConfig, savedPermissionOptions, sessionCatalogAccess, sessionCatalogOptions, sessionCreationCommands, sessionEditCommands, sessionRefreshCommands, type SessionChatConfig } from '@/features/sessions/runtime';
 import type { PendingQuestionAnswer, ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { WorkspaceTarget } from '@/shared/contracts/workspace';
 import type { QueryIdentity } from '@/shared/server-data/keys';
@@ -175,12 +175,37 @@ export function createSessionCommands(context: CommandContext) {
     };
   }
 
+  function permissions(target: WorkspaceTarget, scopeKey: string, revision?: number) {
+    function commands() {
+      const manager = connections.get(target.connectionId);
+      const access = manager?.getProjectAccess(target.projectPath);
+      const sources = manager?.realtime.getProjectSources(target.projectPath, scopeKey);
+      if (!manager || !access || !sources || (access.revision ?? 0) !== (revision ?? 0)) {
+        throw new Error('This server is no longer available.');
+      }
+      return createSessionPermissionCommands({
+        client: access.client,
+        isCurrent: () => access.isCurrent() && Boolean(manager.realtime.getProjectSources(target.projectPath, scopeKey)),
+        applySession: sessionCatalogAccess(queryClient, access.identity, access.client).applyServerSession,
+      });
+    }
+    return {
+      prepare(sessionID: string, action: Parameters<ReturnType<typeof createSessionPermissionCommands>['prepare']>[1]) {
+        return commands().prepare(sessionID, action);
+      },
+      apply(prepared: Parameters<ReturnType<typeof createSessionPermissionCommands>['apply']>[0]) {
+        return commands().apply(prepared);
+      },
+    };
+  }
+
   return {
     navigation, cancelBootstrap,
     creation, editing, refresh,
     forgetSessionCreation: (identity: QueryIdentity, client: ScopedOpencodeClient, sessionId?: string) =>
       forgetSessionCreation(queryClient, identity, client, sessionId),
     interactions,
+    permissions,
     isPermissionReplyPending,
   };
 }
