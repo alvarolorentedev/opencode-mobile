@@ -1,0 +1,2 @@
+- Restored approval mode selection, slash commands, and suggestions when starting a new chat.
+- New unattended chats now apply the required server-side permission baseline at creation.
