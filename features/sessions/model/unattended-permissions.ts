@@ -1,25 +1,20 @@
 import type { Session, SessionPermissionRule } from '@/shared/protocol/opencode/types';
 
+export type ApprovalMode = 'manual' | 'auto' | 'unattended';
+
 // Opening Unattended replaces the session's own rule layer. This is deliberately
 // one literal native rule: the client never derives or evaluates allow/deny.
 export const UNATTENDED_PERMISSIONS: readonly SessionPermissionRule[] = Object.freeze([
   Object.freeze({ action: '*', resource: '*', effect: 'allow' }),
 ]);
 
-export const UNATTENDED_BASELINE_KEY = 'opencodeMobile.unattendedBaseline';
-
+const UNATTENDED_BASELINE_KEY = 'opencodeMobile.unattendedBaseline';
 const BASELINE_VERSION = 1;
 
-export type UnattendedBaseline = {
+type UnattendedBaseline = {
   version: typeof BASELINE_VERSION;
   sessionID: string;
   permissions: SessionPermissionRule[];
-};
-
-export type UnattendedSessionState = {
-  active: boolean;
-  baseline?: SessionPermissionRule[];
-  modified: boolean;
 };
 
 function isRule(value: unknown): value is SessionPermissionRule {
@@ -34,15 +29,16 @@ function copyRules(rules: readonly SessionPermissionRule[] | undefined): Session
   return (rules ?? []).map(({ action, resource, effect }) => ({ action, resource, effect }));
 }
 
-export function normalizeSessionPermissions(rules: readonly SessionPermissionRule[] | undefined): SessionPermissionRule[] {
-  return copyRules(rules);
-}
-
 export function isUnattendedPermissions(rules: readonly SessionPermissionRule[] | undefined): boolean {
   return rules?.length === 1
     && rules[0].action === '*'
     && rules[0].resource === '*'
     && rules[0].effect === 'allow';
+}
+
+export function getApprovalMode(session: Pick<Session, 'permissions'> | undefined, autoApprove: boolean): ApprovalMode {
+  if (isUnattendedPermissions(session?.permissions)) return 'unattended';
+  return autoApprove ? 'auto' : 'manual';
 }
 
 export function sameSessionPermissions(
@@ -70,13 +66,6 @@ export function readUnattendedBaseline(metadata: Session['metadata'], sessionID:
   const value = metadata?.[UNATTENDED_BASELINE_KEY];
   if (!validBaseline(value) || value.sessionID !== sessionID) return undefined;
   return copyRules(value.permissions);
-}
-
-export function getUnattendedState(session: Pick<Session, 'id' | 'permissions' | 'metadata'> | undefined): UnattendedSessionState {
-  if (!session) return { active: false, modified: false };
-  const active = isUnattendedPermissions(session.permissions);
-  const baseline = readUnattendedBaseline(session.metadata, session.id);
-  return { active, modified: !active && baseline !== undefined, ...(baseline ? { baseline } : {}) };
 }
 
 export function withUnattendedBaseline(

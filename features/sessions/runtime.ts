@@ -10,8 +10,9 @@ export { forgetSessionCreation, sessionCreationCommands } from './services/sessi
 export { sessionEditCommands } from './services/session-editing';
 export { sessionRefreshCommands } from './services/session-refresh';
 export { createSessionPermissionCommands } from './services/session-permission-mode';
-export type { PreparedUnattendedChange, SessionPermissionCommands, UnattendedChangeAction } from './services/session-permission-mode';
-export { getUnattendedState, isUnattendedPermissions } from './model/unattended-permissions';
+export type { SessionPermissionCommands } from './services/session-permission-mode';
+export { getApprovalMode, isUnattendedPermissions } from './model/unattended-permissions';
+export type { ApprovalMode } from './model/unattended-permissions';
 export { MAX_ACTIVE_SESSIONS } from './state/use-active-sessions';
 export { mergeSessionStatuses } from './model/session-utils';
 export { migrateMissionStatsCaches } from './services/mission-stats-cache';

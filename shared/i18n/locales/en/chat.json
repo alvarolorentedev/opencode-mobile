@@ -151,7 +151,7 @@
       "compaction": "Maintenance agent that compacts long context."
     },
     "autoApproveEnabled": "Auto-approve",
-    "autoApproveDescription": "Automatically answer pending requests once while the app is connected.",
+    "autoApproveDescription": "Approve requests while the app is running.",
     "askPermission": "Ask before actions",
     "conversationMode": "Conversation mode",
     "conversationHint": "Say “{{phrase}}”, then speak your turn. The app sends only what follows the phrase, reads the reply, and listens again.",
@@ -195,36 +195,11 @@
     "settings": "Composer settings",
     "model": "Model",
     "manualApproval": "Manual approval",
-    "manualApprovalDescription": "Use this session’s permission rules.",
+    "manualApprovalDescription": "Use session permission rules.",
     "autoApproveDeviceDescription": "Applies to sessions on this server while this device is connected.",
     "unattended": {
       "title": "Unattended",
-      "description": "Let the OpenCode server continue this session while Mobile is closed or disconnected.",
-      "activeRestorable": "Active on the server. The original session rules are saved.",
-      "activeNoRestore": "Active on the server. No usable copy of the original session rules is saved.",
-      "modified": "Session permissions were changed outside Unattended.",
-      "restorePrevious": "Restore previous rules",
-      "restorePreviousDescription": "Replace the changed rules with the rules saved before Unattended.",
-      "deviceNote": "Stored by the server for this session. Device approval choices still apply to other sessions.",
-      "offline": "Connect to this server before changing Unattended.",
-      "unavailable": "Unattended requires OpenCode 2.6.5 or newer.",
-      "noRules": "No session rules. The agent’s rules apply.",
-      "effect": {
-        "allow": "Allow",
-        "ask": "Ask",
-        "deny": "Deny"
-      },
-      "activateTitle": "Use Unattended for this session?",
-      "activateRules": "These current session rules will be replaced:",
-      "activateReplacement": "The server will use these rules instead:",
-      "activateConsequences": "Unattended runs on the OpenCode server while Mobile is closed or disconnected. It overrides this session’s rules and its agent’s rules; mandatory server policies and required approvals still apply. Subagents and forks created while it is active inherit it, and turning it off here does not change them. Requests already waiting remain waiting. Other sessions and this device’s approval setting are unchanged.",
-      "confirmActivate": "Enable Unattended",
-      "disableTitle": "Turn off Unattended?",
-      "restoreTitle": "Restore previous rules?",
-      "currentRules": "Current session rules",
-      "restoreReplacement": "These saved rules will replace the current rules:",
-      "clearReplacement": "No usable original rules are saved. Session rules will be cleared, so the agent’s rules apply:",
-      "confirmReplace": "Replace rules"
+      "description": "Allow session actions, overriding ordinary permission rules, even when the app is closed."
     }
   },
   "newChat": {

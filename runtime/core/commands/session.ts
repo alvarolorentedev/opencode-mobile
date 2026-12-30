@@ -190,11 +190,8 @@ export function createSessionCommands(context: CommandContext) {
       });
     }
     return {
-      prepare(sessionID: string, action: Parameters<ReturnType<typeof createSessionPermissionCommands>['prepare']>[1]) {
-        return commands().prepare(sessionID, action);
-      },
-      apply(prepared: Parameters<ReturnType<typeof createSessionPermissionCommands>['apply']>[0]) {
-        return commands().apply(prepared);
+      setUnattended(sessionID: string, active: boolean) {
+        return commands().setUnattended(sessionID, active);
       },
     };
   }

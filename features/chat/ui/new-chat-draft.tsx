@@ -7,6 +7,7 @@ import { ServerPicker } from '@/features/connections/index';
 import { useConnection } from '@/features/connections/context';
 import { useWorkspaceProjects } from '@/features/projects/index';
 import { useAutoApprove } from '@/features/sessions/context';
+import { getApprovalMode } from '@/features/sessions/index';
 import { UpdateBlockingSheet as OverlaySheet } from '@/features/updates/index';
 import { useWorkspaceActions, useWorkspacePreferences, useWorkspaces } from '@/runtime/workspace';
 import { getConnectionUiScope } from '@/shared/contracts/connection-scope';
@@ -293,7 +294,11 @@ export function NewChatDraft({ state, active, onChange, onStateChange, onDestina
       autoRoutingAvailable={modelRouting.available}
       onAutoRoutingChange={(enabled) => updateChatPreferences({ autoModel: { ...chatPreferences.autoModel, enabled } })}
       autoApproveAvailable={serverCapabilities.autoApprove}
-      onSetAutoApprove={(enabled) => { void setAutoApprove(enabled); }}
+      approvalMode={getApprovalMode(undefined, Boolean(chatPreferences.autoApprove))}
+      unattendedAvailable={false}
+      onChangeApprovalMode={(mode) => mode === 'unattended'
+        ? Promise.reject(new Error('This session is unavailable.'))
+        : setAutoApprove(mode === 'auto')}
       chatPreferences={chatPreferences}
       connectionStatus="connected"
       conversation={{ active: false, isListening: false, phase: 'idle', readbackPhase: 'idle', wakePhrase: '', wakePhraseRequired: false }}

@@ -12,7 +12,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { it } from 'vitest';
 
-import { getUnattendedState } from '@/features/sessions/model/unattended-permissions';
+import { isUnattendedPermissions } from '@/features/sessions/model/unattended-permissions';
 
 async function freePort() {
   const listener = net.createServer();
@@ -77,7 +77,7 @@ it('applies Unattended session rules on a real OpenCode 2.7 server without a mod
     const baseline = { version: 1, sessionID: session.id, permissions: session.permissions ?? [] };
     await api.session.update({ sessionID: session.id, permissions: [...canonical], metadata: { 'opencodeMobile.unattendedBaseline': baseline } });
     const active = await api.session.get({ sessionID: session.id });
-    assert.equal(getUnattendedState(active as never).active, true);
+    assert.equal(isUnattendedPermissions(active.permissions), true);
     assert.equal(active.permissions?.[0]?.effect, 'allow');
 
     const allowed = await api.permission.create({ sessionID: session.id, action: 'read', resources: ['README.md'] });
@@ -96,7 +96,7 @@ it('applies Unattended session rules on a real OpenCode 2.7 server without a mod
     await api.permission.reply({ sessionID: session.id, requestID: explicit.id, decision: 'reject' });
 
     const child = await api.session.create({ parentID: session.id, title: 'Child fixture' });
-    assert.equal(getUnattendedState(child as never).active, true, 'a child copies the active rules');
+    assert.equal(isUnattendedPermissions(child.permissions), true, 'a child copies the active rules');
 
     // A second native client can change the rules; nothing in the server restores them automatically.
     await api.session.update({ sessionID: session.id, permissions: [{ action: 'edit', resource: '*', effect: 'deny' }] });
@@ -109,7 +109,7 @@ it('applies Unattended session rules on a real OpenCode 2.7 server without a mod
     assert.deepEqual(restored.permissions, baseline.permissions);
     assert.equal(restored.metadata?.['opencodeMobile.unattendedBaseline'], undefined);
     const childAfter = await api.session.get({ sessionID: child.id });
-    assert.equal(getUnattendedState(childAfter as never).active, true, 'parent disable does not cascade');
+    assert.equal(isUnattendedPermissions(childAfter.permissions), true, 'parent disable does not cascade');
 
     server.kill();
     await once(server, 'exit');

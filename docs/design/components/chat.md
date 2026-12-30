@@ -227,14 +227,16 @@ declared once, at the leaves.
   at 40 dp with hit slop for a 48 dp effective target, so the model label keeps
   the remaining width. The model trigger is a single tappable label.
 - open Approvals directly from the toolbar when the capability is available. The
-  shield indicates Manual approval, and the amber triangle indicates
-  Auto-approve. The sheet marks the current device policy and saves only a
-  different selection; it shares that policy with Settings. On OpenCode 2.6.5
-  and later it also shows the session's server-derived Unattended state. An
-  explicit confirmation lists the rules being replaced, the server-side and
-  child-session consequences, and whether turning it off will restore saved
-  rules or clear them. The toolbar icon reflects server-confirmed Unattended
-  rather than the device preference.
+  sheet presents Manual approval, Auto-approve and, on OpenCode 2.6.5 and later
+  with a session, Unattended as three equally styled radio rows with the shield,
+  amber warning triangle and lightning icons. The effective mode is Unattended
+  when the session holds the canonical server rules, otherwise Auto-approve when
+  the connection preference is on, otherwise Manual. The toolbar icon and label
+  reflect that effective mode. Selecting a different option applies it
+  immediately and dismisses the sheet; selecting the active option only
+  dismisses it. Switching away from Unattended restores saved session rules, or
+  clears the canonical rules when no usable baseline exists, before applying the
+  chosen device preference. There is no confirmation or separate restore flow.
 - open the agent picker from its toolbar icon and the model and reasoning picker
   from the model label; each opens a single sheet, never a menu that opens
   another overlay. The Choose agent sheet lists eligible, visible primary/all
@@ -270,11 +272,13 @@ type ChatComposerProps = {
   isSpeechInputListening: boolean
   isStoppingSession: boolean
   autoApproveAvailable?: boolean
+  approvalMode: ApprovalMode
+  unattendedAvailable?: boolean
   onAttach: () => void
+  onChangeApprovalMode: (mode: ApprovalMode) => Promise<void>
   onDraftChange: (value: string) => void
   onRemoveAttachment: (index: number) => void
   onSend: () => void
-  onSetAutoApprove: (enabled: boolean) => void
   onToggleRecording: () => void
   palette: Palette
   selectedAgentLabel: string

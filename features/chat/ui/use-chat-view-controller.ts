@@ -28,7 +28,7 @@ import { useUnattendedActions } from '@/features/chat/ui/use-unattended-actions'
 import { useComposerSubmission } from '@/features/chat/ui/use-composer-submission';
 import { useComposerSuggestions } from '@/features/chat/ui/use-composer-suggestions';
 import { useApprovals, useAutoApprove, useConnectionSessions, useCurrentSession, useSessionLibrary } from '@/features/sessions/context';
-import { getUnattendedState, resolveSessionChatConfig } from '@/features/sessions/index';
+import { getApprovalMode, resolveSessionChatConfig } from '@/features/sessions/index';
 import { useCapabilities } from '@/features/ai/context';
 import { useChat, useChatBootstrap } from '@/features/chat/context';
 import { useConnection } from '@/features/connections/context';
@@ -114,7 +114,6 @@ export function useChatViewController() {
     setFocusRequest((current) => current + 1);
   }, [addQuote]);
   const isV2 = serverCapabilities.contract === 'v2';
-  const { unattendedAvailable, unattendedUnavailableReason, prepare: prepareUnattended, apply: applyUnattended } = useUnattendedActions({ currentSessionId, sessionPermissions, connection, isV2 });
   const { handleSendPrompt, isSubmittingPrompt, lastSentAttachmentsRef, sideQuestion, closeSideQuestion } = useComposerSubmission({
     capture, clearRevertPrefill, commands, connectionStatus: connection.status, currentSessionId,
     ensureActiveSession, executeCommand, executeShell, hasActiveProject: Boolean(activeProject), isV2,
@@ -205,7 +204,8 @@ export function useChatViewController() {
     () => resolveSessionChatConfig(selectedSession, currentMessages),
     [currentMessages, selectedSession],
   );
-  const unattendedState = useMemo(() => getUnattendedState(selectedSession), [selectedSession]);
+  const approvalMode = useMemo(() => getApprovalMode(selectedSession, Boolean(chatPreferences.autoApprove)), [chatPreferences.autoApprove, selectedSession]);
+  const { unattendedAvailable, setApprovalMode } = useUnattendedActions({ currentSessionId, approvalMode, sessionPermissions, setAutoApprove, connection, isV2 });
   const selectedAgent = getInitialMode(availableAgents, currentConfig, (isV2 ? sessionConfig.agent : undefined) ?? chatPreferences.mode);
   const selectedAgentLabel = availableAgents.find((agent) => agent.id === selectedAgent)?.label
     ?? t('chat:composer.chooseAgent');
@@ -474,8 +474,7 @@ export function useChatViewController() {
       }),
       showSendAction, visibleModels,
       isV2, suggestions, suggestionsActive, suggestionsSearching, suggestionsError,
-      shellMode, focusRequest, hasSession: Boolean(selectedSession), unattendedState, unattendedAvailable, unattendedUnavailableReason,
-      onPrepareUnattended: prepareUnattended, onApplyUnattended: applyUnattended,
+      shellMode, focusRequest, approvalMode, unattendedAvailable, onChangeApprovalMode: setApprovalMode,
       onAgentSelect: handleAgentSelect,
       onModelSelect: handleModelSelect,
     },
@@ -491,7 +490,7 @@ export function useChatViewController() {
       handleDraftChange, handleRevertMessage, handleSelectionChange: setSelection, handleSendPrompt,
       handleSuggestionSelect, handleSpeakEntry, handleToggleRecording, handleModelSelect, handleQuoteMessage, handleOpenMovedSession: openSessionInProject,
       handleVoiceRecovery, recoverFailedInput, refreshDiffs, rejectQuestion, replyToPermission,
-      replyToQuestion, revalidateSession, selectDiffMessage, setAttachments, setAutoApprove, setChangesVisible,
+      replyToQuestion, revalidateSession, selectDiffMessage, setAttachments, setChangesVisible,
       setCopiedMessageId, setDiffScope, setDraft, setExpandedDiffId,
       setProgressVisible, setSendFeedback, setSessionMenuVisible, setSessionSheetVisible, setVoiceFeedback,      switchSession, toggleConversationMode, updateChatPreferences,
     },

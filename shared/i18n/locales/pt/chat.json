@@ -151,7 +151,7 @@
       "compaction": "Agente de manutenção que compacta contexto longo."
     },
     "autoApproveEnabled": "Aprovar automaticamente",
-    "autoApproveDescription": "Responder automaticamente uma vez aos pedidos pendentes enquanto a aplicação está ligada.",
+    "autoApproveDescription": "Aprovar pedidos enquanto a aplicação está em execução.",
     "askPermission": "Perguntar antes de agir",
     "conversationMode": "Modo conversa",
     "conversationHint": "Diga “{{phrase}}” e depois fale. O app envia apenas o que vem depois da frase, lê a resposta e volta a ouvir.",
@@ -195,36 +195,11 @@
     "settings": "Configurações da mensagem",
     "model": "Modelo",
     "manualApproval": "Aprovação manual",
-    "manualApprovalDescription": "Usar as regras de permissão desta sessão.",
+    "manualApprovalDescription": "Usar as regras de permissão da sessão.",
     "autoApproveDeviceDescription": "Aplica-se às sessões deste servidor enquanto este dispositivo está ligado.",
     "unattended": {
       "title": "Sem supervisão",
-      "description": "Deixar o servidor OpenCode continuar esta sessão enquanto o Mobile está fechado ou desligado.",
-      "activeRestorable": "Ativo no servidor. As regras originais da sessão foram guardadas.",
-      "activeNoRestore": "Ativo no servidor. Não existe uma cópia utilizável das regras originais.",
-      "modified": "As permissões da sessão foram alteradas fora de Sem supervisão.",
-      "restorePrevious": "Restaurar regras anteriores",
-      "restorePreviousDescription": "Substituir as regras alteradas pelas guardadas antes de Sem supervisão.",
-      "deviceNote": "Guardado pelo servidor para esta sessão. As opções de aprovação do dispositivo continuam a aplicar-se a outras sessões.",
-      "offline": "Ligue-se a este servidor antes de alterar Sem supervisão.",
-      "unavailable": "Sem supervisão requer OpenCode 2.6.5 ou mais recente.",
-      "noRules": "Sem regras de sessão. Aplicam-se as regras do agente.",
-      "effect": {
-        "allow": "Permitir",
-        "ask": "Perguntar",
-        "deny": "Negar"
-      },
-      "activateTitle": "Usar Sem supervisão nesta sessão?",
-      "activateRules": "Estas regras atuais da sessão serão substituídas:",
-      "activateReplacement": "O servidor usará estas regras em vez delas:",
-      "activateConsequences": "Sem supervisão é executado no servidor OpenCode enquanto o Mobile está fechado ou desligado. Substitui as regras desta sessão e do seu agente; as políticas obrigatórias do servidor e as aprovações exigidas continuam a aplicar-se. Subagentes e bifurcações criados enquanto está ativo herdam-no, e desligá-lo aqui não os altera. Os pedidos já em espera continuam à espera. As outras sessões e a definição de aprovação deste dispositivo não mudam.",
-      "confirmActivate": "Ativar Sem supervisão",
-      "disableTitle": "Desligar Sem supervisão?",
-      "restoreTitle": "Restaurar regras anteriores?",
-      "currentRules": "Regras atuais da sessão",
-      "restoreReplacement": "Estas regras guardadas substituirão as atuais:",
-      "clearReplacement": "Não há regras originais utilizáveis guardadas. As regras da sessão serão limpas e aplicar-se-ão as do agente:",
-      "confirmReplace": "Substituir regras"
+      "description": "Permitir ações da sessão, substituindo as regras de permissão normais, mesmo quando a aplicação está fechada."
     }
   },
   "newChat": {

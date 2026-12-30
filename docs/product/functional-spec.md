@@ -440,7 +440,7 @@ The composer includes:
 - agent picker (a mode bottom sheet ordered Build, Plan, General, Explore, custom agents, Summary, Title, Compaction; built-in modes use short app-local descriptions capped at two lines, and the current selection is marked)
 - model picker
 - reasoning picker
-- Approvals shortcut with an explicit choice between Ask before actions and Auto-approve
+- Approvals shortcut with a single three-way choice between Manual approval, Auto-approve and Unattended
 - optional conversation mode banner
 - server-backed suggestions when the draft starts with `/` (commands) or contains an `@` context token; the sessions group searches active root chats across the same server, including multi-word titles, and sends `@session:<id>`
 - shell mode when the draft starts with `!`
@@ -557,19 +557,24 @@ Abort behavior:
 
 On OpenCode 2, Chat and the server's Approvals settings change the same
 device-local policy for that connection. When enabled, the app approves pending
-requests once. Selecting a different policy in the composer sheet updates it
-immediately. Opening or dismissing the sheet leaves the policy as it was.
-Changing the policy leaves server configuration and saved permission grants intact.
+requests once. The composer Approvals sheet presents Manual approval,
+Auto-approve and, on OpenCode 2.6.5 and later with a session, Unattended as
+three equal radio choices. The effective mode is Unattended when the session
+holds the canonical server rules, otherwise Auto-approve when the device
+preference is on, otherwise Manual. The toolbar icon and label reflect that
+mode.
 
-On OpenCode 2.6.5 and later, the same sheet has a separate **Unattended**
-session control. It replaces the session's server-stored permission rules with
-one allow-all session rule after an explicit confirmation that shows the rules
-being replaced and the consequences. It is server-owned and keeps working while
-the app is closed or disconnected. The original rules and owning session ID are
-saved in session metadata. Turning Unattended off restores those rules only while
-the server still holds the exact Unattended ruleset; a concurrent change requires
-a new explicit restore confirmation. With no usable baseline, the confirmation
-says that session rules will be cleared instead.
+Selecting a different mode applies it immediately and dismisses the sheet;
+selecting the active mode only dismisses it. Switching between Manual and
+Auto-approve changes only the device preference. Selecting Unattended writes one
+allow-all session rule and saves the replaced rules with the owning session ID
+in session metadata. It is server-owned and keeps working while the app is
+closed or disconnected. Leaving Unattended restores the saved baseline, or
+clears the canonical session rules when no usable baseline exists, before
+applying the chosen device preference. If another client already changed the
+server rules, the actual server state is kept instead of restoring over those
+changes. A failed change leaves the confirmed state and uses existing error
+handling.
 
 Unattended overrides agent and session rules, but mandatory server policies and
 required approvals still apply. Pending requests are not approved by activation.
@@ -579,7 +584,8 @@ ruleset into a new root chat. Device Auto-approve skips a session with the
 server-confirmed Unattended rules so it cannot answer remaining mandatory
 approvals. The native write has no compare-and-swap, so an undetected change in
 the final read-to-write window remains last-writer-wins. See
-[ADR 0079](../adr/0079-server-side-unattended-permissions.md).
+[ADR 0079](../adr/0079-server-side-unattended-permissions.md) and
+[ADR 0080](../adr/0080-three-mode-approvals-selector.md).
 
 ## Provider / Model / Reasoning Selection
 

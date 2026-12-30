@@ -28,8 +28,7 @@ export function useCurrentSession(): CurrentSessionContextValue {
   const sessionPermissions = useMemo(() => session.permissions
     ? session.permissions(target, scopeKey, revision)
     : {
-        prepare: () => Promise.reject(new Error('This session is unavailable.')),
-        apply: () => Promise.reject(new Error('This session is unavailable.')),
+        setUnattended: () => Promise.reject(new Error('This session is unavailable.')),
       }, [revision, scopeKey, session, target]);
   const createSession = useMemo(
     () => (title?: string, config?: SessionChatConfig) => createSessionInScope(title, config),

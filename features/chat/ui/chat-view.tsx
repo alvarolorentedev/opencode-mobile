@@ -300,12 +300,9 @@ export function ChatView() {
           onRemoveQuote={composer.onRemoveQuote}
           workspaceMismatch={content.workspaceMismatch}
           autoApproveAvailable={composer.serverCapabilities.autoApprove}
-          hasSession={composer.hasSession}
-          unattendedState={composer.unattendedState}
+          approvalMode={composer.approvalMode}
           unattendedAvailable={composer.unattendedAvailable}
-          unattendedUnavailableReason={composer.unattendedUnavailableReason}
-          onPrepareUnattended={composer.onPrepareUnattended}
-          onApplyUnattended={composer.onApplyUnattended}
+          onChangeApprovalMode={composer.onChangeApprovalMode}
           availableAgents={composer.availableAgents}
           agentsLoading={composer.agentsLoading}
           selectedAgent={composer.selectedAgent}
@@ -343,10 +340,6 @@ export function ChatView() {
 
             setPendingNewChatSend(undefined);
             void actions.handleSendPrompt();
-          }}
-          onSetAutoApprove={(enabled) => {
-            actions.setSendFeedback(undefined);
-            void actions.setAutoApprove(enabled).catch((error) => actions.setSendFeedback(error instanceof Error ? error.message : t('chat:view.couldNotUpdateAutoApprove')));
           }}
           onToggleRecording={() => void actions.handleToggleRecording()}
           palette={palette}

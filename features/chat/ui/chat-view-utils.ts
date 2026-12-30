@@ -1,7 +1,7 @@
 import type { TranscriptEntry } from '@/shared/presentation/format';
 import type { TranscriptRow } from '@/shared/presentation/transcript';
 import type { SessionStatus } from '@/shared/protocol/opencode/types';
-import type { ChatBackgroundActions } from '@/features/sessions/index';
+import type { ApprovalMode, ChatBackgroundActions } from '@/features/sessions/index';
 
 export const STARTER_PROMPT_KEYS = [
   'chat:starter.prompts.polish',
@@ -9,8 +9,8 @@ export const STARTER_PROMPT_KEYS = [
   'chat:starter.prompts.implement',
 ];
 
-export function getAutoApproveIcon(autoApprove: boolean) {
-  return autoApprove ? 'alert-outline' : 'shield-outline';
+export function getApprovalModeIcon(mode: ApprovalMode) {
+  return mode === 'unattended' ? 'lightning-bolt-outline' : mode === 'auto' ? 'alert-outline' : 'shield-outline';
 }
 
 // The assistant message records the model that produced it. Prefer the catalog

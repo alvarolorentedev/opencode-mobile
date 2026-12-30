@@ -76,17 +76,29 @@ describe('conversation mode and dictation', () => {
   });
 
   it('passes the current policy to the approvals sheet without writing on open or close', () => {
-    const onSetAutoApprove = vi.fn();
-    const { result } = chatComposerProbe({ onSetAutoApprove, draft: 'Keep this draft' });
+    const onChangeApprovalMode = vi.fn(async () => {});
+    const { result } = chatComposerProbe({ onChangeApprovalMode, approvalMode: 'auto', draft: 'Keep this draft' });
     const trigger = () => find(result.current, 'chat-composer-approvals')!;
     const sheet = () => find(result.current, 'chat-composer-approvals-sheet')!;
+    expect(trigger().props.accessibilityLabel).toBe('chat:composer.approvals: chat:composer.autoApproveEnabled');
     expect(sheet()).toBeUndefined();
     act(() => trigger().props.onPress());
-    expect(sheet().props.autoApprove).toBe(false);
-    expect(sheet().props.onSetAutoApprove).toBe(onSetAutoApprove);
+    expect(sheet().props.mode).toBe('auto');
+    expect(sheet().props.onChangeMode).toBe(onChangeApprovalMode);
     act(() => sheet().props.onClose());
-    expect(onSetAutoApprove).not.toHaveBeenCalled();
+    expect(onChangeApprovalMode).not.toHaveBeenCalled();
     expect(sheet()).toBeUndefined();
+  });
+
+  it('shows the effective approval mode icon in the toolbar', () => {
+    const iconName = (mode: 'manual' | 'auto' | 'unattended') => {
+      const runtime = chatComposerProbe({ approvalMode: mode, draft: 'Keep this draft' });
+      const icon = find(runtime.result.current, 'chat-composer-approvals-icon');
+      return icon?.props.name;
+    };
+    expect(iconName('manual')).toBe('shield-outline');
+    expect(iconName('auto')).toBe('alert-outline');
+    expect(iconName('unattended')).toBe('lightning-bolt-outline');
   });
 
   it('omits the Approvals trigger and sheet without the server capability', () => {

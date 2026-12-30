@@ -2,7 +2,6 @@ import type { Session, SessionStatus } from '@/shared/protocol/opencode/types';
 
 import type { SavedPermissionRule } from '@/shared/protocol/opencode/client';
 import type { SessionChatConfig } from './chat-config';
-import type { PreparedUnattendedChange, UnattendedChangeAction } from '../services/session-permission-mode';
 
 export type SessionDeepLinkTarget = {
   sessionId: string;
@@ -48,8 +47,7 @@ export type CurrentSessionContextValue = {
   revalidateSession: (sessionId: string, options?: { silent?: boolean; force?: boolean }) => Promise<void>;
   createSession: (title?: string, config?: SessionChatConfig) => Promise<Session>;
   sessionPermissions: {
-    prepare: (sessionID: string, action: UnattendedChangeAction) => Promise<PreparedUnattendedChange>;
-    apply: (prepared: PreparedUnattendedChange) => Promise<Session>;
+    setUnattended: (sessionID: string, active: boolean) => Promise<Session>;
   };
 };
 

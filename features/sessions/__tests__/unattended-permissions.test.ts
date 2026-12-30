@@ -3,10 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { Session } from '@/shared/protocol/opencode/types';
 
 import {
-  getUnattendedState,
+  getApprovalMode,
   isUnattendedPermissions,
   readUnattendedBaseline,
-  UNATTENDED_BASELINE_KEY,
   UNATTENDED_PERMISSIONS,
   withUnattendedBaseline,
   withoutUnattendedBaseline,
@@ -18,7 +17,7 @@ function session(overrides: Partial<Session> = {}): Session {
   return { id: 'ses_root', title: '', time: { created: 1, updated: 1 }, ...overrides };
 }
 
-describe('unattended permission state', () => {
+describe('approval mode and unattended permissions', () => {
   it('matches only the exact canonical single allow rule', () => {
     expect(isUnattendedPermissions(UNATTENDED_PERMISSIONS)).toBe(true);
     expect(isUnattendedPermissions([{ action: '*', resource: '*', effect: 'allow' }])).toBe(true);
@@ -26,6 +25,15 @@ describe('unattended permission state', () => {
     expect(isUnattendedPermissions([{ action: '*', resource: '*', effect: 'ask' }])).toBe(false);
     expect(isUnattendedPermissions([...UNATTENDED_PERMISSIONS, ...previous])).toBe(false);
     expect(isUnattendedPermissions([{ action: '*', resource: '*', effect: 'allow' }, { action: '*', resource: '*', effect: 'deny' }])).toBe(false);
+  });
+
+  it('derives one effective approval mode with server Unattended precedence', () => {
+    expect(getApprovalMode(session({ permissions: [...UNATTENDED_PERMISSIONS] }), false)).toBe('unattended');
+    expect(getApprovalMode(session({ permissions: [...UNATTENDED_PERMISSIONS] }), true)).toBe('unattended');
+    expect(getApprovalMode(session({ permissions: previous }), true)).toBe('auto');
+    expect(getApprovalMode(session({ permissions: previous }), false)).toBe('manual');
+    expect(getApprovalMode(undefined, true)).toBe('auto');
+    expect(getApprovalMode(undefined, false)).toBe('manual');
   });
 
   it('round-trips a server metadata baseline and rejects a child copy', () => {
@@ -39,17 +47,6 @@ describe('unattended permission state', () => {
   it('keeps an empty saved ruleset distinct from no baseline', () => {
     const metadata = withUnattendedBaseline(undefined, 'ses_root', []);
     expect(readUnattendedBaseline(metadata, 'ses_root')).toEqual([]);
-    const state = getUnattendedState(session({ metadata, permissions: [] }));
-    expect(state).toEqual({ active: false, modified: true, baseline: [] });
-  });
-
-  it('derives active and modified state from server data', () => {
-    expect(getUnattendedState(session({ permissions: [...UNATTENDED_PERMISSIONS] })).active).toBe(true);
-    const modified = getUnattendedState(session({
-      permissions: previous,
-      metadata: { [UNATTENDED_BASELINE_KEY]: { version: 1, sessionID: 'ses_root', permissions: [] } },
-    }));
-    expect(modified.active).toBe(false);
-    expect(modified.modified).toBe(true);
+    expect(readUnattendedBaseline(withoutUnattendedBaseline(metadata), 'ses_root')).toBeUndefined();
   });
 });
