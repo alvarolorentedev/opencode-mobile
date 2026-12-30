@@ -182,13 +182,13 @@
       "references": "Referencias",
       "searching": "Buscando archivos del proyecto…",
       "empty": "Sin resultados",
-      "sessions": "Sessions"
+      "sessions": "Sesiones"
     },
     "readingReply": "Leyendo la respuesta en voz alta. La escucha se reanuda al terminar.",
     "confirming": "Confirmación",
     "confirmHint": "Revisa el comando reconocido y luego envía, reintenta, edita o cancela.",
     "noWakeHint": "Escuchando tu comando. La confirmación protege lo que se envía.",
-    "quotesWithCommands": "Remove the quotes before running a command.",
+    "quotesWithCommands": "Quita las citas antes de ejecutar un comando.",
     "takePhoto": "Tomar foto",
     "cameraUnavailable": "El acceso a la cámara está desactivado. Actívalo en los ajustes del sistema o elige una foto o un archivo.",
     "messagePlaceholder": "Mensaje para OpenCode",
@@ -275,11 +275,11 @@
     "running": "En ejecución",
     "unread": "No leído",
     "noMatchingChats": "Ningún chat coincide con tu búsqueda.",
-    "archive": "Archive",
-    "restore": "Restore",
-    "archivedAt": "Archived {{time}}",
-    "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats.",
+    "archive": "Archivar",
+    "restore": "Restaurar",
+    "archivedAt": "Archivado {{time}}",
+    "showArchived": "Mostrar archivados",
+    "noArchivedChats": "No hay chats archivados.",
     "filters": "Filtros de conversaciones",
     "clearFilters": "Borrar filtros",
     "applyFilters": "Aplicar filtros",
@@ -424,7 +424,7 @@
     "rejected": "Rechazado: revisa el mensaje e inténtalo de nuevo",
     "restore": "Restaurar",
     "blocked": "Esperando un mensaje anterior",
-    "sendNow": "Send now",
+    "sendNow": "Enviar ahora",
     "copy": "Copiar mensaje en cola",
     "copied": "Copiado",
     "edit": "Editar mensaje en cola",
@@ -555,57 +555,57 @@
     "openChat": "Abrir chat"
   },
   "archivedNotice": {
-    "title": "This chat is archived",
-    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
-    "restore": "Restore",
-    "restoreFailed": "Could not restore this chat."
+    "title": "Este chat está archivado",
+    "hint": "Restáuralo para volver a mostrarlo en Chats. Enviar un mensaje nuevo también lo restaura.",
+    "restore": "Restaurar",
+    "restoreFailed": "No se pudo restaurar este chat."
   },
   "sessionMore": {
-    "notifications": "Notifications",
-    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "notifications": "Notificaciones",
+    "notificationsHint": "Elige qué avisos puede enviarte este chat. Silenciarlo no oculta las solicitudes de permisos, las preguntas ni Mission Control.",
     "policies": {
       "default": {
-        "title": "Default",
-        "description": "Follow the app’s notification settings."
+        "title": "Predeterminado",
+        "description": "Usar los ajustes de notificaciones de la app."
       },
       "all": {
-        "title": "All activity",
-        "description": "Completions, failures and requests that need you."
+        "title": "Toda la actividad",
+        "description": "Finalizaciones, errores y solicitudes que requieren tu atención."
       },
       "attention": {
-        "title": "Attention only",
-        "description": "Requests that need you and failed runs."
+        "title": "Solo avisos importantes",
+        "description": "Solicitudes que requieren tu atención y ejecuciones fallidas."
       },
       "muted": {
-        "title": "Muted",
-        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+        "title": "Silenciado",
+        "description": "Sin avisos de este chat. Las solicitudes dentro de la app y Mission Control siguen actualizándose."
       }
     },
-    "more": "More"
+    "more": "Más"
   },
   "quotes": {
-    "remove": "Remove quote",
-    "tooLong": "That message is too long to quote.",
-    "tooMany": "You can quote up to five messages.",
-    "quote": "Quote"
+    "remove": "Quitar cita",
+    "tooLong": "Ese mensaje es demasiado largo para citarlo.",
+    "tooMany": "Puedes citar hasta cinco mensajes.",
+    "quote": "Citar"
   },
   "sessionMove": {
-    "title": "Move chat",
-    "current": "Current folder",
-    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
-    "knownProjects": "Known projects",
-    "selectFolder": "Select this folder",
-    "destination": "Destination",
-    "confirm": "Move here",
-    "failed": "Could not move this chat.",
-    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
-    "action": "Move to folder…"
+    "title": "Mover chat",
+    "current": "Carpeta actual",
+    "hint": "Al mover el chat, cambia la carpeta en la que se ejecuta. Los archivos, los cambios sin confirmar, los worktrees y los terminales permanecen donde están.",
+    "knownProjects": "Proyectos conocidos",
+    "selectFolder": "Seleccionar esta carpeta",
+    "destination": "Destino",
+    "confirm": "Mover aquí",
+    "failed": "No se pudo mover este chat.",
+    "unconfirmed": "No se pudo confirmar el traslado. Comprueba la carpeta del chat antes de volver a intentarlo.",
+    "action": "Mover a otra carpeta…"
   },
   "movedNotice": {
-    "title": "This chat moved",
-    "hint": "Open it in {{directory}} before sending or using project files.",
-    "open": "Open",
-    "openFailed": "Could not open this chat in its new folder."
+    "title": "Este chat se ha movido",
+    "hint": "Ábrelo en {{directory}} antes de enviar mensajes o usar archivos del proyecto.",
+    "open": "Abrir",
+    "openFailed": "No se pudo abrir este chat en su nueva carpeta."
   },
   "background": {
     "title": "Trabajo en segundo plano",
