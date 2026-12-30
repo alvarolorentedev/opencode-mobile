@@ -562,7 +562,7 @@
   },
   "sessionMore": {
     "notifications": "Benachrichtigungen",
-    "notificationsHint": "Wähle, worüber dich dieser Chat benachrichtigen darf. Stummschalten blendet Berechtigungsanfragen, Fragen und Mission Control nicht aus.",
+    "notificationsHint": "Wähle, worüber dich dieser Chat benachrichtigen darf. Stummschalten blendet Berechtigungsanfragen, Fragen und Missionskontrolle nicht aus.",
     "policies": {
       "default": {
         "title": "Standard",
@@ -578,7 +578,7 @@
       },
       "muted": {
         "title": "Stummgeschaltet",
-        "description": "Keine Benachrichtigungen für diesen Chat. Anfragen in der App und Mission Control werden weiterhin aktualisiert."
+        "description": "Keine Benachrichtigungen für diesen Chat. Anfragen in der App und Missionskontrolle werden weiterhin aktualisiert."
       }
     },
     "more": "Mehr"
