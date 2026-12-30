@@ -182,13 +182,13 @@
       "references": "参照",
       "searching": "プロジェクトファイルを検索中…",
       "empty": "一致する結果がありません",
-      "sessions": "Sessions"
+      "sessions": "セッション"
     },
     "readingReply": "返信を読み上げています。終了後に聞き取りを再開します。",
     "confirming": "確認中",
     "confirmHint": "認識したコマンドを確認し、送信・再試行・編集・キャンセルを選びます。",
     "noWakeHint": "コマンドを聞き取っています。確認ステップが送信内容を保護します。",
-    "quotesWithCommands": "Remove the quotes before running a command.",
+    "quotesWithCommands": "コマンドを実行する前に引用を削除してください。",
     "takePhoto": "写真を撮る",
     "cameraUnavailable": "カメラへのアクセスがオフです。システム設定で有効にするか、写真またはファイルを選択してください。",
     "messagePlaceholder": "OpenCode にメッセージ",
@@ -275,11 +275,11 @@
     "running": "実行中",
     "unread": "未読",
     "noMatchingChats": "検索に一致するチャットがありません。",
-    "archive": "Archive",
-    "restore": "Restore",
-    "archivedAt": "Archived {{time}}",
-    "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats.",
+    "archive": "アーカイブ",
+    "restore": "復元",
+    "archivedAt": "アーカイブ日時：{{time}}",
+    "showArchived": "アーカイブ済みを表示",
+    "noArchivedChats": "アーカイブ済みのチャットはありません。",
     "filters": "会話のフィルター",
     "clearFilters": "フィルターをクリア",
     "applyFilters": "フィルターを適用",
@@ -424,7 +424,7 @@
     "rejected": "拒否されました — メッセージを確認して再試行してください",
     "restore": "復元",
     "blocked": "前のメッセージを待機中",
-    "sendNow": "Send now",
+    "sendNow": "今すぐ送信",
     "copy": "待機中のメッセージをコピー",
     "copied": "コピーしました",
     "edit": "待機中のメッセージを編集",
@@ -555,57 +555,57 @@
     "openChat": "チャットを開く"
   },
   "archivedNotice": {
-    "title": "This chat is archived",
-    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
-    "restore": "Restore",
-    "restoreFailed": "Could not restore this chat."
+    "title": "このチャットはアーカイブされています",
+    "hint": "復元するとチャット一覧に戻ります。新しいメッセージを送信しても復元されます。",
+    "restore": "復元",
+    "restoreFailed": "チャットを復元できませんでした。"
   },
   "sessionMore": {
-    "notifications": "Notifications",
-    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "notifications": "通知",
+    "notificationsHint": "このチャットから受け取る通知を選択します。ミュートしても権限のリクエスト、質問、Mission Control は非表示になりません。",
     "policies": {
       "default": {
-        "title": "Default",
-        "description": "Follow the app’s notification settings."
+        "title": "デフォルト",
+        "description": "アプリの通知設定に従います。"
       },
       "all": {
-        "title": "All activity",
-        "description": "Completions, failures and requests that need you."
+        "title": "すべてのアクティビティ",
+        "description": "完了、失敗、対応が必要なリクエスト。"
       },
       "attention": {
-        "title": "Attention only",
-        "description": "Requests that need you and failed runs."
+        "title": "重要な通知のみ",
+        "description": "対応が必要なリクエストと実行の失敗。"
       },
       "muted": {
-        "title": "Muted",
-        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+        "title": "ミュート",
+        "description": "このチャットからの通知はありません。アプリ内のリクエストと Mission Control は引き続き更新されます。"
       }
     },
-    "more": "More"
+    "more": "その他"
   },
   "quotes": {
-    "remove": "Remove quote",
-    "tooLong": "That message is too long to quote.",
-    "tooMany": "You can quote up to five messages.",
-    "quote": "Quote"
+    "remove": "引用を削除",
+    "tooLong": "このメッセージは長すぎるため引用できません。",
+    "tooMany": "最大5件のメッセージを引用できます。",
+    "quote": "引用"
   },
   "sessionMove": {
-    "title": "Move chat",
-    "current": "Current folder",
-    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
-    "knownProjects": "Known projects",
-    "selectFolder": "Select this folder",
-    "destination": "Destination",
-    "confirm": "Move here",
-    "failed": "Could not move this chat.",
-    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
-    "action": "Move to folder…"
+    "title": "チャットを移動",
+    "current": "現在のフォルダー",
+    "hint": "移動するとチャットの実行フォルダーが変わります。ファイル、コミットされていない変更、ワークツリー、ターミナルは元の場所に残ります。",
+    "knownProjects": "既知のプロジェクト",
+    "selectFolder": "このフォルダーを選択",
+    "destination": "移動先",
+    "confirm": "ここに移動",
+    "failed": "チャットを移動できませんでした。",
+    "unconfirmed": "移動を確認できませんでした。再試行する前にチャットのフォルダーを確認してください。",
+    "action": "フォルダーに移動…"
   },
   "movedNotice": {
-    "title": "This chat moved",
-    "hint": "Open it in {{directory}} before sending or using project files.",
-    "open": "Open",
-    "openFailed": "Could not open this chat in its new folder."
+    "title": "このチャットは移動されました",
+    "hint": "メッセージを送信したりプロジェクトファイルを使用したりする前に、{{directory}} で開いてください。",
+    "open": "開く",
+    "openFailed": "新しいフォルダーでチャットを開けませんでした。"
   },
   "background": {
     "title": "バックグラウンド作業",
