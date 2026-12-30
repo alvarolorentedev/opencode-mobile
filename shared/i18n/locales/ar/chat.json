@@ -190,13 +190,13 @@
       "references": "المراجع",
       "searching": "جارٍ البحث في ملفات المشروع...",
       "empty": "لا توجد نتائج مطابقة",
-      "sessions": "Sessions"
+      "sessions": "الجلسات"
     },
     "readingReply": "قراءة الرد بصوت عال. يتم استئناف الاستماع عند الانتهاء.",
     "confirming": "تأكيد الأمر",
     "confirmHint": "قم بمراجعة الأمر الذي تم التعرف عليه، ثم قم بالإرسال أو إعادة المحاولة أو التحرير أو الإلغاء.",
     "noWakeHint": "الاستماع لأوامرك. التأكيد يحمي ما يتم إرساله.",
-    "quotesWithCommands": "Remove the quotes before running a command.",
+    "quotesWithCommands": "أزل الاقتباسات قبل تشغيل الأمر.",
     "takePhoto": "التقاط صورة",
     "cameraUnavailable": "الوصول إلى الكاميرا متوقف. فعّله من إعدادات النظام، أو اختر صورة أو ملفًا.",
     "messagePlaceholder": "رسالة إلى OpenCode",
@@ -283,11 +283,11 @@
     "running": "الجري",
     "unread": "غير مقروء",
     "noMatchingChats": "لا توجد محادثات تطابق بحثك.",
-    "archive": "Archive",
-    "restore": "Restore",
-    "archivedAt": "Archived {{time}}",
-    "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats.",
+    "archive": "أرشفة",
+    "restore": "استعادة",
+    "archivedAt": "تمت الأرشفة في {{time}}",
+    "showArchived": "عرض المحادثات المؤرشفة",
+    "noArchivedChats": "لا توجد محادثات مؤرشفة.",
     "filters": "مرشحات المحادثات",
     "clearFilters": "مسح المرشحات",
     "applyFilters": "تطبيق المرشحات",
@@ -436,7 +436,7 @@
     "rejected": "مرفوض — تحقق من الرسالة وحاول مرة أخرى",
     "restore": "استعادة",
     "blocked": "في انتظار رسالة سابقة",
-    "sendNow": "Send now",
+    "sendNow": "إرسال الآن",
     "copy": "نسخ الرسالة المنتظرة",
     "copied": "تم النسخ",
     "edit": "تعديل الرسالة المنتظرة",
@@ -567,57 +567,57 @@
     "openChat": "فتح المحادثة"
   },
   "archivedNotice": {
-    "title": "This chat is archived",
-    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
-    "restore": "Restore",
-    "restoreFailed": "Could not restore this chat."
+    "title": "هذه المحادثة مؤرشفة",
+    "hint": "استعدها لإعادتها إلى قائمة المحادثات. يؤدي إرسال رسالة جديدة أيضًا إلى استعادتها.",
+    "restore": "استعادة",
+    "restoreFailed": "تعذرت استعادة هذه المحادثة."
   },
   "sessionMore": {
-    "notifications": "Notifications",
-    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "notifications": "الإشعارات",
+    "notificationsHint": "اختر الأحداث التي تريد تلقي إشعارات عنها من هذه المحادثة. لا يؤدي كتم الإشعارات إلى إخفاء طلبات الأذونات أو الأسئلة أو Mission Control.",
     "policies": {
       "default": {
-        "title": "Default",
-        "description": "Follow the app’s notification settings."
+        "title": "افتراضي",
+        "description": "اتباع إعدادات الإشعارات في التطبيق."
       },
       "all": {
-        "title": "All activity",
-        "description": "Completions, failures and requests that need you."
+        "title": "كل الأنشطة",
+        "description": "اكتمال المهام وفشلها والطلبات التي تحتاج إلى انتباهك."
       },
       "attention": {
-        "title": "Attention only",
-        "description": "Requests that need you and failed runs."
+        "title": "الإشعارات المهمة فقط",
+        "description": "الطلبات التي تحتاج إلى انتباهك وعمليات التنفيذ الفاشلة."
       },
       "muted": {
-        "title": "Muted",
-        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+        "title": "مكتومة",
+        "description": "لن تتلقى إشعارات من هذه المحادثة. يستمر تحديث الطلبات داخل التطبيق وMission Control."
       }
     },
-    "more": "More"
+    "more": "المزيد"
   },
   "quotes": {
-    "remove": "Remove quote",
-    "tooLong": "That message is too long to quote.",
-    "tooMany": "You can quote up to five messages.",
-    "quote": "Quote"
+    "remove": "إزالة الاقتباس",
+    "tooLong": "هذه الرسالة طويلة جدًا ولا يمكن اقتباسها.",
+    "tooMany": "يمكنك اقتباس ما يصل إلى خمس رسائل.",
+    "quote": "اقتباس"
   },
   "sessionMove": {
-    "title": "Move chat",
-    "current": "Current folder",
-    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
-    "knownProjects": "Known projects",
-    "selectFolder": "Select this folder",
-    "destination": "Destination",
-    "confirm": "Move here",
-    "failed": "Could not move this chat.",
-    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
-    "action": "Move to folder…"
+    "title": "نقل المحادثة",
+    "current": "المجلد الحالي",
+    "hint": "يؤدي نقل المحادثة إلى تغيير مجلد تشغيلها. تبقى الملفات والتغييرات غير المثبتة في Git وأشجار العمل والطرفيات في أماكنها.",
+    "knownProjects": "المشاريع المعروفة",
+    "selectFolder": "اختيار هذا المجلد",
+    "destination": "الوجهة",
+    "confirm": "النقل إلى هنا",
+    "failed": "تعذر نقل هذه المحادثة.",
+    "unconfirmed": "تعذر تأكيد النقل. تحقق من مجلد المحادثة قبل إعادة المحاولة.",
+    "action": "نقل إلى مجلد…"
   },
   "movedNotice": {
-    "title": "This chat moved",
-    "hint": "Open it in {{directory}} before sending or using project files.",
-    "open": "Open",
-    "openFailed": "Could not open this chat in its new folder."
+    "title": "تم نقل هذه المحادثة",
+    "hint": "افتحها في {{directory}} قبل إرسال الرسائل أو استخدام ملفات المشروع.",
+    "open": "فتح",
+    "openFailed": "تعذر فتح هذه المحادثة في مجلدها الجديد."
   },
   "background": {
     "title": "العمل في الخلفية",
