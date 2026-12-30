@@ -562,7 +562,7 @@
   },
   "sessionMore": {
     "notifications": "Notifications",
-    "notificationsHint": "Choisissez les alertes de cette conversation. La mise en sourdine ne masque jamais les demandes d’autorisation, les questions ni Mission Control.",
+    "notificationsHint": "Choisissez les alertes de cette conversation. La mise en sourdine ne masque jamais les demandes d’autorisation, les questions ni Contrôle des missions.",
     "policies": {
       "default": {
         "title": "Par défaut",
@@ -578,7 +578,7 @@
       },
       "muted": {
         "title": "En sourdine",
-        "description": "Aucune alerte pour cette conversation. Les demandes dans l’application et Mission Control continuent de s’actualiser."
+        "description": "Aucune alerte pour cette conversation. Les demandes dans l’application et Contrôle des missions continuent de s’actualiser."
       }
     },
     "more": "Plus"
