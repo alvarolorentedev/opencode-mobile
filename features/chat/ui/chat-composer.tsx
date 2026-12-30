@@ -176,7 +176,7 @@ export function ChatComposer({
   const autoApprove = Boolean(chatPreferences.autoApprove);
   const unattendedActive = unattendedState?.active === true;
   const approvalLabel = unattendedActive
-    ? t('chat:unattended.title')
+    ? t('chat:composer.unattended.title')
     : t(autoApprove ? 'chat:composer.autoApproveEnabled' : 'chat:composer.manualApproval');
 
   const [settings, setSettings] = useState<'agent' | 'model' | 'approvals' | undefined>();

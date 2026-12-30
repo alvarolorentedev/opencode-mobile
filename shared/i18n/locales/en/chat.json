@@ -207,7 +207,7 @@
       "restorePreviousDescription": "Replace the changed rules with the rules saved before Unattended.",
       "deviceNote": "Stored by the server for this session. Device approval choices still apply to other sessions.",
       "offline": "Connect to this server before changing Unattended.",
-      "unavailable": "Unattended requires OpenCode 2.7.0 or newer.",
+      "unavailable": "Unattended requires OpenCode 2.6.5 or newer.",
       "noRules": "No session rules. The agent’s rules apply.",
       "effect": {
         "allow": "Allow",

@@ -229,7 +229,7 @@ declared once, at the leaves.
 - open Approvals directly from the toolbar when the capability is available. The
   shield indicates Manual approval, and the amber triangle indicates
   Auto-approve. The sheet marks the current device policy and saves only a
-  different selection; it shares that policy with Settings. On OpenCode 2.7.0
+  different selection; it shares that policy with Settings. On OpenCode 2.6.5
   and later it also shows the session's server-derived Unattended state. An
   explicit confirmation lists the rules being replaced, the server-side and
   child-session consequences, and whether turning it off will restore saved

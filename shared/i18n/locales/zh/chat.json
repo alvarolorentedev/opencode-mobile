@@ -207,7 +207,7 @@
       "restorePreviousDescription": "用启用无人值守之前保存的规则替换已更改的规则。",
       "deviceNote": "由服务器为此会话保存。设备的批准选项仍适用于其他会话。",
       "offline": "更改无人值守前请先连接此服务器。",
-      "unavailable": "无人值守需要 OpenCode 2.7.0 或更高版本。",
+      "unavailable": "无人值守需要 OpenCode 2.6.5 或更高版本。",
       "noRules": "没有会话规则。将应用智能体的规则。",
       "effect": {
         "allow": "允许",

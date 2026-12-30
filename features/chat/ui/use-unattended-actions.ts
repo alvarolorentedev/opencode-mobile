@@ -11,7 +11,7 @@ export function useUnattendedActions(input: {
 }) {
   const { currentSessionId, sessionPermissions, connection, isV2 } = input;
   const unattendedAvailable = isV2 && connection.status === 'connected'
-    && serverVersionSupport(connection.version, '2.7.0') === 'yes';
+    && serverVersionSupport(connection.version, '2.6.5') === 'yes';
   const unattendedUnavailableReason = connection.status === 'connected' ? 'unsupported' as const : 'offline' as const;
   const prepare = useCallback((action: import('@/features/sessions/runtime').UnattendedChangeAction) => {
     if (!currentSessionId) return Promise.reject(new Error('This session is unavailable.'));

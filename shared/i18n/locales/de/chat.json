@@ -207,7 +207,7 @@
       "restorePreviousDescription": "Die geänderten Regeln durch die vor Unbeaufsichtigt gespeicherten Regeln ersetzen.",
       "deviceNote": "Wird vom Server für diese Sitzung gespeichert. Gerätegenehmigungen gelten weiterhin für andere Sitzungen.",
       "offline": "Mit diesem Server verbinden, bevor Unbeaufsichtigt geändert wird.",
-      "unavailable": "Unbeaufsichtigt erfordert OpenCode 2.7.0 oder neuer.",
+      "unavailable": "Unbeaufsichtigt erfordert OpenCode 2.6.5 oder neuer.",
       "noRules": "Keine Sitzungsregeln. Die Regeln des Agenten gelten.",
       "effect": {
         "allow": "Erlauben",

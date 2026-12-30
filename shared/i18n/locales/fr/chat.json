@@ -207,7 +207,7 @@
       "restorePreviousDescription": "Remplacer les règles modifiées par celles enregistrées avant Sans surveillance.",
       "deviceNote": "Enregistré par le serveur pour cette session. Les choix d’approbation de l’appareil s’appliquent toujours aux autres sessions.",
       "offline": "Connectez-vous à ce serveur avant de modifier Sans surveillance.",
-      "unavailable": "Sans surveillance nécessite OpenCode 2.7.0 ou ultérieur.",
+      "unavailable": "Sans surveillance nécessite OpenCode 2.6.5 ou ultérieur.",
       "noRules": "Aucune règle de session. Les règles de l’agent s’appliquent.",
       "effect": {
         "allow": "Autoriser",

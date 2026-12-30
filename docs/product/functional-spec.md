@@ -561,7 +561,7 @@ requests once. Selecting a different policy in the composer sheet updates it
 immediately. Opening or dismissing the sheet leaves the policy as it was.
 Changing the policy leaves server configuration and saved permission grants intact.
 
-On OpenCode 2.7.0 and later, the same sheet has a separate **Unattended**
+On OpenCode 2.6.5 and later, the same sheet has a separate **Unattended**
 session control. It replaces the session's server-stored permission rules with
 one allow-all session rule after an explicit confirmation that shows the rules
 being replaced and the consequences. It is server-owned and keeps working while

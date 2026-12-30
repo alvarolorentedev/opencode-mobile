@@ -8,14 +8,14 @@ import { useUnattendedActions } from '../ui/use-unattended-actions';
 const sessionPermissions = { prepare: vi.fn(), apply: vi.fn() };
 
 describe('unattended action availability', () => {
-  it('requires a connected OpenCode 2.7.0 server', () => {
+  it('requires a connected OpenCode 2.6.5 server', () => {
     const render = (status: string, version?: string) => renderHook(useUnattendedActions, {
       currentSessionId: 'ses_1', sessionPermissions, isV2: true, connection: { status, ...(version ? { version } : {}) },
     }).result.current.unattendedAvailable;
+    expect(render('connected', '2.6.5')).toBe(true);
     expect(render('connected', '2.7.0')).toBe(true);
-    expect(render('connected', '2.8.1')).toBe(true);
-    expect(render('connected', '2.6.7')).toBe(false);
+    expect(render('connected', '2.6.4')).toBe(false);
     expect(render('connected')).toBe(false);
-    expect(render('idle', '2.7.0')).toBe(false);
+    expect(render('idle', '2.6.5')).toBe(false);
   });
 });

@@ -9,7 +9,7 @@
 ## Context
 
 Device Auto-approve answers pending requests once while the app is connected. It
-cannot answer while the phone is locked or the app is suspended. OpenCode 2.7.0
+cannot answer while the phone is locked or the app is suspended. OpenCode 2.6.5
 allows a session's permission rules to be replaced with `session.update`, and
 the server evaluates that session layer after agent rules. A session rule can
 therefore keep work running without the app.
@@ -46,7 +46,7 @@ is a documented native limit rather than a reason to add tree reconciliation.
 The app's new-chat inheritance omits permissions when its newest root source is
 Unattended, so unrelated new chats do not copy the mode.
 
-The control is in the existing composer approval sheet on OpenCode 2.7.0 and
+The control is in the existing composer approval sheet on OpenCode 2.6.5 and
 later. Manual approval and Auto-approve retain their connection-scoped device
 behaviour. While Unattended is active, the device auto-approver skips that
 session so it cannot answer mandatory approvals.

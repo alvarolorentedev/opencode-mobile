@@ -207,7 +207,7 @@
       "restorePreviousDescription": "Substituir as regras alteradas pelas guardadas antes de Sem supervisão.",
       "deviceNote": "Guardado pelo servidor para esta sessão. As opções de aprovação do dispositivo continuam a aplicar-se a outras sessões.",
       "offline": "Ligue-se a este servidor antes de alterar Sem supervisão.",
-      "unavailable": "Sem supervisão requer OpenCode 2.7.0 ou mais recente.",
+      "unavailable": "Sem supervisão requer OpenCode 2.6.5 ou mais recente.",
       "noRules": "Sem regras de sessão. Aplicam-se as regras do agente.",
       "effect": {
         "allow": "Permitir",

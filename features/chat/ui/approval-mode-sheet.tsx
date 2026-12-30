@@ -29,11 +29,11 @@ type Props = {
 function RuleList({ rules }: { rules: readonly SessionPermissionRule[] }) {
   const { t } = useTranslation();
   if (rules.length === 0) {
-    return <Text variant="description" className="text-muted-foreground">{t('chat:unattended.noRules')}</Text>;
+    return <Text variant="description" className="text-muted-foreground">{t('chat:composer.unattended.noRules')}</Text>;
   }
   return <View className="gap-1">{rules.map((rule, index) => (
     <Text key={`${index}:${rule.action}:${rule.resource}:${rule.effect}`} variant="description">
-      {rule.action} · {rule.resource} → {t(`chat:unattended.effect.${rule.effect}`)}
+      {rule.action} · {rule.resource} → {t(`chat:composer.unattended.effect.${rule.effect}`)}
     </Text>
   ))}</View>;
 }
@@ -82,30 +82,30 @@ export function ApprovalModeSheet({
   }
 
   const title = prepared
-    ? t(`chat:unattended.${prepared.action === 'activate' ? 'activateTitle' : prepared.action === 'disable' ? 'disableTitle' : 'restoreTitle'}`)
+    ? t(`chat:composer.unattended.${prepared.action === 'activate' ? 'activateTitle' : prepared.action === 'disable' ? 'disableTitle' : 'restoreTitle'}`)
     : t('chat:composer.approvals');
 
   return <OverlaySheet visible variant="actions" fitContent testID={testID} title={title} onClose={close} dismissible={!busy}>
     {prepared ? <View testID="unattended-confirmation" className="gap-4">
       {prepared.action === 'activate' ? <>
-        <Text variant="description">{t('chat:unattended.activateRules')}</Text>
+        <Text variant="description">{t('chat:composer.unattended.activateRules')}</Text>
         <RuleList rules={prepared.currentPermissions} />
-        <Text variant="description">{t('chat:unattended.activateReplacement')}</Text>
+        <Text variant="description">{t('chat:composer.unattended.activateReplacement')}</Text>
         <RuleList rules={prepared.nextPermissions} />
-        <Text className="text-muted-foreground">{t('chat:unattended.activateConsequences')}</Text>
+        <Text className="text-muted-foreground">{t('chat:composer.unattended.activateConsequences')}</Text>
       </> : <>
-        <Text variant="description">{t('chat:unattended.currentRules')}</Text>
+        <Text variant="description">{t('chat:composer.unattended.currentRules')}</Text>
         <RuleList rules={prepared.currentPermissions} />
         <Text variant="description">{prepared.restoresSavedRules
-          ? t('chat:unattended.restoreReplacement')
-          : t('chat:unattended.clearReplacement')}</Text>
+          ? t('chat:composer.unattended.restoreReplacement')
+          : t('chat:composer.unattended.clearReplacement')}</Text>
         <RuleList rules={prepared.nextPermissions} />
       </>}
       {error ? <Text accessibilityRole="alert" className="text-destructive">{error}</Text> : null}
       <View className="flex-row justify-end gap-2">
         <Button testID="unattended-confirmation-cancel" disabled={busy} variant="ghost" onPress={() => { setPrepared(undefined); setError(undefined); }}><Text>{t('common:actions.cancel')}</Text></Button>
         <Button testID="unattended-confirmation-submit" disabled={busy} onPress={() => void confirm()}>
-          {busy ? <Spinner size="small" /> : <Text>{t(`chat:unattended.${prepared.action === 'activate' ? 'confirmActivate' : 'confirmReplace'}`)}</Text>}
+          {busy ? <Spinner size="small" /> : <Text>{t(`chat:composer.unattended.${prepared.action === 'activate' ? 'confirmActivate' : 'confirmReplace'}`)}</Text>}
         </Button>
       </View>
     </View> : <View className="gap-3">
@@ -124,28 +124,28 @@ export function ApprovalModeSheet({
       {hasSession ? <View className="gap-1 border-t border-border pt-3">
         {unattendedAvailable ? <>
           {unattended.active ? <ListRow disabled={busy} testID="unattended-session-control"
-            title={t('chat:unattended.title')} description={t(unattended.baseline ? 'chat:unattended.activeRestorable' : 'chat:unattended.activeNoRestore')}
+            title={t('chat:composer.unattended.title')} description={t(unattended.baseline ? 'chat:composer.unattended.activeRestorable' : 'chat:composer.unattended.activeNoRestore')}
             accessibilityRole="button" left={({ color }) => <Icon name="alert-outline" size={22} color={palette.warning} />}
             right={({ color }) => busy ? <Spinner size="small" /> : <Icon name="check" size={20} color={color} />}
             onPress={() => void prepare('disable')} /> : <>
             {unattended.modified ? <>
-              <Text variant="description" className="px-3">{t('chat:unattended.modified')}</Text>
+              <Text variant="description" className="px-3">{t('chat:composer.unattended.modified')}</Text>
               <ListRow disabled={busy} testID="unattended-restore-control"
-                title={t('chat:unattended.restorePrevious')} description={t('chat:unattended.restorePreviousDescription')}
+                title={t('chat:composer.unattended.restorePrevious')} description={t('chat:composer.unattended.restorePreviousDescription')}
                 accessibilityRole="button" onPress={() => void prepare('restore')} />
               <ListRow disabled={busy} testID="unattended-session-control"
-                title={t('chat:unattended.title')} description={t('chat:unattended.description')}
+                title={t('chat:composer.unattended.title')} description={t('chat:composer.unattended.description')}
                 accessibilityRole="button" left={({ color }) => <Icon name="alert-outline" size={22} color={color} />}
                 onPress={() => void prepare('activate')} />
             </> : <ListRow disabled={busy} testID="unattended-session-control"
-              title={t('chat:unattended.title')} description={t('chat:unattended.description')}
+              title={t('chat:composer.unattended.title')} description={t('chat:composer.unattended.description')}
               accessibilityRole="button" left={({ color }) => <Icon name="alert-outline" size={22} color={color} />}
               right={() => busy ? <Spinner size="small" /> : <Icon name="chevron-right" size={20} color={palette.muted} />}
               onPress={() => void prepare('activate')} />}
           </>}
-          <Text variant="description" className="px-3 text-muted-foreground">{t('chat:unattended.deviceNote')}</Text>
-        </> : <ListRow disabled title={t('chat:unattended.title')}
-          description={t(unavailableReason === 'offline' ? 'chat:unattended.offline' : 'chat:unattended.unavailable')}
+          <Text variant="description" className="px-3 text-muted-foreground">{t('chat:composer.unattended.deviceNote')}</Text>
+        </> : <ListRow disabled title={t('chat:composer.unattended.title')}
+          description={t(unavailableReason === 'offline' ? 'chat:composer.unattended.offline' : 'chat:composer.unattended.unavailable')}
           left={({ color }) => <Icon name="alert-outline" size={22} color={color} />} />}
       </View> : null}
       {error ? <Text accessibilityRole="alert" className="px-3 text-destructive">{error}</Text> : null}
