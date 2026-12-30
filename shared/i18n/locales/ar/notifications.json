@@ -6,24 +6,24 @@
     "failedBodyFallback": "انتهت المهمة بخطأ"
   },
   "activity": {
-    "working": "العمل",
-    "thinking": "التفكير",
-    "needsInput": "يحتاج إلى مدخلاتك",
+    "working": "جارٍ العمل",
+    "thinking": "جارٍ التفكير",
+    "needsInput": "يحتاج إلى ردك",
     "retrying": "إعادة المحاولة",
     "queued": "في قائمة الانتظار",
     "finished": "جاهز للمراجعة",
     "failed": "فشلت المهمة",
     "stopped": "توقفت المهمة",
     "reconnecting": "إعادة الاتصال",
-    "paused": "توقفت المراقبة مؤقتا. افتح التطبيق لاستئنافه.",
-    "stopMonitoring": "توقف عن المراقبة",
+    "paused": "تم إيقاف المراقبة مؤقتًا. افتح التطبيق لاستئنافها.",
+    "stopMonitoring": "إيقاف المراقبة",
     "channel": "نشاط المهمة",
     "untitled": "مهمة بلا عنوان",
-    "tasks": "تشغيل المهام {{count}}",
+    "tasks": "المهام قيد التشغيل: {{count}}",
     "monitoring": "مراقبة المهام النشطة"
   },
   "attention": {
-    "channel": "المهمة تحتاج إلى الاهتمام"
+    "channel": "مهمة تحتاج إلى انتباهك"
   },
   "mobileAgent": {
     "channel": "إشعارات الوكلاء"

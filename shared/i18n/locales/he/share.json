@@ -1,6 +1,6 @@
 {
-  "title": "משותף עם OpenCode",
-  "subtitle": "סקור את התוכן הזה, בחר שיחה ולאחר מכן הוסף אותו למלחין. שום דבר לא נשלח עד שתקיש על שלח.",
+  "title": "שותף עם OpenCode",
+  "subtitle": "יש לבדוק את התוכן, לבחור שיחה ולהוסיף אותו לשדה כתיבת ההודעה. דבר לא יישלח עד ללחיצה על „שליחה”.",
   "project": "פרויקט",
   "noProject": "לא נבחר פרויקט",
   "chooseProject": "בחר",
@@ -10,7 +10,7 @@
   "skipped": "דילוג: {{items}}",
   "truncated": "חלק מהתוכן ששותף הושמט כי חרג ממגבלות השיתוף.",
   "addToChat": "הוסף לצ'אט",
-  "discard": "לזרוק",
+  "discard": "ביטול השיתוף",
   "empty": "לא היה מה לשתף.",
   "backToChat": "חזרה לצ'אט",
   "finishSetup": "סיים להגדיר את OpenCode Mobile כדי להוסיף תוכן משותף.",
@@ -22,12 +22,12 @@
   "destinationChanged": "השיחה השתנתה. בחר יעד ונסה שוב.",
   "widgets": {
     "replies": "התשובות האחרונות",
-    "attention": "ממתין לפעולות",
-    "plan": "תכנן התקדמות",
+    "attention": "פעולות ממתינות",
+    "plan": "התקדמות התוכנית",
     "noPlan": "אין שלבי תוכנית זמינים",
     "chooseChat": "בחר שיחה באפליקציה",
     "noReply": "אין תשובה עדיין",
-    "noActions": "שום פעולות לא מחכות לך",
+    "noActions": "אין פעולות הממתינות לטיפולך",
     "progress": "השלבים {{completed}}/{{total}} בוצעו",
     "step": "שלב {{index}}",
     "requests": "הרשאות: {{permissions}} · שאלות: {{questions}}",
@@ -42,7 +42,7 @@
     "moreChats_other": "+{{count}} צ'אטים נוספים",
     "moreChats_few": "+{{count}} צ'אטים נוספים",
     "moreChats_many": "+{{count}} צ'אטים נוספים",
-    "moreChats_two": "+{{count}} צ'אטים נוספים"
+    "moreChats_two": "+{{count}} צ׳אטים נוספים"
   },
   "expired": "פג תוקף התוכן המשותף",
   "expiredDescription": "שתף אותו שוב מהאפליקציה השנייה.",

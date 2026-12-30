@@ -186,13 +186,13 @@
       "references": "הפניות",
       "searching": "מחפש קבצי פרויקט...",
       "empty": "אין תוצאות תואמות",
-      "sessions": "Sessions"
+      "sessions": "סשנים"
     },
     "readingReply": "קריאת התשובה בקול רם. ההאזנה מתחדשת כאשר היא מסתיימת.",
     "confirming": "אשר את הפקודה",
     "confirmHint": "עיין בפקודה המזוהה ולאחר מכן שלח, נסה שוב, ערוך או בטל.",
     "noWakeHint": "מקשיב לפקודה שלך. אישור מגן על מה שנשלח.",
-    "quotesWithCommands": "Remove the quotes before running a command.",
+    "quotesWithCommands": "יש להסיר את הציטוטים לפני הפעלת פקודה.",
     "takePhoto": "צילום תמונה",
     "cameraUnavailable": "הגישה למצלמה כבויה. הפעילו אותה בהגדרות המערכת, או בחרו תמונה או קובץ.",
     "messagePlaceholder": "הודעה ל־OpenCode",
@@ -279,11 +279,11 @@
     "running": "ריצה",
     "unread": "לא נקרא",
     "noMatchingChats": "אין צ'אטים שתואמים לחיפוש שלך.",
-    "archive": "Archive",
-    "restore": "Restore",
-    "archivedAt": "Archived {{time}}",
-    "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats.",
+    "archive": "העברה לארכיון",
+    "restore": "שחזור",
+    "archivedAt": "הועבר לארכיון ב־{{time}}",
+    "showArchived": "הצגת שיחות בארכיון",
+    "noArchivedChats": "אין שיחות בארכיון.",
     "filters": "מסנני שיחות",
     "clearFilters": "ניקוי מסננים",
     "applyFilters": "החלת מסננים",
@@ -430,7 +430,7 @@
     "rejected": "נדחה — בדוק את ההודעה ונסה שוב",
     "restore": "שחזר",
     "blocked": "ממתין להודעה קודמת",
-    "sendNow": "Send now",
+    "sendNow": "שליחה עכשיו",
     "copy": "העתק הודעה ממתינה",
     "copied": "הועתק",
     "edit": "ערוך הודעה ממתינה",
@@ -561,57 +561,57 @@
     "openChat": "פתיחת צ׳אט"
   },
   "archivedNotice": {
-    "title": "This chat is archived",
-    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
-    "restore": "Restore",
-    "restoreFailed": "Could not restore this chat."
+    "title": "השיחה הזו בארכיון",
+    "hint": "אפשר לשחזר אותה כדי להחזיר אותה לרשימת השיחות. גם שליחת הודעה חדשה תשחזר אותה.",
+    "restore": "שחזור",
+    "restoreFailed": "לא ניתן לשחזר את השיחה הזו."
   },
   "sessionMore": {
-    "notifications": "Notifications",
-    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "notifications": "התראות",
+    "notificationsHint": "אפשר לבחור על אילו אירועים יתקבלו התראות מהשיחה הזו. השתקה לעולם אינה מסתירה בקשות הרשאה, שאלות או את מרכז בקרת משימות.",
     "policies": {
       "default": {
-        "title": "Default",
-        "description": "Follow the app’s notification settings."
+        "title": "ברירת מחדל",
+        "description": "שימוש בהגדרות ההתראות של האפליקציה."
       },
       "all": {
-        "title": "All activity",
-        "description": "Completions, failures and requests that need you."
+        "title": "כל הפעילות",
+        "description": "השלמות, כשלים ובקשות הדורשות את תשומת ליבך."
       },
       "attention": {
-        "title": "Attention only",
-        "description": "Requests that need you and failed runs."
+        "title": "התראות חשובות בלבד",
+        "description": "בקשות הדורשות את תשומת ליבך והרצות שנכשלו."
       },
       "muted": {
-        "title": "Muted",
-        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+        "title": "מושתקת",
+        "description": "לא יתקבלו התראות מהשיחה הזו. הבקשות באפליקציה ו־מרכז בקרת משימות ימשיכו להתעדכן."
       }
     },
-    "more": "More"
+    "more": "עוד"
   },
   "quotes": {
-    "remove": "Remove quote",
-    "tooLong": "That message is too long to quote.",
-    "tooMany": "You can quote up to five messages.",
-    "quote": "Quote"
+    "remove": "הסרת ציטוט",
+    "tooLong": "ההודעה הזו ארוכה מדי לציטוט.",
+    "tooMany": "אפשר לצטט עד חמש הודעות.",
+    "quote": "ציטוט"
   },
   "sessionMove": {
-    "title": "Move chat",
-    "current": "Current folder",
-    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
-    "knownProjects": "Known projects",
-    "selectFolder": "Select this folder",
-    "destination": "Destination",
-    "confirm": "Move here",
-    "failed": "Could not move this chat.",
-    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
-    "action": "Move to folder…"
+    "title": "העברת שיחה",
+    "current": "התיקייה הנוכחית",
+    "hint": "העברת השיחה משנה את תיקיית העבודה שלה. קבצים, שינויים שלא בוצע להם commit, עצי עבודה ומסופים נשארים במקומם.",
+    "knownProjects": "פרויקטים מוכרים",
+    "selectFolder": "בחירת תיקייה זו",
+    "destination": "יעד",
+    "confirm": "העברה לכאן",
+    "failed": "לא ניתן להעביר את השיחה הזו.",
+    "unconfirmed": "לא ניתן לאמת את ההעברה. יש לבדוק את תיקיית השיחה לפני ניסיון נוסף.",
+    "action": "העברה לתיקייה…"
   },
   "movedNotice": {
-    "title": "This chat moved",
-    "hint": "Open it in {{directory}} before sending or using project files.",
-    "open": "Open",
-    "openFailed": "Could not open this chat in its new folder."
+    "title": "השיחה הזו הועברה",
+    "hint": "יש לפתוח אותה ב־{{directory}} לפני שליחת הודעות או שימוש בקבצי הפרויקט.",
+    "open": "פתיחה",
+    "openFailed": "לא ניתן לפתוח את השיחה בתיקייה החדשה."
   },
   "background": {
     "title": "עבודה ברקע",

@@ -1,6 +1,6 @@
 {
   "title": "Compartido con OpenCode",
-  "subtitle": "Revisa el contenido, elige una conversación y añádelo al editor. No se envía nada hasta que pulses enviar.",
+  "subtitle": "Revisa el contenido, elige una conversación y añádelo al campo de mensaje. No se envía nada hasta que pulses «Enviar».",
   "project": "Proyecto",
   "noProject": "Ningún proyecto seleccionado",
   "chooseProject": "Elegir",
@@ -14,7 +14,7 @@
   "empty": "No había nada que compartir.",
   "backToChat": "Volver al chat",
   "finishSetup": "Termina de configurar OpenCode Mobile para añadir contenido compartido.",
-  "continueSetup": "Continuar configuración",
+  "continueSetup": "Continuar con la configuración",
   "conversation": "Conversación",
   "change": "Cambiar",
   "chooseConversation": "Elige una conversación",

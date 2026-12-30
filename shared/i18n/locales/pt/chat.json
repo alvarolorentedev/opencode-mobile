@@ -182,13 +182,13 @@
       "references": "Referências",
       "searching": "Pesquisando arquivos do projeto…",
       "empty": "Nenhum resultado",
-      "sessions": "Sessions"
+      "sessions": "Sessões"
     },
     "readingReply": "A ler a resposta em voz alta. A escuta retoma no fim.",
     "confirming": "Confirmação",
     "confirmHint": "Revise o comando reconhecido e envie, tente novamente, edite ou cancele.",
     "noWakeHint": "Ouvindo seu comando. A confirmação protege o que é enviado.",
-    "quotesWithCommands": "Remove the quotes before running a command.",
+    "quotesWithCommands": "Remova as citações antes de executar um comando.",
     "takePhoto": "Tirar foto",
     "cameraUnavailable": "O acesso à câmara está desligado. Ative-o nas definições do sistema ou escolha uma foto ou ficheiro.",
     "messagePlaceholder": "Mensagem para o OpenCode",
@@ -257,7 +257,7 @@
     "sessionActions": "Ações da sessão"
   },
   "library": {
-    "title": "Chats",
+    "title": "Conversas",
     "searchPlaceholder": "Pesquisar conversas",
     "hideSubagents": "Ocultar subagentes",
     "hideSubagentChats": "Ocultar chats de subagentes",
@@ -275,11 +275,11 @@
     "running": "Em execução",
     "unread": "Não lida",
     "noMatchingChats": "Nenhum chat corresponde à sua busca.",
-    "archive": "Archive",
-    "restore": "Restore",
-    "archivedAt": "Archived {{time}}",
-    "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats.",
+    "archive": "Arquivar",
+    "restore": "Restaurar",
+    "archivedAt": "Arquivado {{time}}",
+    "showArchived": "Mostrar arquivadas",
+    "noArchivedChats": "Não há conversas arquivadas.",
     "filters": "Filtros de conversas",
     "clearFilters": "Limpar filtros",
     "applyFilters": "Aplicar filtros",
@@ -424,7 +424,7 @@
     "rejected": "Rejeitado — verifique a mensagem e tente novamente",
     "restore": "Restaurar",
     "blocked": "Aguardando uma mensagem anterior",
-    "sendNow": "Send now",
+    "sendNow": "Enviar agora",
     "copy": "Copiar mensagem na fila",
     "copied": "Copiado",
     "edit": "Editar mensagem na fila",
@@ -555,57 +555,57 @@
     "openChat": "Abrir chat"
   },
   "archivedNotice": {
-    "title": "This chat is archived",
-    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
-    "restore": "Restore",
-    "restoreFailed": "Could not restore this chat."
+    "title": "Esta conversa está arquivada",
+    "hint": "Restaure-a para que volte à lista de conversas. Enviar uma nova mensagem também a restaura.",
+    "restore": "Restaurar",
+    "restoreFailed": "Não foi possível restaurar esta conversa."
   },
   "sessionMore": {
-    "notifications": "Notifications",
-    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "notifications": "Notificações",
+    "notificationsHint": "Escolha quais alertas esta conversa pode enviar. Silenciá-la nunca oculta solicitações de permissão, perguntas ou o Controle de missões.",
     "policies": {
       "default": {
-        "title": "Default",
-        "description": "Follow the app’s notification settings."
+        "title": "Padrão",
+        "description": "Seguir as configurações de notificações do app."
       },
       "all": {
-        "title": "All activity",
-        "description": "Completions, failures and requests that need you."
+        "title": "Toda a atividade",
+        "description": "Conclusões, falhas e solicitações que precisam da sua atenção."
       },
       "attention": {
-        "title": "Attention only",
-        "description": "Requests that need you and failed runs."
+        "title": "Apenas alertas importantes",
+        "description": "Solicitações que precisam da sua atenção e execuções com falha."
       },
       "muted": {
-        "title": "Muted",
-        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+        "title": "Silenciada",
+        "description": "Sem alertas desta conversa. As solicitações no app e o Controle de missões continuam sendo atualizados."
       }
     },
-    "more": "More"
+    "more": "Mais"
   },
   "quotes": {
-    "remove": "Remove quote",
-    "tooLong": "That message is too long to quote.",
-    "tooMany": "You can quote up to five messages.",
-    "quote": "Quote"
+    "remove": "Remover citação",
+    "tooLong": "Essa mensagem é longa demais para ser citada.",
+    "tooMany": "Você pode citar até cinco mensagens.",
+    "quote": "Citar"
   },
   "sessionMove": {
-    "title": "Move chat",
-    "current": "Current folder",
-    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
-    "knownProjects": "Known projects",
-    "selectFolder": "Select this folder",
-    "destination": "Destination",
-    "confirm": "Move here",
-    "failed": "Could not move this chat.",
-    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
-    "action": "Move to folder…"
+    "title": "Mover conversa",
+    "current": "Pasta atual",
+    "hint": "Mover a conversa altera a pasta em que ela é executada. Arquivos, alterações não commitadas, worktrees e terminais permanecem onde estão.",
+    "knownProjects": "Projetos conhecidos",
+    "selectFolder": "Selecionar esta pasta",
+    "destination": "Destino",
+    "confirm": "Mover para cá",
+    "failed": "Não foi possível mover esta conversa.",
+    "unconfirmed": "Não foi possível confirmar a mudança. Verifique a pasta da conversa antes de tentar novamente.",
+    "action": "Mover para outra pasta…"
   },
   "movedNotice": {
-    "title": "This chat moved",
-    "hint": "Open it in {{directory}} before sending or using project files.",
-    "open": "Open",
-    "openFailed": "Could not open this chat in its new folder."
+    "title": "Esta conversa foi movida",
+    "hint": "Abra-a em {{directory}} antes de enviar mensagens ou usar arquivos do projeto.",
+    "open": "Abrir",
+    "openFailed": "Não foi possível abrir esta conversa na nova pasta."
   },
   "background": {
     "title": "Trabalho em segundo plano",

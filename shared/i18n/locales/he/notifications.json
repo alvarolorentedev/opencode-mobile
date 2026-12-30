@@ -7,8 +7,8 @@
   },
   "activity": {
     "working": "עובד",
-    "thinking": "חושבים",
-    "needsInput": "צריך את הקלט שלך",
+    "thinking": "חושב",
+    "needsInput": "נדרשת תגובתך",
     "retrying": "מנסה שוב",
     "queued": "בתור",
     "finished": "מוכן לסקירה",
@@ -16,10 +16,10 @@
     "stopped": "המשימה נעצרה",
     "reconnecting": "מתחבר מחדש",
     "paused": "הניטור הושהה. פתח את האפליקציה כדי להמשיך.",
-    "stopMonitoring": "תפסיק לפקח",
+    "stopMonitoring": "הפסקת ניטור",
     "channel": "פעילות משימות",
     "untitled": "משימה ללא כותרת",
-    "tasks": "משימות {{count}} פועלות",
+    "tasks": "משימות פעילות: {{count}}",
     "monitoring": "מנטר משימות פעילות"
   },
   "attention": {

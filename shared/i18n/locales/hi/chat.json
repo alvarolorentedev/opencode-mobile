@@ -182,13 +182,13 @@
       "references": "संदर्भ",
       "searching": "प्रोजेक्ट फ़ाइलें खोजी जा रही हैं…",
       "empty": "कोई परिणाम नहीं",
-      "sessions": "Sessions"
+      "sessions": "सत्र"
     },
     "readingReply": "प्रतिक्रिया ज़ोर से पढ़ी जा रही है। पूरा होने पर सुनना फिर शुरू होगा।",
     "confirming": "पुष्टि",
     "confirmHint": "पहचाने गए कमांड की समीक्षा करें, फिर भेजें, पुनः प्रयास करें, संपादित करें या रद्द करें।",
     "noWakeHint": "आपका कमांड सुन रहा हूँ। पुष्टि भेजे जाने वाले टेक्स्ट की सुरक्षा करती है।",
-    "quotesWithCommands": "Remove the quotes before running a command.",
+    "quotesWithCommands": "कमांड चलाने से पहले उद्धरण हटाएँ।",
     "takePhoto": "फ़ोटो लें",
     "cameraUnavailable": "कैमरा एक्सेस बंद है। सिस्टम सेटिंग्स में इसे चालू करें, या फ़ोटो या फ़ाइल चुनें।",
     "messagePlaceholder": "OpenCode को संदेश",
@@ -275,11 +275,11 @@
     "running": "चल रहा है",
     "unread": "अपठित",
     "noMatchingChats": "आपकी खोज से कोई चैट मेल नहीं खाती।",
-    "archive": "Archive",
-    "restore": "Restore",
-    "archivedAt": "Archived {{time}}",
-    "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats.",
+    "archive": "आर्काइव करें",
+    "restore": "वापस लाएँ",
+    "archivedAt": "{{time}} को आर्काइव किया गया",
+    "showArchived": "आर्काइव की गई चैट दिखाएँ",
+    "noArchivedChats": "कोई आर्काइव की गई चैट नहीं है।",
     "filters": "बातचीत फ़िल्टर",
     "clearFilters": "फ़िल्टर साफ़ करें",
     "applyFilters": "फ़िल्टर लागू करें",
@@ -424,7 +424,7 @@
     "rejected": "अस्वीकृत — संदेश जाँचें और फिर से प्रयास करें",
     "restore": "पुनर्स्थापित करें",
     "blocked": "पिछले संदेश की प्रतीक्षा",
-    "sendNow": "Send now",
+    "sendNow": "अभी भेजें",
     "copy": "कतार संदेश कॉपी करें",
     "copied": "कॉपी हो गया",
     "edit": "कतार संदेश संपादित करें",
@@ -555,57 +555,57 @@
     "openChat": "चैट खोलें"
   },
   "archivedNotice": {
-    "title": "This chat is archived",
-    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
-    "restore": "Restore",
-    "restoreFailed": "Could not restore this chat."
+    "title": "यह चैट आर्काइव की गई है",
+    "hint": "इसे चैट सूची में वापस लाने के लिए पुनर्स्थापित करें। नया संदेश भेजने पर भी यह वापस आ जाएगी।",
+    "restore": "वापस लाएँ",
+    "restoreFailed": "इस चैट को वापस नहीं लाया जा सका।"
   },
   "sessionMore": {
-    "notifications": "Notifications",
-    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "notifications": "सूचनाएँ",
+    "notificationsHint": "चुनें कि इस चैट से किन घटनाओं की सूचना मिले। म्यूट करने से अनुमति के अनुरोध, सवाल या मिशन कंट्रोल नहीं छिपते।",
     "policies": {
       "default": {
-        "title": "Default",
-        "description": "Follow the app’s notification settings."
+        "title": "डिफ़ॉल्ट",
+        "description": "ऐप की सूचना सेटिंग का पालन करें।"
       },
       "all": {
-        "title": "All activity",
-        "description": "Completions, failures and requests that need you."
+        "title": "सभी गतिविधियाँ",
+        "description": "पूरे हुए कार्य, विफलताएँ और आपके ध्यान की ज़रूरत वाले अनुरोध।"
       },
       "attention": {
-        "title": "Attention only",
-        "description": "Requests that need you and failed runs."
+        "title": "केवल महत्वपूर्ण सूचनाएँ",
+        "description": "आपके ध्यान की ज़रूरत वाले अनुरोध और विफल रन।"
       },
       "muted": {
-        "title": "Muted",
-        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+        "title": "म्यूट",
+        "description": "इस चैट की कोई सूचना नहीं मिलेगी। ऐप में अनुरोध और मिशन कंट्रोल अपडेट होते रहेंगे।"
       }
     },
-    "more": "More"
+    "more": "और"
   },
   "quotes": {
-    "remove": "Remove quote",
-    "tooLong": "That message is too long to quote.",
-    "tooMany": "You can quote up to five messages.",
-    "quote": "Quote"
+    "remove": "उद्धरण हटाएँ",
+    "tooLong": "यह संदेश उद्धृत करने के लिए बहुत लंबा है।",
+    "tooMany": "आप अधिकतम पाँच संदेश उद्धृत कर सकते हैं।",
+    "quote": "उद्धृत करें"
   },
   "sessionMove": {
-    "title": "Move chat",
-    "current": "Current folder",
-    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
-    "knownProjects": "Known projects",
-    "selectFolder": "Select this folder",
-    "destination": "Destination",
-    "confirm": "Move here",
-    "failed": "Could not move this chat.",
-    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
-    "action": "Move to folder…"
+    "title": "चैट स्थानांतरित करें",
+    "current": "वर्तमान फ़ोल्डर",
+    "hint": "स्थान बदलने से चैट के चलने का फ़ोल्डर बदल जाता है। फ़ाइलें, कमिट न किए गए बदलाव, वर्कट्री और टर्मिनल अपने स्थान पर रहते हैं।",
+    "knownProjects": "ज्ञात प्रोजेक्ट",
+    "selectFolder": "यह फ़ोल्डर चुनें",
+    "destination": "गंतव्य",
+    "confirm": "यहाँ स्थानांतरित करें",
+    "failed": "इस चैट को स्थानांतरित नहीं किया जा सका।",
+    "unconfirmed": "स्थानांतरण की पुष्टि नहीं हो सकी। फिर से कोशिश करने से पहले चैट का फ़ोल्डर जाँचें।",
+    "action": "फ़ोल्डर में स्थानांतरित करें…"
   },
   "movedNotice": {
-    "title": "This chat moved",
-    "hint": "Open it in {{directory}} before sending or using project files.",
-    "open": "Open",
-    "openFailed": "Could not open this chat in its new folder."
+    "title": "यह चैट स्थानांतरित हो गई है",
+    "hint": "संदेश भेजने या प्रोजेक्ट फ़ाइलें इस्तेमाल करने से पहले इसे {{directory}} में खोलें।",
+    "open": "खोलें",
+    "openFailed": "चैट को उसके नए फ़ोल्डर में नहीं खोला जा सका।"
   },
   "background": {
     "title": "पृष्ठभूमि कार्य",

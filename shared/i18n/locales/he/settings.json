@@ -945,7 +945,7 @@
       "failed": "GUI של תוסף נכשל: {{message}}",
       "noPanel": "לפלאגין הזה אין פאנל לנייד.",
       "sessionRequired": "פתח סשן צ'אט לפני פתיחת פאנל תוספים.",
-      "renderTimeout": "The plugin did not render a panel in time.",
+      "renderTimeout": "התוסף לא הצליח להציג לוח בזמן.",
       "bootstrapTimeout": "זמן הריצה של התוסף לא התחיל בזמן.",
       "registrationTimeout": "התוסף לא רשם פאנל בזמן."
     },

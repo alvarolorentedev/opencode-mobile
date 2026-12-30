@@ -182,13 +182,13 @@
       "references": "引用",
       "searching": "正在搜索项目文件…",
       "empty": "没有匹配结果",
-      "sessions": "Sessions"
+      "sessions": "会话"
     },
     "readingReply": "正在朗读回复。朗读结束后会继续聆听。",
     "confirming": "确认中",
     "confirmHint": "查看识别出的命令，然后发送、重试、编辑或取消。",
     "noWakeHint": "正在聆听你的命令。确认步骤会保护发送的内容。",
-    "quotesWithCommands": "Remove the quotes before running a command.",
+    "quotesWithCommands": "请先移除引用，再运行命令。",
     "takePhoto": "拍照",
     "cameraUnavailable": "相机访问已关闭。请在系统设置中开启，或改选照片或文件。",
     "messagePlaceholder": "发送消息给 OpenCode",
@@ -275,11 +275,11 @@
     "running": "运行中",
     "unread": "未读",
     "noMatchingChats": "没有与搜索匹配的聊天。",
-    "archive": "Archive",
-    "restore": "Restore",
-    "archivedAt": "Archived {{time}}",
-    "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats.",
+    "archive": "归档",
+    "restore": "恢复",
+    "archivedAt": "归档于 {{time}}",
+    "showArchived": "显示已归档的聊天",
+    "noArchivedChats": "没有已归档的聊天。",
     "filters": "对话筛选",
     "clearFilters": "清除筛选",
     "applyFilters": "应用筛选",
@@ -424,7 +424,7 @@
     "rejected": "已拒绝 — 请检查消息后重试",
     "restore": "恢复",
     "blocked": "正在等待较早的消息",
-    "sendNow": "Send now",
+    "sendNow": "立即发送",
     "copy": "复制排队消息",
     "copied": "已复制",
     "edit": "编辑排队消息",
@@ -555,57 +555,57 @@
     "openChat": "打开聊天"
   },
   "archivedNotice": {
-    "title": "This chat is archived",
-    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
-    "restore": "Restore",
-    "restoreFailed": "Could not restore this chat."
+    "title": "此聊天已归档",
+    "hint": "恢复后即可返回聊天列表。发送新消息也会恢复此聊天。",
+    "restore": "恢复",
+    "restoreFailed": "无法恢复此聊天。"
   },
   "sessionMore": {
-    "notifications": "Notifications",
-    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "notifications": "通知",
+    "notificationsHint": "选择此聊天可以发送哪些通知。静音不会隐藏权限请求、提问或 任务控制台。",
     "policies": {
       "default": {
-        "title": "Default",
-        "description": "Follow the app’s notification settings."
+        "title": "默认",
+        "description": "遵循应用的通知设置。"
       },
       "all": {
-        "title": "All activity",
-        "description": "Completions, failures and requests that need you."
+        "title": "所有活动",
+        "description": "任务完成、失败以及需要你处理的请求。"
       },
       "attention": {
-        "title": "Attention only",
-        "description": "Requests that need you and failed runs."
+        "title": "仅重要通知",
+        "description": "需要你处理的请求和运行失败。"
       },
       "muted": {
-        "title": "Muted",
-        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+        "title": "静音",
+        "description": "不接收此聊天的通知。应用内的请求和 任务控制台 仍会更新。"
       }
     },
-    "more": "More"
+    "more": "更多"
   },
   "quotes": {
-    "remove": "Remove quote",
-    "tooLong": "That message is too long to quote.",
-    "tooMany": "You can quote up to five messages.",
-    "quote": "Quote"
+    "remove": "移除引用",
+    "tooLong": "该消息过长，无法引用。",
+    "tooMany": "最多可引用五条消息。",
+    "quote": "引用"
   },
   "sessionMove": {
-    "title": "Move chat",
-    "current": "Current folder",
-    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
-    "knownProjects": "Known projects",
-    "selectFolder": "Select this folder",
-    "destination": "Destination",
-    "confirm": "Move here",
-    "failed": "Could not move this chat.",
-    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
-    "action": "Move to folder…"
+    "title": "移动聊天",
+    "current": "当前文件夹",
+    "hint": "移动聊天会更改其运行目录。文件、未提交的更改、工作树和终端将保留在原位置。",
+    "knownProjects": "已知项目",
+    "selectFolder": "选择此文件夹",
+    "destination": "目标位置",
+    "confirm": "移动到此处",
+    "failed": "无法移动此聊天。",
+    "unconfirmed": "无法确认移动操作。请先检查聊天的文件夹，再重试。",
+    "action": "移动到文件夹…"
   },
   "movedNotice": {
-    "title": "This chat moved",
-    "hint": "Open it in {{directory}} before sending or using project files.",
-    "open": "Open",
-    "openFailed": "Could not open this chat in its new folder."
+    "title": "此聊天已移动",
+    "hint": "发送消息或使用项目文件前，请先在 {{directory}} 中打开此聊天。",
+    "open": "打开",
+    "openFailed": "无法在新文件夹中打开此聊天。"
   },
   "background": {
     "title": "后台工作",

@@ -182,13 +182,13 @@
       "references": "Referenzen",
       "searching": "Projektdateien werden durchsucht…",
       "empty": "Keine Treffer",
-      "sessions": "Sessions"
+      "sessions": "Sitzungen"
     },
     "readingReply": "Die Antwort wird vorgelesen. Danach wird wieder zugehört.",
     "confirming": "Bestätigung",
     "confirmHint": "Prüfe den erkannten Befehl und sende, wiederhole, bearbeite oder brich ab.",
     "noWakeHint": "Ich höre auf deinen Befehl. Die Bestätigung schützt das Gesendete.",
-    "quotesWithCommands": "Remove the quotes before running a command.",
+    "quotesWithCommands": "Entferne die Zitate, bevor du einen Befehl ausführst.",
     "takePhoto": "Foto aufnehmen",
     "cameraUnavailable": "Der Kamerazugriff ist aus. Aktiviere ihn in den Systemeinstellungen oder wähle ein Foto oder eine Datei.",
     "messagePlaceholder": "Nachricht an OpenCode",
@@ -275,11 +275,11 @@
     "running": "Läuft",
     "unread": "Ungelesen",
     "noMatchingChats": "Keine Chats entsprechen deiner Suche.",
-    "archive": "Archive",
-    "restore": "Restore",
-    "archivedAt": "Archived {{time}}",
-    "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats.",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen",
+    "archivedAt": "Archiviert {{time}}",
+    "showArchived": "Archivierte Chats anzeigen",
+    "noArchivedChats": "Keine archivierten Chats.",
     "filters": "Unterhaltungsfilter",
     "clearFilters": "Filter zurücksetzen",
     "applyFilters": "Filter anwenden",
@@ -424,7 +424,7 @@
     "rejected": "Abgelehnt – prüfe die Nachricht und versuche es erneut",
     "restore": "Wiederherstellen",
     "blocked": "Wartet auf eine frühere Nachricht",
-    "sendNow": "Send now",
+    "sendNow": "Jetzt senden",
     "copy": "Wartende Eingabe kopieren",
     "copied": "Kopiert",
     "edit": "Wartende Eingabe bearbeiten",
@@ -555,57 +555,57 @@
     "openChat": "Chat öffnen"
   },
   "archivedNotice": {
-    "title": "This chat is archived",
-    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
-    "restore": "Restore",
-    "restoreFailed": "Could not restore this chat."
+    "title": "Dieser Chat ist archiviert",
+    "hint": "Stelle ihn wieder her, damit er erneut unter Chats erscheint. Auch eine neue Nachricht stellt ihn wieder her.",
+    "restore": "Wiederherstellen",
+    "restoreFailed": "Dieser Chat konnte nicht wiederhergestellt werden."
   },
   "sessionMore": {
-    "notifications": "Notifications",
-    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "notifications": "Benachrichtigungen",
+    "notificationsHint": "Wähle, worüber dich dieser Chat benachrichtigen darf. Stummschalten blendet Berechtigungsanfragen, Fragen und Missionskontrolle nicht aus.",
     "policies": {
       "default": {
-        "title": "Default",
-        "description": "Follow the app’s notification settings."
+        "title": "Standard",
+        "description": "Benachrichtigungseinstellungen der App verwenden."
       },
       "all": {
-        "title": "All activity",
-        "description": "Completions, failures and requests that need you."
+        "title": "Alle Aktivitäten",
+        "description": "Abschlüsse, Fehler und Anfragen, die deine Aufmerksamkeit erfordern."
       },
       "attention": {
-        "title": "Attention only",
-        "description": "Requests that need you and failed runs."
+        "title": "Nur wichtige Ereignisse",
+        "description": "Anfragen, die deine Aufmerksamkeit erfordern, und fehlgeschlagene Ausführungen."
       },
       "muted": {
-        "title": "Muted",
-        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+        "title": "Stummgeschaltet",
+        "description": "Keine Benachrichtigungen für diesen Chat. Anfragen in der App und Missionskontrolle werden weiterhin aktualisiert."
       }
     },
-    "more": "More"
+    "more": "Mehr"
   },
   "quotes": {
-    "remove": "Remove quote",
-    "tooLong": "That message is too long to quote.",
-    "tooMany": "You can quote up to five messages.",
-    "quote": "Quote"
+    "remove": "Zitat entfernen",
+    "tooLong": "Diese Nachricht ist zu lang zum Zitieren.",
+    "tooMany": "Du kannst bis zu fünf Nachrichten zitieren.",
+    "quote": "Zitieren"
   },
   "sessionMove": {
-    "title": "Move chat",
-    "current": "Current folder",
-    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
-    "knownProjects": "Known projects",
-    "selectFolder": "Select this folder",
-    "destination": "Destination",
-    "confirm": "Move here",
-    "failed": "Could not move this chat.",
-    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
-    "action": "Move to folder…"
+    "title": "Chat verschieben",
+    "current": "Aktueller Ordner",
+    "hint": "Beim Verschieben ändert sich der Ordner, in dem dieser Chat ausgeführt wird. Dateien, nicht committete Änderungen, Worktrees und Terminals bleiben an ihrem bisherigen Ort.",
+    "knownProjects": "Bekannte Projekte",
+    "selectFolder": "Diesen Ordner auswählen",
+    "destination": "Ziel",
+    "confirm": "Hierher verschieben",
+    "failed": "Dieser Chat konnte nicht verschoben werden.",
+    "unconfirmed": "Das Verschieben konnte nicht bestätigt werden. Prüfe den Ordner des Chats, bevor du es erneut versuchst.",
+    "action": "In Ordner verschieben…"
   },
   "movedNotice": {
-    "title": "This chat moved",
-    "hint": "Open it in {{directory}} before sending or using project files.",
-    "open": "Open",
-    "openFailed": "Could not open this chat in its new folder."
+    "title": "Dieser Chat wurde verschoben",
+    "hint": "Öffne ihn in {{directory}}, bevor du Nachrichten sendest oder Projektdateien verwendest.",
+    "open": "Öffnen",
+    "openFailed": "Dieser Chat konnte in seinem neuen Ordner nicht geöffnet werden."
   },
   "background": {
     "title": "Hintergrundarbeit",

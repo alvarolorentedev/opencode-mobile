@@ -188,7 +188,7 @@
     "confirming": "Confirmation",
     "confirmHint": "Vérifiez la commande reconnue, puis envoyez, réessayez, modifiez ou annulez.",
     "noWakeHint": "J’écoute votre commande. La confirmation protège ce qui est envoyé.",
-    "quotesWithCommands": "Remove the quotes before running a command.",
+    "quotesWithCommands": "Supprimez les citations avant d’exécuter une commande.",
     "takePhoto": "Prendre une photo",
     "cameraUnavailable": "L’accès à l’appareil photo est désactivé. Activez-le dans les réglages système, ou choisissez une photo ou un fichier.",
     "messagePlaceholder": "Message à OpenCode",
@@ -257,7 +257,7 @@
     "sessionActions": "Actions de la session"
   },
   "library": {
-    "title": "Chats",
+    "title": "Conversations",
     "searchPlaceholder": "Rechercher des conversations",
     "hideSubagents": "Masquer les sous-agents",
     "hideSubagentChats": "Masquer les chats des sous-agents",
@@ -275,11 +275,11 @@
     "running": "En cours",
     "unread": "Non lu",
     "noMatchingChats": "Aucun chat ne correspond à votre recherche.",
-    "archive": "Archive",
-    "restore": "Restore",
-    "archivedAt": "Archived {{time}}",
-    "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats.",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "archivedAt": "Archivé {{time}}",
+    "showArchived": "Afficher les conversations archivées",
+    "noArchivedChats": "Aucune conversation archivée.",
     "filters": "Filtres des conversations",
     "clearFilters": "Effacer les filtres",
     "applyFilters": "Appliquer les filtres",
@@ -424,7 +424,7 @@
     "rejected": "Refusé — vérifiez le message et réessayez",
     "restore": "Restaurer",
     "blocked": "En attente d’un message précédent",
-    "sendNow": "Send now",
+    "sendNow": "Envoyer maintenant",
     "copy": "Copier le message en attente",
     "copied": "Copié",
     "edit": "Modifier le message en attente",
@@ -555,57 +555,57 @@
     "openChat": "Ouvrir la discussion"
   },
   "archivedNotice": {
-    "title": "This chat is archived",
-    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
-    "restore": "Restore",
-    "restoreFailed": "Could not restore this chat."
+    "title": "Cette conversation est archivée",
+    "hint": "Restaurez-la pour la retrouver dans les conversations. L’envoi d’un nouveau message la restaure également.",
+    "restore": "Restaurer",
+    "restoreFailed": "Impossible de restaurer cette conversation."
   },
   "sessionMore": {
     "notifications": "Notifications",
-    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "notificationsHint": "Choisissez les alertes de cette conversation. La mise en sourdine ne masque jamais les demandes d’autorisation, les questions ni Contrôle des missions.",
     "policies": {
       "default": {
-        "title": "Default",
-        "description": "Follow the app’s notification settings."
+        "title": "Par défaut",
+        "description": "Suivre les paramètres de notification de l’application."
       },
       "all": {
-        "title": "All activity",
-        "description": "Completions, failures and requests that need you."
+        "title": "Toute l’activité",
+        "description": "Fins de tâches, échecs et demandes nécessitant votre attention."
       },
       "attention": {
-        "title": "Attention only",
-        "description": "Requests that need you and failed runs."
+        "title": "Alertes importantes uniquement",
+        "description": "Demandes nécessitant votre attention et exécutions en échec."
       },
       "muted": {
-        "title": "Muted",
-        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+        "title": "En sourdine",
+        "description": "Aucune alerte pour cette conversation. Les demandes dans l’application et Contrôle des missions continuent de s’actualiser."
       }
     },
-    "more": "More"
+    "more": "Plus"
   },
   "quotes": {
-    "remove": "Remove quote",
-    "tooLong": "That message is too long to quote.",
-    "tooMany": "You can quote up to five messages.",
-    "quote": "Quote"
+    "remove": "Retirer la citation",
+    "tooLong": "Ce message est trop long pour être cité.",
+    "tooMany": "Vous pouvez citer jusqu’à cinq messages.",
+    "quote": "Citer"
   },
   "sessionMove": {
-    "title": "Move chat",
-    "current": "Current folder",
-    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
-    "knownProjects": "Known projects",
-    "selectFolder": "Select this folder",
+    "title": "Déplacer la conversation",
+    "current": "Dossier actuel",
+    "hint": "Le déplacement change le dossier d’exécution de cette conversation. Les fichiers, les modifications non validées, les worktrees et les terminaux restent à leur emplacement actuel.",
+    "knownProjects": "Projets connus",
+    "selectFolder": "Sélectionner ce dossier",
     "destination": "Destination",
-    "confirm": "Move here",
-    "failed": "Could not move this chat.",
-    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
-    "action": "Move to folder…"
+    "confirm": "Déplacer ici",
+    "failed": "Impossible de déplacer cette conversation.",
+    "unconfirmed": "Le déplacement n’a pas pu être confirmé. Vérifiez le dossier de la conversation avant de réessayer.",
+    "action": "Déplacer vers un dossier…"
   },
   "movedNotice": {
-    "title": "This chat moved",
-    "hint": "Open it in {{directory}} before sending or using project files.",
-    "open": "Open",
-    "openFailed": "Could not open this chat in its new folder."
+    "title": "Cette conversation a été déplacée",
+    "hint": "Ouvrez-la dans {{directory}} avant d’envoyer un message ou d’utiliser les fichiers du projet.",
+    "open": "Ouvrir",
+    "openFailed": "Impossible d’ouvrir cette conversation dans son nouveau dossier."
   },
   "background": {
     "title": "Travail en arrière-plan",
