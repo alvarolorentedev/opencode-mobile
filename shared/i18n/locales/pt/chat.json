@@ -562,7 +562,7 @@
   },
   "sessionMore": {
     "notifications": "Notificações",
-    "notificationsHint": "Escolha quais alertas esta conversa pode enviar. Silenciá-la nunca oculta solicitações de permissão, perguntas ou o Mission Control.",
+    "notificationsHint": "Escolha quais alertas esta conversa pode enviar. Silenciá-la nunca oculta solicitações de permissão, perguntas ou o Controle de missões.",
     "policies": {
       "default": {
         "title": "Padrão",
@@ -578,7 +578,7 @@
       },
       "muted": {
         "title": "Silenciada",
-        "description": "Sem alertas desta conversa. As solicitações no app e o Mission Control continuam sendo atualizados."
+        "description": "Sem alertas desta conversa. As solicitações no app e o Controle de missões continuam sendo atualizados."
       }
     },
     "more": "Mais"
