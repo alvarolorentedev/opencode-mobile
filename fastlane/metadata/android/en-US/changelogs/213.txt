@@ -1,0 +1,2 @@
+- Simplified Approvals to three clear options: Manual approval, Auto-approve, and Unattended.
+- Unattended now switches directly, and the composer shows the active approval mode.
