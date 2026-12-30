@@ -1,6 +1,6 @@
 {
   "title": "Partagé avec OpenCode",
-  "subtitle": "Vérifiez le contenu, choisissez une conversation et ajoutez-le au message. Rien n’est envoyé avant votre confirmation.",
+  "subtitle": "Vérifiez le contenu, choisissez une conversation et ajoutez-le au brouillon. Rien n’est envoyé tant que vous n’appuyez pas sur « Envoyer ».",
   "project": "Projet",
   "noProject": "Aucun projet sélectionné",
   "chooseProject": "Choisir",
@@ -10,7 +10,7 @@
   "skipped": "Ignoré : {{items}}",
   "truncated": "Une partie du contenu partagé a été omise car elle dépassait les limites de partage.",
   "addToChat": "Ajouter au chat",
-  "discard": "Ignorer",
+  "discard": "Abandonner",
   "empty": "Il n'y avait rien à partager.",
   "backToChat": "Retour au chat",
   "finishSetup": "Terminez la configuration d'OpenCode Mobile pour ajouter du contenu partagé.",
