@@ -182,13 +182,13 @@
       "references": "Ссылки",
       "searching": "Ищем файлы проекта…",
       "empty": "Ничего не найдено",
-      "sessions": "Sessions"
+      "sessions": "Сеансы"
     },
     "readingReply": "Ответ читается вслух. Прослушивание возобновится после завершения.",
     "confirming": "Подтверждение",
     "confirmHint": "Проверьте распознанную команду, затем отправьте, повторите, измените или отмените.",
     "noWakeHint": "Слушаю команду. Подтверждение защищает отправку.",
-    "quotesWithCommands": "Remove the quotes before running a command.",
+    "quotesWithCommands": "Удалите цитаты перед выполнением команды.",
     "takePhoto": "Сделать фото",
     "cameraUnavailable": "Доступ к камере отключён. Включите его в системных настройках или выберите фото либо файл.",
     "messagePlaceholder": "Сообщение OpenCode",
@@ -275,11 +275,11 @@
     "running": "Выполняется",
     "unread": "Непрочитано",
     "noMatchingChats": "Нет чатов, подходящих под запрос.",
-    "archive": "Archive",
-    "restore": "Restore",
-    "archivedAt": "Archived {{time}}",
-    "showArchived": "Show archived",
-    "noArchivedChats": "No archived chats.",
+    "archive": "В архив",
+    "restore": "Восстановить",
+    "archivedAt": "В архиве с {{time}}",
+    "showArchived": "Показать архивные чаты",
+    "noArchivedChats": "Нет архивных чатов.",
     "filters": "Фильтры бесед",
     "clearFilters": "Сбросить фильтры",
     "applyFilters": "Применить фильтры",
@@ -424,7 +424,7 @@
     "rejected": "Отклонено — проверьте сообщение и повторите попытку",
     "restore": "Восстановить",
     "blocked": "Ожидание предыдущего сообщения",
-    "sendNow": "Send now",
+    "sendNow": "Отправить сейчас",
     "copy": "Копировать сообщение из очереди",
     "copied": "Скопировано",
     "edit": "Изменить сообщение из очереди",
@@ -555,57 +555,57 @@
     "openChat": "Открыть чат"
   },
   "archivedNotice": {
-    "title": "This chat is archived",
-    "hint": "Restore it to return it to Chats. Sending a new message also restores it.",
-    "restore": "Restore",
-    "restoreFailed": "Could not restore this chat."
+    "title": "Этот чат в архиве",
+    "hint": "Восстановите его, чтобы вернуть в список чатов. Отправка нового сообщения также восстановит чат.",
+    "restore": "Восстановить",
+    "restoreFailed": "Не удалось восстановить чат."
   },
   "sessionMore": {
-    "notifications": "Notifications",
-    "notificationsHint": "Choose what this chat may alert you about. Muting never hides permission requests, questions or Mission Control.",
+    "notifications": "Уведомления",
+    "notificationsHint": "Выберите, о чём этот чат может вас уведомлять. Отключение уведомлений не скрывает запросы разрешений, вопросы и Mission Control.",
     "policies": {
       "default": {
-        "title": "Default",
-        "description": "Follow the app’s notification settings."
+        "title": "По умолчанию",
+        "description": "Использовать настройки уведомлений приложения."
       },
       "all": {
-        "title": "All activity",
-        "description": "Completions, failures and requests that need you."
+        "title": "Вся активность",
+        "description": "Завершения, ошибки и запросы, требующие вашего внимания."
       },
       "attention": {
-        "title": "Attention only",
-        "description": "Requests that need you and failed runs."
+        "title": "Только важные события",
+        "description": "Запросы, требующие вашего внимания, и неудачные запуски."
       },
       "muted": {
-        "title": "Muted",
-        "description": "No alerts for this chat. In-app requests and Mission Control still update."
+        "title": "Без уведомлений",
+        "description": "Без уведомлений от этого чата. Запросы в приложении и Mission Control продолжат обновляться."
       }
     },
-    "more": "More"
+    "more": "Ещё"
   },
   "quotes": {
-    "remove": "Remove quote",
-    "tooLong": "That message is too long to quote.",
-    "tooMany": "You can quote up to five messages.",
-    "quote": "Quote"
+    "remove": "Удалить цитату",
+    "tooLong": "Сообщение слишком длинное для цитирования.",
+    "tooMany": "Можно цитировать до пяти сообщений.",
+    "quote": "Цитировать"
   },
   "sessionMove": {
-    "title": "Move chat",
-    "current": "Current folder",
-    "hint": "Moving changes the folder this chat runs in. Files, uncommitted changes, worktrees and terminals stay where they are.",
-    "knownProjects": "Known projects",
-    "selectFolder": "Select this folder",
-    "destination": "Destination",
-    "confirm": "Move here",
-    "failed": "Could not move this chat.",
-    "unconfirmed": "The move could not be confirmed. Check the chat’s folder before trying again.",
-    "action": "Move to folder…"
+    "title": "Переместить чат",
+    "current": "Текущая папка",
+    "hint": "При перемещении меняется рабочая папка чата. Файлы, незакоммиченные изменения, рабочие деревья и терминалы остаются на прежних местах.",
+    "knownProjects": "Известные проекты",
+    "selectFolder": "Выбрать эту папку",
+    "destination": "Папка назначения",
+    "confirm": "Переместить сюда",
+    "failed": "Не удалось переместить чат.",
+    "unconfirmed": "Не удалось подтвердить перемещение. Проверьте папку чата перед повторной попыткой.",
+    "action": "Переместить в папку…"
   },
   "movedNotice": {
-    "title": "This chat moved",
-    "hint": "Open it in {{directory}} before sending or using project files.",
-    "open": "Open",
-    "openFailed": "Could not open this chat in its new folder."
+    "title": "Чат перемещён",
+    "hint": "Откройте его в {{directory}}, прежде чем отправлять сообщения или использовать файлы проекта.",
+    "open": "Открыть",
+    "openFailed": "Не удалось открыть чат в новой папке."
   },
   "background": {
     "title": "Фоновая работа",
