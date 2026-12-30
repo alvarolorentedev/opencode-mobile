@@ -562,7 +562,7 @@
   },
   "sessionMore": {
     "notifications": "通知",
-    "notificationsHint": "このチャットから受け取る通知を選択します。ミュートしても権限のリクエスト、質問、Mission Control は非表示になりません。",
+    "notificationsHint": "このチャットから受け取る通知を選択します。ミュートしても権限のリクエスト、質問、ミッション管理 は非表示になりません。",
     "policies": {
       "default": {
         "title": "デフォルト",
@@ -578,7 +578,7 @@
       },
       "muted": {
         "title": "ミュート",
-        "description": "このチャットからの通知はありません。アプリ内のリクエストと Mission Control は引き続き更新されます。"
+        "description": "このチャットからの通知はありません。アプリ内のリクエストと ミッション管理 は引き続き更新されます。"
       }
     },
     "more": "その他"
