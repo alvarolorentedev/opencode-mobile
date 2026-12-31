@@ -440,7 +440,7 @@ test('V2 keeps server chips visible for long chat titles', async ({ page, reques
   expect(chipBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1);
 });
 
-test('V2 automatically fails over to a connected server when another connection fails', async ({ page }) => {
+test('V2 preserves an unavailable selected server after a connection failure', async ({ page }) => {
   const failed = servers[1];
   await page.route(`${failed.serverUrl}/**`, (route) => route.fulfill({
     status: 503,
@@ -455,9 +455,9 @@ test('V2 automatically fails over to a connected server when another connection 
   await page.getByTestId('connection-connect-server-1').click();
   await expect(page.getByTestId('connection-row-server-1')).toContainText('Unavailable', { timeout: 15_000 });
   await goToTab(page, 'Chat');
-  await expect(page.getByText('Connect to OpenCode Mobile')).toHaveCount(0);
-  await expect(page.getByTestId('chat-workspace-context')).toContainText('Chat on MacBook Pro');
-  await expect(page.getByPlaceholder('Message OpenCode')).toBeVisible();
+  await expect(page.getByText('Connect to OpenCode Mobile')).toBeVisible();
+  await expect(page.getByTestId('chat-workspace-context')).toHaveCount(0);
+  await expect(page.getByPlaceholder('Message OpenCode')).toHaveCount(0);
 });
 
 test('V2 opens a chat on another server without waiting for its session list', async ({ page, request }) => {
