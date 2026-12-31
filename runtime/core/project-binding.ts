@@ -6,7 +6,7 @@ import {
 import { createProjectCatalogActions } from '@/features/projects/runtime';
 import { approvalsAccess, archivedSessionsKey, createSessionExecutionActions, sessionCatalogAccess, sessionCatalogOptions } from '@/features/sessions/runtime';
 import { getConnectionScope } from '@/shared/contracts/connection-scope';
-import type { ConnectionRecord } from '@/shared/contracts/workspace';
+import { workspaceKey, type ConnectionRecord } from '@/shared/contracts/workspace';
 import type { SessionRefreshOptions } from '@/shared/protocol/opencode/event-dispatch';
 import { readSessionMedia } from '@/shared/protocol/opencode/media-service';
 import { commandsOptions, configurationOptions } from '@/shared/server-data/catalogs';
@@ -18,7 +18,7 @@ import type { createPromptCommands } from './commands/prompt';
 import type { createSessionCommands } from './commands/session';
 import type { createTerminalRuntime } from './commands/terminal';
 import type { createCoreEvents } from './events';
-import { reconcileProjectSessionSelection, rememberOpenedSession } from './project-session-selection';
+import { reconcileProjectSessionSelection, rememberOpenedSession, rememberedSessionForWorkspace } from './project-session-selection';
 import { EMPTY_CHAT, type ChatUiState } from './store';
 
 type Manager = NonNullable<ReturnType<CommandContext['connections']['get']>>;
@@ -64,6 +64,12 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
   };
   const currentSessionIdRef = { get current() { return selection()?.currentSessionId; } };
   const { setSelection, setMcpAuthPrompt } = readState();
+  const lastOpenedSession = store.getState().shell.lastOpenedSession;
+  const rememberedSessionId = rememberedSessionForWorkspace(lastOpenedSession, workspaceKey(target))
+    ?? rememberedSessionForWorkspace(lastOpenedSession, scopeKey);
+  if (rememberedSessionId && !selection()?.currentSessionId) {
+    setSelection(scopeKey, { currentSessionId: rememberedSessionId });
+  }
   const sessions = sessionCatalogAccess(queryClient, identity, client);
   const approvals = approvalsAccess(queryClient, identity, client);
   const diffs = createDiffCatalog(queryClient, identity, client);
@@ -255,7 +261,7 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
       if (currentSessionId) {
         recentSessionIds = [currentSessionId, ...recentSessionIds.filter((id) => id !== currentSessionId)].slice(0, 3);
         rememberOpenedSession({
-          scopeKey, currentSessionId, lastOpenedSession: state.shell.lastOpenedSession,
+          scopeKey: workspaceKey(target), currentSessionId, lastOpenedSession: state.shell.lastOpenedSession,
           setLastOpenedSession: (value) => state.setShellValue('lastOpenedSession', value),
         });
       }
@@ -263,7 +269,8 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
     }
     if (last?.sessions !== sessionList || last.sessionId !== currentSessionId || last.explicit !== selected?.explicitSessionId) {
       reconcileProjectSessionSelection({
-        sessions: sessionList, currentSessionId, explicitSessionId: selected?.explicitSessionId,
+        sessions: sessionList, sessionsLoaded: queryClient.getQueryData(sessions.projectKey) !== undefined,
+        currentSessionId, explicitSessionId: selected?.explicitSessionId,
         setCurrentSessionId: (id) => setSelection(scopeKey, { currentSessionId: id }),
         clearExplicitSessionId: () => setSelection(scopeKey, { explicitSessionId: undefined }),
       });

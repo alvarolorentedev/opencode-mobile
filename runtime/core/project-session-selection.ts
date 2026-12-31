@@ -11,13 +11,19 @@ export function rememberOpenedSession({ scopeKey, currentSessionId, lastOpenedSe
   setLastOpenedSession({ scopeKey, sessionId: currentSessionId });
 }
 
-export function reconcileProjectSessionSelection({ sessions, currentSessionId, explicitSessionId, setCurrentSessionId, clearExplicitSessionId }: {
+export function rememberedSessionForWorkspace(lastOpenedSession: ShellState['lastOpenedSession'], workspaceKey: string) {
+  return lastOpenedSession?.scopeKey === workspaceKey ? lastOpenedSession.sessionId : undefined;
+}
+
+export function reconcileProjectSessionSelection({ sessions, sessionsLoaded = true, currentSessionId, explicitSessionId, setCurrentSessionId, clearExplicitSessionId }: {
   sessions: (Pick<Session, 'id'> & { time?: Session['time'] })[];
+  sessionsLoaded?: boolean;
   currentSessionId?: string;
   explicitSessionId?: string;
   setCurrentSessionId: (id?: string) => void;
   clearExplicitSessionId: () => void;
 }) {
+  if (!sessionsLoaded) return;
   // An explicit selection can arrive before the project catalog catches up.
   if (currentSessionId && explicitSessionId !== currentSessionId && !sessions.some(({ id }) => id === currentSessionId)) {
     setCurrentSessionId(sessions.find((session) => !session.time?.archived)?.id);

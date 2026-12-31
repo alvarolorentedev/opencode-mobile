@@ -137,7 +137,8 @@ export function createSessionNavigationCommands({ store, queryClient, connection
       const pendingTarget = current?.pendingDeepLink;
       const key = projectSessionsKey(access.identity, access.client);
       const sessions = queryClient.getQueryData<Session[]>(key) ?? [];
-      if (selectedId && (current?.explicitSessionId === selectedId || sessions.some(({ id }) => id === selectedId))
+      const selectedSession = selectedId ? sessions.find(({ id }) => id === selectedId) : undefined;
+      if (selectedId && (current?.explicitSessionId === selectedId || Boolean(selectedSession && !selectedSession.time?.archived))
         && (!pendingTarget || pendingTarget.sessionId === selectedId)) {
         // A cached window can already paint, then reconcile in the background.
         void revalidateSession(selectedId, { silent: Boolean(sources.hasMessages?.(selectedId)) }).catch(() => undefined);
@@ -151,13 +152,17 @@ export function createSessionNavigationCommands({ store, queryClient, connection
       const isCurrent = () => bootstraps.get(scopeKey)?.token === token && access.isCurrent()
         && selection(scopeKey)?.pendingDeepLink === pendingTarget;
       const promise = Promise.resolve().then(async (): Promise<string | undefined> => {
-        const hasTarget = sessions.length > 0 && (!pendingTarget || sessions.some(({ id }) => id === pendingTarget.sessionId));
+        const hasTarget = sessions.length > 0 && (pendingTarget
+          ? sessions.some(({ id }) => id === pendingTarget.sessionId)
+          : !selectedId || sessions.some(({ id, time }) => id === selectedId && !time?.archived));
         if (!hasTarget) await sources.refreshSessions();
         if (!isCurrent()) return undefined;
         const refreshed = queryClient.getQueryData<Session[]>(key) ?? [];
         const session = pendingTarget
           ? refreshed.find(({ id }) => id === pendingTarget.sessionId)
-          : refreshed.find((item) => !item.time?.archived) ?? await createSession(target, scopeKey, revision);
+          : refreshed.find((item) => item.id === selectedId && !item.time?.archived)
+            ?? refreshed.find((item) => !item.time?.archived)
+            ?? await createSession(target, scopeKey, revision);
         if (!session || !isCurrent()) return undefined;
         setSelection(scopeKey, { currentSessionId: session.id });
         void revalidateSession(session.id, { silent: false, force: true }).catch(() => undefined);

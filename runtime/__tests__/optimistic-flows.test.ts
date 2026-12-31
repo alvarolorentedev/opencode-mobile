@@ -4,7 +4,7 @@ import '../../tests/helpers/cloud-link-platform';
 import { describe, expect, it, vi } from 'vitest';
 import { QueryClient } from '@tanstack/react-query';
 
-import { reconcileProjectSessionSelection, rememberOpenedSession } from '@/runtime/core/project-session-selection';
+import { reconcileProjectSessionSelection, rememberOpenedSession, rememberedSessionForWorkspace } from '@/runtime/core/project-session-selection';
 import { createSessionNavigationCommands } from '@/runtime/core/commands/session-navigation';
 import { getLiveTranscriptBuffer } from '@/features/chat/model/live-transcript';
 import { forgetSessionCreation, recentlyCreatedSessionIds, sessionCreationCommands } from '@/features/sessions/services/session-creation';
@@ -102,7 +102,7 @@ function sessionEditFixture(moveAttempts = new Map<string, { destination: string
   return { cache, catalog, client, inbox, moveAttempts, ...commands, clearSession, removeFavorite, refreshActiveSessions, refreshMessages, api };
 }
 
-function sessionNavigationFixture(sessions: { id: string }[] = [], overrides: Partial<RealtimeScopeInput> = {}) {
+function sessionNavigationFixture(sessions: { id: string; time?: { created: number; updated: number; archived?: number } }[] = [], overrides: Partial<RealtimeScopeInput> = {}) {
   const target = { connectionId: 'server', projectPath: '/repo' };
   const scopeKey = JSON.stringify([target.connectionId, target.projectPath]);
   const identity = { connectionId: target.connectionId, connectionScope: 'scope', authRevision: 0 };
@@ -110,7 +110,7 @@ function sessionNavigationFixture(sessions: { id: string }[] = [], overrides: Pa
   const store = createAppStore({ settings: { serverUrl: 'http://server', username: '', password: '', directory: '' }, chatPreferences: {} as never, controlPlaneUrl: '' });
   const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   const key = projectSessionsKey(identity, client);
-  const writeSessions = (next: { id: string }[]) => queryClient.setQueryData(key, next);
+  const writeSessions = (next: { id: string; time?: { created: number; updated: number; archived?: number } }[]) => queryClient.setQueryData(key, next);
   const sources = {
     projectPath: target.projectPath,
     workspaceKey: scopeKey,
@@ -196,6 +196,53 @@ describe('local-first session selection', () => {
     expect(currentSessionId).toBe('old');
   });
 
+  it('keeps a restored selection while the project catalog is still loading', () => {
+    let currentSessionId: string | undefined = 'remembered';
+    const setCurrentSessionId = vi.fn((id?: string) => { currentSessionId = id; });
+    reconcileProjectSessionSelection({
+      sessions: [], sessionsLoaded: false, currentSessionId, explicitSessionId: undefined,
+      setCurrentSessionId, clearExplicitSessionId: () => {},
+    });
+    expect(setCurrentSessionId).not.toHaveBeenCalled();
+    expect(currentSessionId).toBe('remembered');
+  });
+
+  it('validates a remembered selection after the first session catalog load', async () => {
+    let writeSessions!: (next: { id: string }[]) => void;
+    const refreshSessions = vi.fn(async () => {
+      writeSessions([{ id: 'newest' }, { id: 'remembered' }]);
+    });
+    const context = sessionNavigationFixture([], { refreshSessions });
+    writeSessions = context.writeSessions;
+    context.select({ currentSessionId: 'remembered' });
+
+    await expect(context.ensureActiveSession()).resolves.toBe('remembered');
+    expect(refreshSessions).toHaveBeenCalledTimes(1);
+    expect(context.read()).toMatchObject({ currentSessionId: 'remembered', isBootstrappingChat: false });
+  });
+
+  it('falls back when the remembered session is archived', async () => {
+    const archived = { id: 'remembered', time: { created: 1, updated: 2, archived: 3 } };
+    const context = sessionNavigationFixture([{ id: 'newest' }, archived]);
+    context.select({ currentSessionId: 'remembered' });
+
+    await expect(context.ensureActiveSession()).resolves.toBe('newest');
+    expect(context.read().currentSessionId).toBe('newest');
+  });
+
+  it('refreshes a stale catalog before falling back from an absent remembered selection', async () => {
+    let writeSessions!: (next: { id: string }[]) => void;
+    const refreshSessions = vi.fn(async () => {
+      writeSessions([{ id: 'newest' }, { id: 'remembered' }]);
+    });
+    const context = sessionNavigationFixture([{ id: 'stale' }], { refreshSessions });
+    writeSessions = context.writeSessions;
+    context.select({ currentSessionId: 'remembered' });
+
+    await expect(context.ensureActiveSession()).resolves.toBe('remembered');
+    expect(refreshSessions).toHaveBeenCalledTimes(1);
+  });
+
   it('selects the active session before transcript hydration finishes', async () => {
     const hydration = deferredGate();
     const refreshMessages = vi.fn(async () => hydration.promise);
@@ -216,6 +263,14 @@ describe('local-first session selection', () => {
     context.select({ currentSessionId: 'gone' });
     await expect(context.ensureActiveSession()).resolves.toBe('newest');
     expect(context.read().currentSessionId).toBe('newest');
+  });
+
+  it('applies a restored session only to its own workspace', () => {
+    const remembered = { scopeKey: '["server","/repo"]', sessionId: 'ses_1' };
+    expect(rememberedSessionForWorkspace(remembered, '["server","/repo"]')).toBe('ses_1');
+    expect(rememberedSessionForWorkspace(remembered, '["server","/other"]')).toBeUndefined();
+    expect(rememberedSessionForWorkspace(remembered, '["server",""]')).toBeUndefined();
+    expect(rememberedSessionForWorkspace(undefined, '["server","/repo"]')).toBeUndefined();
   });
 
   it('remembers only a defined session and skips an identical write', () => {
