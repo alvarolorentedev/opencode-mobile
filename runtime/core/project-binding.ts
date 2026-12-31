@@ -8,6 +8,7 @@ import { approvalsAccess, archivedSessionsKey, createSessionExecutionActions, se
 import { getConnectionScope } from '@/shared/contracts/connection-scope';
 import { resolveWorkspaceProjectKey, workspaceKey, type ConnectionRecord } from '@/shared/contracts/workspace';
 import type { SessionRefreshOptions } from '@/shared/protocol/opencode/event-dispatch';
+import type { Session } from '@/shared/protocol/opencode/types';
 import { readSessionMedia } from '@/shared/protocol/opencode/media-service';
 import { commandsOptions, configurationOptions } from '@/shared/server-data/catalogs';
 import { mcpOptions } from '@/shared/server-data/diagnostics';
@@ -200,7 +201,8 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
   let heldSession: string | undefined;
   let recentSessionIds: string[] = [];
   let settlement: AbortController | undefined;
-  let last: { sessions: ReturnType<typeof sessions.readSessions>; statuses: ReturnType<typeof sessions.readStatuses>;
+  let last: { sessions: ReturnType<typeof sessions.readSessions>; catalogSessions?: ReturnType<typeof sessions.readSessions>; complete: boolean;
+    statuses: ReturnType<typeof sessions.readStatuses>;
     sending: ReturnType<typeof readState>['prompt'][string]['sending'] | undefined; explicit?: string; sessionId?: string; voice?: string;
     boot?: boolean; visible: boolean; policies?: ReturnType<typeof readState>['shell']['sessionNotificationPolicies'] } | undefined;
 
@@ -213,6 +215,10 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
     const sending = state.prompt[scopeKey]?.sending;
     const connected = manager.getState().connection.status === 'connected';
     const sessionList = sessions.readSessions();
+    const complete = sessions.readComplete();
+    const catalogSessions = complete ? sessions.readCatalog()?.sessions : undefined;
+    const inProject = (session: Session) => !session.directory || session.directory === directory;
+    const authoritativeSessions = catalogSessions ? catalogSessions.filter(inProject) : sessionList;
     const statuses = sessions.readStatuses();
     const notificationPolicies = state.shell.sessionNotificationPolicies;
     const pending = approvals.read();
@@ -261,24 +267,29 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
       if (currentSessionId) recentSessionIds = [currentSessionId, ...recentSessionIds.filter((id) => id !== currentSessionId)].slice(0, 3);
       transcript.hydrate(currentSessionId, () => currentSessionIdRef.current === currentSessionId);
     }
-    // Only the currently focused workspace may remember a chat, and only after
-    // an explicit choice or a complete server list confirms it. Read focus
-    // live so a delayed response cannot replace a later explicit navigation.
-    const focused = Boolean(state.registry.focus && state.registry.focus.connectionId === connectionId
-      && resolveWorkspaceProjectKey(readEntry(), state.registry.focus, state.selection) === scopeKey);
-    if (canRememberOpenedSession({ focused, sessionId: currentSessionId,
-      explicit: selected?.explicitSessionId === currentSessionId, sessionsComplete: sessions.readComplete() })) {
-      rememberOpenedSession({
-        scopeKey: workspaceKey(target), currentSessionId, lastOpenedSession: state.shell.lastOpenedSession,
-        setLastOpenedSession: (value) => state.setShellValue('lastOpenedSession', value),
-      });
-    }
-    if (last?.sessions !== sessionList || last.sessionId !== currentSessionId || last.explicit !== selected?.explicitSessionId) {
+    if (last?.sessions !== sessionList || last.catalogSessions !== catalogSessions || last.complete !== complete
+      || last.sessionId !== currentSessionId || last.explicit !== selected?.explicitSessionId) {
       reconcileProjectSessionSelection({
-        sessions: sessionList, sessionsComplete: sessions.readComplete(),
+        sessions: authoritativeSessions, sessionsComplete: complete,
         currentSessionId, explicitSessionId: selected?.explicitSessionId,
         setCurrentSessionId: (id) => setSelection(scopeKey, { currentSessionId: id }),
         clearExplicitSessionId: () => setSelection(scopeKey, { explicitSessionId: undefined }),
+      });
+    }
+    // Only the currently focused workspace may remember a chat, and only after
+    // reconciliation has had a chance to replace a stale selection. Non-explicit
+    // choices must exist in the complete active catalogue. Read focus live so a
+    // delayed response cannot replace a later explicit navigation.
+    const focused = Boolean(state.registry.focus && state.registry.focus.connectionId === connectionId
+      && resolveWorkspaceProjectKey(readEntry(), state.registry.focus, state.selection) === scopeKey);
+    if (canRememberOpenedSession({
+      focused, sessionId: currentSessionId, explicit: selected?.explicitSessionId === currentSessionId,
+      sessionsComplete: complete,
+      sessionExists: authoritativeSessions.some((session) => session.id === currentSessionId && !session.time?.archived),
+    })) {
+      rememberOpenedSession({
+        scopeKey: workspaceKey(target), currentSessionId, lastOpenedSession: state.shell.lastOpenedSession,
+        setLastOpenedSession: (value) => state.setShellValue('lastOpenedSession', value),
       });
     }
     if (last?.statuses !== statuses || last.sessionId !== currentSessionId || last.voice !== conversationSessionId
@@ -296,7 +307,7 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
         connectionScope: identity.connectionScope, sessions: sessionList, sessionStatuses: statuses, notificationPolicies }, settlement.signal)
         .catch((reason) => console.warn('Could not complete task notification.', reason));
     }
-    last = { sessions: sessionList, statuses, sending, explicit: selected?.explicitSessionId, sessionId: currentSessionId,
+    last = { sessions: sessionList, catalogSessions, complete, statuses, sending, explicit: selected?.explicitSessionId, sessionId: currentSessionId,
       voice: conversationSessionId, boot: selected?.isBootstrappingChat, visible, policies: notificationPolicies };
   }
 

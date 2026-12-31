@@ -693,9 +693,9 @@ Hydration rules:
 - persisted DTOs use `zod` schemas at their storage boundary (session, transcript, capabilities, favorites, onboarding, updates, notifications, connection settings, and chat preferences). Schema parsing strips unknown fields, drops invalid individual entries where the prior parser did, and clears a malformed envelope. Widget snapshots and connection headers remain manual because they enforce bounded projection/redaction and RFC 7230 header rules rather than a record shape.
 - persisted chat preferences validate individual strings, booleans, arrays, maps, and enum values; numeric controls are clamped to their supported ranges before merging over defaults and current preferences
 - saved connection profiles are hydrated on demand and fully validated, including `modelPreferences`. Changing a profile’s server identity stages its credentials under a new ID before committing metadata. Session links activate saved profiles using their stored credentials.
-- the selected server and project are local navigation preferences, not a project registry. On connect the server catalog resolves and validates them; an unavailable target stays selected while the existing connection lifecycle reconnects, and only confirmed absence uses the server-derived fallback. The retained legacy opened-project and last-session map keys are removed once on hydrate; the current last-opened chat record uses its own key
+- one last-opened navigation record holds the selected server and project through its workspace scope plus an optional chat. It is a local navigation preference, not a project registry. On connect the server catalog resolves and validates it; an unavailable target stays selected while the existing connection lifecycle reconnects, and only confirmed absence uses the server-derived fallback. The retained legacy opened-project and last-session map keys are removed once on hydrate
 - hidden-project markers are not project identity: each connection-scoped path list is trimmed, deduped, and capped at 50. A path only hides a matching server catalog row, and a stale path renders nothing rather than hiding a different project or creating a local row
-- one workspace-scoped last-opened chat record is restored as selection only, never with explicit, deep-link or bootstrap markers. Only a focused explicit choice or a complete server session list updates it; loading, failed and background reads preserve it, and confirmed absence falls back through the newest-session rule
+- the navigation record restores the remembered chat as selection only, never with explicit, deep-link or bootstrap markers. Only focused foreground navigation updates it; non-explicit selections must exist in the complete active session catalogue. Loading, failed and background reads preserve it, and confirmed absence falls back through the newest-session rule
 - each persisted key hydrates independently; a storage or credential read failure preserves the unread key and suppresses unchanged default write-back until the user changes that value or relaunches. Malformed or invalid JSON is removed without blocking other keys
 - write-back is ordered per key and skips identical successful writes. Errors are reported and failed writes remain retryable. Secure credential writes finish before active connection metadata is written
 - persisted session and project catalogs restore through Query persistence before the workspace renders; they are written only from confirmed fetch results, so a restored empty list means the server reported no sessions for that project. A late restore cannot overwrite a fresh network response because Query applies the newer update timestamp.
@@ -804,9 +804,10 @@ Several important UI-facing values are derived instead of stored directly.
 Derived from the server's `project.list()` catalog, enriched with server labels
 and IDs and rendered in server order (most recently active first). The app
 keeps no opened-project list or last-session map, so the picker can never show
-a project the server does not report. The current server/project selection and
-single last-opened chat record are local navigation state, not a project
-registry; see [ADR 0081](../adr/0081-restore-server-project-session-navigation.md).
+a project the server does not report. One last-opened navigation record holds
+the selected server and project plus an optional chat; it is local navigation
+state, not a project registry. See
+[ADR 0081](../adr/0081-restore-server-project-session-navigation.md).
 
 The picker also applies the device-local hidden-project map as a filter. Only
 server catalog paths in the connection-scoped marker set are hidden; a stale
@@ -1523,7 +1524,7 @@ No readiness polling or render-time React state writes are used. Transport reads
 consume AbortSignal; generation checks reject late results when native work cannot
 be canceled.
 
-`opencode-mobile.workspaces` is a validated version 1 DTO. It records credential-free connection metadata (no password or custom gateway headers), enabled state, server preferences, remembered workspace paths and chat focus. `getConnectionUiScope` identifies runtime owners, including stable Cloud Link machine identities; the existing canonical connection scope identifies persisted favorites, caches and secure profile credentials. Passwords and gateway headers remain per-profile SecureStore data. An unreadable registry is preserved; fallback startup never overwrites that unread value.
+`opencode-mobile.workspaces` is a validated version 1 DTO. It records credential-free connection metadata (no password or custom gateway headers), enabled state and server preferences. The selected server/project and optional chat live in the separate last-opened navigation record. `getConnectionUiScope` identifies runtime owners, including stable Cloud Link machine identities; the existing canonical connection scope identifies persisted favorites, caches and secure profile credentials. Passwords and gateway headers remain per-profile SecureStore data. An unreadable registry is preserved; fallback startup never overwrites that unread value.
 
 A legacy active connection is matched or saved as a profile and migrated into the connected set. Other saved profiles are not connected automatically. Explicit disconnect removes a server from automatic restoration, invalidates in-flight work and detaches its transports. It does not terminate remote prompts or PTYs. Last-good data and drafts remain in memory.
 

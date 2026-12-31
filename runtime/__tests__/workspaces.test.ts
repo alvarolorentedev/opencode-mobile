@@ -85,7 +85,10 @@ function mountWorkspaceConnections(entries: ConnectionRecord[], focusId: string,
 ) {
   const store = createAppStore({ settings: entries[0].settings, chatPreferences, controlPlaneUrl: '' });
   store.getState().setShellValue('onboardingVersion', CURRENT_ONBOARDING_VERSION);
-  cloudLinkPlatform.preferences.set(WORKSPACES_STORAGE_KEY, serializeWorkspaces(entries, { connectionId: focusId, projectPath: entries.find((entry) => entry.id === focusId)?.projects[0] ?? '/repo' }));
+  cloudLinkPlatform.preferences.set(WORKSPACES_STORAGE_KEY, serializeWorkspaces(entries));
+  store.getState().setShellValue('lastOpenedSession', {
+    scopeKey: workspaceKey({ connectionId: focusId, projectPath: entries.find((entry) => entry.id === focusId)?.projects[0] ?? '/repo' }),
+  });
   const workspace = createWorkspaceCommands({ store, connections, queryClient }, session, pauseVoice);
   const commands = { workspace, connection: createConnectionCommands({ store, connections, queryClient }, workspace) };
   function Core({ children }: PropsWithChildren) {
@@ -637,8 +640,10 @@ it('preserves an unavailable context and lets explicit navigation win before rec
   driver.value.select({ connectionId: bConnection, projectPath: '/repo' });
   await driver.settle();
   expect(driver.value.focus).toEqual({ connectionId: bConnection, projectPath: '/repo' });
-  expect(parseWorkspaces(cloudLinkPlatform.preferences.get(WORKSPACES_STORAGE_KEY)!).focus)
-    .toEqual({ connectionId: bConnection, projectPath: '/repo' });
+  expect(parseWorkspaces(cloudLinkPlatform.preferences.get(WORKSPACES_STORAGE_KEY)!).focus).toBeUndefined();
+  expect(driver.store.getState().shell.lastOpenedSession).toEqual({
+    scopeKey: workspaceKey({ connectionId: bConnection, projectPath: '/repo' }),
+  });
 
   statuses.set(aConnection, 'connected');
   realtimes.get(aConnection)!.createScope().update(projectSources(workspaceKey({ connectionId: aConnection, projectPath: '/repo' }), '/repo'));

@@ -92,17 +92,19 @@ export function createConnectionCommands(
       }
       if (signal.aborted) return;
       const initial = store.getState().shell;
-      const storedFocus = stored?.focus;
-      const focusConnectionId = storedFocus?.connectionId ?? stored?.connections[0]?.id;
       const navigation = initial.lastOpenedSession;
-      let navigationProject = '';
+      let navigationTarget: WorkspaceTarget | undefined;
       if (navigation) {
         try {
           const [connectionId, projectPath] = JSON.parse(navigation.scopeKey) as [string, string];
-          if (connectionId === focusConnectionId && projectPath) navigationProject = projectPath;
+          if (stored?.connections.some((entry) => entry.id === connectionId)) navigationTarget = { connectionId, projectPath };
         } catch { /* The persisted parser has already validated the key. */ }
       }
-      const focusProject = storedFocus?.projectPath || navigationProject;
+      // The navigation record is the only saved preference. The legacy
+      // workspace focus supplies a target only when upgrading without one.
+      const restored = navigationTarget ?? stored?.focus;
+      const focusConnectionId = restored?.connectionId ?? stored?.connections[0]?.id;
+      const focusProject = restored?.projectPath ?? '';
       const profiles = await loadConnectionProfiles();
       const entries: ConnectionRecord[] = stored ? await Promise.all(stored.connections.map(async (entry) => {
         const profile = findMatchingProfile(profiles, entry.settings);
@@ -142,16 +144,12 @@ export function createConnectionCommands(
   }
 
   async function persist() {
-    const { connections: records, focus, ready } = registry();
+    const { connections: records, ready } = registry();
     if (!ready || !commands.isPersistenceAllowed()) return;
-    // Persist only the foreground project as a navigation preference. Other
-    // mounted projects and the project catalogue stay server-derived.
-    const focusProject = focus?.projectPath ?? '';
-    const entries = records.map((entry) => ({
-      ...entry,
-      projects: entry.id === focus?.connectionId && focusProject ? ['', focusProject] : [''],
-    }));
-    const serialized = serializeWorkspaces(entries, focus ? { connectionId: focus.connectionId, projectPath: focusProject } : undefined);
+    // Workspace storage owns configured connections only. Server/project/chat
+    // navigation is one preference in lastOpenedSession.
+    const entries = records.map((entry) => ({ ...entry, projects: [''] }));
+    const serialized = serializeWorkspaces(entries);
     await write(WORKSPACES_STORAGE_KEY, serialized, () => AsyncStorage.setItem(WORKSPACES_STORAGE_KEY, serialized))
       .catch((error) => console.warn('Could not save workspaces.', error));
   }

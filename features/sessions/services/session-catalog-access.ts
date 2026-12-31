@@ -5,7 +5,7 @@ import { viewSession } from '@/shared/protocol/services/session-service';
 import type { Session, SessionStatus } from '@/shared/protocol/opencode/types';
 import type { QueryIdentity } from '@/shared/server-data/keys';
 
-import { projectSessionsCompleteKey, projectSessionsKey, sessionCatalogKey, type SessionCatalogData } from './queries';
+import { projectSessionsKey, sessionCatalogKey, type SessionCatalogData } from './queries';
 
 type Update<T> = T | ((current: T) => T);
 
@@ -23,13 +23,15 @@ export function removeCatalogSession(cache: QueryClient, key: readonly unknown[]
 
 export function sessionCatalogAccess(cache: QueryClient, identity: QueryIdentity, client: ScopedOpencodeClient) {
   const projectKey = projectSessionsKey(identity, client);
-  const completeKey = projectSessionsCompleteKey(identity, client);
   const catalogKey = sessionCatalogKey(identity, client.__opencode.contract);
   return {
     projectKey,
     catalogKey,
     readSessions: () => cache.getQueryData<Session[]>(projectKey) ?? EMPTY_SESSIONS,
-    readComplete: () => cache.getQueryData<boolean>(completeKey) === true,
+    readComplete: () => {
+      const state = cache.getQueryState<SessionCatalogData>(catalogKey);
+      return state?.status === 'success' && state.data?.complete === true;
+    },
     readStatuses: () => cache.getQueryData<SessionCatalogData>(catalogKey)?.statuses ?? EMPTY_STATUSES,
     readCatalog: () => cache.getQueryData<SessionCatalogData>(catalogKey),
     removeCatalogSession: (id: string) => removeCatalogSession(cache, catalogKey, id),

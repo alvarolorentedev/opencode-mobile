@@ -111,8 +111,14 @@ describe('session reads', () => {
       __opencode: { contract: 'v2', directory: '/previous' }, api: { location: { get } },
     }) as never;
     await expect(isKnownProjectLocation(locationClient(vi.fn().mockRejectedValueOnce(
-      Object.assign(new Error('Not found'), { status: 404 }),
+      Object.assign(new Error('Not found'), { status: 404, cause: { _tag: 'LocationNotFoundError' } }),
     )))).resolves.toBe(false);
+    await expect(isKnownProjectLocation(locationClient(vi.fn().mockRejectedValueOnce(
+      Object.assign(new Error('Invalid directory (400)'), { status: 400 }),
+    )))).rejects.toThrow('Invalid directory');
+    await expect(isKnownProjectLocation(locationClient(vi.fn().mockRejectedValueOnce(
+      Object.assign(new Error('Not found (404)'), { status: 404 }),
+    )))).rejects.toThrow('Not found');
     await expect(isKnownProjectLocation(locationClient(vi.fn().mockRejectedValueOnce(
       Object.assign(new Error('Service unavailable'), { status: 503 }),
     )))).rejects.toThrow('Service unavailable');

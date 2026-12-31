@@ -21,7 +21,7 @@ import { projectQueryKey } from '@/shared/server-data/keys';
 
 import { createSessionExecutionActions } from '@/features/sessions/services/session-execution';
 import { createInteractionCommands } from '@/features/sessions/services/interaction-commands';
-import { projectSessionsCompleteKey, projectSessionsKey, sessionCatalogKey } from '@/features/sessions/services/queries';
+import { projectSessionsKey, sessionCatalogKey } from '@/features/sessions/services/queries';
 import { i18n } from '@/shared/i18n/index';
 import { defaultChatPreferences } from '@/shared/preferences/opencode-preferences';
 import type { PromptCommandInput } from '@/features/chat/runtime';
@@ -110,10 +110,10 @@ function sessionNavigationFixture(sessions: { id: string; time?: { created: numb
   const store = createAppStore({ settings: { serverUrl: 'http://server', username: '', password: '', directory: '' }, chatPreferences: {} as never, controlPlaneUrl: '' });
   const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   const key = projectSessionsKey(identity, client);
-  const completeKey = projectSessionsCompleteKey(identity, client);
+  const catalogKey = sessionCatalogKey(identity, client.__opencode.contract);
   const writeSessions = (next: { id: string; time?: { created: number; updated: number; archived?: number } }[], complete = true) => {
     queryClient.setQueryData(key, next);
-    queryClient.setQueryData(completeKey, complete);
+    queryClient.setQueryData(catalogKey, { sessions: next, statuses: {}, complete });
   };
   const sources = {
     projectPath: target.projectPath,
@@ -250,11 +250,24 @@ describe('local-first session selection', () => {
     expect(failed.read().currentSessionId).toBe('remembered');
   });
 
-  it('only remembers an explicit or server-confirmed foreground session', () => {
-    expect(canRememberOpenedSession({ focused: false, sessionId: 's', explicit: true, sessionsComplete: true })).toBe(false);
-    expect(canRememberOpenedSession({ focused: true, sessionId: 's', explicit: false, sessionsComplete: false })).toBe(false);
-    expect(canRememberOpenedSession({ focused: true, sessionId: 's', explicit: true, sessionsComplete: false })).toBe(true);
-    expect(canRememberOpenedSession({ focused: true, sessionId: 's', explicit: false, sessionsComplete: true })).toBe(true);
+  it('reconciles when the server catalogue completeness changes', () => {
+    let currentSessionId: string | undefined = 'remembered';
+    const setCurrentSessionId = vi.fn((id?: string) => { currentSessionId = id; });
+    const reconcile = (sessions: { id: string }[], sessionsComplete: boolean) => reconcileProjectSessionSelection({
+      sessions, sessionsComplete, currentSessionId, setCurrentSessionId, clearExplicitSessionId: () => {},
+    });
+    reconcile([], false);
+    expect(currentSessionId).toBe('remembered');
+    reconcile([{ id: 'newest' }], true);
+    expect(currentSessionId).toBe('newest');
+  });
+
+  it('only remembers an explicit or confirmed foreground session', () => {
+    expect(canRememberOpenedSession({ focused: false, sessionId: 's', explicit: true, sessionsComplete: true, sessionExists: true })).toBe(false);
+    expect(canRememberOpenedSession({ focused: true, sessionId: 's', explicit: false, sessionsComplete: false, sessionExists: true })).toBe(false);
+    expect(canRememberOpenedSession({ focused: true, sessionId: 's', explicit: false, sessionsComplete: true, sessionExists: false })).toBe(false);
+    expect(canRememberOpenedSession({ focused: true, sessionId: 's', explicit: true, sessionsComplete: false, sessionExists: false })).toBe(true);
+    expect(canRememberOpenedSession({ focused: true, sessionId: 's', explicit: false, sessionsComplete: true, sessionExists: true })).toBe(true);
   });
 
   it('refreshes a stale catalog before falling back from an absent remembered selection', async () => {

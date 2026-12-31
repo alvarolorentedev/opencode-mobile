@@ -298,4 +298,32 @@ describe('persistence hydration and write-back', () => {
     assert.equal(invalid.getState().selection['not-a-scope'], undefined);
     assert.equal(values.has(keys.LAST_OPENED_SESSION_STORAGE_KEY), false);
   });
+
+  it('restores a project navigation record without forcing a chat', async () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: async (key: string) => values.get(key) ?? null,
+      setItem: async (key: string, value: string) => { values.set(key, value); },
+      removeItem: async (key: string) => { values.delete(key); },
+    };
+    const defaults = {
+      settings: { serverUrl: 'https://example.test', username: '', password: '', directory: '' },
+      chatPreferences: preferences.defaultChatPreferences,
+      controlPlaneUrl: connect.CONNECT_PRODUCTION_URL,
+    };
+    const scopeKey = JSON.stringify(['connection', '/repo']);
+    const device = createDevicePreferences(storage);
+    const store = createAppStore(defaults, device.options);
+    await store.persist.rehydrate();
+    store.getState().setShellValue('lastOpenedSession', { scopeKey });
+    await device.flush();
+
+    const restoredDevice = createDevicePreferences(storage);
+    const restored = createAppStore(defaults, restoredDevice.options);
+    await restored.persist.rehydrate();
+    assert.equal(restored.getState().shell.lastOpenedSession?.scopeKey, scopeKey);
+    assert.equal(restored.getState().shell.lastOpenedSession?.sessionId, undefined);
+    assert.equal(restored.getState().selection[scopeKey]?.currentSessionId, undefined);
+    await restoredDevice.flush();
+  });
 });

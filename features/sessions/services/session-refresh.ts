@@ -6,7 +6,6 @@ import type { ScopedOpencodeClient } from '@/shared/protocol/opencode/client';
 import type { SessionStatus } from '@/shared/protocol/opencode/types';
 import { getActiveSessionStatuses, getV2SessionSummary, listSessions } from '@/shared/protocol/services/session-service';
 import type { QueryIdentity } from '@/shared/server-data/keys';
-import { projectSessionsCompleteKey } from './queries';
 
 import { areSessionListsEqual, areSessionStatusMapsEqual, groupPendingRequestsBySession, mergeSessionStatuses } from '../model/session-utils';
 import { approvalsAccess } from './approvals';
@@ -31,12 +30,10 @@ export function sessionRefreshCommands({ cache, identity, client, isCurrent, clo
     if (!client.__opencode.directory) {
       catalog.setSessions([]);
       catalog.setSessionStatuses({});
-      cache.setQueryData(projectSessionsCompleteKey(identity, client), true);
       return [];
     }
     const result = await listSessions(client);
     if (!isCurrent()) return result.sessions;
-    cache.setQueryData(projectSessionsCompleteKey(identity, client), result.complete);
 
     const now = clock();
     const seen = new Set(result.sessions.map(({ id }) => id));

@@ -15,8 +15,6 @@ vi.mock('@/shared/protocol/services/session-service', () => protocol);
 vi.mock('../services/queries', () => ({
   projectSessionsKey: (identity: { connectionId: string; connectionScope: string; authRevision: number }, client: { __opencode: { contract: string; directory?: string } }) =>
     ['opencode', identity.connectionId, identity.connectionScope, identity.authRevision, client.__opencode.contract, 'sessions', 'project', client.__opencode.directory ?? ''],
-  projectSessionsCompleteKey: (identity: { connectionId: string; connectionScope: string; authRevision: number }, client: { __opencode: { contract: string; directory?: string } }) =>
-    ['opencode', identity.connectionId, identity.connectionScope, identity.authRevision, client.__opencode.contract, 'sessions', 'project', client.__opencode.directory ?? '', 'complete'],
   sessionCatalogKey: (identity: { connectionId: string; connectionScope: string; authRevision: number }, contract: string) =>
     ['opencode', identity.connectionId, identity.connectionScope, identity.authRevision, contract, 'sessions', 'catalog'],
 }));

@@ -4,9 +4,10 @@ import { createWorktreeCommands } from '@/features/projects/runtime';
 import { projectSessionsKey, sessionCatalogOptions } from '@/features/sessions/runtime';
 import { createWorkspaceWaiters } from '@/runtime/workspace/workspace-lifecycle';
 import { getConnectionScope } from '@/shared/contracts/connection-scope';
-import { resolveWorkspaceProjectKey, type ConnectionRecord, type NewChatConfiguration, type NewWorktreeChatResult, type NewWorktreeChatTarget, type SessionTarget, type WorkspaceTarget } from '@/shared/contracts/workspace';
+import { resolveWorkspaceProjectKey, workspaceKey, type ConnectionRecord, type NewChatConfiguration, type NewWorktreeChatResult, type NewWorktreeChatTarget, type SessionTarget, type WorkspaceTarget } from '@/shared/contracts/workspace';
 import { findSessionForNavigation } from '@/shared/protocol/services/session-service';
 import type { Session } from '@/shared/protocol/opencode/types';
+import { rememberNavigation } from '@/runtime/core/project-session-selection';
 
 type ReadinessOptions = { signal?: AbortSignal; waitForProject?: boolean };
 
@@ -18,20 +19,13 @@ export function createWorkspaceCommands({ store, connections, queryClient }: Pic
   let stopConnectionStatus: (() => void) | undefined;
   let stopProjects: (() => void) | undefined;
   let navigation: AbortController | undefined;
-  let focusRequest: WorkspaceTarget | undefined;
+  let focusRequest: { target: WorkspaceTarget; persist: boolean } | undefined;
   let canPersist = true;
   const registry = () => store.getState().registry;
   const { setRegistry } = store.getState();
 
   function observeReadiness() {
-    if (focusRequest && scopeIfReady(focusRequest)) commitFocus(focusRequest);
-    const current = registry().focus;
-    if (current && scopeIfReady(current)) {
-      const directory = directoryForKey(resolveKey(current));
-      if (directory && directory !== current.projectPath) {
-        setRegistry({ focus: { connectionId: current.connectionId, projectPath: directory } });
-      }
-    }
+    if (focusRequest && scopeIfReady(focusRequest.target)) commitFocus(focusRequest.target, focusRequest.persist);
     waiters.notify();
   }
   function resume() {
@@ -100,17 +94,26 @@ export function createWorkspaceCommands({ store, connections, queryClient }: Pic
     if (!sources?.binding || (sources.binding.revision ?? 0) !== (entry.revision ?? 0) || !sources.catalog?.isCurrent()) return;
     return scope;
   }
-  function commitFocus(target: WorkspaceTarget) {
+  function commitFocus(target: WorkspaceTarget, persist = false) {
     focusRequest = undefined;
     setRegistry({ focus: target });
+    if (!persist) return;
+    const scopeKey = workspaceKey(target);
+    const previous = store.getState().shell.lastOpenedSession;
+    rememberNavigation({
+      scopeKey,
+      sessionId: previous?.scopeKey === scopeKey ? previous.sessionId : undefined,
+      lastOpenedSession: previous,
+      setLastOpenedSession: (value) => store.getState().setShellValue('lastOpenedSession', value),
+    });
   }
   function select(target: WorkspaceTarget, persist = true) {
     if (persist) canPersist = true;
     if (registry().focus && !scopeIfReady(target)) {
-      focusRequest = target;
+      focusRequest = { target, persist };
       return;
     }
-    commitFocus(target);
+    commitFocus(target, persist);
   }
   function readWorkspace(target: WorkspaceTarget) {
     if (!registry().connections.some(({ id }) => id === target.connectionId)) throw new Error('This server is no longer available.');

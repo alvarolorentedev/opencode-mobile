@@ -20,10 +20,11 @@ absence.
 
 ## Decision
 
-The device keeps one foreground navigation preference: the selected server and
-project, plus the existing workspace-scoped last-opened chat. It is local
-navigation state, not a project registry; the server catalogue remains the
-source of project existence and ordering.
+The device keeps one foreground navigation preference in the existing
+last-opened record: its workspace scope names the selected server and project,
+and the optional session ID names the last chat. The workspace registry no
+longer stores focus. This is local navigation state, not a project registry;
+the server catalogue remains the source of project existence and ordering.
 
 - Hydrate the saved target without waiting for its server. A configured but
   unavailable target keeps the normal disconnected UI and becomes ready when

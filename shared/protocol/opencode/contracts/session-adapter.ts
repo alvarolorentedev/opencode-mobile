@@ -98,10 +98,15 @@ async function listV2SessionPages(
 }
 
 function isMissingLocationError(error: unknown) {
-  const record = error as { status?: unknown; cause?: { status?: unknown }; message?: unknown } | undefined;
-  const status = record?.status ?? record?.cause?.status;
-  if (status === 400 || status === 404) return true;
-  return typeof record?.message === 'string' && /\b(?:400|404)\b/.test(record.message);
+  let current = error;
+  const seen = new Set<unknown>();
+  while (current && typeof current === 'object' && !seen.has(current)) {
+    seen.add(current);
+    const record = current as { _tag?: unknown; cause?: unknown };
+    if (record._tag === 'LocationNotFoundError') return true;
+    current = record.cause;
+  }
+  return false;
 }
 
 export function createSessionAdapter(client: ScopedOpencodeClient): SessionAdapter {
