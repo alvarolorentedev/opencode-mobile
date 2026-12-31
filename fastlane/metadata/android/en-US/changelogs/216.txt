@@ -1,0 +1,3 @@
+- Restores the last selected server, project and opened chat when the app restarts.
+- Keeps the selected server while it is temporarily unavailable and reconnects in place.
+- Validates saved choices against complete catalogue data before falling back.
