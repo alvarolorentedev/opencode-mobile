@@ -273,9 +273,8 @@ test('OpenCode 2 adds a server project from the shared picker @smoke', async ({ 
     await expectConnectedTo(page, String(port));
     await page.reload();
     await goToTab(page, 'Projects');
-    // Cold start derives the project from the server (default location
-    // first), not from local memory.
-    await expect(workspaceProjectButton(page)).toContainText('demo-project');
+    // Cold start restores the selected project and remembered chat.
+    await expect(workspaceProjectButton(page)).toContainText('v2-new-project');
     await workspaceProjectButton(page).click();
     await expect(page.getByRole('button', { name: 'Select v2-new-project' })).toBeVisible();
     await page.getByRole('button', { name: 'Select v2-new-project' }).click();
@@ -442,11 +441,9 @@ for (const contract of ['v1', 'v2']) {
       await expect(page.getByTestId('terminal-output')).toBeVisible();
       await goToTab(page, 'Projects');
       await page.reload();
-      // Cold start opens the project picker and derives the project from the
-      // server (default location first), not from local memory: demo-project
-      // is back.
+      // Cold start opens the project picker with the restored project active.
       await page.getByTestId('project-option-active').click();
-      await expect(workspaceProjectButton(page)).toContainText('demo-project');
+      await expect(workspaceProjectButton(page)).toContainText('secondary-project');
       await workspaceProjectButton(page).click();
       await expect(picker.getByRole('button', { name: 'Select secondary-project' })).toBeVisible();
       await picker.getByRole('button', { name: 'Select secondary-project' }).click();

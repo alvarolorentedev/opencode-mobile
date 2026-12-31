@@ -756,7 +756,7 @@ The normal startup flow is:
 2. Query restores its cache before the workspace shell mounts. The app core hydrates device preferences through Zustand persist and restores connection credentials through their secure storage adapter.
 3. The routing gate resolves: existing configured installs show `(tabs)`; a fresh install shows the onboarding assistant. A fresh install does not auto-connect.
 4. After hydration, once onboarding is completed, `OpencodeProvider` calls `connect()`.
-5. `connect()` loads the project catalog using a catalog-scoped client with no directory and derives the active project from the server (server default location first, then the most recently active server project). Runtime catalog refreshes pass the runtime's directory to `location.get`, so a worktree keeps its own resolved checkout instead of falling back to the server's root project.
+5. `connect()` loads the project catalog using a catalog-scoped client with no directory. The retained placeholder runtime validates the saved last-opened target against the server and falls back to the server default location and then the most recently active server project only on confirmed absence. Runtime catalog refreshes pass the runtime's directory to `location.get`, so a worktree keeps its own resolved checkout instead of falling back to the server's root project.
 6. Connection state becomes `connected` or `error`.
 7. If a project exists, the provider fetches sessions and chat capabilities.
 8. A follow-up effect calls `ensureActiveSession()` for the active project.

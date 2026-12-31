@@ -58,9 +58,9 @@ Chat shows the active project and worktree as read-only context under the sessio
 
 Behavior:
 
-- the picker renders the server catalog (`project.list()` supplies labels and IDs) in server order; there is no opened list and no locally remembered project, so the phone can never show a project the server does not report
+- the picker renders the server catalog (`project.list()` supplies labels and IDs) in server order; there is no opened-project list, so the phone can never show a project the server does not report. One local navigation preference remembers the selected server and project plus an optional chat for the next start and is validated against the catalog
 - a row's device-local archive action hides that server project only on this device. Hidden projects appear under "Archived on this device (N)" with Restore when the picker's Show archived projects switch is on; there is no separate collapsible section. Re-adding the same path through Add project clears the marker and reveals the project again. The connection-scoped markers never create a local row, and hiding the active project activates the first remaining visible server project on that connection (if none remains, the selection stays until the next picker open derives the server default)
-- opening a project (selecting, adding, or following a link) only changes the active selection; nothing is recorded locally
+- opening a project (selecting, adding, or following a link) updates the active selection and the foreground navigation preference
 - the current server project may be labeled `Current`; the selected app project may be labeled `Active`
 - selecting a project clears the current session selection
 - the provider later rehydrates or creates the appropriate session for that project
@@ -1261,8 +1261,7 @@ The following values are persisted locally:
 
 - connection settings and saved connection profiles (credentials only in SecureStore)
 - chat preferences (per active connection; each profile also keeps its catalog and auto-routing preferences)
-- active project path
-- the last opened chat as one workspace-scoped session ID
+- one last-opened navigation record holding the selected server and project workspace scope plus an optional chat session ID
 - session list/status caches by connection scope and project
 - favorites, each carrying its connection scope
 - pending notification sessions, each carrying its connection scope
@@ -1297,7 +1296,7 @@ Any reimplementation should preserve these functional outcomes:
 
 - automatic reconnection after local settings hydration
 - project-first session scoping
-- the last opened chat restored when the app reopens
+- the last explicitly selected server, project and chat restored when the app reopens
 - transcript + diff + server-owned todo + permission surfaces
 - session delete, rename, fork, and revert/unrevert support
 - slash command discovery and execution

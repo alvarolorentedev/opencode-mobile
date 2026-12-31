@@ -845,8 +845,9 @@ resolved through `location.get`.
 
 Workspace runtimes mount on demand for the focused project (plus the retained
 placeholder that boots the connection). Switching projects keeps the previous
-runtime mounted in memory for the session; nothing about mounted projects is
-persisted, so a restart always re-derives from the server.
+runtime mounted in memory for the session; mounted runtimes are not persisted,
+so a restart restores the selected navigation target and re-derives its runtime
+from the server.
 
 Properties include:
 
