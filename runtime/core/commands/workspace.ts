@@ -25,6 +25,13 @@ export function createWorkspaceCommands({ store, connections, queryClient }: Pic
 
   function observeReadiness() {
     if (focusRequest && scopeIfReady(focusRequest)) commitFocus(focusRequest);
+    const current = registry().focus;
+    if (current && scopeIfReady(current)) {
+      const directory = directoryForKey(resolveKey(current));
+      if (directory && directory !== current.projectPath) {
+        setRegistry({ focus: { connectionId: current.connectionId, projectPath: directory } });
+      }
+    }
     waiters.notify();
   }
   function resume() {
@@ -89,7 +96,7 @@ export function createWorkspaceCommands({ store, connections, queryClient }: Pic
     const boundDirectory = directoryForKey(key);
     const scope = { boundDirectory, revision: entry.revision, enabled: entry.enabled };
     if (!entry.enabled) return scope;
-    const sources = connections.get(entry.id)?.realtime.getProjectSources(boundDirectory ?? '', key);
+    const sources = connections.get(entry.id)?.realtime?.getProjectSources(boundDirectory ?? '', key);
     if (!sources?.binding || (sources.binding.revision ?? 0) !== (entry.revision ?? 0) || !sources.catalog?.isCurrent()) return;
     return scope;
   }

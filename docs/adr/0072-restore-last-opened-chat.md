@@ -1,6 +1,6 @@
 # ADR 0072: Restore the last opened chat within its workspace
 
-- Status: Accepted
+- Status: Superseded by ADR 0081
 - Date: 2026-12-17
 - Deciders: maintainers
 - Supersedes: [ADR 0033](0033-server-driven-projects-and-sessions.md) (the last-session restore decision only)

@@ -16,6 +16,12 @@ export function projectSessionsKey(identity: QueryIdentity, client: ScopedOpenco
   return [...connectionQueryKey(identity, client.__opencode.contract), 'sessions', 'project', client.__opencode.directory ?? ''] as const;
 }
 
+// Completeness is separate from the displayed rows: an empty or partial page
+// is not evidence that a remembered chat or project is gone.
+export function projectSessionsCompleteKey(identity: QueryIdentity, client: ScopedOpencodeClient) {
+  return [...projectSessionsKey(identity, client), 'complete'] as const;
+}
+
 export function projectSessionsOptions(identity: QueryIdentity, client: ScopedOpencodeClient) {
   return queryOptions({
     queryKey: projectSessionsKey(identity, client),

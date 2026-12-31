@@ -6,7 +6,7 @@ import {
 import { createProjectCatalogActions } from '@/features/projects/runtime';
 import { approvalsAccess, archivedSessionsKey, createSessionExecutionActions, sessionCatalogAccess, sessionCatalogOptions } from '@/features/sessions/runtime';
 import { getConnectionScope } from '@/shared/contracts/connection-scope';
-import { workspaceKey, type ConnectionRecord } from '@/shared/contracts/workspace';
+import { resolveWorkspaceProjectKey, workspaceKey, type ConnectionRecord } from '@/shared/contracts/workspace';
 import type { SessionRefreshOptions } from '@/shared/protocol/opencode/event-dispatch';
 import { readSessionMedia } from '@/shared/protocol/opencode/media-service';
 import { commandsOptions, configurationOptions } from '@/shared/server-data/catalogs';
@@ -18,7 +18,7 @@ import type { createPromptCommands } from './commands/prompt';
 import type { createSessionCommands } from './commands/session';
 import type { createTerminalRuntime } from './commands/terminal';
 import type { createCoreEvents } from './events';
-import { reconcileProjectSessionSelection, rememberOpenedSession, rememberedSessionForWorkspace } from './project-session-selection';
+import { canRememberOpenedSession, reconcileProjectSessionSelection, rememberOpenedSession, rememberedSessionForWorkspace } from './project-session-selection';
 import { EMPTY_CHAT, type ChatUiState } from './store';
 
 type Manager = NonNullable<ReturnType<CommandContext['connections']['get']>>;
@@ -258,18 +258,24 @@ export function createProjectBinding(dependencies: ProjectRuntimeDependencies, m
 
     if (heldSession !== currentSessionId) {
       heldSession = currentSessionId;
-      if (currentSessionId) {
-        recentSessionIds = [currentSessionId, ...recentSessionIds.filter((id) => id !== currentSessionId)].slice(0, 3);
-        rememberOpenedSession({
-          scopeKey: workspaceKey(target), currentSessionId, lastOpenedSession: state.shell.lastOpenedSession,
-          setLastOpenedSession: (value) => state.setShellValue('lastOpenedSession', value),
-        });
-      }
+      if (currentSessionId) recentSessionIds = [currentSessionId, ...recentSessionIds.filter((id) => id !== currentSessionId)].slice(0, 3);
       transcript.hydrate(currentSessionId, () => currentSessionIdRef.current === currentSessionId);
+    }
+    // Only the currently focused workspace may remember a chat, and only after
+    // an explicit choice or a complete server list confirms it. Read focus
+    // live so a delayed response cannot replace a later explicit navigation.
+    const focused = Boolean(state.registry.focus && state.registry.focus.connectionId === connectionId
+      && resolveWorkspaceProjectKey(readEntry(), state.registry.focus, state.selection) === scopeKey);
+    if (canRememberOpenedSession({ focused, sessionId: currentSessionId,
+      explicit: selected?.explicitSessionId === currentSessionId, sessionsComplete: sessions.readComplete() })) {
+      rememberOpenedSession({
+        scopeKey: workspaceKey(target), currentSessionId, lastOpenedSession: state.shell.lastOpenedSession,
+        setLastOpenedSession: (value) => state.setShellValue('lastOpenedSession', value),
+      });
     }
     if (last?.sessions !== sessionList || last.sessionId !== currentSessionId || last.explicit !== selected?.explicitSessionId) {
       reconcileProjectSessionSelection({
-        sessions: sessionList, sessionsLoaded: queryClient.getQueryData(sessions.projectKey) !== undefined,
+        sessions: sessionList, sessionsComplete: sessions.readComplete(),
         currentSessionId, explicitSessionId: selected?.explicitSessionId,
         setCurrentSessionId: (id) => setSelection(scopeKey, { currentSessionId: id }),
         clearExplicitSessionId: () => setSelection(scopeKey, { explicitSessionId: undefined }),

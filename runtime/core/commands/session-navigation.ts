@@ -1,4 +1,4 @@
-import { projectSessionsKey } from '@/features/sessions/runtime';
+import { projectSessionsKey, sessionCatalogAccess } from '@/features/sessions/runtime';
 import type { CommandContext } from '@/runtime/core/commands/context';
 import type { SessionDeepLinkTarget } from '@/features/sessions/index';
 import type { WorkspaceTarget } from '@/shared/contracts/workspace';
@@ -136,6 +136,7 @@ export function createSessionNavigationCommands({ store, queryClient, connection
       const selectedId = current?.currentSessionId;
       const pendingTarget = current?.pendingDeepLink;
       const key = projectSessionsKey(access.identity, access.client);
+      const catalog = sessionCatalogAccess(queryClient, access.identity, access.client);
       const sessions = queryClient.getQueryData<Session[]>(key) ?? [];
       const selectedSession = selectedId ? sessions.find(({ id }) => id === selectedId) : undefined;
       if (selectedId && (current?.explicitSessionId === selectedId || Boolean(selectedSession && !selectedSession.time?.archived))
@@ -152,17 +153,21 @@ export function createSessionNavigationCommands({ store, queryClient, connection
       const isCurrent = () => bootstraps.get(scopeKey)?.token === token && access.isCurrent()
         && selection(scopeKey)?.pendingDeepLink === pendingTarget;
       const promise = Promise.resolve().then(async (): Promise<string | undefined> => {
-        const hasTarget = sessions.length > 0 && (pendingTarget
+        const hasTarget = pendingTarget
           ? sessions.some(({ id }) => id === pendingTarget.sessionId)
-          : !selectedId || sessions.some(({ id, time }) => id === selectedId && !time?.archived));
+          : sessions.some(({ id, time }) => !time?.archived && (!selectedId || id === selectedId));
         if (!hasTarget) await sources.refreshSessions();
         if (!isCurrent()) return undefined;
         const refreshed = queryClient.getQueryData<Session[]>(key) ?? [];
-        const session = pendingTarget
-          ? refreshed.find(({ id }) => id === pendingTarget.sessionId)
-          : refreshed.find((item) => item.id === selectedId && !item.time?.archived)
-            ?? refreshed.find((item) => !item.time?.archived)
-            ?? await createSession(target, scopeKey, revision);
+        const complete = catalog.readComplete();
+        const fallback = refreshed.find((item) => !item.time?.archived);
+        let session: Session | undefined;
+        if (pendingTarget) session = refreshed.find(({ id }) => id === pendingTarget.sessionId);
+        else if (selectedId) {
+          session = refreshed.find((item) => item.id === selectedId && !item.time?.archived);
+          if (!session && complete) session = fallback ?? await createSession(target, scopeKey, revision);
+        } else if (fallback) session = fallback;
+        else if (complete) session = await createSession(target, scopeKey, revision);
         if (!session || !isCurrent()) return undefined;
         setSelection(scopeKey, { currentSessionId: session.id });
         void revalidateSession(session.id, { silent: false, force: true }).catch(() => undefined);

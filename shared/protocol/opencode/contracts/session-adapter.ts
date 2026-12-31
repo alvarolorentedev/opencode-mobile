@@ -97,6 +97,13 @@ async function listV2SessionPages(
   }
 }
 
+function isMissingLocationError(error: unknown) {
+  const record = error as { status?: unknown; cause?: { status?: unknown }; message?: unknown } | undefined;
+  const status = record?.status ?? record?.cause?.status;
+  if (status === 400 || status === 404) return true;
+  return typeof record?.message === 'string' && /\b(?:400|404)\b/.test(record.message);
+}
+
 export function createSessionAdapter(client: ScopedOpencodeClient): SessionAdapter {
   const compatibility = client.compatibility;
   const directory = client.__opencode.directory;
@@ -117,8 +124,11 @@ export function createSessionAdapter(client: ScopedOpencodeClient): SessionAdapt
         return entries.some((entry) => entry.directory === directory);
       }
       return false;
-    } catch {
-      return false;
+    } catch (error) {
+      // Only an explicit "not found" proves absence. A failed request must
+      // leave the remembered project pending so it can be tried again.
+      if (isMissingLocationError(error)) return false;
+      throw error;
     }
   };
 
