@@ -62,7 +62,7 @@ export function useActiveSessions({
     activeSessions,
     catalogStatuses: statuses,
     catalogSessions: sessions,
-    catalogComplete: query.data?.complete,
+    catalogComplete: !query.isError && !query.isPaused ? query.data?.complete : undefined,
     catalogLoading: query.isLoading,
     catalogCheckedAt: query.dataUpdatedAt || undefined,
     // Query pauses fetches while offline instead of rejecting them. Mission

@@ -1,4 +1,4 @@
-import { projectSessionsKey } from '@/features/sessions/runtime';
+import { projectSessionsKey, sessionCatalogAccess, sessionCatalogOptions } from '@/features/sessions/runtime';
 import type { CommandContext } from '@/runtime/core/commands/context';
 import type { SessionDeepLinkTarget } from '@/features/sessions/index';
 import type { WorkspaceTarget } from '@/shared/contracts/workspace';
@@ -136,8 +136,16 @@ export function createSessionNavigationCommands({ store, queryClient, connection
       const selectedId = current?.currentSessionId;
       const pendingTarget = current?.pendingDeepLink;
       const key = projectSessionsKey(access.identity, access.client);
+      const catalog = sessionCatalogAccess(queryClient, access.identity, access.client);
       const sessions = queryClient.getQueryData<Session[]>(key) ?? [];
-      if (selectedId && (current?.explicitSessionId === selectedId || sessions.some(({ id }) => id === selectedId))
+      const inProject = (session: Session) => !session.directory || session.directory === target.projectPath;
+      const catalogSessions = () => catalog.readComplete()
+        ? (catalog.readCatalog()?.sessions ?? []).filter(inProject)
+        : [];
+      const selectedSession = selectedId
+        ? sessions.find(({ id }) => id === selectedId) ?? catalogSessions().find(({ id }) => id === selectedId)
+        : undefined;
+      if (selectedId && (current?.explicitSessionId === selectedId || Boolean(selectedSession && !selectedSession.time?.archived))
         && (!pendingTarget || pendingTarget.sessionId === selectedId)) {
         // A cached window can already paint, then reconcile in the background.
         void revalidateSession(selectedId, { silent: Boolean(sources.hasMessages?.(selectedId)) }).catch(() => undefined);
@@ -150,14 +158,33 @@ export function createSessionNavigationCommands({ store, queryClient, connection
       const token = {};
       const isCurrent = () => bootstraps.get(scopeKey)?.token === token && access.isCurrent()
         && selection(scopeKey)?.pendingDeepLink === pendingTarget;
+      const refreshConnectionCatalog = async () => {
+        const catalogClient = scope.manager.getCatalogClient?.();
+        if (!catalogClient) return;
+        await queryClient.fetchQuery({ ...sessionCatalogOptions(access.identity, catalogClient), staleTime: 0 });
+      };
       const promise = Promise.resolve().then(async (): Promise<string | undefined> => {
-        const hasTarget = sessions.length > 0 && (!pendingTarget || sessions.some(({ id }) => id === pendingTarget.sessionId));
-        if (!hasTarget) await sources.refreshSessions();
+        const known = [...sessions, ...catalogSessions()];
+        const hasTarget = pendingTarget
+          ? known.some(({ id }) => id === pendingTarget.sessionId)
+          : known.some(({ id, time }) => !time?.archived && (!selectedId || id === selectedId));
+        if (!hasTarget) await Promise.all([sources.refreshSessions(), refreshConnectionCatalog()]);
         if (!isCurrent()) return undefined;
         const refreshed = queryClient.getQueryData<Session[]>(key) ?? [];
-        const session = pendingTarget
-          ? refreshed.find(({ id }) => id === pendingTarget.sessionId)
-          : refreshed.find((item) => !item.time?.archived) ?? await createSession(target, scopeKey, revision);
+        const complete = catalog.readComplete();
+        const catalogForProject = catalogSessions();
+        const fallback = refreshed.find((item) => !item.time?.archived)
+          ?? catalogForProject.find((item) => !item.time?.archived);
+        const find = (id: string) => refreshed.find((item) => item.id === id)
+          ?? catalogForProject.find((item) => item.id === id);
+        let session: Session | undefined;
+        if (pendingTarget) session = find(pendingTarget.sessionId);
+        else if (selectedId) {
+          const selected = find(selectedId);
+          session = selected && !selected.time?.archived ? selected : undefined;
+          if (!session && complete) session = fallback ?? await createSession(target, scopeKey, revision);
+        } else if (fallback) session = fallback;
+        else if (complete) session = await createSession(target, scopeKey, revision);
         if (!session || !isCurrent()) return undefined;
         setSelection(scopeKey, { currentSessionId: session.id });
         void revalidateSession(session.id, { silent: false, force: true }).catch(() => undefined);

@@ -103,7 +103,6 @@ All current decisions are `Accepted`.
 | [0069](0069-foreground-mission-usage-and-automations.md) | Foreground Mission usage limits and automation inventory |
 | [0070](0070-native-automation-management.md) | Native OpenCode automation management in Mission Control |
 | [0071](0071-local-x86_64-emulator-builds.md) | Local x86_64 emulator builds |
-| [0072](0072-restore-last-opened-chat.md) | Restore the last opened chat within its workspace |
 | [0073](0073-new-chat-stages-composer-configuration.md) | New chat stages the full composer configuration |
 | [0074](0074-psychoscript-gui-host.md) | Psychoscript GUI host for mobile |
 | [0075](0075-generated-psychoscript-sandbox-artifact.md) | Generated Psychoscript sandbox artifact |
@@ -112,6 +111,8 @@ All current decisions are `Accepted`.
 | [0078](0078-sherpa-3-1-and-fixed-voice-pocket-tts.md) | Sherpa 3.1 and fixed-voice Pocket TTS |
 | [0079](0079-server-side-unattended-permissions.md) | Unattended permissions through session rules |
 | [0080](0080-three-mode-approvals-selector.md) | Three-mode approvals selector without confirmation |
+
+| [0081](0081-restore-server-project-session-navigation.md) | Restore explicit server, project and session navigation |
 
 ## Superseded history
 
@@ -131,4 +132,5 @@ past decision: [0002](0002-provider-centric-orchestration.md),
 [0037](0037-per-agent-model-memory.md),
 [0046](0046-session-owned-model-selection.md),
 [0047](0047-new-session-last-used-model.md),
-[0063](0063-on-demand-usage-limits.md).
+[0063](0063-on-demand-usage-limits.md),
+[0072](0072-restore-last-opened-chat.md).

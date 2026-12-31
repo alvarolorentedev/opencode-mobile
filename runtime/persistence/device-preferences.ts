@@ -114,7 +114,8 @@ export function createDevicePreferences(storage: DeviceStorage = AsyncStorage) {
       // stay in memory so a removed session cannot remain pinned.
       const selection = lastOpenedSession && !current.selection[lastOpenedSession.scopeKey]
         ? { ...current.selection, [lastOpenedSession.scopeKey]: {
-            currentSessionId: lastOpenedSession.sessionId, isBootstrappingChat: false, activeSessionsVisible: false,
+            ...(lastOpenedSession.sessionId ? { currentSessionId: lastOpenedSession.sessionId } : {}),
+            isBootstrappingChat: false, activeSessionsVisible: false,
           } }
         : current.selection;
       return { ...current, selection, shell: { ...current.shell, ...fields,

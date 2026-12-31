@@ -28,6 +28,10 @@ export function sessionCatalogAccess(cache: QueryClient, identity: QueryIdentity
     projectKey,
     catalogKey,
     readSessions: () => cache.getQueryData<Session[]>(projectKey) ?? EMPTY_SESSIONS,
+    readComplete: () => {
+      const state = cache.getQueryState<SessionCatalogData>(catalogKey);
+      return state?.status === 'success' && state.data?.complete === true;
+    },
     readStatuses: () => cache.getQueryData<SessionCatalogData>(catalogKey)?.statuses ?? EMPTY_STATUSES,
     readCatalog: () => cache.getQueryData<SessionCatalogData>(catalogKey),
     removeCatalogSession: (id: string) => removeCatalogSession(cache, catalogKey, id),

@@ -91,14 +91,20 @@ export function createConnectionCommands(
         console.warn('Could not read workspace registry.', error);
       }
       if (signal.aborted) return;
-      if (stored) {
-        // Project lists are server-derived; never restore locally remembered
-        // projects. Every connection boots from the placeholder runtime and
-        // derives its project from the server catalog.
-        stored = { ...stored, connections: stored.connections.map((entry) => ({ ...entry, projects: [''] })),
-          focus: stored.focus ? { connectionId: stored.focus.connectionId, projectPath: '' } : undefined };
-      }
       const initial = store.getState().shell;
+      const navigation = initial.lastOpenedSession;
+      let navigationTarget: WorkspaceTarget | undefined;
+      if (navigation) {
+        try {
+          const [connectionId, projectPath] = JSON.parse(navigation.scopeKey) as [string, string];
+          if (stored?.connections.some((entry) => entry.id === connectionId)) navigationTarget = { connectionId, projectPath };
+        } catch { /* The persisted parser has already validated the key. */ }
+      }
+      // The navigation record is the only saved preference. The legacy
+      // workspace focus supplies a target only when upgrading without one.
+      const restored = navigationTarget ?? stored?.focus;
+      const focusConnectionId = restored?.connectionId ?? stored?.connections[0]?.id;
+      const focusProject = restored?.projectPath ?? '';
       const profiles = await loadConnectionProfiles();
       const entries: ConnectionRecord[] = stored ? await Promise.all(stored.connections.map(async (entry) => {
         const profile = findMatchingProfile(profiles, entry.settings);
@@ -108,7 +114,10 @@ export function createConnectionCommands(
         if (profile) {
           [password, headers, certificate] = await Promise.all([getProfilePassword(profile.id), getProfileHeaders(profile.id), getProfileCertificate(profile.id)]);
         }
-        return { ...entry, settings: { ...entry.settings, password, headers, ...(certificate ? { certificate } : {}), ...(profile?.oidc ? { oidc: profile.oidc } : {}) } };
+        // Only the foreground project is a local navigation preference. The
+        // remaining project list is derived from the server catalog.
+        const projects = entry.id === focusConnectionId && focusProject ? ['', focusProject] : [''];
+        return { ...entry, projects, settings: { ...entry.settings, password, headers, ...(certificate ? { certificate } : {}), ...(profile?.oidc ? { oidc: profile.oidc } : {}) } };
       })) : [];
       if (signal.aborted) return;
       if (!entries.length) {
@@ -119,7 +128,8 @@ export function createConnectionCommands(
           projects: [''] });
       }
       if (signal.aborted) return;
-      const target = stored?.focus ?? { connectionId: entries[0].id, projectPath: entries[0].projects[0] ?? '' };
+      const targetConnectionId = focusConnectionId && entries.some(({ id }) => id === focusConnectionId) ? focusConnectionId : entries[0].id;
+      const target = { connectionId: targetConnectionId, projectPath: targetConnectionId === focusConnectionId ? focusProject : '' };
       change(() => entries); select(target, false); setRegistry({ ready: true });
     } catch (error) {
       if (signal.aborted) return;
@@ -134,11 +144,12 @@ export function createConnectionCommands(
   }
 
   async function persist() {
-    const { connections: records, focus, ready } = registry();
+    const { connections: records, ready } = registry();
     if (!ready || !commands.isPersistenceAllowed()) return;
-    // Projects always derive from the server catalog after restart.
+    // Workspace storage owns configured connections only. Server/project/chat
+    // navigation is one preference in lastOpenedSession.
     const entries = records.map((entry) => ({ ...entry, projects: [''] }));
-    const serialized = serializeWorkspaces(entries, focus ? { connectionId: focus.connectionId, projectPath: '' } : undefined);
+    const serialized = serializeWorkspaces(entries);
     await write(WORKSPACES_STORAGE_KEY, serialized, () => AsyncStorage.setItem(WORKSPACES_STORAGE_KEY, serialized))
       .catch((error) => console.warn('Could not save workspaces.', error));
   }
@@ -153,7 +164,9 @@ export function createConnectionCommands(
       // Keep the last two healthy owners so failover returns to the prior server.
       setRegistry({ lastHealthyConnectionId: focus.connectionId, previousHealthyConnectionId: lastHealthyConnectionId });
     }
-    if (!ready || (entry?.enabled && status !== 'error')) return;
+    // A configured server stays selected while it reconnects or is unavailable.
+    // Only removal or an explicit disconnect falls back to another server.
+    if (!ready || entry?.enabled) return;
     const target = connectedWorkspaceTarget(records, store.getState().selection, readConnection, {
       excludedConnectionId: focus.connectionId,
       preferredConnectionId: lastHealthyConnectionId === focus.connectionId ? previousHealthyConnectionId : lastHealthyConnectionId,

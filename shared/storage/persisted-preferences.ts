@@ -111,7 +111,7 @@ export function parseChatPreferences(raw: string): Partial<ChatPreferences> {
   ) as Partial<ChatPreferences>;
 }
 
-export type LastOpenedSession = { scopeKey: string; sessionId: string };
+export type LastOpenedSession = { scopeKey: string; sessionId?: string };
 
 const isWorkspaceScopeKey = (value: string) => {
   try {
@@ -124,7 +124,7 @@ const isWorkspaceScopeKey = (value: string) => {
 
 const LastOpenedSessionSchema = z.object({
   scopeKey: z.string().min(1).refine(isWorkspaceScopeKey),
-  sessionId: z.string().min(1),
+  sessionId: z.string().min(1).optional(),
 });
 
 export function parseLastOpenedSession(raw: string): LastOpenedSession {

@@ -269,7 +269,9 @@ vi.stubGlobal('fetch', async (request: RequestInfo | URL) => {
   if (url.pathname === '/api/location') {
     const path = url.searchParams.get('location[directory]');
     const known = !path || path === '/worktrees/task' || (heldProjectLocation ? await heldProjectLocation() : knownProjectLocation);
-    if (!known) return new Response(null, { status: 404 });
+    if (!known) return Response.json({
+      _tag: 'LocationNotFoundError', location: { directory: path }, message: 'Location not found.',
+    }, { status: 404 });
     return Response.json({ directory: path ?? canonical, project: { id: 'project-1', canonical, directory: path ?? canonical } });
   }
   throw new Error('Unexpected catalog request: ' + url.pathname);

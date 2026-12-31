@@ -16,6 +16,7 @@ import {
   switchSessionModel,
   compactSession,
   generateSessionText,
+  isKnownProjectLocation,
 } from '@/shared/protocol/services/session-service';
 
 // The SDK entrypoint and the app's client helper are replaced with the test's
@@ -103,6 +104,27 @@ describe('session reads', () => {
     const scoped = { api: { session: { get } } } as never;
     await expect(findSessionForNavigation(scoped, 'missing')).resolves.toBeUndefined();
     await expect(findSessionForNavigation(scoped, 'missing')).rejects.toThrow('Service unavailable');
+  });
+
+  it('only treats an explicit project-location miss as confirmed absence', async () => {
+    const locationClient = (get: ReturnType<typeof vi.fn>) => ({
+      __opencode: { contract: 'v2', directory: '/previous' }, api: { location: { get } },
+    }) as never;
+    await expect(isKnownProjectLocation(locationClient(vi.fn().mockRejectedValueOnce(
+      Object.assign(new Error('Not found'), { status: 404, cause: { _tag: 'LocationNotFoundError' } }),
+    )))).resolves.toBe(false);
+    await expect(isKnownProjectLocation(locationClient(vi.fn().mockRejectedValueOnce(
+      Object.assign(new Error('Invalid directory (400)'), { status: 400 }),
+    )))).rejects.toThrow('Invalid directory');
+    await expect(isKnownProjectLocation(locationClient(vi.fn().mockRejectedValueOnce(
+      Object.assign(new Error('Not found (404)'), { status: 404 }),
+    )))).rejects.toThrow('Not found');
+    await expect(isKnownProjectLocation(locationClient(vi.fn().mockRejectedValueOnce(
+      Object.assign(new Error('Service unavailable'), { status: 503 }),
+    )))).rejects.toThrow('Service unavailable');
+    await expect(isKnownProjectLocation(locationClient(vi.fn().mockResolvedValueOnce({
+      project: { id: 'p', canonical: '/previous', directory: '/previous' },
+    })))).resolves.toBe(true);
   });
 
   it('identifies transport failure before the prompt admission request', async () => {

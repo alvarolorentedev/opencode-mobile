@@ -85,7 +85,10 @@ function mountWorkspaceConnections(entries: ConnectionRecord[], focusId: string,
 ) {
   const store = createAppStore({ settings: entries[0].settings, chatPreferences, controlPlaneUrl: '' });
   store.getState().setShellValue('onboardingVersion', CURRENT_ONBOARDING_VERSION);
-  cloudLinkPlatform.preferences.set(WORKSPACES_STORAGE_KEY, serializeWorkspaces(entries, { connectionId: focusId, projectPath: '/repo' }));
+  cloudLinkPlatform.preferences.set(WORKSPACES_STORAGE_KEY, serializeWorkspaces(entries));
+  store.getState().setShellValue('lastOpenedSession', {
+    scopeKey: workspaceKey({ connectionId: focusId, projectPath: entries.find((entry) => entry.id === focusId)?.projects[0] ?? '/repo' }),
+  });
   const workspace = createWorkspaceCommands({ store, connections, queryClient }, session, pauseVoice);
   const commands = { workspace, connection: createConnectionCommands({ store, connections, queryClient }, workspace) };
   function Core({ children }: PropsWithChildren) {
@@ -464,7 +467,7 @@ it('keeps lifecycle decisions current without resetting retained runtimes', asyn
   expect(unscoped.catalog.actions.loadProjectCatalog).toHaveBeenCalledWith(true);
   expect(unscopedNavigation.openDeepLinkSession).not.toHaveBeenCalled();
   expect(driver.value.connections.find((entry) => entry.id === bConnection)?.projects).toEqual(['']);
-  store.getState().setSelection(workspaceKey({ connectionId: bConnection, projectPath: '' }), { activeProjectPath: '/repo' });
+  driver.store.getState().setSelection(workspaceKey({ connectionId: bConnection, projectPath: '' }), { activeProjectPath: '/repo' });
   bDefault.update({ ...unscoped });
   await driver.settle();
   expect(unscopedNavigation.openDeepLinkSession).not.toHaveBeenCalled();
@@ -546,7 +549,7 @@ it('selects a connected fallback for failover and prefers the last healthy serve
   expect(connectedWorkspaceTarget([connection('b')], selection, readConnection)).toBeUndefined();
 });
 
-it('moves chat focus to a connected server when the focused server fails', async () => {
+it('keeps focus on an unavailable server and falls back after an explicit disconnect', async () => {
   const entries = [workspaceEntry('a'), workspaceEntry('b')];
   const statuses = new Map<string, ConnectionState['status']>([[aConnection, 'connected'], [bConnection, 'connected']]);
   const realtimes = new Map([aConnection, bConnection].map((id) => [id, createRealtime(quietForeground, () => {})]));
@@ -567,14 +570,14 @@ it('moves chat focus to a connected server when the focused server fails', async
   const { store } = driver;
   await driver.settle();
   store.getState().setSelection(workspaceKey({ connectionId: aConnection, projectPath: '' }), { activeProjectPath: '/repo' });
-  store.getState().setSelection(workspaceKey({ connectionId: bConnection, projectPath: '' }), { activeProjectPath: '/repo' });
+  driver.store.getState().setSelection(workspaceKey({ connectionId: bConnection, projectPath: '' }), { activeProjectPath: '/repo' });
   realtimes.get(aConnection)!.createScope().update(projectSources(workspaceKey({ connectionId: aConnection, projectPath: '' }), '/repo'));
   realtimes.get(bConnection)!.createScope().update(projectSources(workspaceKey({ connectionId: bConnection, projectPath: '' }), '/repo'));
   await driver.settle();
-  expect(driver.value.focus).toEqual({ connectionId: bConnection, projectPath: '' });
+  expect(driver.value.focus).toEqual({ connectionId: bConnection, projectPath: '/repo' });
   setStatus(bConnection, 'error');
   await driver.settle();
-  expect(driver.value.focus).toEqual({ connectionId: aConnection, projectPath: '/repo' });
+  expect(driver.value.focus).toEqual({ connectionId: bConnection, projectPath: '/repo' });
   setStatus(bConnection, 'connected');
   driver.value.select({ connectionId: bConnection, projectPath: '/repo' });
   await driver.settle();
@@ -584,6 +587,107 @@ it('moves chat focus to a connected server when the focused server fails', async
   expect(driver.value.focus).toEqual({ connectionId: aConnection, projectPath: '/repo' });
   expect(driver.value.isEnabled(bConnection)).toBe(false);
   driver.unmount();
+});
+
+it('restores a non-default project while its server is unavailable and reconnects in place', async () => {
+  const a = { ...workspaceEntry('a'), projects: ['/previous'] };
+  const b = { ...workspaceEntry('b'), projects: ['/other'] };
+  const statuses = new Map<string, ConnectionState['status']>([[aConnection, 'error'], [bConnection, 'connected']]);
+  const realtimes = new Map([aConnection, bConnection].map((id) => [id, createRealtime(quietForeground, () => {})]));
+  const listeners = new Set<() => void>();
+  const connections: TestConnections = {
+    get: (id) => ({ realtime: realtimes.get(id), getState: () => ({ connection: { status: statuses.get(id) } }) }) as unknown as NonNullable<ReturnType<TestConnections['get']>>,
+    subscribeState(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    subscribeProjects(listener) {
+      const stops = [...realtimes.values()].map((realtime) => realtime.subscribeProjects(listener));
+      return () => { for (const stop of stops) stop(); };
+    },
+  };
+  const driver = mountWorkspaceConnections([a, b], aConnection, defaultChatPreferences, connections);
+  const { store } = driver;
+  await driver.settle();
+  expect(driver.value.focus).toEqual({ connectionId: aConnection, projectPath: '/previous' });
+  expect(store.getState().registry.connections.find(({ id }) => id === aConnection)?.projects).toEqual(['', '/previous']);
+
+  statuses.set(aConnection, 'connected');
+  realtimes.get(aConnection)!.createScope().update(projectSources(workspaceKey({ connectionId: aConnection, projectPath: '/previous' }), '/previous'));
+  for (const listener of listeners) listener();
+  await driver.settle();
+  expect(driver.value.focus).toEqual({ connectionId: aConnection, projectPath: '/previous' });
+  driver.unmount();
+});
+
+it('preserves an unavailable context and lets explicit navigation win before reconnect', async () => {
+  const entries = [workspaceEntry('a'), workspaceEntry('b')];
+  const statuses = new Map<string, ConnectionState['status']>([[aConnection, 'error'], [bConnection, 'connected']]);
+  const realtimes = new Map([aConnection, bConnection].map((id) => [id, createRealtime(quietForeground, () => {})]));
+  const listeners = new Set<() => void>();
+  const connections: TestConnections = {
+    get: (id) => ({ realtime: realtimes.get(id), getState: () => ({ connection: { status: statuses.get(id) } }) }) as unknown as NonNullable<ReturnType<TestConnections['get']>>,
+    subscribeState(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    subscribeProjects(listener) {
+      const stops = [...realtimes.values()].map((realtime) => realtime.subscribeProjects(listener));
+      return () => { for (const stop of stops) stop(); };
+    },
+  };
+  const driver = mountWorkspaceConnections(entries, aConnection, defaultChatPreferences, connections);
+  await driver.settle();
+  expect(driver.value.focus).toEqual({ connectionId: aConnection, projectPath: '/repo' });
+
+  driver.store.getState().setSelection(workspaceKey({ connectionId: bConnection, projectPath: '' }), { activeProjectPath: '/repo' });
+  realtimes.get(bConnection)!.createScope().update(projectSources(workspaceKey({ connectionId: bConnection, projectPath: '' }), '/repo'));
+  await driver.settle();
+  driver.value.select({ connectionId: bConnection, projectPath: '/repo' });
+  await driver.settle();
+  expect(driver.value.focus).toEqual({ connectionId: bConnection, projectPath: '/repo' });
+  expect(parseWorkspaces(cloudLinkPlatform.preferences.get(WORKSPACES_STORAGE_KEY)!).focus).toBeUndefined();
+  expect(driver.store.getState().shell.lastOpenedSession).toEqual({
+    scopeKey: workspaceKey({ connectionId: bConnection, projectPath: '/repo' }),
+  });
+
+  statuses.set(aConnection, 'connected');
+  realtimes.get(aConnection)!.createScope().update(projectSources(workspaceKey({ connectionId: aConnection, projectPath: '/repo' }), '/repo'));
+  for (const listener of listeners) listener();
+  await driver.settle();
+  expect(driver.value.focus).toEqual({ connectionId: bConnection, projectPath: '/repo' });
+  driver.unmount();
+});
+
+it('falls back when the remembered server is removed from configuration', async () => {
+  const entries = [workspaceEntry('a'), workspaceEntry('b')];
+  const statuses = new Map<string, ConnectionState['status']>([[aConnection, 'connected'], [bConnection, 'connected']]);
+  const realtimes = new Map([aConnection, bConnection].map((id) => [id, createRealtime(quietForeground, () => {})]));
+  const connections: TestConnections = {
+    get: (id) => ({ realtime: realtimes.get(id), getState: () => ({ connection: { status: statuses.get(id) } }) }) as unknown as NonNullable<ReturnType<TestConnections['get']>>,
+    subscribeState: quietSubscription,
+    subscribeProjects: quietSubscription,
+  };
+  const driver = mountWorkspaceConnections(entries, aConnection, defaultChatPreferences, connections);
+  await driver.settle();
+  driver.store.getState().setSelection(workspaceKey({ connectionId: bConnection, projectPath: '' }), { activeProjectPath: '/repo' });
+  realtimes.get(bConnection)!.createScope().update(projectSources(workspaceKey({ connectionId: bConnection, projectPath: '' }), '/repo'));
+  driver.value.change((current) => current.filter(({ id }) => id !== aConnection));
+  await driver.settle();
+  expect(driver.value.focus).toEqual({ connectionId: bConnection, projectPath: '/repo' });
+  driver.unmount();
+});
+
+it('recovers the restored project from a workspace-scoped last-opened record', async () => {
+  const entry = { ...workspaceEntry('a'), projects: [''] };
+  cloudLinkPlatform.preferences.set(WORKSPACES_STORAGE_KEY, serializeWorkspaces([entry], { connectionId: entry.id, projectPath: '' }));
+  const store = createAppStore({ settings: entry.settings, chatPreferences: defaultChatPreferences, controlPlaneUrl: '' });
+  store.getState().setShellValue('lastOpenedSession', {
+    scopeKey: workspaceKey({ connectionId: entry.id, projectPath: '/previous' }), sessionId: 'remembered',
+  });
+  const connections: TestConnections = { get: () => undefined, subscribeState: quietSubscription, subscribeProjects: quietSubscription };
+  const workspace = createWorkspaceCommands({ store, connections, queryClient: new QueryClient() }, {
+    navigation: unexpectedSessionCommand, creation: unexpectedSessionCommand,
+  }, async () => {});
+  const connection = createConnectionCommands({ store, connections, queryClient: new QueryClient() }, workspace);
+  await connection.hydrate(new AbortController().signal);
+  expect(store.getState().registry.focus).toEqual({ connectionId: entry.id, projectPath: '/previous' });
+  expect(store.getState().registry.connections[0].projects).toEqual(['', '/previous']);
+  workspace.dispose();
 });
 
 it('flattens terminal catalogs once per server PTY and keeps the owning workspace actions', async () => {

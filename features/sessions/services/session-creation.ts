@@ -69,6 +69,7 @@ export function sessionCreationCommands({ cache, identity, client, isCurrent, cl
     if (!created || !isCurrent()) throw new Error(scopeError);
     const session = created;
     catalog.setSessions((current) => [session, ...current.filter(({ id }) => id !== session.id)]);
+    catalog.restoreCatalogSession(session);
     catalog.setSessionStatuses((current) => ({ ...current, [session.id]: { type: 'idle' } }));
     return session;
   }
