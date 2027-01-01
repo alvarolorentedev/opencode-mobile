@@ -44,7 +44,7 @@ export function SessionMoveSheet({ visible, row, onClose, onMove }: {
     }
   };
   return (
-    <OverlaySheet visible={visible} title={t('chat:sessionMove.title')} testID="session-move-sheet" scrollable={false} onClose={onClose}>
+    <OverlaySheet visible={visible} title={t('chat:sessionMove.title')} testID="session-move-sheet" scrollable onClose={onClose}>
       <View className={cn('gap-3')}>
         <View className={cn('gap-1')}>
           <Text variant="label" className={cn('text-muted-foreground')}>{t('chat:sessionMove.current')}</Text>
@@ -59,6 +59,7 @@ export function SessionMoveSheet({ visible, row, onClose, onMove }: {
         ) : null}
         <ProjectDirectoryPicker
           startPath={current}
+          scrollable={false}
           testID="session-move-directory-picker"
           confirmAccessibilityLabel={t('chat:sessionMove.selectFolder')}
           loadDirectories={(path, signal) => listDirectories(row.connectionId, current, path, signal)}
